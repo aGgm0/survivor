@@ -522,6 +522,7 @@ Demandée le 2026-11-24 : revoir les effets qui en ont besoin, pour qu'on lise l
 ### Retours de la 0.3.7 — équilibrage `[petite]`
 Retours de jeu de l'utilisateur sur la 0.3.7 (2026-11-27), faits sur `main` pendant la 0.4 ; version de sortie à décider (0.3.8 seule, ou avec la 0.4).
 - [x] **Orbes géants** (petit buff) : pénétration magique 60 (tank et boss de 9:00 sans réduction), dégâts ×1,4 (×1,8 → ×2,52), recul ×1,25 (×1 → ×1,25)
+- [ ] **Buff de l'Estoc** (demandé le 2026-11-27) <!-- TODO: chiffres à voir ensemble -->
 - [x] **Haches jumelles** : lancées tout autour du joueur (la 1re droit sur la cible) au lieu d'un éventail, 4 → 6 haches, dégâts ×0,9 → ×0,675 (−25 %) ; champ `around` des mutations de boomerang
 
 ### 0.4 — Le niveau en 30 min `[grosse]`
@@ -532,7 +533,16 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
 - [x] `RunFlow` (`scenes/game/RunFlow.ts` : mort, victoire, prolongations, sans fin, écran de fin, inscription unique au profil) sorti de `GameScene` (962 → 912 lignes), testé seul (`tests/RunFlow.test.ts`) ; essayé en jeu (victoire à 10:00 par F2, sans fin, mort) (2026-11-27)
 
 **Bloc B — Bestiaire**
-- [ ] 8 à 10 types d'ennemis (dont des blindés), apparences par palier de temps <!-- TODO: quels paliers ? -->
+- [ ] 8 à 10 types d'ennemis (dont des blindés), apparences par palier de temps : **0-10 / 10-20 / 20-30 min** (validé le 2026-11-27), une version de plus en plus sombre et menaçante par palier, repeinte par script comme le tank démon
+- [ ] **Plan validé le 2026-11-27** (« ok reco ») : 6 nouveaux démons (noms provisoires), chacun oblige à changer quelque chose :
+  - **Blindé** (`masked_orc` repeint) : lent, beaucoup de PV, 50 / 0 (il faut de la magie)
+  - **Chaman** (`orc_shaman` repeint) : reste à distance, boule lente annoncée, 0 / 30 ; projectiles ennemis (aussi pour les boss du bloc C) ; le plus cher, passe au bloc C si le bloc B déborde
+  - **Kamikaze** (`wogol`) : fonce, s'arrête, explose (cercle annoncé)
+  - **Essaim** (`imp` en petit, teinté) : paquets de 8 à 10, très rapides, un coup suffit
+  - **Chargeur** (`orc_warrior` repeint) : petite charge annoncée (celle du boss, en court), 30 / 0
+  - **Diviseur** (`big_zombie` repeint, ou `goblin`) : se coupe en 2 petits à sa mort, 10 / 10
+  - Ordre : planche de design → Blindé et Essaim (données seules) → Kamikaze, Chargeur, Diviseur → Chaman ; chiffres validés avant chaque ennemi ; visibles par F2 seulement, ils entrent dans les vagues au bloc D (partie de 10 min inchangée)
+- [ ] **Résistances par palier** <!-- TODO: à valider. Reco : les PV montent déjà avec les vagues ; chaque palier ajoute +10 aux résistances que le type a DÉJÀ (tank 0 / 50 → 0 / 60 → 0 / 70), jamais aux autres, plafond 70 : le type garde son identité et la pénétration reste un choix, pas une obligation -->
 - [ ] **Design de tous les nouveaux ennemis** (demandé le 2026-11-27), fait pendant le développement des 30 min et pas après : apparence de chacun (sprite, couleurs, animations), lisible d'un coup d'œil dans la horde et distincte des autres ; une planche de comparaison pour choisir, comme pour le tank démon
 - [x] **Tank redessiné en démon rouge** (avancé en 0.2.2) : l'orc `ogre` du pack repeint aux couleurs des démons, cornes en croissant, yeux blancs (`tools/sprites/tank-demon.mjs`, atlas `sprites/monsters/` collé sous celui du pack, l'ogre en secours). Comparaison : `tools/sprites/variants-preview.html`
 - [ ] Plus d'élites, avec leurs propres capacités
@@ -558,7 +568,7 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
 - [ ] **Arme de départ au choix** (idée de l'utilisateur, validée le 2026-11-27) : un perso n'a plus d'arme fixe ; au début de la partie, 4 cartes d'armes (même look que le level up), dont **toujours son arme de prédilection**, les 3 autres au hasard. Chaque perso a des **bonus par famille** (physique / magique, projectiles, zones, mêlée, orbites, chaînes) plutôt que liés à une seule arme, pour qu'ils servent même sans son arme <!-- TODO: bonus de chaque perso ; défis de déblocage plus durs (plus tard) -->
 - [ ] **Ulti par perso** : jauge, bouton dans le HUD, effets faits de briques existantes (zone, rafale, invincibilité, ralentissement…) + effets PVFX, flash, tremblement ; recharge longue, boss peu touchés <!-- TODO: touche manuelle (Espace, recommandé) ou automatique ; jauge remplie par les kills (recommandé) ? -->
 - [ ] Sauvegarde v2 : migration testée depuis la v1, copie de secours, export / import en texte ; sauvegarde rangée dans `src/save/`
-- [ ] **Bestiaire** : ennemis déjà vus (PV, vitesse, dégâts, résistances) et armes déjà jouées (niveaux, mutations)
+- [ ] **Bestiaire = wiki du jeu en jeu** (précisé le 2026-11-27) : toutes les stats de chaque arme et de chaque mutation **jouée au moins une fois** (dégâts, délai, portée, pénétration, recul, niveaux 1 à 5, effet de la mutation), et de chaque ennemi **déjà vu** (PV, vitesse, dégâts, résistances, XP, comportement) ; ce qui n'est pas encore découvert est caché (silhouette, « ??? »). Les chiffres viennent de `data/` (jamais recopiés à la main)
 - [ ] ~30 déblocages
 - **Finie quand :** une sauvegarde 0.4 se charge sans perte ; chaque perso a une raison d'être joué.
 

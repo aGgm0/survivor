@@ -1,0 +1,597 @@
+<!doctype html>
+<!--
+  Planche de design du bestiaire (0.4, bloc B). Ouvrir avec le serveur de dev :
+  http://localhost:5173/tools/sprites/bestiary-preview.html
+  Les 6 nouveaux démons proposés, chacun en 3 paliers (0-10, 10-20, 20-30 min), à côté des ennemis
+  actuels, et une vue « dans la horde » à la taille du jeu pour juger la lisibilité.
+  Les couleurs sont calculées ici, dans le navigateur, à partir du pack 0x72 (CC0) : rien n'est écrit
+  sur le disque. Une fois les choix faits, un script (comme tank-demon.mjs) produira les vrais sprites.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bestiaire : planche de design</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 24px;
+        font-family: 'DungeonMode', monospace;
+        -webkit-font-smoothing: none;
+      }
+      h1 {
+        font-size: 24px;
+        color: #e8c25a;
+        margin-bottom: 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: #e8c25a;
+        margin: 28px 0 12px;
+      }
+      h3 {
+        font-size: 14px;
+        color: #ece6d6;
+      }
+      p,
+      .note {
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        color: #a89f8c;
+        line-height: 1;
+      }
+      canvas {
+        image-rendering: pixelated;
+        display: block;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+        align-items: center;
+      }
+      button {
+        font: inherit;
+        font-size: 12px;
+        background: #1d1a24;
+        color: #ece6d6;
+        border: 2px solid #3a3446;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      button.on {
+        border-color: #e8c25a;
+        color: #e8c25a;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .card {
+        background: #1b1822;
+        border: 2px solid #3a3446;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .card .meta {
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        color: #a89f8c;
+        line-height: 1;
+        max-width: 560px;
+      }
+      .card .meta b {
+        color: #ece6d6;
+        font-weight: normal;
+      }
+      .tiers {
+        display: flex;
+        gap: 10px;
+      }
+      .tier {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .tier span {
+        font-size: 10px;
+        color: #a89f8c;
+      }
+      .stage {
+        background: #2a2630;
+      }
+      .tag {
+        font-size: 10px;
+        padding: 2px 6px;
+        border: 2px solid #3a3446;
+        color: #a89f8c;
+        align-self: flex-start;
+      }
+      .tag.phys {
+        border-color: #9aa3ad;
+        color: #c9d0d8;
+      }
+      .tag.mag {
+        border-color: #6c7cff;
+        color: #aab4ff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Bestiaire : planche de design</h1>
+    <p>
+      6 nouveaux démons (noms provisoires) en 3 paliers : 0-10, 10-20 et 20-30 min. Couleurs
+      calculées à partir du pack 0x72 : essais, pas encore les sprites du jeu.
+    </p>
+
+    <div class="toolbar">
+      <span class="note">Animation :</span>
+      <button data-anim="run" class="on">Course</button>
+      <button data-anim="idle">Repos</button>
+      <span class="note">&nbsp;Zoom :</span>
+      <button data-zoom="2">×2</button>
+      <button data-zoom="3" class="on">×3</button>
+      <button data-zoom="4">×4</button>
+    </div>
+
+    <h2>Ennemis actuels (référence, palier 1)</h2>
+    <div class="row" id="current"></div>
+
+    <h2>Nouveaux ennemis</h2>
+    <div class="row" id="candidates"></div>
+
+    <h2>Dans la horde (taille du jeu)</h2>
+    <p>
+      Tous les ennemis mélangés sur le sol du jeu, à l'échelle réelle : chaque type doit se
+      reconnaître d'un coup d'œil.
+    </p>
+    <div class="toolbar">
+      <span class="note">Palier :</span>
+      <button data-horde="0" class="on">0-10 min</button>
+      <button data-horde="1">10-20 min</button>
+      <button data-horde="2">20-30 min</button>
+      <button data-horde="-1">Tout mélangé</button>
+    </div>
+    <canvas id="horde" width="1100" height="420" style="max-width: 100%"></canvas>
+
+    <script type="module">
+      const ATLAS = '/assets/sprites/0x72/0x72_DungeonTilesetII_v1.7.png';
+      const ATLAS_LIST = '/assets/sprites/0x72/tile_list_v1.7';
+      const MONSTERS = '/assets/sprites/monsters/monsters.png';
+      const MONSTERS_LIST = '/assets/sprites/monsters/monsters_list';
+
+      // ------------------------------------------------------------------ Couleurs
+
+      /** Rampes du sombre au clair. La peau des orcs (verte) devient la peau des démons du pack. */
+      const DEMON_SKIN = ['#3a1c38', '#5f2d56', '#9f294e', '#da4e38', '#f08a5b'];
+      const TIER_NAMES = ['0-10 min', '10-20 min', '20-30 min'];
+      /** Yeux et os (pixels presque blancs) : blancs, puis braise, puis violet du vide. */
+      const EYES = ['#fdf7ed', '#ffb030', '#c58cff'];
+
+      /**
+       * Les nouveaux ennemis. `skin` : rampe de la peau (pixels verts des orcs, ou tous les pixels
+       * colorés si `all`) ; `gear` : rampe du reste (armure, robe...) ; absent = couleurs du pack.
+       */
+      const CANDIDATES = [
+        {
+          id: 'armored',
+          name: 'Blindé',
+          sprite: 'masked_orc',
+          scale: 2.4,
+          resist: [50, 0],
+          role: 'Lent, beaucoup de PV, armure physique : il faut de la magie (l’inverse du tank).',
+          skin: DEMON_SKIN,
+          gear: ['#24222c', '#46444f', '#6e6c7a', '#a4a2b0', '#dcdae4'],
+          // Le masque blanc du pack faisait penser à un crâne (mort-vivant) : il devient un heaume
+          // d'acier, avec une fente rouge au niveau des yeux.
+          whites: 'helm',
+        },
+        {
+          id: 'shaman',
+          name: 'Chaman',
+          sprite: 'orc_shaman',
+          scale: 2,
+          resist: [0, 30],
+          role: 'Reste à distance et lance une boule lente, annoncée : il faut aller le chercher.',
+          skin: DEMON_SKIN,
+          gear: ['#1a1030', '#34205e', '#5a36a0', '#8a62d8', '#c6a8ff'],
+        },
+        {
+          id: 'kamikaze',
+          name: 'Kamikaze',
+          sprite: 'wogol',
+          scale: 2,
+          resist: [0, 0],
+          role: 'Fonce, s’arrête et explose (cercle annoncé) : il faut s’écarter.',
+          skin: ['#3a1408', '#7a2a0a', '#c4500e', '#f08a1e', '#ffd25a'],
+          all: true,
+        },
+        {
+          id: 'swarm',
+          name: 'Essaim',
+          sprite: 'imp',
+          scale: 1.3,
+          resist: [0, 0],
+          role: 'En paquet de 8 à 10, très rapide, un coup suffit : récompense les armes de zone.',
+          skin: ['#3a2a08', '#7a5a10', '#c49a1e', '#f0d040', '#fff3a0'],
+          all: true,
+        },
+        {
+          id: 'charger',
+          name: 'Chargeur',
+          sprite: 'orc_warrior',
+          scale: 2.2,
+          resist: [30, 0],
+          role: 'Petite charge annoncée (celle du boss, en court).',
+          skin: DEMON_SKIN,
+          gear: ['#1a0e08', '#3a2010', '#6a3a18', '#a8642a', '#e09a4a'],
+        },
+        {
+          id: 'splitter',
+          name: 'Diviseur',
+          sprite: 'big_zombie',
+          scale: 2,
+          resist: [10, 10],
+          role: 'Se coupe en 2 petits à sa mort : punit les armes à un seul gros coup. (La croix sur la tête fait un peu mort-vivant.)',
+          skin: ['#2a0e22', '#5a1a48', '#9a2a72', '#d45aa0', '#f4a0d0'],
+          gear: ['#140a14', '#2a1828', '#4a2a44', '#7a4a6e', '#b07aa2'],
+        },
+        {
+          id: 'splitterAlt',
+          name: 'Diviseur (variante)',
+          sprite: 'goblin',
+          scale: 2.2,
+          resist: [10, 10],
+          role: 'Même rôle, plus petit : à comparer avec la version au-dessus.',
+          skin: ['#2a0e22', '#5a1a48', '#9a2a72', '#d45aa0', '#f4a0d0'],
+          gear: ['#140a14', '#2a1828', '#4a2a44', '#7a4a6e', '#b07aa2'],
+        },
+      ];
+
+      /** Ennemis actuels : couleurs du pack (le tank démon a son propre atlas). */
+      const CURRENT = [
+        { name: 'Basique', sprite: 'chort', scale: 2 },
+        { name: 'Rapide', sprite: 'imp', scale: 2 },
+        { name: 'Tank', sprite: 'tank_demon', scale: 2 },
+        { name: 'Boss', sprite: 'big_demon', scale: 3 },
+      ];
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function hsl(r, g, b) {
+        r /= 255;
+        g /= 255;
+        b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const l = (max + min) / 2;
+        const d = max - min;
+        if (d === 0) return [0, 0, l];
+        const s = d / (1 - Math.abs(2 * l - 1));
+        let h;
+        if (max === r) h = ((g - b) / d) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        return [(h * 60 + 360) % 360, s, l];
+      }
+
+      function mix(a, b, t) {
+        return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
+      }
+
+      /**
+       * Palier : 1 = couleurs du type ; 2 = plus sombre, plus saturé (braise) ; 3 = tiré vers le
+       * noir violet du vide. Le contour n'est jamais touché : la silhouette reste lisible.
+       */
+      function applyTier(rgb, tier) {
+        if (tier === 1) return mix(rgb, [20, 6, 8], 0.25);
+        if (tier === 2) return mix(rgb, [30, 12, 56], 0.38);
+        return rgb;
+      }
+
+      /** Sorte de pixel : contour, yeux / os, peau (verte chez les orcs), le reste. */
+      function classify(r, g, b, def) {
+        const [h, s, l] = hsl(r, g, b);
+        if (l < 0.16) return 'ink';
+        if (s < 0.18 && l > 0.72) return def.whites === 'helm' ? 'helm' : 'eye';
+        if (def.all) return 'skin';
+        if (s > 0.15 && h >= 65 && h <= 170) return 'skin';
+        return 'gear';
+      }
+
+      /** Repeint les 8 images d'un sprite (canvas 8 × w de large) pour un palier. */
+      function recolor(sheet, def, tier) {
+        const out = document.createElement('canvas');
+        out.width = sheet.width;
+        out.height = sheet.height;
+        const ctx = out.getContext('2d');
+        ctx.drawImage(sheet, 0, 0);
+        if (!def.skin && tier === 0) return out;
+        const img = ctx.getImageData(0, 0, out.width, out.height);
+        const d = img.data;
+        // Bornes de luminosité de chaque groupe sur tout le sprite : la rampe couvre du plus
+        // sombre au plus clair, quelles que soient les couleurs de départ.
+        const range = { skin: [1, 0], gear: [1, 0] };
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const kind = classify(d[i], d[i + 1], d[i + 2], def);
+          if (!(kind in range)) continue;
+          const l = hsl(d[i], d[i + 1], d[i + 2])[2];
+          range[kind][0] = Math.min(range[kind][0], l);
+          range[kind][1] = Math.max(range[kind][1], l);
+        }
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const kind = classify(d[i], d[i + 1], d[i + 2], def);
+          if (kind === 'ink') continue;
+          let rgb;
+          if (kind === 'eye') rgb = hexToRgb(EYES[tier]);
+          else if (kind === 'helm') rgb = applyTier(hexToRgb(def.gear[3]), tier);
+          else {
+            const ramp = def[kind];
+            if (ramp) {
+              const [lo, hi] = range[kind];
+              const l = hsl(d[i], d[i + 1], d[i + 2])[2];
+              const t = hi > lo ? (l - lo) / (hi - lo) : 0.5;
+              rgb = hexToRgb(ramp[Math.min(ramp.length - 1, Math.floor(t * ramp.length))]);
+            } else rgb = [d[i], d[i + 1], d[i + 2]];
+            rgb = applyTier(rgb, tier);
+          }
+          d[i] = rgb[0];
+          d[i + 1] = rgb[1];
+          d[i + 2] = rgb[2];
+        }
+        ctx.putImageData(img, 0, 0);
+        return out;
+      }
+
+      // ------------------------------------------------------------------ Chargement
+
+      function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+      }
+
+      async function loadList(src) {
+        const text = await (await fetch(src)).text();
+        const map = new Map();
+        for (const line of text.split('\n')) {
+          const [name, x, y, w, h] = line.trim().split(/\s+/);
+          if (name && h) map.set(name, { x: +x, y: +y, w: +w, h: +h });
+        }
+        return map;
+      }
+
+      const [atlas, list, monsters, monstersList] = await Promise.all([
+        loadImage(ATLAS),
+        loadList(ATLAS_LIST),
+        loadImage(MONSTERS).catch(() => null),
+        loadList(MONSTERS_LIST).catch(() => new Map()),
+      ]);
+
+      /** Les 4 images de repos puis les 4 de course, côte à côte dans un canvas. */
+      function sheetFor(sprite) {
+        const fromMonsters = monstersList.has(`${sprite}_idle_anim_f0`) && monsters;
+        const src = fromMonsters ? monsters : atlas;
+        const l = fromMonsters ? monstersList : list;
+        const frames = [];
+        for (const anim of ['idle', 'run'])
+          for (let f = 0; f < 4; f++) frames.push(l.get(`${sprite}_${anim}_anim_f${f}`));
+        if (frames.some((f) => !f)) throw new Error(`sprite inconnu : ${sprite}`);
+        const { w, h } = frames[0];
+        const c = document.createElement('canvas');
+        c.width = w * 8;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        frames.forEach((f, i) => ctx.drawImage(src, f.x, f.y, f.w, f.h, i * w, 0, f.w, f.h));
+        return { canvas: c, w, h };
+      }
+
+      // ------------------------------------------------------------------ Planche
+
+      /** Part du zoom appliquée dans les cases (le boss ×3 doit y tenir en entier) */
+      const CELL = 0.75;
+      let anim = 'run';
+      let zoom = 3;
+      /** Tous les petits canvas animés : { el, sheet, w, h, scale } */
+      const animated = [];
+
+      function stage(sheet, w, h, scale) {
+        const el = document.createElement('canvas');
+        el.className = 'stage';
+        animated.push({ el, sheet, w, h, scale });
+        return el;
+      }
+
+      function resize() {
+        // Chaque case à la taille de son sprite (à l'échelle du jeu × zoom) : on compare les
+        // tailles entre ennemis, et les petits restent assez grands pour juger les couleurs.
+        for (const a of animated) {
+          a.el.width = Math.round(Math.max(a.w * a.scale, 28) * zoom * CELL) + 12;
+          a.el.height = Math.round(a.h * a.scale * zoom * CELL) + 16;
+        }
+      }
+
+      const sheets = new Map();
+      function variants(def) {
+        if (!sheets.has(def.sprite)) sheets.set(def.sprite, sheetFor(def.sprite));
+        const base = sheets.get(def.sprite);
+        return { base, tiers: [0, 1, 2].map((t) => recolor(base.canvas, def, t)) };
+      }
+
+      for (const c of CURRENT) {
+        const base = sheetFor(c.sprite);
+        sheets.set(c.sprite, base);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h3>${c.name}</h3>`;
+        card.append(stage(base.canvas, base.w, base.h, c.scale));
+        document.getElementById('current').append(card);
+      }
+
+      const hordeSprites = [];
+      for (const c of CURRENT.filter((c) => c.sprite !== 'big_demon')) {
+        const s = sheets.get(c.sprite);
+        hordeSprites.push({
+          tiers: [s.canvas, s.canvas, s.canvas],
+          w: s.w,
+          h: s.h,
+          scale: c.scale,
+        });
+      }
+
+      for (const def of CANDIDATES) {
+        const { base, tiers } = variants(def);
+        const card = document.createElement('div');
+        card.className = 'card';
+        const [phys, mag] = def.resist;
+        card.innerHTML = `
+          <h3>${def.name}</h3>
+          <div class="row">
+            <span class="tag">${def.sprite}</span>
+            <span class="tag phys">phys. ${phys}</span>
+            <span class="tag mag">mag. ${mag}</span>
+          </div>
+          <div class="meta">${def.role}</div>`;
+        const row = document.createElement('div');
+        row.className = 'tiers';
+        tiers.forEach((t, i) => {
+          const cell = document.createElement('div');
+          cell.className = 'tier';
+          cell.append(stage(t, base.w, base.h, def.scale));
+          const label = document.createElement('span');
+          label.textContent = TIER_NAMES[i];
+          cell.append(label);
+          row.append(cell);
+        });
+        card.append(row);
+        document.getElementById('candidates').append(card);
+        if (def.id !== 'splitterAlt')
+          hordeSprites.push({
+            tiers,
+            w: base.w,
+            h: base.h,
+            scale: def.scale,
+            swarm: def.id === 'swarm',
+          });
+      }
+
+      // ------------------------------------------------------------------ Horde
+
+      const horde = document.getElementById('horde');
+      const hctx = horde.getContext('2d');
+      hctx.imageSmoothingEnabled = false;
+      // Sol du jeu : floor_1 du pack, assombri comme en jeu (FLOOR.darken 0,4).
+      const floor = list.get('floor_1');
+      let hordeTier = 0;
+      /** Aléatoire fixe : la même horde à chaque rechargement. */
+      let seed = 7;
+      const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+      const crowd = [];
+      for (let i = 0; i < 70; i++) {
+        const kind = i % hordeSprites.length;
+        const s = hordeSprites[kind];
+        const n = s.swarm ? 4 : 1;
+        const cx = 40 + rand() * 1020;
+        const cy = 40 + rand() * 340;
+        for (let k = 0; k < n; k++)
+          crowd.push({
+            s,
+            x: cx + (k ? (rand() - 0.5) * 50 : 0),
+            y: cy + (k ? (rand() - 0.5) * 30 : 0),
+            phase: rand() * 4,
+            flip: rand() < 0.5,
+            tier: Math.floor(rand() * 3),
+          });
+      }
+      crowd.sort((a, b) => a.y - b.y);
+
+      function drawFrame(ctx, sheet, w, h, frame, x, y, scale, flip) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(
+          sheet,
+          frame * w,
+          0,
+          w,
+          h,
+          (-w * scale) / 2,
+          -h * scale,
+          w * scale,
+          h * scale,
+        );
+        ctx.restore();
+      }
+
+      function render(time) {
+        const f = Math.floor(time / 100) % 4;
+        const offset = anim === 'run' ? 4 : 0;
+        for (const a of animated) {
+          const ctx = a.el.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, a.el.width, a.el.height);
+          const s = a.scale * zoom * CELL;
+          drawFrame(ctx, a.sheet, a.w, a.h, f + offset, a.el.width / 2, a.el.height - 6, s, false);
+        }
+        // Horde
+        for (let y = 0; y < horde.height; y += 32)
+          for (let x = 0; x < horde.width; x += 32)
+            hctx.drawImage(atlas, floor.x, floor.y, 16, 16, x, y, 32, 32);
+        hctx.fillStyle = 'rgba(0,0,0,0.4)';
+        hctx.fillRect(0, 0, horde.width, horde.height);
+        for (const c of crowd) {
+          const tier = hordeTier < 0 ? c.tier : hordeTier;
+          const frame = 4 + ((Math.floor(time / 90 + c.phase) | 0) % 4);
+          drawFrame(hctx, c.s.tiers[tier], c.s.w, c.s.h, frame, c.x, c.y, c.s.scale, c.flip);
+        }
+        requestAnimationFrame(render);
+      }
+
+      // ------------------------------------------------------------------ Boutons
+
+      function group(attr, onPick) {
+        const buttons = document.querySelectorAll(`[data-${attr}]`);
+        for (const b of buttons)
+          b.addEventListener('click', () => {
+            buttons.forEach((o) => o.classList.toggle('on', o === b));
+            onPick(b.dataset[attr]);
+          });
+      }
+      group('anim', (v) => (anim = v));
+      group('zoom', (v) => {
+        zoom = +v;
+        resize();
+      });
+      group('horde', (v) => (hordeTier = +v));
+
+      resize();
+      requestAnimationFrame(render);
+    </script>
+  </body>
+</html>
