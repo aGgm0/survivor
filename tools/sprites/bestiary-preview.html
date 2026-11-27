@@ -387,16 +387,19 @@
           let top = 0;
           while (top < canvas.height && !filled(x0 + wings.body, top)) top++;
           const shape = f % 2 === 0 ? WING_UP : WING_DOWN;
-          const dy = f % 2 === 0 ? -4 : 0;
-          shape.forEach((row, j) =>
-            [...row].forEach((c, i) => {
-              const x = x0 + i;
-              const y = top + dy + j;
-              if (c === '.' || y < 0 || filled(x, y)) return;
-              ctx.fillStyle = c === 'I' ? wings.ink : wings.skin;
-              ctx.fillRect(x, y, 1, 1);
-            }),
-          );
+          // Plus bas sur le corps (retour du 2026-11-27)
+          const dy = f % 2 === 0 ? -2 : 2;
+          // Une aile de chaque côté : la droite est le miroir de la gauche (bord droit de l'image).
+          for (const side of [0, 1])
+            shape.forEach((row, j) =>
+              [...row].forEach((c, i) => {
+                const x = side ? x0 + frameW - 1 - i : x0 + i;
+                const y = top + dy + j;
+                if (c === '.' || y < 0 || filled(x, y)) return;
+                ctx.fillStyle = c === 'I' ? wings.ink : wings.skin;
+                ctx.fillRect(x, y, 1, 1);
+              }),
+            );
         }
       }
 

@@ -538,7 +538,7 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
   - **Blindé** (`masked_orc` repeint) : lent, beaucoup de PV, 50 / 0 (il faut de la magie)
   - **Chaman** (`orc_shaman` repeint) : reste à distance, boule lente annoncée, 0 / 30 ; projectiles ennemis (aussi pour les boss du bloc C) ; le plus cher, passe au bloc C si le bloc B déborde
   - **Kamikaze** (`wogol`) : fonce, s'arrête, explose (cercle annoncé)
-  - **Essaim** (`imp` ×1,3, **corps violet, cornes rouges, petites ailes de chauve-souris qui battent** : à valider sur la planche) : paquets de 8 à 10 ; fiche validée le 2026-11-27 : 3 PV, **vitesse 200** (comme le joueur), 2 dégâts, 0,4 XP, rayon 7, 0 / 0, pas d'or
+  - **Essaim** (`imp` ×1,3, **corps violet, cornes rouges, une paire de petites ailes de chauve-souris (une de chaque côté, à mi-corps) qui battent** : à valider sur la planche) : paquets de 8 à 10 ; fiche validée le 2026-11-27 : 3 PV, **vitesse 200** (comme le joueur), 2 dégâts, 0,4 XP, rayon 7, 0 / 0, pas d'or
   - **Chargeur** (`orc_warrior` repeint) : petite charge annoncée (celle du boss, en court), 30 / 0
   - **Diviseur** (`big_zombie` repeint, ou `goblin`) : se coupe en 2 petits à sa mort, 10 / 10
   - Méthode : **un ennemi à la fois** (fiche → code + F2 → essai en jeu, l'utilisateur valide chaque étape). Ordre : planche de design → Essaim puis Blindé (sprite à revoir : le masque fait crâne) → Kamikaze, Chargeur, Diviseur → Chaman ; chiffres validés avant chaque ennemi ; visibles par F2 seulement, ils entrent dans les vagues au bloc D (partie de 10 min inchangée)
