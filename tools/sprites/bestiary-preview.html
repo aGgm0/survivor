@@ -2,7 +2,7 @@
 <!--
   Planche de design du bestiaire (0.4, bloc B). Ouvrir avec le serveur de dev :
   http://localhost:5173/tools/sprites/bestiary-preview.html
-  Les 6 nouveaux démons proposés, chacun en 3 paliers (0-10, 10-20, 20-30 min), à côté des ennemis
+  Les 6 nouveaux démons proposés (une seule version : pas de changement par palier), à côté des ennemis
   actuels, et une vue « dans la horde » à la taille du jeu pour juger la lisibilité.
   Les couleurs sont calculées ici, dans le navigateur, à partir du pack 0x72 (CC0) : rien n'est écrit
   sur le disque. Une fois les choix faits, un script (comme tank-demon.mjs) produira les vrais sprites.
@@ -101,22 +101,10 @@
         color: #ece6d6;
         font-weight: normal;
       }
-      .tiers {
-        display: flex;
-        gap: 10px;
-      }
-      .tier {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-      }
-      .tier span {
-        font-size: 10px;
-        color: #a89f8c;
-      }
       .stage {
         background: #2a2630;
+        /* Dans une carte (colonne flex), sinon la case s'étire à la largeur de la carte */
+        align-self: flex-start;
       }
       .tag {
         font-size: 10px;
@@ -138,8 +126,8 @@
   <body>
     <h1>Bestiaire : planche de design</h1>
     <p>
-      6 nouveaux démons (noms provisoires) en 3 paliers : 0-10, 10-20 et 20-30 min. Couleurs
-      calculées à partir du pack 0x72 : essais, pas encore les sprites du jeu.
+      6 nouveaux démons (noms provisoires), à côté des ennemis actuels. Couleurs calculées à partir
+      du pack 0x72 : essais, pas encore les sprites du jeu.
     </p>
 
     <div class="toolbar">
@@ -152,7 +140,7 @@
       <button data-zoom="4">×4</button>
     </div>
 
-    <h2>Ennemis actuels (référence, palier 1)</h2>
+    <h2>Ennemis actuels (référence)</h2>
     <div class="row" id="current"></div>
 
     <h2>Nouveaux ennemis</h2>
@@ -163,13 +151,6 @@
       Tous les ennemis mélangés sur le sol du jeu, à l'échelle réelle : chaque type doit se
       reconnaître d'un coup d'œil.
     </p>
-    <div class="toolbar">
-      <span class="note">Palier :</span>
-      <button data-horde="0" class="on">0-10 min</button>
-      <button data-horde="1">10-20 min</button>
-      <button data-horde="2">20-30 min</button>
-      <button data-horde="-1">Tout mélangé</button>
-    </div>
     <canvas id="horde" width="1100" height="420" style="max-width: 100%"></canvas>
 
     <script type="module">
@@ -182,7 +163,6 @@
 
       /** Rampes du sombre au clair. La peau des orcs (verte) devient la peau des démons du pack. */
       const DEMON_SKIN = ['#3a1c38', '#5f2d56', '#9f294e', '#da4e38', '#f08a5b'];
-      const TIER_NAMES = ['0-10 min', '10-20 min', '20-30 min'];
       /** Yeux et os (pixels presque blancs) : blancs, puis braise, puis violet du vide. */
       const EYES = ['#fdf7ed', '#ffb030', '#c58cff'];
 
@@ -240,6 +220,8 @@
               '5f2d56': y < 9 ? '#e0402a' : '#3e1e66',
               '62232f': '#2a1040',
             })[hex],
+          // Petites ailes de chauve-souris dans le dos, qui battent (retour du 2026-11-27).
+          wings: { ink: '#222222', skin: '#5a2a90', body: 4 },
         },
         {
           id: 'charger',
@@ -384,7 +366,38 @@
           d[i + 2] = rgb[2];
         }
         ctx.putImageData(img, 0, 0);
+        if (def.wings) addWings(out, sheet.width / 8, def.wings);
         return out;
+      }
+
+      /**
+       * Ailes en pixels (I = contour, M = membrane), collées au dos (à gauche : les sprites du pack
+       * regardent à droite). Ailes levées sur les images paires, baissées sur les impaires : elles
+       * battent pendant l'animation. Ancrées sur le haut du dos (1re case remplie de la colonne
+       * `body`), qui monte et descend en courant.
+       */
+      const WING_UP = ['I...', 'II..', 'IMI.', 'IMMI', '.IMM', '..II'];
+      const WING_DOWN = ['...I', '.IIM', 'IMMM', 'IMIM', 'I.I.'];
+      function addWings(canvas, frameW, wings) {
+        const ctx = canvas.getContext('2d');
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const filled = (x, y) => img.data[(y * canvas.width + x) * 4 + 3] > 0;
+        for (let f = 0; f < 8; f++) {
+          const x0 = f * frameW;
+          let top = 0;
+          while (top < canvas.height && !filled(x0 + wings.body, top)) top++;
+          const shape = f % 2 === 0 ? WING_UP : WING_DOWN;
+          const dy = f % 2 === 0 ? -4 : 0;
+          shape.forEach((row, j) =>
+            [...row].forEach((c, i) => {
+              const x = x0 + i;
+              const y = top + dy + j;
+              if (c === '.' || y < 0 || filled(x, y)) return;
+              ctx.fillStyle = c === 'I' ? wings.ink : wings.skin;
+              ctx.fillRect(x, y, 1, 1);
+            }),
+          );
+        }
       }
 
       // ------------------------------------------------------------------ Chargement
@@ -462,7 +475,7 @@
       function variants(def) {
         if (!sheets.has(def.sprite)) sheets.set(def.sprite, sheetFor(def.sprite));
         const base = sheets.get(def.sprite);
-        return { base, tiers: [0, 1, 2].map((t) => recolor(base.canvas, def, t)) };
+        return { base, sheet: recolor(base.canvas, def, 0) };
       }
 
       for (const c of CURRENT) {
@@ -479,7 +492,7 @@
       for (const c of CURRENT.filter((c) => c.sprite !== 'big_demon')) {
         const s = sheets.get(c.sprite);
         hordeSprites.push({
-          tiers: [s.canvas, s.canvas, s.canvas],
+          sheet: s.canvas,
           w: s.w,
           h: s.h,
           scale: c.scale,
@@ -487,7 +500,7 @@
       }
 
       for (const def of CANDIDATES) {
-        const { base, tiers } = variants(def);
+        const { base, sheet } = variants(def);
         const card = document.createElement('div');
         card.className = 'card';
         const [phys, mag] = def.resist;
@@ -499,22 +512,11 @@
             <span class="tag mag">mag. ${mag}</span>
           </div>
           <div class="meta">${def.role}</div>`;
-        const row = document.createElement('div');
-        row.className = 'tiers';
-        tiers.forEach((t, i) => {
-          const cell = document.createElement('div');
-          cell.className = 'tier';
-          cell.append(stage(t, base.w, base.h, def.scale));
-          const label = document.createElement('span');
-          label.textContent = TIER_NAMES[i];
-          cell.append(label);
-          row.append(cell);
-        });
-        card.append(row);
+        card.append(stage(sheet, base.w, base.h, def.scale));
         document.getElementById('candidates').append(card);
         if (def.id !== 'splitterAlt')
           hordeSprites.push({
-            tiers,
+            sheet,
             w: base.w,
             h: base.h,
             scale: def.scale,
@@ -529,7 +531,6 @@
       hctx.imageSmoothingEnabled = false;
       // Sol du jeu : floor_1 du pack, assombri comme en jeu (FLOOR.darken 0,4).
       const floor = list.get('floor_1');
-      let hordeTier = 0;
       /** Aléatoire fixe : la même horde à chaque rechargement. */
       let seed = 7;
       const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -547,7 +548,6 @@
             y: cy + (k ? (rand() - 0.5) * 30 : 0),
             phase: rand() * 4,
             flip: rand() < 0.5,
-            tier: Math.floor(rand() * 3),
           });
       }
       crowd.sort((a, b) => a.y - b.y);
@@ -587,9 +587,8 @@
         hctx.fillStyle = 'rgba(0,0,0,0.4)';
         hctx.fillRect(0, 0, horde.width, horde.height);
         for (const c of crowd) {
-          const tier = hordeTier < 0 ? c.tier : hordeTier;
           const frame = 4 + ((Math.floor(time / 90 + c.phase) | 0) % 4);
-          drawFrame(hctx, c.s.tiers[tier], c.s.w, c.s.h, frame, c.x, c.y, c.s.scale, c.flip);
+          drawFrame(hctx, c.s.sheet, c.s.w, c.s.h, frame, c.x, c.y, c.s.scale, c.flip);
         }
         requestAnimationFrame(render);
       }
@@ -609,7 +608,6 @@
         zoom = +v;
         resize();
       });
-      group('horde', (v) => (hordeTier = +v));
 
       resize();
       requestAnimationFrame(render);
