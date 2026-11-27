@@ -59,6 +59,11 @@ export interface EnemyType {
    * éparpillés dans un rayon de `spread` px. Absent = un par un.
    */
   readonly pack?: { readonly min: number; readonly max: number; readonly spread: number };
+  /**
+   * Bouscule la horde pour atteindre le joueur : il traverse les autres ennemis en les écartant,
+   * sauf les élites et les boss (qui le bloquent normalement). Essaim.
+   */
+  readonly shoves?: boolean;
   /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
@@ -154,19 +159,23 @@ export const ENEMY_TYPES = {
   },
   /**
    * Essaim (0.4, bloc B, fiche validée le 2026-11-27) : petits démons violets ailés, en paquet de
-   * 8 à 10, aussi rapides que le joueur. Seuls, presque rien ; un paquet qui arrive au contact
-   * fait ~20 dégâts d'un coup. Les armes de zone les rasent. Pas encore dans les vagues (bloc D).
+   * 12 à 15, plus rapides que le joueur, qui bousculent la horde. Seuls, presque rien ; un paquet
+   * qui arrive au contact fait ~25-30 dégâts. Les armes de zone les rasent. Pas encore dans les
+   * vagues (bloc D).
    */
   swarm: {
     id: 'swarm',
     hp: 3, // n'importe quel coup le tue
-    speed: 200, // comme le joueur : on ne le sème pas en ligne droite
+    speed: 220, // 200 → 220 (2026-11-27, « un peu plus rapide ») : plus rapide que le joueur (200)
     contactDamage: 2,
     xp: 0.4, // ~4 par paquet
     radius: 7,
     color: '#8a4cd0',
     // Pas d'or : en paquet, il en ferait pleuvoir
-    pack: { min: 8, max: 10, spread: 40 },
+    // 8-10 → 12-15 (2026-11-27, « plus d'essaims dans le groupe ») ; un peu plus large
+    pack: { min: 12, max: 15, spread: 48 },
+    // Retour du 2026-11-27 : il bouscule tout pour arriver jusqu'à toi, sauf élites et boss
+    shoves: true,
     preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */

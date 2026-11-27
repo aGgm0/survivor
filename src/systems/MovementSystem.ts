@@ -117,6 +117,13 @@ export class MovementSystem {
         ny /= dist;
       }
 
+      // Essaim (`shoves`) : il traverse la horde. Lui ne subit rien des ennemis ordinaires (ni
+      // poussée, ni file d'attente) ; eux sont écartés de son chemin comme par un plus gros.
+      // Les élites et les boss ne se laissent pas bousculer : entre eux, la règle normale.
+      const iShove = e.type.shoves === true && !other.type.shoves && !isSolid(other);
+      if (iShove) continue;
+      const shovedBy = other.type.shoves === true && !e.type.shoves && !isSolid(e);
+
       const otherMass = other.mass;
       const overlapRatio = (minDist - dist) / minDist; // 0 = effleure, 1 = superposés
       // File d'attente : un voisin aussi gros ou plus gros que moi, DEVANT moi (entre moi et
@@ -125,19 +132,22 @@ export class MovementSystem {
       // Mais seulement s'il n'avance pas lui-même : un voisin qui avance vers le joueur à ma
       // vitesse ne me bloque pas. Sans ça, toute la horde se figeait de proche en proche (chacun
       // attendait celui de devant, même quand il repartait) et avançait à ~40 % de sa vitesse.
-      if (otherMass >= myMass && nx * px + ny * py < -CROWD.queueConeCos) {
+      if (!shovedBy && otherMass >= myMass && nx * px + ny * py < -CROWD.queueConeCos) {
         const otherForward = other.vx * px + other.vy * py;
         const stalled = speed > 0 ? Math.max(0, 1 - otherForward / speed) : 0;
         const block = overlapRatio * Math.min(1, stalled);
         if (block > blockAmount) blockAmount = block;
       }
-      if (otherMass > myMass && pushesTowardTarget(nx, ny, px, py)) {
+      if ((shovedBy || otherMass > myMass) && pushesTowardTarget(nx, ny, px, py)) {
         const otherToTarget = Math.hypot(targetX - other.x, targetY - other.y);
         if (otherToTarget > distToTarget) {
           // Un plus gros derrière moi me rentre dedans : plus il pousse fort, moins j'insiste
           // pour avancer (je me laisse déborder). N'arrive que dans la mêlée : en terrain
           // dégagé, un gros (plus lent) ne rattrape jamais un petit.
-          const pressure = (overlapRatio * (otherMass - myMass)) / (otherMass + myMass);
+          // (L'Essaim, plus petit, pousse comme s'il était bien plus gros.)
+          const pressure = shovedBy
+            ? overlapRatio
+            : (overlapRatio * (otherMass - myMass)) / (otherMass + myMass);
           if (pressure > yieldAmount) yieldAmount = pressure;
           // Et sa poussée m'écarte sur le côté au lieu de m'écraser vers le joueur.
           const along = nx * px + ny * py;
@@ -161,7 +171,8 @@ export class MovementSystem {
       // l'écart (avec 2 : un rapide ne freine un tank qu'à 0,06 au lieu de 0,3).
       const myM = myMass ** CROWD.massContrast;
       const otherM = otherMass ** CROWD.massContrast;
-      const weight = (2 * otherM) / (myM + otherM);
+      // Bousculé par l'Essaim : la poussée la plus forte (comme par un ennemi bien plus gros).
+      const weight = shovedBy ? 2 : (2 * otherM) / (myM + otherM);
       // Répulsion qui se raidit : r / (1 - r) vaut ~r quand ils se frôlent, mais grimpe vite
       // quand ils s'enfoncent (×3 à 75 %). Sans ça, la pression de la foule écrase les
       // ennemis les uns dans les autres (les tanks finissaient fondus en une seule masse).
@@ -194,6 +205,11 @@ export class MovementSystem {
     this.nextVx[index] = e.vx + dvx;
     this.nextVy[index] = e.vy + dvy;
   }
+}
+
+/** Élites et boss : l'Essaim ne les bouscule pas. */
+function isSolid(e: Enemy): boolean {
+  return e.type.elite === true || e.type.boss === true;
 }
 
 /** Vrai si la poussée (nx, ny) a une composante vers la cible (px, py). */
