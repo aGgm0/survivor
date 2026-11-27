@@ -5,7 +5,8 @@
 // - heaume fermé en dôme, visière avec 2 yeux blancs de 1 × 2 ;
 // - grandes cornes de bélier qui partent sur les côtés du heaume ;
 // - épaulières d'acier à pointe ;
-// - plastron d'acier riveté sur tout le torse, ceinture et jambières de fer, bras rouges.
+// - corps de démon rouge, ceinture et jambières de fer (le plastron et la « mâchoire » de fer
+//   essayés le 2026-11-27 ont été retirés : « bizarre »).
 // Toutes les pièces sont placées par rapport au trait du haut de la tête, retrouvé dans chaque
 // image : la tête monte, descend et s'écrase différemment d'une image à l'autre.
 // 8 images de 32 × 36 (4 au repos puis 4 en course). Atlas : `node tools/sprites/monsters.mjs`.
@@ -138,26 +139,6 @@ function armoredFrame(atlas, frameX) {
   stamp(c, hx - 5, hy + 2, PAULDRON);
   stamp(c, hx + 10, hy + 3, PAULDRON_RIGHT);
 
-  // Plastron : tout le torse, du dessous du visage jusqu'à la ceinture (1re ligne de contour
-  // de 15 px ou plus), devient de l'acier ; les points de suture deviennent des rivets clairs.
-  // Les bras, sur les côtés, gardent la peau rouge.
-  const inkRun = (y) => {
-    let best = 0;
-    let run = 0;
-    for (let x = 0; x < FRAME_W; x++) {
-      run = orig.get(x, y) === INK ? run + 1 : 0;
-      best = Math.max(best, run);
-    }
-    return best;
-  };
-  for (let y = hy + 5; y < FRAME_H && inkRun(y) < 15; y++) {
-    for (let x = hx + 2; x <= hx + 11; x++) {
-      const hex = orig.get(x, y);
-      if (hex === 'aa8d7a') c.set(x, y, STEEL);
-      else if (hex === '775c55') c.set(x, y, STEEL_DARK);
-      else if (hex === '333333') c.set(x, y, STEEL_LIGHT);
-    }
-  }
   return img;
 }
 
