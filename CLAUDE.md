@@ -533,15 +533,15 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
 - [x] `RunFlow` (`scenes/game/RunFlow.ts` : mort, victoire, prolongations, sans fin, écran de fin, inscription unique au profil) sorti de `GameScene` (962 → 912 lignes), testé seul (`tests/RunFlow.test.ts`) ; essayé en jeu (victoire à 10:00 par F2, sans fin, mort) (2026-11-27)
 
 **Bloc B — Bestiaire**
-- [ ] 8 à 10 types d'ennemis (dont des blindés), apparences par palier de temps : **0-10 / 10-20 / 20-30 min** (validé le 2026-11-27), une version de plus en plus sombre et menaçante par palier, repeinte par script comme le tank démon
+- [ ] 8 à 10 types d'ennemis (dont des blindés), apparences par palier de temps : **0-10 / 10-20 / 20-30 min** (validé le 2026-11-27) ; **pas d'assombrissement d'un palier à l'autre, pour aucun ennemi** (retour du 2026-11-27) : seuls les yeux changent sur la planche pour l'instant <!-- TODO: ce qui distingue un palier (rien, les yeux, un détail ?) -->
 - [ ] **Plan validé le 2026-11-27** (« ok reco ») : 6 nouveaux démons (noms provisoires), chacun oblige à changer quelque chose :
   - **Blindé** (`masked_orc` repeint) : lent, beaucoup de PV, 50 / 0 (il faut de la magie)
   - **Chaman** (`orc_shaman` repeint) : reste à distance, boule lente annoncée, 0 / 30 ; projectiles ennemis (aussi pour les boss du bloc C) ; le plus cher, passe au bloc C si le bloc B déborde
   - **Kamikaze** (`wogol`) : fonce, s'arrête, explose (cercle annoncé)
-  - **Essaim** (`imp` en petit, teinté) : paquets de 8 à 10, très rapides, un coup suffit
+  - **Essaim** (`imp` ×1,3, **corps violet, cornes rouges** : à valider sur la planche) : paquets de 8 à 10 ; fiche validée le 2026-11-27 : 3 PV, **vitesse 200** (comme le joueur), 2 dégâts, 0,4 XP, rayon 7, 0 / 0, pas d'or
   - **Chargeur** (`orc_warrior` repeint) : petite charge annoncée (celle du boss, en court), 30 / 0
   - **Diviseur** (`big_zombie` repeint, ou `goblin`) : se coupe en 2 petits à sa mort, 10 / 10
-  - Ordre : planche de design → Blindé et Essaim (données seules) → Kamikaze, Chargeur, Diviseur → Chaman ; chiffres validés avant chaque ennemi ; visibles par F2 seulement, ils entrent dans les vagues au bloc D (partie de 10 min inchangée)
+  - Méthode : **un ennemi à la fois** (fiche → code + F2 → essai en jeu, l'utilisateur valide chaque étape). Ordre : planche de design → Essaim puis Blindé (sprite à revoir : le masque fait crâne) → Kamikaze, Chargeur, Diviseur → Chaman ; chiffres validés avant chaque ennemi ; visibles par F2 seulement, ils entrent dans les vagues au bloc D (partie de 10 min inchangée)
 - [ ] **Résistances par palier** <!-- TODO: à valider. Reco : les PV montent déjà avec les vagues ; chaque palier ajoute +10 aux résistances que le type a DÉJÀ (tank 0 / 50 → 0 / 60 → 0 / 70), jamais aux autres, plafond 70 : le type garde son identité et la pénétration reste un choix, pas une obligation -->
 - [ ] **Design de tous les nouveaux ennemis** (demandé le 2026-11-27), fait pendant le développement des 30 min et pas après : apparence de chacun (sprite, couleurs, animations), lisible d'un coup d'œil dans la horde et distincte des autres ; une planche de comparaison pour choisir, comme pour le tank démon
 - [x] **Tank redessiné en démon rouge** (avancé en 0.2.2) : l'orc `ogre` du pack repeint aux couleurs des démons, cornes en croissant, yeux blancs (`tools/sprites/tank-demon.mjs`, atlas `sprites/monsters/` collé sous celui du pack, l'ogre en secours). Comparaison : `tools/sprites/variants-preview.html`

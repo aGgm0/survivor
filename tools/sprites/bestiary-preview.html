@@ -231,8 +231,15 @@
           scale: 1.3,
           resist: [0, 0],
           role: 'En paquet de 8 à 10, très rapide, un coup suffit : récompense les armes de zone.',
-          skin: ['#3a2a08', '#7a5a10', '#c49a1e', '#f0d040', '#fff3a0'],
-          all: true,
+          // Retour du 2026-11-27 : corps violet, cornes rouges. L'imp n'a qu'une couleur de corps
+          // (da4e38) ; cornes et pieds partagent le même violet (5f2d56) : on les sépare par la
+          // hauteur dans l'image (cornes en haut, pieds en bas).
+          paint: (hex, y) =>
+            ({
+              da4e38: '#8a4cd0',
+              '5f2d56': y < 9 ? '#e0402a' : '#3e1e66',
+              '62232f': '#2a1040',
+            })[hex],
         },
         {
           id: 'charger',
@@ -301,14 +308,13 @@
       }
 
       /**
-       * Palier : 1 = couleurs du type ; 2 = plus sombre, plus saturé (braise) ; 3 = tiré vers le
-       * noir violet du vide. Le contour n'est jamais touché : la silhouette reste lisible.
+       * Palier : les couleurs du type ne changent plus (retour du 2026-11-27 : pas d'assombrissement,
+       * pour aucun ennemi). Seuls les yeux changent pour l'instant (EYES). `mix` reste pour d'autres essais.
        */
-      function applyTier(rgb, tier) {
-        if (tier === 1) return mix(rgb, [20, 6, 8], 0.25);
-        if (tier === 2) return mix(rgb, [30, 12, 56], 0.38);
+      function applyTier(rgb) {
         return rgb;
       }
+      void mix;
 
       /** Sorte de pixel : contour, yeux / os, peau (verte chez les orcs), le reste. */
       function classify(r, g, b, def) {
@@ -327,7 +333,8 @@
         out.height = sheet.height;
         const ctx = out.getContext('2d');
         ctx.drawImage(sheet, 0, 0);
-        if (!def.skin && tier === 0) return out;
+        if (!def.skin && !def.paint && tier === 0) return out;
+        const frameH = sheet.height;
         const img = ctx.getImageData(0, 0, out.width, out.height);
         const d = img.data;
         // Bornes de luminosité de chaque groupe sur tout le sprite : la rampe couvre du plus
@@ -343,6 +350,20 @@
         }
         for (let i = 0; i < d.length; i += 4) {
           if (d[i + 3] === 0) continue;
+          if (def.paint) {
+            const hex = [d[i], d[i + 1], d[i + 2]]
+              .map((v) => v.toString(16).padStart(2, '0'))
+              .join('');
+            const y = Math.floor(i / 4 / out.width) % frameH;
+            const painted = def.paint(hex, y);
+            const rgb = painted
+              ? hexToRgb(painted)
+              : hex === 'fdf7ed'
+                ? hexToRgb(EYES[tier])
+                : null;
+            if (rgb) [d[i], d[i + 1], d[i + 2]] = applyTier(rgb, tier);
+            continue;
+          }
           const kind = classify(d[i], d[i + 1], d[i + 2], def);
           if (kind === 'ink') continue;
           let rgb;
