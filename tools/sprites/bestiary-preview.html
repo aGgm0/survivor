@@ -166,23 +166,72 @@
       /** Yeux et os (pixels presque blancs) : blancs, puis braise, puis violet du vide. */
       const EYES = ['#fdf7ed', '#ffb030', '#c58cff'];
 
+      /** Petites cornes en os, au-dessus de la tête (x 5 et 12 : la tête va de 4 à 13). */
+      const INK = '#222222';
+      const BONE = '#fdf7ed';
+      const HORN_LEFT = [
+        [4, -1, INK],
+        [5, -1, BONE],
+        [6, -1, INK],
+        [3, -2, INK],
+        [4, -2, BONE],
+        [5, -2, INK],
+        [3, -3, INK],
+      ];
+      const HORNS = [...HORN_LEFT, ...HORN_LEFT.map(([x, dy, c]) => [17 - x, dy, c])];
+
       /**
        * Les nouveaux ennemis. `skin` : rampe de la peau (pixels verts des orcs, ou tous les pixels
        * colorés si `all`) ; `gear` : rampe du reste (armure, robe...) ; absent = couleurs du pack.
        */
       const CANDIDATES = [
         {
-          id: 'armored',
-          name: 'Blindé',
+          id: 'armoredA',
+          name: 'Blindé A : heaume de fer',
           sprite: 'masked_orc',
           scale: 2.4,
           resist: [50, 0],
-          role: 'Lent, beaucoup de PV, armure physique : il faut de la magie (l’inverse du tank).',
-          skin: DEMON_SKIN,
-          gear: ['#24222c', '#46444f', '#6e6c7a', '#a4a2b0', '#dcdae4'],
-          // Le masque blanc du pack faisait penser à un crâne (mort-vivant) : il devient un heaume
-          // d'acier, avec une fente rouge au niveau des yeux.
-          whites: 'helm',
+          role: 'Le masque du pack (qui faisait crâne) devient un heaume de fer fermé, yeux rouges dans la fente, grille à la place des dents. Peau de démon, cornes du tank.',
+          paint: (hex, y, x, ry) => {
+            if (hex === '222222' && (x === 9 || x === 10) && (ry === 4 || ry === 5))
+              return '#ff4a2a';
+            return {
+              '3d734f': '#da4e38', // peau
+              314152: '#9f294e', // ombre de la peau
+              fdf7ed: ry <= 3 ? '#b8bcc8' : '#8a8f9c', // heaume (reflet en haut)
+              d3bfa9: '#4a4e5a', // grille
+              '8f4029': '#4a4e5a', // fer (bras, jambes)
+              '62232f': '#2a2a34',
+            }[hex];
+          },
+          patch: HORNS,
+        },
+        {
+          id: 'armoredB',
+          name: 'Blindé B : casque d’acier',
+          sprite: 'orc_warrior',
+          scale: 2.4,
+          resist: [50, 0],
+          role: 'Tête de démon rouge visible, casque d’acier sur le haut du crâne, yeux rouges, défenses blanches, jambières de fer. Cornes du tank.',
+          paint: (hex, y, x, ry) => {
+            if (hex === '3d734f') return ry <= 1 ? '#b8bcc8' : ry <= 3 ? '#8a8f9c' : '#da4e38';
+            if (
+              hex === '222222' &&
+              ry === 5 &&
+              x >= 7 &&
+              x <= 12 &&
+              x !== 9 &&
+              x !== 10 &&
+              x !== 11
+            )
+              return '#ff4a2a';
+            return {
+              314152: '#9f294e',
+              '62232f': '#2a2a34', // ceinture
+              '8f4029': '#4a4e5a', // jambières de fer
+            }[hex];
+          },
+          patch: HORNS,
         },
         {
           id: 'shaman',
@@ -317,6 +366,8 @@
         ctx.drawImage(sheet, 0, 0);
         if (!def.skin && !def.paint && tier === 0) return out;
         const frameH = sheet.height;
+        // Haut de chaque image (1re ligne remplie) : la tête monte et descend en courant.
+        const tops = topsOf(ctx, out.width, out.height);
         const img = ctx.getImageData(0, 0, out.width, out.height);
         const d = img.data;
         // Bornes de luminosité de chaque groupe sur tout le sprite : la rampe couvre du plus
@@ -336,8 +387,10 @@
             const hex = [d[i], d[i + 1], d[i + 2]]
               .map((v) => v.toString(16).padStart(2, '0'))
               .join('');
+            const px = (i / 4) % out.width;
             const y = Math.floor(i / 4 / out.width) % frameH;
-            const painted = def.paint(hex, y);
+            const frame = Math.floor(px / (out.width / 8));
+            const painted = def.paint(hex, y, px % (out.width / 8), y - tops[frame]);
             const rgb = painted
               ? hexToRgb(painted)
               : hex === 'fdf7ed'
@@ -367,7 +420,32 @@
         }
         ctx.putImageData(img, 0, 0);
         if (def.wings) addWings(out, sheet.width / 8, def.wings);
+        if (def.patch) addPatch(out, def.patch, tops);
         return out;
+      }
+
+      /** 1re ligne remplie de chacune des 8 images. */
+      function topsOf(ctx, width, height) {
+        const d = ctx.getImageData(0, 0, width, height).data;
+        const fw = width / 8;
+        return Array.from({ length: 8 }, (_, f) => {
+          for (let y = 0; y < height; y++)
+            for (let x = f * fw; x < (f + 1) * fw; x++) if (d[(y * width + x) * 4 + 3]) return y;
+          return 0;
+        });
+      }
+
+      /** Pixels ajoutés [x, dy, couleur], dy compté depuis le haut de chaque image (cornes...). */
+      function addPatch(canvas, patch, tops) {
+        const ctx = canvas.getContext('2d');
+        const fw = canvas.width / 8;
+        for (let f = 0; f < 8; f++)
+          for (const [x, dy, color] of patch) {
+            const y = tops[f] + dy;
+            if (y < 0) continue;
+            ctx.fillStyle = color;
+            ctx.fillRect(f * fw + x, y, 1, 1);
+          }
       }
 
       /**
