@@ -191,14 +191,19 @@
           sprite: 'masked_orc',
           scale: 2.4,
           resist: [50, 0],
-          role: 'Le masque du pack (qui faisait crâne) devient un heaume de fer fermé, yeux rouges dans la fente, grille à la place des dents. Peau de démon, cornes du tank.',
-          paint: (hex, y, x, ry) => {
-            if (hex === '222222' && (x === 9 || x === 10) && (ry === 4 || ry === 5))
-              return '#ff4a2a';
+          role: 'Choisi (2026-11-27). Le masque du pack (qui faisait crâne) devient un heaume de fer, 2 yeux blancs comme le tank, grille à la place des dents. Peau de démon, petites cornes.',
+          // Yeux trouvés par le motif du masque, image par image (la tête ne s'écrase pas pareil
+          // à chaque image) : lignes « D A A D » en x 8 à 11. 2 yeux blancs comme le tank : un
+          // de face (2 × 2, dans le trou du masque) et un de côté (x 12).
+          paint: (hex, y, x, ry, at) => {
+            const eyeRow = at(8, y) === 'fdf7ed' && at(9, y) === '222222' && at(11, y) === 'fdf7ed';
+            if (eyeRow && (x === 9 || x === 10 || x === 12)) return '#fdf7ed';
+            // Reflet sur la 1re ligne du heaume (celle où le masque est plein de x 9 à 14)
+            const topBand = [9, 10, 11, 12, 13, 14].every((k) => at(k, y) === 'fdf7ed');
             return {
               '3d734f': '#da4e38', // peau
               314152: '#9f294e', // ombre de la peau
-              fdf7ed: ry <= 3 ? '#b8bcc8' : '#8a8f9c', // heaume (reflet en haut)
+              fdf7ed: topBand ? '#b8bcc8' : '#8a8f9c', // heaume
               d3bfa9: '#4a4e5a', // grille
               '8f4029': '#4a4e5a', // fer (bras, jambes)
               '62232f': '#2a2a34',
@@ -368,6 +373,7 @@
         const frameH = sheet.height;
         // Haut de chaque image (1re ligne remplie) : la tête monte et descend en courant.
         const tops = topsOf(ctx, out.width, out.height);
+        const orig = ctx.getImageData(0, 0, out.width, out.height).data;
         const img = ctx.getImageData(0, 0, out.width, out.height);
         const d = img.data;
         // Bornes de luminosité de chaque groupe sur tout le sprite : la rampe couvre du plus
@@ -390,7 +396,18 @@
             const px = (i / 4) % out.width;
             const y = Math.floor(i / 4 / out.width) % frameH;
             const frame = Math.floor(px / (out.width / 8));
-            const painted = def.paint(hex, y, px % (out.width / 8), y - tops[frame]);
+            const fx = px % (out.width / 8);
+            const x0 = px - fx;
+            /** Couleur d'origine d'un pixel de la même image (avant repeinte) */
+            const at = (x, yy) => {
+              if (x < 0 || x >= out.width / 8 || yy < 0 || yy >= frameH) return '';
+              const k = (yy * out.width + x0 + x) * 4;
+              if (!orig[k + 3]) return '';
+              return [orig[k], orig[k + 1], orig[k + 2]]
+                .map((v) => v.toString(16).padStart(2, '0'))
+                .join('');
+            };
+            const painted = def.paint(hex, y, fx, y - tops[frame], at);
             const rgb = painted
               ? hexToRgb(painted)
               : hex === 'fdf7ed'

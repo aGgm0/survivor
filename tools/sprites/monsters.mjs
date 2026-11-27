@@ -8,14 +8,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readPng, writePng } from '../ui/png.mjs';
+import { ARMORED_DEMON } from './armored-demon.mjs';
 import { SWARM_DEMON } from './swarm-demon.mjs';
 import { TANK_DEMON } from './tank-demon.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ATLAS = join(ROOT, 'public', 'assets', 'sprites', '0x72', '0x72_DungeonTilesetII_v1.7.png');
 const OUT_DIR = join(ROOT, 'public', 'assets', 'sprites', 'monsters');
-/** Dans l'ordre des rangées : le tank reste en haut (sa position ne change pas). */
-const MONSTERS = [TANK_DEMON, SWARM_DEMON];
+/** Dans l'ordre des rangées : un nouveau monstre s'ajoute en bas (les autres ne bougent pas). */
+const MONSTERS = [TANK_DEMON, SWARM_DEMON, ARMORED_DEMON];
 
 const atlas = readPng(ATLAS);
 const width = Math.max(...MONSTERS.map((m) => m.w * 8));

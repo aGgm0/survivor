@@ -2,7 +2,10 @@ import { ENEMY_TYPE_LIST } from '../data/enemies';
 import { PASSIVES } from '../data/upgrades';
 
 /** Noms provisoires des nouveaux ennemis dans le menu de test (le jeu n'affiche pas encore de noms) */
-const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = { swarm: 'Essaim' };
+const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
+  swarm: 'Essaim',
+  armored: 'Blindé',
+};
 import { WEAPON_LIST } from '../data/weapons';
 
 /** Ce que le menu de test peut demander à la partie. */

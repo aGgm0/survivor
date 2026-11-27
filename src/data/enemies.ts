@@ -178,6 +178,26 @@ export const ENEMY_TYPES = {
     shoves: true,
     preview: true,
   },
+  /**
+   * Blindé (0.4, bloc B, fiche validée le 2026-11-27) : l'inverse du tank. Lent et costaud,
+   * armure physique : −33 % contre l'Arc, la Hache, les Chausse-trapes et l'Épée ; la magie le fait
+   * fondre. Avec des tanks dans la horde, il faut les deux types d'armes. Pas encore dans les vagues.
+   */
+  armored: {
+    id: 'armored',
+    big: true, // la Fournaise lui fait ×1,4
+    hp: 110,
+    speed: 60, // le plus lent : un mur qui avance
+    contactDamage: 10,
+    xp: 6,
+    radius: 18,
+    color: '#8a8f9c',
+    resistances: { physical: 50 },
+    // Recul imposé (comme les élites) : le calcul par la masse lui en laisserait ~60 %
+    knockbackFactor: 0.3,
+    goldChance: 0.075, // comme le tank
+    preview: true,
+  },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */
   crate: {
     id: 'crate',

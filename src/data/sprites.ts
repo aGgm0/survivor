@@ -135,6 +135,19 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     fallback: { idle: 'ogre_idle_anim', run: 'ogre_run_anim', scale: 2, frameTime: 0.13 },
   },
   boss: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
+  // Démon en armure, heaume de fer (tools/sprites/armored-demon.mjs) ; le masked_orc du pack en secours.
+  armored: {
+    idle: 'armored_demon_idle_anim',
+    run: 'armored_demon_run_anim',
+    scale: 2.4,
+    frameTime: 0.14,
+    fallback: {
+      idle: 'masked_orc_idle_anim',
+      run: 'masked_orc_run_anim',
+      scale: 2.4,
+      frameTime: 0.14,
+    },
+  },
   // Imp violet à cornes rouges et ailes (tools/sprites/swarm-demon.mjs), plus petit que le rapide ;
   // l'imp du pack en secours si l'atlas des monstres manque.
   swarm: {
