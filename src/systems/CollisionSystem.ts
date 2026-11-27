@@ -78,7 +78,13 @@ export class CollisionSystem {
       // Ensuite, son accélération limitée le fait ralentir en douceur.
       const playerTowardEnemy = player.vx * nx + player.vy * ny;
       const enemyOutward = e.vx * nx + e.vy * ny;
-      const needed = Math.max(0, playerTowardEnemy) - enemyOutward;
+      // Élan selon le poids (2026-11-27) : une élite ne reçoit que la part de recul qu'elle
+      // subit des armes (`knockbackFactor`), un boss rien du tout. Avant, une élite bousculée
+      // partait comme un basique (~20 px) : elle ne « pesait » rien au contact.
+      const share = e.type.knockbackImmune ? 0 : Math.min(1, e.type.knockbackFactor ?? 1);
+      // La vitesse qui rentre dans le joueur est toujours annulée en entier (sinon saccades) ;
+      // seul l'élan donné en plus est réduit.
+      const needed = Math.max(0, playerTowardEnemy) * share - enemyOutward;
       if (needed > 0) {
         e.vx += needed * nx;
         e.vy += needed * ny;

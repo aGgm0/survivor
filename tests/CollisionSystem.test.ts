@@ -68,6 +68,23 @@ describe('CollisionSystem — joueur', () => {
     expect(e.vx).toBeCloseTo(200);
   });
 
+  it('élan selon le poids : une élite en reçoit sa part de recul, un boss rien', () => {
+    for (const [type, expected] of [
+      [ENEMY_TYPES.basicElite, 200 * 0.25],
+      [ENEMY_TYPES.fastElite, 200 * 0.375],
+      [ENEMY_TYPES.boss, 0],
+    ] as const) {
+      const player = { x: 0, y: 0, vx: 200, vy: 0, radius: 16 };
+      const { pool, touching, system } = setup([]);
+      const e = pool.acquire();
+      if (!e) throw new Error();
+      e.spawn(type, type.radius + 10, 0); // chevauche le joueur
+      e.vx = -80; // fonce vers le joueur : cette vitesse-là est annulée en entier
+      system.pushOutOfPlayer(pool, player, touching);
+      expect(e.vx).toBeCloseTo(expected);
+    }
+  });
+
   it('ne compte pas un ennemi éloigné', () => {
     const player = { x: 0, y: 0, vx: 0, vy: 0, radius: 16 };
     const { pool, touching, system } = setup([[200, 0]]);
