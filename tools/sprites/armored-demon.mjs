@@ -2,7 +2,7 @@
 // `big_zombie` du pack 0x72 (CC0) pour le corps et l'animation, mais la silhouette change pour qu'il
 // ne ressemble plus au pack (retour du 2026-11-27 : « faut les rendre plus uniques ») :
 // - la masse verte qui flotte au-dessus de sa tête est retirée ;
-// - heaume fermé en dôme, visière avec 2 yeux blancs de 1 × 2 ;
+// - heaume en dôme au-dessus d'un visage de démon comme celui du tank (yeux, défenses) ;
 // - grandes cornes de bélier qui partent sur les côtés du heaume ;
 // - épaulières d'acier à pointe ;
 // - corps de démon rouge, ceinture et jambières de fer (le plastron et la « mâchoire » de fer
@@ -70,6 +70,8 @@ function headLine(c) {
  * Dessine une liste de lignes de pixels à partir de (x0, y0). Caractères : '#' contour, 'S' acier,
  * 'L' acier clair, 'D' acier sombre, 'B' os, 'b' os ombré, 'W' blanc (yeux), '.' rien (on garde).
  */
+const SKIN = 'da4e38';
+const SKIN_SHADE = '9f294e';
 const PALETTE = {
   '#': INK,
   S: STEEL,
@@ -78,6 +80,8 @@ const PALETTE = {
   B: BONE,
   b: BONE_SHADE,
   W: BONE,
+  r: SKIN,
+  c: SKIN_SHADE,
 };
 function stamp(c, x0, y0, rows, mirror = false) {
   rows.forEach((row, j) =>
@@ -91,6 +95,21 @@ function stamp(c, x0, y0, rows, mirror = false) {
 // Pièces, relatives au coin gauche (hx, hy) du trait du haut de la tête (12 px de large).
 /** Dôme du heaume, au-dessus du trait de la tête (3 lignes), de hx à hx + 11. */
 const HELM_DOME = ['...######...', '..#LLLLLL#..', '.#LSSSSSSS#.'];
+/**
+ * Visage, comme celui du tank (retour du 2026-11-27 : « que la tête soit mieux faite, comme le
+ * tank ») : peau rouge, ombre sous le heaume, œil de face 2 × 2 et œil de côté, bouche avec 2
+ * défenses. 10 px de large (entre les 2 contours de la tête), 8 lignes sous le trait du haut.
+ */
+const FACE = [
+  'crrrrrrrrr',
+  'crcccccccr',
+  'crWWrrrrWr',
+  'crWWrrrrWr',
+  'crrrrrrrrr',
+  'cBrrrrrBrr',
+  'cB#####Brr',
+  'crrrrrrrrr',
+];
 /** Corne de bélier gauche : part du bord du heaume et s'enroule vers l'extérieur et le haut. */
 const HORN = ['.##...', '#Bb#..', '#B#...', '#Bb##.', '.#bBB#', '..####'];
 /** Épaulière gauche à pointe (au-dessus du bras gauche, plus massif). */
@@ -117,19 +136,13 @@ function armoredFrame(atlas, frameX) {
       if (to) c.set(x, y, to);
     }
 
-  // Heaume : dôme au-dessus, bandeau d'acier sur la 1re ligne du visage, visière sur les yeux.
+  // Heaume : dôme au-dessus du trait de la tête, qui devient le bord d'acier du heaume.
   stamp(c, hx, hy - 3, HELM_DOME);
   for (let x = hx + 1; x <= hx + 10; x++) c.set(x, hy, x === hx + 1 ? STEEL_LIGHT : STEEL);
-  for (let x = hx + 1; x <= hx + 10; x++) c.set(x, hy + 1, STEEL_DARK);
-  // Yeux : dans les trous noirs du visage (lignes hy + 2 et hy + 3), un œil blanc de 1 × 2 dans
-  // chacun ; le reste de la ligne de visière en acier.
-  for (const dy of [2, 3]) {
-    for (let x = hx + 1; x <= hx + 11; x++) {
-      if (orig.get(x, hy + dy) === INK) c.set(x, hy + dy, STEEL_DARK);
-    }
-    c.set(hx + 5, hy + dy, BONE);
-    c.set(hx + 10, hy + dy, BONE);
-  }
+  // Visage redessiné entre les 2 contours de la tête (la tête du big_zombie va du trait du haut
+  // jusqu'au trait du cou, 9 lignes plus bas, dans les 8 images). Contour de droite refermé.
+  stamp(c, hx + 1, hy + 1, FACE);
+  for (let y = hy + 1; y <= hy + 8; y++) c.set(hx + 11, y, INK);
 
   // Cornes de bélier, de chaque côté du heaume.
   stamp(c, hx - 4, hy - 4, HORN);
@@ -137,7 +150,7 @@ function armoredFrame(atlas, frameX) {
 
   // Épaulières : la grosse à gauche (sur le bras), la petite à droite.
   stamp(c, hx - 5, hy + 2, PAULDRON);
-  stamp(c, hx + 10, hy + 3, PAULDRON_RIGHT);
+  stamp(c, hx + 11, hy + 4, PAULDRON_RIGHT);
 
   return img;
 }
