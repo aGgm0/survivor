@@ -13,7 +13,7 @@ describe('Blindé (0.4, bloc B)', () => {
       speed: 72,
       contactDamage: 10,
       xp: 6,
-      radius: 18,
+      radius: 22,
       knockbackFactor: 0.3,
       big: true,
     });
@@ -25,9 +25,9 @@ describe('Blindé (0.4, bloc B)', () => {
     expect('magical' in ARMORED.resistances).toBe(false);
   });
 
-  it('pas encore dans les vagues ; sprite fait maison, masked_orc en secours', () => {
+  it('pas encore dans les vagues ; sprite fait maison, big_zombie en secours', () => {
     expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === ARMORED))).toBe(false);
     expect(ENEMY_SPRITES.armored?.idle).toBe('armored_demon_idle_anim');
-    expect(ENEMY_SPRITES.armored?.fallback?.idle).toBe('masked_orc_idle_anim');
+    expect(ENEMY_SPRITES.armored?.fallback?.idle).toBe('big_zombie_idle_anim');
   });
 });

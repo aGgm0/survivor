@@ -190,7 +190,7 @@ export const ENEMY_TYPES = {
     speed: 72, // 60 → 72 (2026-11-27, « lent de ouf ») : comme le tank
     contactDamage: 10,
     xp: 6,
-    radius: 18,
+    radius: 22, // 18 → 22 : corpulence du tank (2026-11-27), un peu moins large que lui (24)
     color: '#8a8f9c',
     resistances: { physical: 50 },
     // Recul imposé (comme les élites) : le calcul par la masse lui en laisserait ~60 %

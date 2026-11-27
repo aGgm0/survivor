@@ -135,16 +135,17 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     fallback: { idle: 'ogre_idle_anim', run: 'ogre_run_anim', scale: 2, frameTime: 0.13 },
   },
   boss: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
-  // Démon en armure, heaume de fer (tools/sprites/armored-demon.mjs) ; le masked_orc du pack en secours.
+  // Gros démon en armure à la corpulence du tank (tools/sprites/armored-demon.mjs) ; le big_zombie
+  // du pack en secours.
   armored: {
     idle: 'armored_demon_idle_anim',
     run: 'armored_demon_run_anim',
-    scale: 2.4,
+    scale: 2,
     frameTime: 0.14,
     fallback: {
-      idle: 'masked_orc_idle_anim',
-      run: 'masked_orc_run_anim',
-      scale: 2.4,
+      idle: 'big_zombie_idle_anim',
+      run: 'big_zombie_run_anim',
+      scale: 2,
       frameTime: 0.14,
     },
   },

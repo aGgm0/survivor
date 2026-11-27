@@ -1,82 +1,162 @@
-// Le Blindé (0.4, bloc B) : le `masked_orc` du pack 0x72 (CC0) en démon en armure. Le masque blanc
-// (qui faisait crâne) devient un heaume de fer avec 2 yeux blancs comme le tank, une grille à la
-// place des dents, et de petites cornes en os. Choisi sur tools/sprites/bestiary-preview.html le
-// 2026-11-27 (variante A). 8 images de 16 × 23. Atlas : `node tools/sprites/monsters.mjs`.
+// Le Blindé (0.4, bloc B) : un gros démon en armure, à la corpulence du tank (32 × 36). Base : le
+// `big_zombie` du pack 0x72 (CC0) pour le corps et l'animation, mais la silhouette change pour qu'il
+// ne ressemble plus au pack (retour du 2026-11-27 : « faut les rendre plus uniques ») :
+// - la masse verte qui flotte au-dessus de sa tête est retirée ;
+// - heaume fermé en dôme, visière avec 2 yeux blancs de 1 × 2 ;
+// - grandes cornes de bélier qui partent sur les côtés du heaume ;
+// - épaulières d'acier à pointe ;
+// - plastron d'acier riveté sur tout le torse, ceinture et jambières de fer, bras rouges.
+// Toutes les pièces sont placées par rapport au trait du haut de la tête, retrouvé dans chaque
+// image : la tête monte, descend et s'écrase différemment d'une image à l'autre.
+// 8 images de 32 × 36 (4 au repos puis 4 en course). Atlas : `node tools/sprites/monsters.mjs`.
 import { Buffer } from 'node:buffer';
 import { crop } from '../ui/png.mjs';
 
-const FRAME_W = 16;
-const FRAME_H = 23;
-/** x des 8 images du masked_orc dans l'atlas (y 153), d'après tile_list_v1.7. */
-const FRAMES_X = [368, 384, 400, 416, 432, 448, 464, 480];
-const FRAMES_Y = 153;
+const FRAME_W = 32;
+const FRAME_H = 36;
+/** x des 8 images du big_zombie dans l'atlas (y 332), d'après tile_list_v1.7. */
+const FRAMES_X = [16, 48, 80, 112, 144, 176, 208, 240];
+const FRAMES_Y = 332;
 
 const INK = '222222';
 const BONE = 'fdf7ed';
-const MASK = 'fdf7ed';
+const BONE_SHADE = 'c9bfae';
+const STEEL = '8a8f9c';
+const STEEL_LIGHT = 'b8bcc8';
+const STEEL_DARK = '5e6270';
 const RECOLOR = {
-  '3d734f': 'da4e38', // peau verte → rouge des démons
-  314152: '9f294e', // ombre → cramoisi
-  d3bfa9: '4a4e5a', // dents → grille de fer
-  '8f4029': '4a4e5a', // brun → fer (bras, jambes)
-  '62232f': '2a2a34',
+  aa8d7a: 'da4e38', // peau → rouge des démons
+  '775c55': '9f294e', // ombre de la peau → cramoisi
+  333333: '4a4e5a', // ceinture → fer
+  '483b3a': '2a2a34', // jambes → fer sombre
 };
-const HELM = '8a8f9c';
-const HELM_LIGHT = 'b8bcc8';
-
-/**
- * Cornes en croissant [x, dy] : dy compté depuis le haut de la tête de chaque image (elle monte
- * et descend). La droite est le miroir de la gauche (la tête va de x 4 à 13).
- */
-const HORN_LEFT = [
-  [4, -1, INK],
-  [5, -1, BONE],
-  [6, -1, INK],
-  [3, -2, INK],
-  [4, -2, BONE],
-  [5, -2, INK],
-  [3, -3, INK],
-];
-const HORNS = [...HORN_LEFT, ...HORN_LEFT.map(([x, dy, c]) => [17 - x, dy, c])];
+/** La masse verte qui flotte au-dessus de la tête : retirée avec son contour. */
+const FLOATING = new Set(['4ba747', '97da3f']);
 
 const rgb = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hexOf = (d, i) =>
   [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
 
-function armoredFrame(atlas, x) {
-  const img = crop(atlas, [x, FRAMES_Y, FRAME_W, FRAME_H]);
+/** Accès simple aux pixels d'une image de 32 × 36. */
+function canvas(img) {
   const d = img.data;
-  const orig = Buffer.from(d);
-  /** Couleur d'origine (avant repeinte), '' si vide ou hors de l'image */
-  const at = (px, py) => {
-    if (px < 0 || px >= FRAME_W || py < 0 || py >= FRAME_H) return '';
-    const i = (py * FRAME_W + px) * 4;
-    return orig[i + 3] ? hexOf(orig, i) : '';
+  const inside = (x, y) => x >= 0 && x < FRAME_W && y >= 0 && y < FRAME_H;
+  const idx = (x, y) => (y * FRAME_W + x) * 4;
+  return {
+    get: (x, y) => (inside(x, y) && d[idx(x, y) + 3] ? hexOf(d, idx(x, y)) : ''),
+    set: (x, y, hex) => inside(x, y) && d.set([...rgb(hex), 255], idx(x, y)),
+    clear: (x, y) => inside(x, y) && d.fill(0, idx(x, y), idx(x, y) + 4),
   };
-  let top = 0;
-  while (top < FRAME_H && ![...Array(FRAME_W).keys()].some((px) => at(px, top))) top++;
-  for (let py = 0; py < FRAME_H; py++) {
-    // Les images ne s'écrasent pas toutes pareil : on trouve les yeux par le motif du masque
-    // (« D A A D » en x 8 à 11) plutôt que par une hauteur fixe.
-    const isEye = (y) => at(8, y) === MASK && at(9, y) === INK && at(11, y) === MASK;
-    const eyeRow = isEye(py);
-    const topBand = [9, 10, 11, 12, 13, 14].every((k) => at(k, py) === MASK);
-    for (let px = 0; px < FRAME_W; px++) {
-      const hex = at(px, py);
-      if (!hex) continue;
-      let to;
-      // Retours du 2026-11-27 : œil de face en 1 × 2 (x 9), le reste du trou du masque (x 10)
-      // en gris du heaume ; œil de côté poussé au bord (x 13, à la place du contour), x 12 en gris.
-      if (eyeRow && (px === 9 || px === 13)) to = BONE;
-      else if (eyeRow && (px === 10 || px === 12)) to = HELM;
-      else if (hex === MASK) to = topBand ? HELM_LIGHT : HELM;
-      else to = RECOLOR[hex];
-      if (to) d.set(rgb(to), (py * FRAME_W + px) * 4);
+}
+
+/** Trait du haut de la tête : 1re ligne avec 10 pixels de contour d'affilée → [x de gauche, y]. */
+function headLine(c) {
+  for (let y = 0; y < FRAME_H; y++) {
+    let run = 0;
+    for (let x = 0; x < FRAME_W; x++) {
+      run = c.get(x, y) === INK ? run + 1 : 0;
+      if (run >= 10) {
+        let left = x;
+        while (c.get(left - 1, y) === INK) left--;
+        return [left, y];
+      }
     }
   }
-  for (const [px, dy, color] of HORNS) {
-    const py = top + dy;
-    if (py >= 0) d.set([...rgb(color), 255], (py * FRAME_W + px) * 4);
+  throw new Error('tête introuvable');
+}
+
+/**
+ * Dessine une liste de lignes de pixels à partir de (x0, y0). Caractères : '#' contour, 'S' acier,
+ * 'L' acier clair, 'D' acier sombre, 'B' os, 'b' os ombré, 'W' blanc (yeux), '.' rien (on garde).
+ */
+const PALETTE = {
+  '#': INK,
+  S: STEEL,
+  L: STEEL_LIGHT,
+  D: STEEL_DARK,
+  B: BONE,
+  b: BONE_SHADE,
+  W: BONE,
+};
+function stamp(c, x0, y0, rows, mirror = false) {
+  rows.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      const hex = PALETTE[ch];
+      if (hex) c.set(mirror ? x0 - i : x0 + i, y0 + j, hex);
+    }),
+  );
+}
+
+// Pièces, relatives au coin gauche (hx, hy) du trait du haut de la tête (12 px de large).
+/** Dôme du heaume, au-dessus du trait de la tête (3 lignes), de hx à hx + 11. */
+const HELM_DOME = ['...######...', '..#LLLLLL#..', '.#LSSSSSSS#.'];
+/** Corne de bélier gauche : part du bord du heaume et s'enroule vers l'extérieur et le haut. */
+const HORN = ['.##...', '#Bb#..', '#B#...', '#Bb##.', '.#bBB#', '..####'];
+/** Épaulière gauche à pointe (au-dessus du bras gauche, plus massif). */
+const PAULDRON = ['..#...', '.#L#..', '.#S#..', '#LSSS#', '#SSSD#', '#DDDD#', '.####.'];
+/** Petite épaulière droite. */
+const PAULDRON_RIGHT = ['.#..', '#L#.', '#SS#', '#DS#', '.##.'];
+
+function armoredFrame(atlas, frameX) {
+  const img = crop(atlas, [frameX, FRAMES_Y, FRAME_W, FRAME_H]);
+  const c = canvas(img);
+  const [hx, hy] = headLine(c);
+  const orig = canvas({ data: Buffer.from(img.data) });
+
+  for (let y = 0; y < FRAME_H; y++)
+    for (let x = 0; x < FRAME_W; x++) {
+      const hex = orig.get(x, y);
+      if (!hex) continue;
+      // Tout ce qui est au-dessus de la tête est la masse verte (et son contour) : retirée.
+      if (y < hy || FLOATING.has(hex)) {
+        c.clear(x, y);
+        continue;
+      }
+      const to = RECOLOR[hex];
+      if (to) c.set(x, y, to);
+    }
+
+  // Heaume : dôme au-dessus, bandeau d'acier sur la 1re ligne du visage, visière sur les yeux.
+  stamp(c, hx, hy - 3, HELM_DOME);
+  for (let x = hx + 1; x <= hx + 10; x++) c.set(x, hy, x === hx + 1 ? STEEL_LIGHT : STEEL);
+  for (let x = hx + 1; x <= hx + 10; x++) c.set(x, hy + 1, STEEL_DARK);
+  // Yeux : dans les trous noirs du visage (lignes hy + 2 et hy + 3), un œil blanc de 1 × 2 dans
+  // chacun ; le reste de la ligne de visière en acier.
+  for (const dy of [2, 3]) {
+    for (let x = hx + 1; x <= hx + 11; x++) {
+      if (orig.get(x, hy + dy) === INK) c.set(x, hy + dy, STEEL_DARK);
+    }
+    c.set(hx + 5, hy + dy, BONE);
+    c.set(hx + 10, hy + dy, BONE);
+  }
+
+  // Cornes de bélier, de chaque côté du heaume.
+  stamp(c, hx - 4, hy - 4, HORN);
+  stamp(c, hx + 15, hy - 4, HORN, true);
+
+  // Épaulières : la grosse à gauche (sur le bras), la petite à droite.
+  stamp(c, hx - 5, hy + 2, PAULDRON);
+  stamp(c, hx + 10, hy + 3, PAULDRON_RIGHT);
+
+  // Plastron : tout le torse, du dessous du visage jusqu'à la ceinture (1re ligne de contour
+  // de 15 px ou plus), devient de l'acier ; les points de suture deviennent des rivets clairs.
+  // Les bras, sur les côtés, gardent la peau rouge.
+  const inkRun = (y) => {
+    let best = 0;
+    let run = 0;
+    for (let x = 0; x < FRAME_W; x++) {
+      run = orig.get(x, y) === INK ? run + 1 : 0;
+      best = Math.max(best, run);
+    }
+    return best;
+  };
+  for (let y = hy + 5; y < FRAME_H && inkRun(y) < 15; y++) {
+    for (let x = hx + 2; x <= hx + 11; x++) {
+      const hex = orig.get(x, y);
+      if (hex === 'aa8d7a') c.set(x, y, STEEL);
+      else if (hex === '775c55') c.set(x, y, STEEL_DARK);
+      else if (hex === '333333') c.set(x, y, STEEL_LIGHT);
+    }
   }
   return img;
 }

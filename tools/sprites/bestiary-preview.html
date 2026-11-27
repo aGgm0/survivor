@@ -194,41 +194,13 @@
        */
       const CANDIDATES = [
         {
-          id: 'armoredC',
-          name: 'Blindé C : gros démon (big_zombie)',
-          sprite: 'big_zombie',
+          id: 'armored',
+          name: 'Blindé',
+          // Sprite fait par tools/sprites/armored-demon.mjs (atlas des monstres) : rien à recolorer ici.
+          sprite: 'armored_demon',
           scale: 2,
           resist: [50, 0],
-          role: 'Corpulence du tank (32 × 36). Gros démon rouge, crête du crâne en casque d’acier, ceinture et jambières de fer, rivets sur le ventre, 2 yeux blancs, cornes.',
-          paint: (hex, y, x, ry, at) => {
-            // Yeux : les 2 trous noirs du visage (motif peau / noir / peau sur la même ligne)
-            const eyeRow =
-              at(15, y) === 'aa8d7a' && at(16, y) === '222222' && at(19, y) === 'aa8d7a';
-            if (eyeRow && (x === 17 || x === 22)) return '#fdf7ed';
-            return {
-              '4ba747': '#8a8f9c', // crête verte → casque d'acier
-              '97da3f': '#b8bcc8', // reflet du casque
-              '775c55': '#9f294e', // ombre de la peau
-              aa8d7a: '#da4e38', // peau
-              333333: '#6e7280', // ceinture, rivets : fer
-              '483b3a': '#34343e', // jambières
-            }[hex];
-          },
-          patch: hornPair(10, 34),
-        },
-        {
-          id: 'armoredD',
-          name: 'Blindé D : ogre en armure',
-          sprite: 'ogre',
-          scale: 2,
-          resist: [50, 0],
-          role: 'Même silhouette que le tank, mais en armure : casque d’acier, visage rouge, plastron d’acier, jambières de fer, cornes. Se distingue du tank par le gris.',
-          paint: (hex, y, x, ry) => {
-            if (hex === '3d734f') return ry <= 3 ? '#b8bcc8' : ry <= 10 ? '#da4e38' : '#8a8f9c';
-            if (hex === '314152') return ry <= 3 ? '#8a8f9c' : ry <= 10 ? '#9f294e' : '#5e6270';
-            return { '8f4029': '#4a4e5a', '62232f': '#2a2a34' }[hex];
-          },
-          patch: hornPair(10, 35),
+          role: 'Corpulence du tank, silhouette à lui : heaume en dôme, cornes de bélier, épaulière à pointe, plastron riveté, bras rouges (2026-11-27, « rendre unique »).',
         },
         {
           id: 'shaman',
