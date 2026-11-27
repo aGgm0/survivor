@@ -179,6 +179,14 @@
         [3, -3, INK],
       ];
       const HORNS = [...HORN_LEFT, ...HORN_LEFT.map(([x, dy, c]) => [17 - x, dy, c])];
+      /**
+       * Paire de cornes pour une tête plus large : la gauche décalée de `shift` px, la droite en
+       * miroir autour de (mirrorSum / 2).
+       */
+      function hornPair(shift, mirrorSum) {
+        const left = HORN_LEFT.map(([x, dy, c]) => [x + shift, dy, c]);
+        return [...left, ...left.map(([x, dy, c]) => [mirrorSum - x, dy, c])];
+      }
 
       /**
        * Les nouveaux ennemis. `skin` : rampe de la peau (pixels verts des orcs, ou tous les pixels
@@ -186,61 +194,41 @@
        */
       const CANDIDATES = [
         {
-          id: 'armoredA',
-          name: 'Blindé A : heaume de fer',
-          sprite: 'masked_orc',
-          scale: 2.4,
+          id: 'armoredC',
+          name: 'Blindé C : gros démon (big_zombie)',
+          sprite: 'big_zombie',
+          scale: 2,
           resist: [50, 0],
-          role: 'Choisi (2026-11-27). Le masque du pack (qui faisait crâne) devient un heaume de fer, 2 yeux blancs comme le tank, grille à la place des dents. Peau de démon, petites cornes.',
-          // Yeux trouvés par le motif du masque, image par image (la tête ne s'écrase pas pareil
-          // à chaque image) : lignes « D A A D » en x 8 à 11. 2 yeux blancs comme le tank : un
-          // de face (2 × 2, dans le trou du masque) et un de côté (x 12).
+          role: 'Corpulence du tank (32 × 36). Gros démon rouge, crête du crâne en casque d’acier, ceinture et jambières de fer, rivets sur le ventre, 2 yeux blancs, cornes.',
           paint: (hex, y, x, ry, at) => {
-            const isEye = (yy) =>
-              at(8, yy) === 'fdf7ed' && at(9, yy) === '222222' && at(11, yy) === 'fdf7ed';
-            const eyeRow = isEye(y);
-            // Œil de face 1 × 2 (x 9), œil de côté au bord (x 13), x 10 et 12 en gris du heaume
-            if (eyeRow && (x === 9 || x === 13)) return '#fdf7ed';
-            if (eyeRow && (x === 10 || x === 12)) return '#8a8f9c';
-            // Reflet sur la 1re ligne du heaume (celle où le masque est plein de x 9 à 14)
-            const topBand = [9, 10, 11, 12, 13, 14].every((k) => at(k, y) === 'fdf7ed');
+            // Yeux : les 2 trous noirs du visage (motif peau / noir / peau sur la même ligne)
+            const eyeRow =
+              at(15, y) === 'aa8d7a' && at(16, y) === '222222' && at(19, y) === 'aa8d7a';
+            if (eyeRow && (x === 17 || x === 22)) return '#fdf7ed';
             return {
-              '3d734f': '#da4e38', // peau
-              314152: '#9f294e', // ombre de la peau
-              fdf7ed: topBand ? '#b8bcc8' : '#8a8f9c', // heaume
-              d3bfa9: '#4a4e5a', // grille
-              '8f4029': '#4a4e5a', // fer (bras, jambes)
-              '62232f': '#2a2a34',
+              '4ba747': '#8a8f9c', // crête verte → casque d'acier
+              '97da3f': '#b8bcc8', // reflet du casque
+              '775c55': '#9f294e', // ombre de la peau
+              aa8d7a: '#da4e38', // peau
+              333333: '#6e7280', // ceinture, rivets : fer
+              '483b3a': '#34343e', // jambières
             }[hex];
           },
-          patch: HORNS,
+          patch: hornPair(10, 34),
         },
         {
-          id: 'armoredB',
-          name: 'Blindé B : casque d’acier',
-          sprite: 'orc_warrior',
-          scale: 2.4,
+          id: 'armoredD',
+          name: 'Blindé D : ogre en armure',
+          sprite: 'ogre',
+          scale: 2,
           resist: [50, 0],
-          role: 'Tête de démon rouge visible, casque d’acier sur le haut du crâne, yeux rouges, défenses blanches, jambières de fer. Cornes du tank.',
+          role: 'Même silhouette que le tank, mais en armure : casque d’acier, visage rouge, plastron d’acier, jambières de fer, cornes. Se distingue du tank par le gris.',
           paint: (hex, y, x, ry) => {
-            if (hex === '3d734f') return ry <= 1 ? '#b8bcc8' : ry <= 3 ? '#8a8f9c' : '#da4e38';
-            if (
-              hex === '222222' &&
-              ry === 5 &&
-              x >= 7 &&
-              x <= 12 &&
-              x !== 9 &&
-              x !== 10 &&
-              x !== 11
-            )
-              return '#ff4a2a';
-            return {
-              314152: '#9f294e',
-              '62232f': '#2a2a34', // ceinture
-              '8f4029': '#4a4e5a', // jambières de fer
-            }[hex];
+            if (hex === '3d734f') return ry <= 3 ? '#b8bcc8' : ry <= 10 ? '#da4e38' : '#8a8f9c';
+            if (hex === '314152') return ry <= 3 ? '#8a8f9c' : ry <= 10 ? '#9f294e' : '#5e6270';
+            return { '8f4029': '#4a4e5a', '62232f': '#2a2a34' }[hex];
           },
-          patch: HORNS,
+          patch: hornPair(10, 35),
         },
         {
           id: 'shaman',
