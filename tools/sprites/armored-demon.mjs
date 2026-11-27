@@ -100,17 +100,16 @@ const HELM_DOME = ['...######...', '..#LLLLLL#..', '.#LSSSSSSS#.'];
  * tank ») : peau rouge, ombre sous le heaume, 2 yeux de 2 × 2, bouche centrée avec 2
  * défenses. 10 px de large (entre les 2 contours de la tête), 8 lignes sous le trait du haut.
  */
-// Retouches du 2026-11-28 : les 2 yeux de la même taille (2 × 2), bouche centrée entre eux,
-// défenses qui descendent vers le sol (pas vers le ciel).
+// Retouche du 2026-11-28 : les 2 yeux de la même taille (2 × 2), bouche centrée entre eux.
 const FACE = [
   'crrrrrrrrr',
   'crcccccccr',
   'crWWrrrWWr',
   'crWWrrrWWr',
   'crrrrrrrrr',
-  'crrrrrrrrr',
-  'crB#####Br',
   'crBrrrrrBr',
+  'crB#####Br',
+  'crrrrrrrrr',
 ];
 /** Corne de bélier gauche : part du bord du heaume et s'enroule vers l'extérieur et le haut. */
 const HORN = ['.##...', '#Bb#..', '#B#...', '#Bb##.', '.#bBB#', '..####'];
