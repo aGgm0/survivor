@@ -196,8 +196,13 @@
           // à chaque image) : lignes « D A A D » en x 8 à 11. 2 yeux blancs comme le tank : un
           // de face (2 × 2, dans le trou du masque) et un de côté (x 12).
           paint: (hex, y, x, ry, at) => {
-            const eyeRow = at(8, y) === 'fdf7ed' && at(9, y) === '222222' && at(11, y) === 'fdf7ed';
-            if (eyeRow && (x === 9 || x === 10 || x === 12)) return '#fdf7ed';
+            const isEye = (yy) =>
+              at(8, yy) === 'fdf7ed' && at(9, yy) === '222222' && at(11, yy) === 'fdf7ed';
+            const eyeRow = isEye(y);
+            // Œil de face 2 × 1 (ligne du haut), œil de côté au bord (x 13), x 12 en gris
+            if (eyeRow && !isEye(y - 1) && (x === 9 || x === 10)) return '#fdf7ed';
+            if (eyeRow && x === 13) return '#fdf7ed';
+            if (eyeRow && x === 12) return '#8a8f9c';
             // Reflet sur la 1re ligne du heaume (celle où le masque est plein de x 9 à 14)
             const topBand = [9, 10, 11, 12, 13, 14].every((k) => at(k, y) === 'fdf7ed');
             return {

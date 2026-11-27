@@ -187,7 +187,7 @@ export const ENEMY_TYPES = {
     id: 'armored',
     big: true, // la Fournaise lui fait ×1,4
     hp: 110,
-    speed: 60, // le plus lent : un mur qui avance
+    speed: 72, // 60 → 72 (2026-11-27, « lent de ouf ») : comme le tank
     contactDamage: 10,
     xp: 6,
     radius: 18,

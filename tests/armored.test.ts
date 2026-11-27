@@ -7,10 +7,10 @@ import { ENEMY_SPRITES } from '../src/data/sprites';
 const ARMORED = ENEMY_TYPES.armored;
 
 describe('Blindé (0.4, bloc B)', () => {
-  it('fiche validée : lent, costaud, armure physique 50, recul réduit', () => {
+  it('fiche validée : vitesse du tank, costaud, armure physique 50, recul réduit', () => {
     expect(ARMORED).toMatchObject({
       hp: 110,
-      speed: 60,
+      speed: 72,
       contactDamage: 10,
       xp: 6,
       radius: 18,

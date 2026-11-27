@@ -58,14 +58,21 @@ function armoredFrame(atlas, x) {
   for (let py = 0; py < FRAME_H; py++) {
     // Les images ne s'écrasent pas toutes pareil : on trouve les yeux par le motif du masque
     // (« D A A D » en x 8 à 11) plutôt que par une hauteur fixe.
-    const eyeRow = at(8, py) === MASK && at(9, py) === INK && at(11, py) === MASK;
+    const isEye = (y) => at(8, y) === MASK && at(9, y) === INK && at(11, y) === MASK;
+    const eyeRow = isEye(py);
+    // 1re des 2 lignes de l'œil : l'œil de face ne fait qu'un pixel de haut (2 × 1)
+    const firstEyeRow = eyeRow && !isEye(py - 1);
     const topBand = [9, 10, 11, 12, 13, 14].every((k) => at(k, py) === MASK);
     for (let px = 0; px < FRAME_W; px++) {
       const hex = at(px, py);
       if (!hex) continue;
       let to;
-      if (eyeRow && (px === 9 || px === 10 || px === 12))
-        to = BONE; // œil de face 2 × 2, œil de côté
+      // Retour du 2026-11-27 : œil de face en 2 × 1 (x 9-10, ligne du haut seulement) ; œil de
+      // côté poussé d'un cran vers le bord (x 13, à la place du contour), et le pixel qu'il
+      // quitte (x 12) en gris du heaume.
+      if (firstEyeRow && (px === 9 || px === 10)) to = BONE;
+      else if (eyeRow && px === 13) to = BONE;
+      else if (eyeRow && px === 12) to = HELM;
       else if (hex === MASK) to = topBand ? HELM_LIGHT : HELM;
       else to = RECOLOR[hex];
       if (to) d.set(rgb(to), (py * FRAME_W + px) * 4);
