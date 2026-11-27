@@ -10,10 +10,10 @@ import {
   type MutableWave,
 } from '../src/data/waves';
 import { DUNGEON } from '../src/data/stages';
-
-const BOSS_TIMES = DUNGEON.bosses.map((b) => b.time);
 import { Enemy } from '../src/entities/Enemy';
 import { SPAWN_RADIUS, SpawnSystem } from '../src/systems/SpawnSystem';
+
+const BOSS_TIMES = DUNGEON.bosses.map((b) => b.time);
 
 function setup(capacity = 1000) {
   const pool = new Pool(capacity, (i) => new Enemy(i));

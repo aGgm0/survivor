@@ -1,4 +1,8 @@
+import { ENEMY_TYPE_LIST } from '../data/enemies';
 import { PASSIVES } from '../data/upgrades';
+
+/** Noms provisoires des nouveaux ennemis dans le menu de test (le jeu n'affiche pas encore de noms) */
+const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = { swarm: 'Essaim' };
 import { WEAPON_LIST } from '../data/weapons';
 
 /** Ce que le menu de test peut demander à la partie. */
@@ -19,6 +23,8 @@ export type DevAction =
   | { readonly kind: 'gold'; readonly amount: number }
   /** index dans `stage.elites` du donjon (0 = 3:00, 1 = 7:00) */
   | { readonly kind: 'elite'; readonly index: number }
+  /** id d'un type d'ennemi (ENEMY_TYPES) : un ennemi (ou un paquet) tout de suite */
+  | { readonly kind: 'enemy'; readonly id: string }
   | { readonly kind: 'close' };
 
 /** État affiché par le panneau (fourni par la scène après chaque action). */
@@ -145,6 +151,16 @@ export class DevPanel {
       this.button('Élite rouge', { kind: 'elite', index: 1 }),
       this.button('+100 or', { kind: 'gold', amount: 100 }),
     );
+    // Nouveaux ennemis de la 0.4 : pas encore dans les vagues, on les essaie d'ici.
+    const preview = ENEMY_TYPE_LIST.filter((t) => t.preview);
+    if (preview.length > 0) {
+      const row = document.createElement('div');
+      row.append(document.createTextNode('Nouveaux : '));
+      for (const t of preview) {
+        row.append(this.button(DEV_ENEMY_NAMES[t.id] ?? t.id, { kind: 'enemy', id: t.id }));
+      }
+      enemies.append(row);
+    }
 
     this.el.append(
       title,

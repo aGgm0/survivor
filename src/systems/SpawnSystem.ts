@@ -242,6 +242,7 @@ export class SpawnSystem {
 
   private spawnFromWave(wave: SpawnParams, playerX: number, playerY: number): boolean {
     const type = pickWeighted(wave.weights, this.rng.next());
+    if (type.pack) return this.spawnPack(type, wave, playerX, playerY) > 0;
     return (
       this.spawnAt(
         type,
@@ -254,6 +255,50 @@ export class SpawnSystem {
         wave.slowResist,
       ) !== null
     );
+  }
+
+  /**
+   * Un paquet (Essaim) : tous au même endroit du cercle de spawn, éparpillés autour. Respecte le
+   * plafond d'ennemis. Renvoie le nombre d'ennemis placés.
+   */
+  private spawnPack(type: EnemyType, wave: SpawnParams, playerX: number, playerY: number): number {
+    const pack = type.pack;
+    if (!pack) return 0;
+    const count = this.rng.int(pack.min, pack.max);
+    const angle = this.rng.range(0, Math.PI * 2);
+    const cx = playerX + Math.cos(angle) * SPAWN_RADIUS;
+    const cy = playerY + Math.sin(angle) * SPAWN_RADIUS;
+    let placed = 0;
+    for (let i = 0; i < count; i++) {
+      if (this.enemies.activeCount >= SPAWN.maxEnemies) break;
+      const e = this.enemies.acquire();
+      if (!e) break;
+      // Point au hasard dans le disque (racine : répartition uniforme, pas tassée au centre).
+      const a = this.rng.range(0, Math.PI * 2);
+      const r = Math.sqrt(this.rng.next()) * pack.spread;
+      e.spawn(
+        type,
+        cx + Math.cos(a) * r,
+        cy + Math.sin(a) * r,
+        wave.hpMult,
+        wave.speedMult,
+        wave.damageMult,
+        wave.knockbackResist,
+        wave.slowResist,
+      );
+      placed++;
+    }
+    return placed;
+  }
+
+  /**
+   * Menu de test : un ennemi d'un type précis tout de suite (un paquet si le type en est un),
+   * avec les PV et la vitesse de la vague en cours.
+   */
+  spawnType(type: EnemyType, playerX: number, playerY: number, now: number): void {
+    const wave = this.currentWave(now);
+    if (type.pack) this.spawnPack(type, wave, playerX, playerY);
+    else this.spawnAt(type, wave.hpMult, wave.speedMult, playerX, playerY);
   }
 
   /** Place un ennemi sur le cercle de spawn, hors écran. null si la réserve est vide. */

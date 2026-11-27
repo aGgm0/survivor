@@ -1,19 +1,10 @@
-/* global console */
-// Essai (0.4) : le tank redessiné en démon à partir de l'orc `ogre` du pack 0x72 (CC0).
-// `node tools/sprites/tank-demon.mjs` → atlas des monstres faits maison, chargé en plus de celui du
-// pack : public/assets/sprites/monsters/monsters.png (8 images de 32 × 36 : 4 au repos puis 4 en
-// course) et monsters_list (même format que tile_list du pack). Comparaison : tools/sprites/variants-preview.html
+// Le tank redessiné en démon à partir de l'orc `ogre` du pack 0x72 (CC0) : 8 images de 32 × 36
+// (4 au repos puis 4 en course). L'atlas des monstres faits maison est construit par
+// `node tools/sprites/monsters.mjs`. Comparaison : tools/sprites/variants-preview.html
 // Cornes en croissant, choisies parmi 3 essais (petites, grandes, croissant) le 2026-11-21.
 // On part d'un vrai dessin du pack plutôt que de zéro : même style, mêmes animations.
-import { Buffer } from 'node:buffer';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { crop, readPng, writePng } from '../ui/png.mjs';
+import { crop } from '../ui/png.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ATLAS = join(ROOT, 'public', 'assets', 'sprites', '0x72', '0x72_DungeonTilesetII_v1.7.png');
-const OUT_DIR = join(ROOT, 'public', 'assets', 'sprites', 'monsters');
 /** Nom des animations dans la liste (data/sprites.ts : ENEMY_SPRITES.tank). */
 const ANIM = 'tank_demon';
 
@@ -121,20 +112,9 @@ function demonFrame(atlas, x, patch) {
   return img;
 }
 
-const atlas = readPng(ATLAS);
-const width = FRAME_W * FRAMES_X.length;
-const out = { width, height: FRAME_H, data: Buffer.alloc(width * FRAME_H * 4) };
-FRAMES_X.forEach((x, n) => {
-  const f = demonFrame(atlas, x, PATCH);
-  for (let y = 0; y < FRAME_H; y++) {
-    f.data.copy(out.data, (y * width + n * FRAME_W) * 4, y * FRAME_W * 4, (y + 1) * FRAME_W * 4);
-  }
-});
-mkdirSync(OUT_DIR, { recursive: true });
-writePng(join(OUT_DIR, 'monsters.png'), out);
-const list = FRAMES_X.map((_, n) => {
-  const anim = n < 4 ? 'idle' : 'run';
-  return `${ANIM}_${anim}_anim_f${n % 4} ${n * FRAME_W} 0 ${FRAME_W} ${FRAME_H}`;
-});
-writeFileSync(join(OUT_DIR, 'monsters_list'), `${list.join('\n')}\n`);
-console.log(`Atlas des monstres : ${OUT_DIR}`);
+/** Les 8 images du tank démon (4 au repos puis 4 en course), 32 × 36 chacune. */
+export function tankDemonFrames(atlas) {
+  return FRAMES_X.map((x) => demonFrame(atlas, x, PATCH));
+}
+
+export const TANK_DEMON = { anim: ANIM, w: FRAME_W, h: FRAME_H, frames: tankDemonFrames };

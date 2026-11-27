@@ -54,6 +54,13 @@ export interface EnemyType {
    * parties complètes). Absent = jamais (les élites et les boss donnent leur or directement).
    */
   readonly goldChance?: number;
+  /**
+   * Apparaît en paquet : entre `min` et `max` à la fois, au même endroit du cercle de spawn,
+   * éparpillés dans un rayon de `spread` px. Absent = un par un.
+   */
+  readonly pack?: { readonly min: number; readonly max: number; readonly spread: number };
+  /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
+  readonly preview?: boolean;
 }
 
 export const ENEMY_TYPES = {
@@ -144,6 +151,23 @@ export const ENEMY_TYPES = {
     slowResist: 1, // insensible au ralentissement (retour de jeu du 2026-11-23)
     resistances: { physical: 50 }, // −33 % contre le physique
     elite: true,
+  },
+  /**
+   * Essaim (0.4, bloc B, fiche validée le 2026-11-27) : petits démons violets ailés, en paquet de
+   * 8 à 10, aussi rapides que le joueur. Seuls, presque rien ; un paquet qui arrive au contact
+   * fait ~20 dégâts d'un coup. Les armes de zone les rasent. Pas encore dans les vagues (bloc D).
+   */
+  swarm: {
+    id: 'swarm',
+    hp: 3, // n'importe quel coup le tue
+    speed: 200, // comme le joueur : on ne le sème pas en ligne droite
+    contactDamage: 2,
+    xp: 0.4, // ~4 par paquet
+    radius: 7,
+    color: '#8a4cd0',
+    // Pas d'or : en paquet, il en ferait pleuvoir
+    pack: { min: 8, max: 10, spread: 40 },
+    preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */
   crate: {

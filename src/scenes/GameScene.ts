@@ -32,6 +32,7 @@ import {
   UPGRADE_CHOICE_COUNT,
 } from '../data/progression';
 import { ENEMY_POOL_SIZE, SPAWN } from '../data/spawn';
+import { ENEMY_TYPE_LIST } from '../data/enemies';
 import { DEFAULT_STAGE, type StageDef } from '../data/stages';
 import { BOSS_ABILITIES } from '../data/waves';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
@@ -846,6 +847,11 @@ export class GameScene implements Scene, Build {
       case 'elite':
         this.spawner.spawnElite(action.index, player.x, player.y, this.elapsed);
         return;
+      case 'enemy': {
+        const type = ENEMY_TYPE_LIST.find((t) => t.id === action.id);
+        if (type) this.spawner.spawnType(type, player.x, player.y, this.elapsed);
+        return;
+      }
       case 'close':
         return;
     }

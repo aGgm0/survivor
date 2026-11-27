@@ -135,6 +135,15 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     fallback: { idle: 'ogre_idle_anim', run: 'ogre_run_anim', scale: 2, frameTime: 0.13 },
   },
   boss: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
+  // Imp violet à cornes rouges et ailes (tools/sprites/swarm-demon.mjs), plus petit que le rapide ;
+  // l'imp du pack en secours si l'atlas des monstres manque.
+  swarm: {
+    idle: 'swarm_demon_idle_anim',
+    run: 'swarm_demon_run_anim',
+    scale: 1.3,
+    frameTime: 0.06,
+    fallback: { idle: 'imp_idle_anim', run: 'imp_run_anim', scale: 1.3, frameTime: 0.06 },
+  },
   fastElite: {
     idle: 'imp_idle_anim',
     run: 'imp_run_anim',

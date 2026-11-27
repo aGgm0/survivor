@@ -6,3 +6,11 @@ tank_demon_run_anim_f0 128 0 32 36
 tank_demon_run_anim_f1 160 0 32 36
 tank_demon_run_anim_f2 192 0 32 36
 tank_demon_run_anim_f3 224 0 32 36
+swarm_demon_idle_anim_f0 0 36 16 16
+swarm_demon_idle_anim_f1 16 36 16 16
+swarm_demon_idle_anim_f2 32 36 16 16
+swarm_demon_idle_anim_f3 48 36 16 16
+swarm_demon_run_anim_f0 64 36 16 16
+swarm_demon_run_anim_f1 80 36 16 16
+swarm_demon_run_anim_f2 96 36 16 16
+swarm_demon_run_anim_f3 112 36 16 16
