@@ -335,25 +335,22 @@
           role: 'Le même à ×2 (taille du tank) : à comparer.',
           alt: true,
         },
+        // Diviseur (fiche validée le 2026-11-29) : siamois à deux têtes (tools/sprites/splitter-demon.mjs)
         {
           id: 'splitter',
-          name: 'Diviseur',
-          sprite: 'big_zombie',
+          name: 'Diviseur · siamois (parent)',
+          sprite: 'splitter_demon',
           scale: 2,
           resist: [10, 10],
-          role: 'Se coupe en 2 petits à sa mort : punit les armes à un seul gros coup. (La croix sur la tête fait un peu mort-vivant.)',
-          skin: ['#2a0e22', '#5a1a48', '#9a2a72', '#d45aa0', '#f4a0d0'],
-          gear: ['#140a14', '#2a1828', '#4a2a44', '#7a4a6e', '#b07aa2'],
+          role: 'Deux têtes sur un seul corps rose-magenta : on devine qu’il va se couper en deux.',
         },
         {
-          id: 'splitterAlt',
-          name: 'Diviseur (variante)',
-          sprite: 'goblin',
-          scale: 2.2,
+          id: 'splitterChild',
+          name: 'Diviseur · enfant',
+          sprite: 'splitter_child',
+          scale: 1.5,
           resist: [10, 10],
-          role: 'Même rôle, plus petit : à comparer avec la version au-dessus.',
-          skin: ['#2a0e22', '#5a1a48', '#9a2a72', '#d45aa0', '#f4a0d0'],
-          gear: ['#140a14', '#2a1828', '#4a2a44', '#7a4a6e', '#b07aa2'],
+          role: 'Un des 2 petits démons à une tête qui sortent à sa mort (plus rapides).',
         },
       ];
 
@@ -763,7 +760,7 @@
           <div class="meta">${def.role}</div>`;
         card.append(stage(sheet, base.w, base.h, def.scale));
         document.getElementById('candidates').append(card);
-        if (!def.alt && def.id !== 'splitterAlt')
+        if (!def.alt)
           hordeSprites.push({
             sheet,
             w: base.w,

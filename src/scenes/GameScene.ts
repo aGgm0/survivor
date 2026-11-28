@@ -32,7 +32,7 @@ import {
   UPGRADE_CHOICE_COUNT,
 } from '../data/progression';
 import { ENEMY_POOL_SIZE, SPAWN } from '../data/spawn';
-import { ENEMY_TYPE_LIST } from '../data/enemies';
+import { ENEMY_BY_ID, ENEMY_TYPE_LIST } from '../data/enemies';
 import { DEFAULT_STAGE, type StageDef } from '../data/stages';
 import { BOSS_ABILITIES } from '../data/waves';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
@@ -650,8 +650,40 @@ export class GameScene implements Scene, Build {
     if (goldChance > 0 && this.goldRng.next() < goldChance) {
       this.pickups.drop('gold', 1, e.x + sx, e.y + sy);
     }
+    this.splitEnemy(e);
     this.enemies.release(e);
     this.killCount++;
+  }
+
+  /**
+   * Diviseur : ses petits apparaissent à sa place, écartés et lancés vers l'extérieur, avec les
+   * multiplicateurs de sa vague. Réserve pleine : ceux qui ne rentrent pas n'apparaissent pas.
+   */
+  private splitEnemy(e: Enemy): void {
+    const split = e.type.splits;
+    if (!split) return;
+    const into = ENEMY_BY_ID.get(split.into);
+    if (!into) return;
+    const start = this.rng.range(0, Math.PI * 2);
+    for (let k = 0; k < split.count; k++) {
+      const child = this.enemies.acquire();
+      if (!child) return;
+      const a = start + (k / split.count) * Math.PI * 2;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      child.spawn(
+        into,
+        e.x + dx * into.radius,
+        e.y + dy * into.radius,
+        e.xpMult, // = multiplicateur de PV de sa vague
+        e.speedMult,
+        e.damageMult,
+        e.knockbackResist,
+        e.slowResist,
+      );
+      child.vx = dx * split.burst;
+      child.vy = dy * split.burst;
+    }
   }
 
   /** Butin d'un meuble : or (un peu plus en fin de partie) ou nourriture. Tiré avec l'aléatoire du jeu. */

@@ -174,6 +174,22 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     frameTime: 0.13,
     fallback: { idle: 'big_zombie_idle_anim', run: 'big_zombie_run_anim', scale: 2, frameTime: 0.13 },
   },
+  // Siamois rose-magenta à deux têtes et ses petits (tools/sprites/splitter-demon.mjs) ; le goblin
+  // du pack en secours.
+  splitter: {
+    idle: 'splitter_demon_idle_anim',
+    run: 'splitter_demon_run_anim',
+    scale: 2,
+    frameTime: 0.1,
+    fallback: { idle: 'goblin_idle_anim', run: 'goblin_run_anim', scale: 2, frameTime: 0.1 },
+  },
+  splitterChild: {
+    idle: 'splitter_child_idle_anim',
+    run: 'splitter_child_run_anim',
+    scale: 1.5,
+    frameTime: 0.08,
+    fallback: { idle: 'goblin_idle_anim', run: 'goblin_run_anim', scale: 1.5, frameTime: 0.08 },
+  },
   // Wogol à la bombe sur la tête (tools/sprites/kamikaze-demon.mjs) ; le wogol du pack en secours.
   kamikaze: {
     idle: 'kamikaze_demon_idle_anim',

@@ -89,6 +89,11 @@ export interface EnemyType {
     readonly interval: number;
     readonly damage: number;
   };
+  /**
+   * À sa mort, se coupe en `count` ennemis `into` (id d'un type), lancés vers l'extérieur à
+   * `burst` px/s, avec les multiplicateurs de sa vague (Diviseur).
+   */
+  readonly splits?: { readonly into: string; readonly count: number; readonly burst: number };
   /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
@@ -266,6 +271,38 @@ export const ENEMY_TYPES = {
     charges: { triggerRange: 260, windup: 0.6, speed: 450, duration: 0.55, interval: 4, damage: 20 },
     preview: true,
   },
+  /**
+   * Diviseur (0.4, bloc B, fiche validée le 2026-11-29) : siamois à deux têtes qui se sépare en 2
+   * petits démons à sa mort. Punit les armes à un seul gros coup (les dégâts en trop sont perdus).
+   * Pas encore dans les vagues.
+   */
+  splitter: {
+    id: 'splitter',
+    hp: 70,
+    speed: 80,
+    contactDamage: 8,
+    xp: 2,
+    radius: 18,
+    color: '#d45aa0',
+    resistances: { physical: 10, magical: 10 },
+    goldChance: 0.03,
+    splits: { into: 'splitterChild', count: 2, burst: 150 },
+    preview: true,
+  },
+  /**
+   * Enfant du Diviseur : n'apparaît qu'à la mort d'un Diviseur (ni dans les vagues, ni dans le
+   * menu de test), ne se divise pas.
+   */
+  splitterChild: {
+    id: 'splitterChild',
+    hp: 20,
+    speed: 115,
+    contactDamage: 4,
+    xp: 1,
+    radius: 10,
+    color: '#d45aa0',
+    resistances: { physical: 10, magical: 10 },
+  },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */
   crate: {
     id: 'crate',
@@ -282,3 +319,8 @@ export const ENEMY_TYPES = {
 
 /** Liste pratique pour itérer sur tous les types (ex. dessin groupé par couleur). */
 export const ENEMY_TYPE_LIST: readonly EnemyType[] = Object.values(ENEMY_TYPES);
+
+/** Type d'ennemi par id (ex. les petits d'un Diviseur), sans parcourir la liste en jeu. */
+export const ENEMY_BY_ID: ReadonlyMap<string, EnemyType> = new Map(
+  ENEMY_TYPE_LIST.map((t) => [t.id, t]),
+);
