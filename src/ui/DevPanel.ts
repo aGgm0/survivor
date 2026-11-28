@@ -5,6 +5,7 @@ import { PASSIVES } from '../data/upgrades';
 const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   swarm: 'Essaim',
   armored: 'Blindé',
+  kamikaze: 'Kamikaze',
 };
 import { WEAPON_LIST } from '../data/weapons';
 

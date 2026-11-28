@@ -64,7 +64,9 @@ export class MovementSystem {
   ): void {
     // Mobilier : ne bouge jamais. On écrit bien 0 dans nextVx/nextVy : sinon la case gardait la
     // vitesse de l'ennemi qui occupait cette place du pool avant, et la caisse glissait.
-    if (e.type.prop) {
+    // Mobilier, ou Kamikaze mèche allumée : ne bouge plus (le cercle annoncé reste juste). Le
+    // recul s'ajoute à la vitesse, remise à 0 ici : il ne le déplace pas non plus.
+    if (e.type.prop || e.fuseAt > 0) {
       this.nextVx[index] = 0;
       this.nextVy[index] = 0;
       return;

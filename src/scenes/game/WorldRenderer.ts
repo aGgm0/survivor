@@ -8,7 +8,7 @@ import type { Pool } from '../../core/Pool';
 import { frameAt, type SpriteAtlas } from '../../core/SpriteAtlas';
 import { DAMAGE_TYPES, type DamageType } from '../../data/combat';
 import { ENEMY_TYPE_LIST } from '../../data/enemies';
-import { CHARGE_TELEGRAPH, HP_BARS, SUMMON_TELEGRAPH } from '../../data/feel';
+import { CHARGE_TELEGRAPH, FUSE_TELEGRAPH, HP_BARS, SUMMON_TELEGRAPH } from '../../data/feel';
 import {
   ENEMY_ANIM_OFFSET,
   ENEMY_IDLE_SPEED,
@@ -137,6 +137,7 @@ export class WorldRenderer {
     this.world.pickups.render(ctx, alpha, this.world.camera, this.deps.sprites, this.world.runTime);
     this.renderWeapons(ctx, alpha, 'ground'); // auras : au sol, sous les ennemis
     this.renderBossTelegraphs(ctx, alpha); // au sol aussi : la zone à éviter
+    this.renderFuseTelegraphs(ctx, alpha);
     this.renderEnemies(ctx, alpha);
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
     this.renderEliteRings(ctx, alpha);
@@ -255,6 +256,28 @@ export class WorldRenderer {
         const r = summon.radius * lerp(t.startScale, 1, progress) + e.type.radius;
         drawEmberRing(ctx, x, y, r, t.look, this.world.runTime, lerp(t.startAlpha, 1, progress));
       }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Mèches des Kamikazes : zone de l'explosion, et anneau qui grandit jusqu'à son bord. */
+  private renderFuseTelegraphs(ctx: CanvasRenderingContext2D, alpha: number): void {
+    const t = FUSE_TELEGRAPH;
+    const now = this.world.runTime;
+    for (const e of this.world.enemies.items) {
+      const blast = e.active && e.fuseAt > 0 ? e.type.explodes : undefined;
+      if (!blast) continue;
+      const x = e.renderX(alpha);
+      const y = e.renderY(alpha);
+      if (!this.isOnScreen(x, y, blast.radius)) continue;
+      const progress = clamp(1 - (e.fuseAt - now) / blast.fuse, 0, 1);
+      ctx.globalAlpha = t.fillAlpha;
+      ctx.fillStyle = t.fillColor;
+      ctx.beginPath();
+      ctx.arc(x, y, blast.radius, 0, Math.PI * 2);
+      ctx.fill();
+      drawEmberRing(ctx, x, y, blast.radius, t.look, now, lerp(t.startAlpha, 1, progress));
+      drawEmberRing(ctx, x, y, Math.max(e.type.radius, blast.radius * progress), t.look, now);
     }
     ctx.globalAlpha = 1;
   }
@@ -451,13 +474,26 @@ export class WorldRenderer {
       // Tournés vers le joueur (et non selon leur vitesse, qui change de signe dans la mêlée).
       const mirrored = x > px;
       sprites.draw(ctx, frame, x, y + r, look.scale, mirrored, look.tint);
-      if (e.flashUntil > this.world.runTime) {
+      if (e.flashUntil > this.world.runTime || this.fuseBlink(e)) {
         // Flash par-dessus, à demi transparent : on voit encore le monstre sous le blanc.
         ctx.globalAlpha = ENEMY_FLASH_ALPHA;
         sprites.draw(ctx, frame, x, y + r, look.scale, mirrored, HIT_FLASH_TINT);
         ctx.globalAlpha = 1;
       }
     }
+  }
+
+  /** Kamikaze mèche allumée : blanc une demi-période sur deux, de plus en plus vite. */
+  private fuseBlink(e: Enemy): boolean {
+    const blast = e.fuseAt > 0 ? e.type.explodes : undefined;
+    if (!blast) return false;
+    const t = FUSE_TELEGRAPH;
+    const left = Math.max(0, e.fuseAt - this.world.runTime);
+    const progress = clamp(1 - left / blast.fuse, 0, 1);
+    // Phase = intégrale de la fréquence (qui monte de blinkStart à blinkEnd) : pas de saut.
+    const elapsed = blast.fuse - left;
+    const phase = elapsed * (t.blinkStart + ((t.blinkEnd - t.blinkStart) * progress) / 2);
+    return phase % 1 < 0.5;
   }
 
   /** Apparence d'un type d'ennemi, ou celle de secours si son animation manque à l'atlas. */

@@ -189,6 +189,46 @@
       }
 
       /**
+       * Bombe en pixels (I contour, M corps, H reflet, f mèche, S étincelle animée), posée à
+       * (x0, dy0) : dy compté depuis le haut de la tête de chaque image.
+       */
+      const BOMB = [
+        '.....S..',
+        '....f...',
+        '..IIfI..',
+        '.IMMMHI.',
+        '.IMMMMHI',
+        '.IMMMMMI',
+        '.IMMMMMI',
+        '..IIIII.',
+      ];
+      /** Étincelle : une couleur par image (les 4 de l'animation) */
+      const SPARK = ['#ffd25a', '#fff4c0', '#f08a1e', '#ffffff'];
+      const BOMB_COLORS = { I: INK, M: '#3b3f52', H: '#9aa0b8', f: '#a8642a', S: SPARK };
+      function bombPatch(x0, dy0) {
+        const out = [];
+        BOMB.forEach((row, j) =>
+          [...row].forEach((c, i) => {
+            if (c !== '.') out.push([x0 + i, dy0 + j, BOMB_COLORS[c]]);
+          }),
+        );
+        return out;
+      }
+      /** Sangle de cuir en travers du corps (variante B) */
+      const STRAP = [6, 7, 8, 9, 10, 11].map((x, i) => [x, 8 - (i >> 1), '#6a3a18']);
+      /**
+       * Couleurs du wogol : yeux blancs gardés (haut du corps), côtes en braise. `charred` :
+       * corps noirci, côtes jaunes.
+       */
+      function kamikazePaint(charred) {
+        return (hex, y, x, dy) => {
+          if (hex === 'fdf7ed') return dy < 6 ? (charred ? '#ffd25a' : null) : charred ? '#ffd25a' : '#ff9a2a';
+          if (!charred) return null;
+          return { da4e38: '#4a3038', '9f294e': '#33212a', '5f2d56': '#23161c' }[hex];
+        };
+      }
+
+      /**
        * Les nouveaux ennemis. `skin` : rampe de la peau (pixels verts des orcs, ou tous les pixels
        * colorés si `all`) ; `gear` : rampe du reste (armure, robe...) ; absent = couleurs du pack.
        */
@@ -212,15 +252,38 @@
           skin: DEMON_SKIN,
           gear: ['#1a1030', '#34205e', '#5a36a0', '#8a62d8', '#c6a8ff'],
         },
+        // Kamikaze (2026-11-28) : 3 silhouettes à comparer. Corps du wogol gardé, côtes en braise.
         {
           id: 'kamikaze',
-          name: 'Kamikaze',
+          name: 'Kamikaze A · bombe sur la tête',
           sprite: 'wogol',
           scale: 2,
           resist: [0, 0],
-          role: 'Fonce, s’arrête et explose (cercle annoncé) : il faut s’écarter.',
-          skin: ['#3a1408', '#7a2a0a', '#c4500e', '#f08a1e', '#ffd25a'],
-          all: true,
+          role: 'Porte sa bombe au-dessus de la tête, mèche qui crépite : silhouette haute, unique dans la horde.',
+          paint: kamikazePaint(false),
+          patch: bombPatch(5, -7),
+        },
+        {
+          id: 'kamikazeB',
+          name: 'Kamikaze B · bombe dans le dos',
+          sprite: 'wogol',
+          scale: 2,
+          resist: [0, 0],
+          role: 'Bombe sanglée dans le dos (à gauche : il regarde à droite), mèche qui dépasse.',
+          paint: kamikazePaint(false),
+          patch: [...bombPatch(-1, 1), ...STRAP],
+          alt: true,
+        },
+        {
+          id: 'kamikazeC',
+          name: 'Kamikaze C · bombe + corps calciné',
+          sprite: 'wogol',
+          scale: 2,
+          resist: [0, 0],
+          role: 'Comme A, corps noirci et côtes jaunes qui brûlent : on lit « danger » même sans la bombe.',
+          paint: kamikazePaint(true),
+          patch: bombPatch(5, -7),
+          alt: true,
         },
         {
           id: 'swarm',
@@ -424,7 +487,7 @@
           for (const [x, dy, color] of patch) {
             const y = tops[f] + dy;
             if (y < 0) continue;
-            ctx.fillStyle = color;
+            ctx.fillStyle = Array.isArray(color) ? color[f % color.length] : color;
             ctx.fillRect(f * fw + x, y, 1, 1);
           }
       }
@@ -576,7 +639,7 @@
           <div class="meta">${def.role}</div>`;
         card.append(stage(sheet, base.w, base.h, def.scale));
         document.getElementById('candidates').append(card);
-        if (def.id !== 'splitterAlt')
+        if (!def.alt && def.id !== 'splitterAlt')
           hordeSprites.push({
             sheet,
             w: base.w,

@@ -42,6 +42,7 @@ import { FURNITURE, PICKUPS } from '../data/furniture';
 import { applyShopBonuses } from '../data/shop';
 import { PickupSystem } from '../systems/PickupSystem';
 import { BossAbilitySystem } from '../systems/BossAbilitySystem';
+import { FuseSystem, blastHits } from '../systems/FuseSystem';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { Projectile } from '../entities/Projectile';
@@ -176,6 +177,7 @@ export class GameScene implements Scene, Build {
   private readonly shopRanks: Readonly<Record<string, number>>;
   private readonly xpGainMult: number;
   private readonly bossAbilities = new BossAbilitySystem();
+  private readonly fuses = new FuseSystem(ENEMY_POOL_SIZE);
   /** Pièces d'or et nourriture lâchées par le mobilier */
   readonly pickups = new PickupSystem();
   /** Or gagné pendant cette partie (ajouté au total du profil à la fin) */
@@ -471,6 +473,7 @@ export class GameScene implements Scene, Build {
     this.collisions.rebuild(this.enemies);
     this.movement.update(this.enemies, this.player.x, this.player.y, dt, this.elapsed);
     this.touchingCount = this.collisions.pushOutOfPlayer(this.enemies, this.player, this.touching);
+    this.updateFuses();
     this.applyContactDamage();
     if (this.flow.isDying) return;
 
@@ -662,6 +665,26 @@ export class GameScene implements Scene, Build {
   }
 
   /**
+   * Kamikazes : mèche allumée près du joueur, puis explosion. Il meurt sans XP ni kill (il ne
+   * compte pas comme tué par une arme). La mort du joueur est vue par `applyContactDamage`, juste après.
+   */
+  private updateFuses(): void {
+    this.fuses.update(this.enemies, this.elapsed, this.player);
+    if (this.fuses.lit > 0) this.feedback.fuseLit();
+    for (let i = 0; i < this.fuses.blastCount; i++) {
+      const e = this.fuses.blasts[i];
+      const blast = e?.type.explodes;
+      if (!e || !blast) continue;
+      this.feedback.kamikazeBlast(e.x, e.y, blast.radius);
+      if (!this.god && !this.player.isDead && blastHits(e, this.player)) {
+        this.player.takeHit(blast.damage * e.damageMult);
+        this.feedback.playerHit();
+      }
+      this.enemies.release(e);
+    }
+  }
+
+  /**
    * Chaque ennemi au contact frappe, puis doit attendre CONTACT_HIT_COOLDOWN avant de
    * pouvoir refrapper. Les délais sont indépendants : 10 ennemis au contact = 10 coups.
    * On compare à `elapsed` (temps de partie) : rien à décompter sur chaque ennemi.
@@ -676,7 +699,8 @@ export class GameScene implements Scene, Build {
         continue;
       }
       if (this.god) continue; // menu de test : invincible
-      if (!e || this.elapsed < e.nextContactHitAt) continue;
+      // Kamikaze (0 dégâts au contact) : il ne frappe pas, il explose (voir updateFuses)
+      if (!e?.active || e.type.contactDamage === 0 || this.elapsed < e.nextContactHitAt) continue;
       this.player.takeHit(e.type.contactDamage * e.damageMult);
       this.feedback.playerHit();
       e.nextContactHitAt = this.elapsed + CONTACT_HIT_COOLDOWN;

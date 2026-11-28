@@ -30,6 +30,9 @@ export interface RunEvents {
   bossCharge(): void;
   chargeWarning(): void;
   summonWarning(): void;
+  /** Kamikaze : mèche allumée, puis explosion de rayon `radius` en (x, y) */
+  fuseLit(): void;
+  kamikazeBlast(x: number, y: number, radius: number): void;
   /** Explosion (Trait éclaté) */
   explosion(x: number, y: number, radius: number, color: string): void;
   /** Départ d'une onde de feu (Fournaise) */

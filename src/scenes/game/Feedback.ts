@@ -136,6 +136,16 @@ export class Feedback implements RunEvents {
     this.sound('boss-summon');
   }
 
+  fuseLit(): void {
+    // Grésillement de la mèche (pas encore de son à lui : celui de l'Éclair)
+    this.sound('chain-zap');
+  }
+
+  kamikazeBlast(x: number, y: number, radius: number): void {
+    // Même explosion que les Mines (effet, son, tremblement), à la taille du cercle annoncé.
+    this.effect('blast', x, y, radius * 2);
+  }
+
   explosion(x: number, y: number, radius: number, color: string): void {
     this.deps.effects.explosion(x, y, radius, color);
     this.shake('explosion');

@@ -64,6 +64,17 @@ export interface EnemyType {
    * sauf les élites et les boss (qui le bloquent normalement). Essaim.
    */
   readonly shoves?: boolean;
+  /**
+   * Kamikaze : à `triggerRange` px du joueur (de centre à centre), il s'arrête et allume sa mèche ;
+   * `fuse` s plus tard, il explose et meurt (sans XP ni kill). Le joueur est touché si son corps
+   * chevauche le cercle de `radius` px (annoncé pendant la mèche). Tué avant : pas d'explosion.
+   */
+  readonly explodes?: {
+    readonly triggerRange: number;
+    readonly fuse: number;
+    readonly radius: number;
+    readonly damage: number;
+  };
   /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
@@ -196,6 +207,28 @@ export const ENEMY_TYPES = {
     // Recul imposé (comme les élites) : le calcul par la masse lui en laisserait ~60 %
     knockbackFactor: 0.3,
     goldChance: 0.075, // comme le tank
+    preview: true,
+  },
+  /**
+   * Kamikaze (0.4, bloc B, fiche validée le 2026-11-28) : fonce à travers la horde, s'arrête près
+   * du joueur et explose après une mèche annoncée. Assez solide et rapide pour arriver jusqu'au
+   * joueur (retour : « sinon il finira comme un basique ») ; le tuer pendant la mèche annule
+   * l'explosion. Pas encore dans les vagues.
+   */
+  kamikaze: {
+    id: 'kamikaze',
+    hp: 50, // 20 → 50 : 3 coups de Trait, il encaisse le premier tir
+    speed: 170, // presque le joueur (200) : on ne le distance presque pas
+    contactDamage: 0, // il ne frappe pas : il explose
+    xp: 2,
+    radius: 11,
+    color: '#ff9a2a',
+    resistances: { physical: 25, magical: 25 }, // −20 % contre tout (demandé le 2026-11-28)
+    knockbackFactor: 0.5, // les armes qui repoussent ne le tiennent pas à distance
+    shoves: true, // il traverse la horde comme l'Essaim (sinon bloqué derrière les tanks)
+    goldChance: 0.02,
+    // Déclenchement (90) < portée (80) + rayon du joueur (16) : immobile, le joueur est touché.
+    explodes: { triggerRange: 90, fuse: 0.7, radius: 80, damage: 25 },
     preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */

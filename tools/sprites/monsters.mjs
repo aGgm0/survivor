@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crop, readPng, writePng } from '../ui/png.mjs';
 import { ARMORED_DEMON } from './armored-demon.mjs';
+import { KAMIKAZE_DEMON } from './kamikaze-demon.mjs';
 import { SWARM_DEMON } from './swarm-demon.mjs';
 import { TANK_DEMON } from './tank-demon.mjs';
 
@@ -22,7 +23,7 @@ const ATLAS = join(ROOT, 'public', 'assets', 'sprites', '0x72', '0x72_DungeonTil
 const OUT_DIR = join(ROOT, 'public', 'assets', 'sprites', 'monsters');
 const HAND_DIR = join(ROOT, 'tools', 'sprites', 'hand');
 /** Dans l'ordre des rangées : un nouveau monstre s'ajoute en bas (les autres ne bougent pas). */
-const MONSTERS = [TANK_DEMON, SWARM_DEMON, ARMORED_DEMON];
+const MONSTERS = [TANK_DEMON, SWARM_DEMON, ARMORED_DEMON, KAMIKAZE_DEMON];
 
 const atlas = readPng(ATLAS);
 

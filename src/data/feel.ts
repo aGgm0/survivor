@@ -233,6 +233,35 @@ export const SUMMON_TELEGRAPH = {
 } as const;
 
 /**
+ * Mèche du Kamikaze : la zone qui va exploser (anneau rouge fixe, au rayon de l'explosion) et un
+ * 2e anneau qui part du Kamikaze et grandit jusqu'au bord : quand il l'atteint, ça explose.
+ * Le Kamikaze clignote en blanc de plus en plus vite.
+ */
+export const FUSE_TELEGRAPH = {
+  /** Opacité de l'anneau fixe au début de la mèche (monte à 1 à la fin) */
+  startAlpha: 0.5,
+  /** Disque très léger sous les anneaux : la zone reste lisible */
+  fillAlpha: 0.1,
+  fillColor: '#ff3b3b',
+  /** Hz : clignotement blanc du Kamikaze, du début à la fin de la mèche */
+  blinkStart: 4,
+  blinkEnd: 16,
+  look: {
+    colors: ['#ffd2c4', '#ff3b3b', '#7a1414'],
+    fillAlpha: 0,
+    emberSpacing: 9,
+    emberSize: 4,
+    emberInset: 0,
+    spin: 1.5,
+    sparksPerSecond: 0,
+    sparkColor: '#ff3b3b',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  } satisfies AuraLook,
+} as const;
+
+/**
  * Barres de PV dans le monde : cadre `bar-body` et remplissage `bar-red` du pack Dark Ages (comme
  * la barre du HUD), rectangles en secours. Élites, et le joueur seulement s'il est blessé (le boss a
  * sa grande barre dans le HUD : retour de jeu, une seule barre suffit).

@@ -170,6 +170,14 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     frameTime: 0.06,
     fallback: { idle: 'imp_idle_anim', run: 'imp_run_anim', scale: 1.3, frameTime: 0.06 },
   },
+  // Wogol à la bombe sur la tête (tools/sprites/kamikaze-demon.mjs) ; le wogol du pack en secours.
+  kamikaze: {
+    idle: 'kamikaze_demon_idle_anim',
+    run: 'kamikaze_demon_run_anim',
+    scale: 2,
+    frameTime: 0.08,
+    fallback: { idle: 'wogol_idle_anim', run: 'wogol_run_anim', scale: 2, frameTime: 0.08 },
+  },
   fastElite: {
     idle: 'imp_idle_anim',
     run: 'imp_run_anim',
