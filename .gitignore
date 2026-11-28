@@ -35,4 +35,7 @@ assets-src/
 # Golems (pack de sprites candidat ; licence : usage permis, ni redistribution ni modification) :
 # page tools/assets-preview.html.
 /tools/sprites/golems-pack/
+# Golem copié tel quel pour le Blindé (tools/sprites/import-golem.mjs) : même licence, seul le zip
+# itch l'emporte.
+public/assets/sprites/golems/
 public/assets/sprites/pixel-spells/

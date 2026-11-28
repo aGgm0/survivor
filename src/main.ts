@@ -29,6 +29,7 @@ import {
   EFFECT_DIRS,
   FX_ATLAS_URLS,
   MONSTERS_ATLAS_URLS,
+  GOLEM_ATLAS_URLS,
   HP_BAR_URLS,
   ravenIconUrl,
   type EffectName,
@@ -203,15 +204,22 @@ let character: CharacterDef = DEFAULT_CHARACTER;
 let sprites: SpriteAtlas | null = null;
 // Les monstres faits maison sont collés sous l'atlas du pack ; s'ils manquent, le pack seul suffit
 // (chaque ennemi concerné reprend son apparence de secours, voir `fallback` dans data/sprites.ts).
+// Le golem (pack sous licence, absent d'un clone du dépôt) : même principe, démon en armure sinon.
+const optionalAtlas = (urls: { image: string; list: string }, what: string) =>
+  SpriteAtlas.load(urls.image, urls.list).catch((error: unknown) => {
+    console.warn(`${what} non chargé, apparence de secours à la place :`, error);
+    return null;
+  });
 const spritesLoading = Promise.all([
   SpriteAtlas.load(ATLAS_URLS.image, ATLAS_URLS.list),
-  SpriteAtlas.load(MONSTERS_ATLAS_URLS.image, MONSTERS_ATLAS_URLS.list).catch((error: unknown) => {
-    console.warn('Monstres faits maison non chargés, sprites du pack à la place :', error);
-    return null;
-  }),
+  optionalAtlas(MONSTERS_ATLAS_URLS, 'Atlas des monstres faits maison'),
+  ...GOLEM_ATLAS_URLS.map((urls) => optionalAtlas(urls, 'Golem')),
 ])
-  .then(([pack, monsters]) => {
-    sprites = monsters ? SpriteAtlas.stack(pack, monsters) : pack;
+  .then(([pack, ...extras]) => {
+    sprites = extras.reduce<SpriteAtlas>(
+      (all, extra) => (extra ? SpriteAtlas.stack(all, extra) : all),
+      pack,
+    );
   })
   .catch((error: unknown) => {
     console.warn('Sprites non chargés, formes simples à la place :', error);

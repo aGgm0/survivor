@@ -32,6 +32,7 @@ const REQUIRED = [
   'assets/ui/raven/sword.png',
   'assets/sprites/pixel-spells/flame-nova/sprite-sheet.png', // node tools/vfx/import-pixel-spells.mjs
   'assets/sprites/pixel-spells/fireball-blast/sprite-sheet.png',
+  'assets/sprites/golems/Golem_1_walk.png', // node tools/sprites/import-golem.mjs (Blindé)
 ];
 
 function fail(message) {

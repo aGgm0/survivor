@@ -22,13 +22,24 @@ export const ATLAS_URLS = {
 } as const;
 
 /**
- * Monstres faits maison à partir du pack (`node tools/sprites/tank-demon.mjs`), collés sous
+ * Monstres faits maison à partir du pack (`node tools/sprites/monsters.mjs`), collés sous
  * l'atlas du pack au chargement : leurs animations se lisent comme celles du pack.
  */
 export const MONSTERS_ATLAS_URLS = {
   image: `${import.meta.env.BASE_URL}assets/sprites/monsters/monsters.png`,
   list: `${import.meta.env.BASE_URL}assets/sprites/monsters/monsters_list`,
 } as const;
+
+/**
+ * Golem orange du pack « Golems » (Blindé, 0.4) : 2 images du pack, copiées sans modification par
+ * `node tools/sprites/import-golem.mjs` (licence : ni modification ni redistribution, dossier
+ * ignoré par git). Collées sous les autres atlas au chargement ; absentes : démon en armure.
+ */
+const GOLEMS = `${import.meta.env.BASE_URL}assets/sprites/golems/`;
+export const GOLEM_ATLAS_URLS = [
+  { image: `${GOLEMS}Golem_1_idle.png`, list: `${GOLEMS}Golem_1_idle_list` },
+  { image: `${GOLEMS}Golem_1_walk.png`, list: `${GOLEMS}Golem_1_walk_list` },
+] as const;
 
 /** Apparence d'une entité animée */
 export interface SpriteDef {
@@ -135,16 +146,17 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     fallback: { idle: 'ogre_idle_anim', run: 'ogre_run_anim', scale: 2, frameTime: 0.13 },
   },
   boss: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
-  // Gros démon en armure à la corpulence du tank (tools/sprites/armored-demon.mjs) ; le big_zombie
-  // du pack en secours.
+  // Golem orange du pack Golems (choisi le 2026-11-27), même taille de pixel que le pack 0x72
+  // (31 × 38 visibles, ×2 comme le tank). Sans le pack : le démon en armure fait maison
+  // (tools/sprites/armored-demon.mjs).
   armored: {
-    idle: 'armored_demon_idle_anim',
-    run: 'armored_demon_run_anim',
+    idle: 'golem_idle_anim',
+    run: 'golem_run_anim',
     scale: 2,
-    frameTime: 0.14,
+    frameTime: 0.1,
     fallback: {
-      idle: 'big_zombie_idle_anim',
-      run: 'big_zombie_run_anim',
+      idle: 'armored_demon_idle_anim',
+      run: 'armored_demon_run_anim',
       scale: 2,
       frameTime: 0.14,
     },
