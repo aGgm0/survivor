@@ -8,6 +8,7 @@ const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   kamikaze: 'Kamikaze',
   charger: 'Chargeur',
   splitter: 'Diviseur',
+  shaman: 'Chaman',
 };
 import { WEAPON_LIST } from '../data/weapons';
 

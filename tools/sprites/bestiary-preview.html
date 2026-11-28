@@ -239,6 +239,62 @@
         return out;
       }
 
+      // Motifs du Chaman, sur l'orc_shaman élargi de 4 px de chaque côté (corps de x 8 à 17).
+      const SHAMAN_COLORS = {
+        I: INK,
+        H: '#efe4c8',
+        O: '#b14cff',
+        o: '#6a2aa0',
+        L: '#f0d0ff',
+        R: '#4a2a70',
+        r: '#2a1838',
+        S: '#da4e38',
+      };
+      /** Cornes en V sur les coins du haut de la tête */
+      const SHAMAN_HORNS = [
+        ...grid(['I..', 'HI.', 'IHI', '.IH'], 6, -3, SHAMAN_COLORS),
+        ...grid(['..I', '.IH', 'IHI', 'HI.'], 16, -3, SHAMAN_COLORS),
+      ];
+      /** Bâton d'os tenu à la main, orbe violet en haut (le reflet monte et descend : il pulse) */
+      function shamanStaff(f) {
+        const orb =
+          f % 2 === 0
+            ? ['.III.', 'IOLOI', 'IOOOI', 'IoOoI', '.III.']
+            : ['.III.', 'IOOOI', 'IOLOI', 'IoOoI', '.III.'];
+        const pole = [];
+        for (let dy = -2; dy < 15; dy++) pole.push([19, dy, INK], [20, dy, '#efe4c8'], [21, dy, INK]);
+        return [
+          ...grid(orb, 18, -7, SHAMAN_COLORS),
+          ...pole,
+          ...grid(['III'], 19, 15, SHAMAN_COLORS),
+          ...grid(['II.', 'SSI', 'SSI', 'II.'], 18, 7, SHAMAN_COLORS),
+        ];
+      }
+      /** Robe en pointe à la place des jambes (lévitation) */
+      const SHAMAN_ROBE = grid(
+        ['IRRRRRRRRI', '.IRRrRRRI.', '..IRRrRI..', '...IRRI...', '....II....'],
+        8,
+        12,
+        SHAMAN_COLORS,
+      );
+      /** Orbe qui tourne autour de lui (une position par image) */
+      function shamanOrbit(f) {
+        const a = (f * Math.PI) / 4;
+        const x = Math.round(13 + 9 * Math.cos(a));
+        const y = Math.round(6 + 3 * Math.sin(a));
+        return grid(['.I.', 'IOI', '.I.'], x - 1, y - 1, SHAMAN_COLORS);
+      }
+      /** orc_shaman → démon : peau rouge, marques violettes, robe violet sombre */
+      function shamanPaint(hex) {
+        return {
+          '3d734f': '#da4e38',
+          '314152': '#9f294e',
+          d44e52: '#c58cff',
+          '62232f': '#2a1838',
+          '8f4029': '#4a2a70',
+        }[hex];
+      }
+
       /**
        * Les nouveaux ennemis. `skin` : rampe de la peau (pixels verts des orcs, ou tous les pixels
        * colorés si `all`) ; `gear` : rampe du reste (armure, robe...) ; absent = couleurs du pack.
@@ -253,15 +309,30 @@
           resist: [50, 0],
           role: 'Golem orange du pack Golems, tel quel (licence : ni modification ni redistribution).',
         },
+        // Chaman (fiche validée le 2026-11-29) : 2 silhouettes à comparer.
         {
           id: 'shaman',
-          name: 'Chaman',
+          name: 'Chaman A · grand bâton',
           sprite: 'orc_shaman',
           scale: 2,
           resist: [0, 30],
-          role: 'Reste à distance et lance une boule lente, annoncée : il faut aller le chercher.',
-          skin: DEMON_SKIN,
-          gear: ['#1a1030', '#34205e', '#5a36a0', '#8a62d8', '#c6a8ff'],
+          role: 'Démon à cornes, grand bâton d’os tenu à la main, orbe violet qui pulse au bout : silhouette haute.',
+          paint: shamanPaint,
+          pad: 4,
+          patch: (f) => [...SHAMAN_HORNS, ...shamanStaff(f)],
+        },
+        {
+          id: 'shamanB',
+          name: 'Chaman B · lévitation',
+          sprite: 'orc_shaman',
+          scale: 2,
+          resist: [0, 30],
+          role: 'Flotte : robe en pointe à la place des jambes, orbe qui tourne autour de lui.',
+          paint: shamanPaint,
+          pad: 4,
+          clearBelow: 12,
+          patch: (f) => [...SHAMAN_HORNS, ...SHAMAN_ROBE, ...shamanOrbit(f)],
+          alt: true,
         },
         // Kamikaze (2026-11-28) : 3 silhouettes à comparer. Corps du wogol gardé, côtes en braise.
         {
@@ -482,6 +553,10 @@
         }
         ctx.putImageData(img, 0, 0);
         if (def.lean) lean(out, def.lean, tops);
+        // Lévitation : tout ce qui est à `clearBelow` px ou plus sous le haut de la tête est effacé
+        if (def.clearBelow)
+          for (let f = 0; f < 8; f++)
+            ctx.clearRect(f * (out.width / 8), tops[f] + def.clearBelow, out.width / 8, out.height);
         // Tête d'origine effacée (elle est redessinée par `patch`)
         if (def.clearHead)
           for (let f = 0; f < 8; f++)
@@ -554,7 +629,7 @@
         const ctx = canvas.getContext('2d');
         const fw = canvas.width / 8;
         for (let f = 0; f < 8; f++)
-          for (const [x, dy, color] of patch) {
+          for (const [x, dy, color] of typeof patch === 'function' ? patch(f) : patch) {
             const y = tops[f] + dy;
             if (y < 0) continue;
             ctx.fillStyle = Array.isArray(color) ? color[f % color.length] : color;

@@ -190,6 +190,15 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     frameTime: 0.08,
     fallback: { idle: 'goblin_idle_anim', run: 'goblin_run_anim', scale: 1.5, frameTime: 0.08 },
   },
+  // Orc chaman en démon, cornes et grand bâton à orbe violet (tools/sprites/shaman-demon.mjs) ;
+  // l'orc_shaman du pack en secours.
+  shaman: {
+    idle: 'shaman_demon_idle_anim',
+    run: 'shaman_demon_run_anim',
+    scale: 2,
+    frameTime: 0.12,
+    fallback: { idle: 'orc_shaman_idle_anim', run: 'orc_shaman_run_anim', scale: 2, frameTime: 0.12 },
+  },
   // Wogol à la bombe sur la tête (tools/sprites/kamikaze-demon.mjs) ; le wogol du pack en secours.
   kamikaze: {
     idle: 'kamikaze_demon_idle_anim',

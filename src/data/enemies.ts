@@ -4,6 +4,36 @@ import type { DamageType } from './combat';
 /** Résistance à chaque type de dégâts (absent = 0) */
 export type Resistances = Readonly<Partial<Record<DamageType, number>>>;
 
+/** Projectile lancé par un ennemi (Chaman ; les boss du bloc C en auront d'autres) */
+export interface EnemyShotDef {
+  /** px/s */
+  readonly speed: number;
+  /** px (collision avec le joueur et dessin) */
+  readonly radius: number;
+  readonly damage: number;
+  /** s avant de disparaître */
+  readonly life: number;
+  /** Couleurs : contour sombre, corps, cœur clair */
+  readonly colors: readonly [string, string, string];
+}
+
+/**
+ * Lanceur de sorts (Chaman) : garde ses distances (avance au-delà de `keepMax` px, recule à
+ * `retreatSpeed` sous `keepMin`, reste sur place entre les deux) ; toutes les `interval` s, si le
+ * joueur est à moins de `castRange` px, il s'arrête `windup` s (orbe qui grossit au bout du bâton,
+ * en `orb` px du centre, côté joueur) puis lance `shot` vers la position du joueur.
+ */
+export interface CasterDef {
+  readonly keepMin: number;
+  readonly keepMax: number;
+  readonly retreatSpeed: number;
+  readonly castRange: number;
+  readonly interval: number;
+  readonly windup: number;
+  readonly orb: { readonly x: number; readonly y: number };
+  readonly shot: EnemyShotDef;
+}
+
 export interface EnemyType {
   readonly id: string;
   readonly hp: number;
@@ -94,6 +124,8 @@ export interface EnemyType {
    * `burst` px/s, avec les multiplicateurs de sa vague (Diviseur).
    */
   readonly splits?: { readonly into: string; readonly count: number; readonly burst: number };
+  /** Lanceur de sorts à distance (Chaman) */
+  readonly caster?: CasterDef;
   /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
@@ -302,6 +334,34 @@ export const ENEMY_TYPES = {
     radius: 10,
     color: '#d45aa0',
     resistances: { physical: 10, magical: 10 },
+  },
+  /**
+   * Chaman (0.4, bloc B, fiche validée le 2026-11-29) : reste à distance et lance une boule lente
+   * et annoncée vers le joueur ; il faut aller le chercher (résistance magique : armes physiques).
+   * Pas encore dans les vagues.
+   */
+  shaman: {
+    id: 'shaman',
+    hp: 40,
+    speed: 85,
+    contactDamage: 5,
+    xp: 3,
+    radius: 13,
+    color: '#b14cff',
+    resistances: { magical: 30 },
+    goldChance: 0.03,
+    caster: {
+      keepMin: 240,
+      keepMax: 320,
+      retreatSpeed: 60, // moins vite que le joueur : on peut le rattraper
+      castRange: 400,
+      interval: 3,
+      windup: 0.5,
+      // Bout du bâton sur le sprite ×2 (tools/sprites/shaman-demon.mjs) : 16 px devant, 27 au-dessus
+      orb: { x: 16, y: -27 },
+      shot: { speed: 180, radius: 8, damage: 12, life: 3, colors: ['#2a1040', '#b14cff', '#f0d0ff'] },
+    },
+    preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */
   crate: {

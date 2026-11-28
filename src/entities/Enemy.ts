@@ -55,6 +55,9 @@ export class Enemy implements Poolable {
   summonAt = 0;
   /** Kamikaze : instant de l'explosion, mèche allumée (0 = pas allumée) */
   fuseAt = 0;
+  /** Lanceur de sorts : fin de l'annonce en cours (0 = pas de sort), prochain sort possible */
+  castAt = 0;
+  nextCastAt = 0;
   /** Délais des capacités × ce facteur (boss du sans fin : de plus en plus rapides) */
   abilityRate = 1;
   /** Instant (temps de partie, en s) à partir duquel il peut de nouveau toucher le joueur. */
@@ -130,6 +133,8 @@ export class Enemy implements Poolable {
     this.nextSummonAt = Infinity;
     this.summonAt = 0;
     this.fuseAt = 0;
+    this.castAt = 0;
+    this.nextCastAt = 0;
     this.abilityRate = 1;
     this.maxHp = type.hp * hpMult;
     this.hp = this.maxHp;

@@ -46,3 +46,11 @@ splitter_child_run_anim_f0 64 129 16 18
 splitter_child_run_anim_f1 80 129 16 18
 splitter_child_run_anim_f2 96 129 16 18
 splitter_child_run_anim_f3 112 129 16 18
+shaman_demon_idle_anim_f0 0 147 24 23
+shaman_demon_idle_anim_f1 24 147 24 23
+shaman_demon_idle_anim_f2 48 147 24 23
+shaman_demon_idle_anim_f3 72 147 24 23
+shaman_demon_run_anim_f0 96 147 24 23
+shaman_demon_run_anim_f1 120 147 24 23
+shaman_demon_run_anim_f2 144 147 24 23
+shaman_demon_run_anim_f3 168 147 24 23

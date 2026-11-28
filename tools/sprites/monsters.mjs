@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { crop, readPng, writePng } from '../ui/png.mjs';
 import { CHARGER_DEMON } from './charger-demon.mjs';
 import { KAMIKAZE_DEMON } from './kamikaze-demon.mjs';
+import { SHAMAN_DEMON } from './shaman-demon.mjs';
 import { SPLITTER_CHILD, SPLITTER_DEMON } from './splitter-demon.mjs';
 import { SWARM_DEMON } from './swarm-demon.mjs';
 import { TANK_DEMON } from './tank-demon.mjs';
@@ -31,6 +32,7 @@ const MONSTERS = [
   KAMIKAZE_DEMON,
   SPLITTER_DEMON,
   SPLITTER_CHILD,
+  SHAMAN_DEMON,
 ];
 
 const atlas = readPng(ATLAS);

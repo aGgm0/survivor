@@ -43,6 +43,7 @@ import { applyShopBonuses } from '../data/shop';
 import { PickupSystem } from '../systems/PickupSystem';
 import { BossAbilitySystem } from '../systems/BossAbilitySystem';
 import { FuseSystem, blastHits } from '../systems/FuseSystem';
+import { EnemyShotSystem } from '../systems/EnemyShotSystem';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { Projectile } from '../entities/Projectile';
@@ -178,6 +179,8 @@ export class GameScene implements Scene, Build {
   private readonly xpGainMult: number;
   private readonly bossAbilities = new BossAbilitySystem();
   private readonly fuses = new FuseSystem(ENEMY_POOL_SIZE);
+  /** Sorts des Chamans et projectiles ennemis (lus par le rendu) */
+  readonly enemyShots = new EnemyShotSystem();
   /** Pièces d'or et nourriture lâchées par le mobilier */
   readonly pickups = new PickupSystem();
   /** Or gagné pendant cette partie (ajouté au total du profil à la fin) */
@@ -470,10 +473,13 @@ export class GameScene implements Scene, Build {
     if (charges > 0) this.feedback.bossCharge();
     if (this.bossAbilities.chargeWarnings > 0) this.feedback.chargeWarning();
     if (this.bossAbilities.summonWarnings > 0) this.feedback.summonWarning();
+    this.enemyShots.updateCasters(this.enemies, this.elapsed, this.player);
+    if (this.enemyShots.castWarnings > 0) this.feedback.castWarning();
     this.collisions.rebuild(this.enemies);
     this.movement.update(this.enemies, this.player.x, this.player.y, dt, this.elapsed);
     this.touchingCount = this.collisions.pushOutOfPlayer(this.enemies, this.player, this.touching);
     this.updateFuses();
+    this.applyShotDamage(dt);
     this.applyContactDamage();
     if (this.flow.isDying) return;
 
@@ -694,6 +700,14 @@ export class GameScene implements Scene, Build {
     } else {
       this.pickups.drop('food', FURNITURE.foodHeal, x, y);
     }
+  }
+
+  /** Projectiles ennemis : ils avancent, et ceux qui touchent le joueur le blessent. */
+  private applyShotDamage(dt: number): void {
+    const damage = this.enemyShots.update(dt, this.player);
+    if (damage <= 0 || this.god || this.player.isDead) return;
+    this.player.takeHit(damage);
+    this.feedback.playerHit();
   }
 
   /**

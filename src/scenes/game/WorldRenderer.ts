@@ -24,6 +24,7 @@ import type { Projectile } from '../../entities/Projectile';
 import type { Weapon } from '../../entities/Weapon';
 import { drawHpBar, hpBarHeight, type HpBarSkin } from './hpBar';
 import { chargeDistance, chargeWindup } from '../../systems/BossAbilitySystem';
+import { square, type EnemyShotSystem } from '../../systems/EnemyShotSystem';
 import type { DamageNumberSystem } from '../../systems/DamageNumberSystem';
 import type { EffectsSystem } from '../../systems/EffectsSystem';
 import type { GemSystem } from '../../systems/GemSystem';
@@ -74,6 +75,8 @@ export interface WorldView {
   readonly particles: ParticleSystem;
   readonly effects: EffectsSystem;
   readonly damageNumbers: DamageNumberSystem;
+  /** Sorts des Chamans et projectiles ennemis */
+  readonly enemyShots: EnemyShotSystem;
   /** Temps de partie (s) : animations, clignotements */
   readonly runTime: number;
 }
@@ -139,12 +142,14 @@ export class WorldRenderer {
     this.renderBossTelegraphs(ctx, alpha); // au sol aussi : la zone à éviter
     this.renderFuseTelegraphs(ctx, alpha);
     this.renderEnemies(ctx, alpha);
+    this.renderCasts(ctx, alpha); // orbe au bout du bâton, par-dessus le Chaman
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
     this.renderEliteRings(ctx, alpha);
     this.renderEliteBars(ctx, alpha);
     this.world.player.render(ctx, alpha, this.deps.sprites);
     this.renderPlayerBar(ctx, alpha);
     this.renderWeapons(ctx, alpha, 'above'); // orbes, projectiles
+    this.world.enemyShots.render(ctx, alpha, this.world.camera);
     this.world.effects.render(ctx, this.world.camera);
     this.world.damageNumbers.render(ctx, alpha, this.world.camera);
     if (this.deps.showHitboxes()) this.renderHitboxes(ctx, alpha);
@@ -259,6 +264,26 @@ export class WorldRenderer {
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** Sorts annoncés : la boule grossit au bout du bâton jusqu'à sa taille de tir. */
+  private renderCasts(ctx: CanvasRenderingContext2D, alpha: number): void {
+    const now = this.world.runTime;
+    const px = this.world.player.renderX(alpha);
+    for (const e of this.world.enemies.items) {
+      const caster = e.active && e.castAt > 0 ? e.type.caster : undefined;
+      if (!caster) continue;
+      const x = e.renderX(alpha);
+      const y = e.renderY(alpha) + caster.orb.y;
+      const ox = x + (px < x ? -caster.orb.x : caster.orb.x);
+      if (!this.isOnScreen(ox, y, caster.shot.radius * 2)) continue;
+      const progress = clamp(1 - (e.castAt - now) / caster.windup, 0, 1);
+      const r = lerp(2, caster.shot.radius, progress);
+      const [ink, body, core] = caster.shot.colors;
+      square(ctx, ox, y, r + 2, ink);
+      square(ctx, ox, y, r, body);
+      square(ctx, ox, y, r * 0.45, core);
+    }
   }
 
   /** Mèches des Kamikazes : zone de l'explosion, et anneau qui grandit jusqu'à son bord. */

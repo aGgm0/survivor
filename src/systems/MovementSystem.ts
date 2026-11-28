@@ -66,7 +66,8 @@ export class MovementSystem {
     // vitesse de l'ennemi qui occupait cette place du pool avant, et la caisse glissait.
     // Mobilier, ou Kamikaze mèche allumée : ne bouge plus (le cercle annoncé reste juste). Le
     // recul s'ajoute à la vitesse, remise à 0 ici : il ne le déplace pas non plus.
-    if (e.type.prop || e.fuseAt > 0) {
+    // Lanceur de sorts pendant son annonce : immobile aussi.
+    if (e.type.prop || e.fuseAt > 0 || e.castAt > 0) {
       this.nextVx[index] = 0;
       this.nextVy[index] = 0;
       return;
@@ -83,10 +84,23 @@ export class MovementSystem {
     const toTargetX = targetX - e.x;
     const toTargetY = targetY - e.y;
     const distToTarget = Math.hypot(toTargetX, toTargetY);
-    const px = distToTarget === 0 ? 0 : toTargetX / distToTarget;
-    const py = distToTarget === 0 ? 0 : toTargetY / distToTarget;
+    const toX = distToTarget === 0 ? 0 : toTargetX / distToTarget;
+    const toY = distToTarget === 0 ? 0 : toTargetY / distToTarget;
     // Vitesse de base × palier de la vague (fin de partie) × ralentissement éventuel.
-    const speed = e.type.speed * e.speedMult * slowFactor(e, now);
+    let speed = e.type.speed * e.speedMult * slowFactor(e, now);
+    let px = toX;
+    let py = toY;
+    // Lanceur de sorts : garde ses distances (avance, reste sur place, ou recule moins vite)
+    const caster = e.type.caster;
+    if (caster) {
+      if (distToTarget < caster.keepMin) {
+        px = -px;
+        py = -py;
+        speed = caster.retreatSpeed * e.speedMult * slowFactor(e, now);
+      } else if (distToTarget <= caster.keepMax) {
+        speed = 0;
+      }
+    }
 
     // 2 et 3. Répulsion des voisins qui chevauchent.
     let sepX = 0;

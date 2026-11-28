@@ -136,6 +136,11 @@ export class Feedback implements RunEvents {
     this.sound('boss-summon');
   }
 
+  castWarning(): void {
+    // Pas encore de son à lui : le grésillement de l'Éclair, comme la mèche du Kamikaze
+    this.sound('chain-zap');
+  }
+
   fuseLit(): void {
     // Grésillement de la mèche (pas encore de son à lui : celui de l'Éclair)
     this.sound('chain-zap');

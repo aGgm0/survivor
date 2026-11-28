@@ -30,6 +30,8 @@ export interface RunEvents {
   bossCharge(): void;
   chargeWarning(): void;
   summonWarning(): void;
+  /** Lanceur de sorts (Chaman) : début de l'annonce d'un sort */
+  castWarning(): void;
   /** Kamikaze : mèche allumée, puis explosion de rayon `radius` en (x, y) */
   fuseLit(): void;
   kamikazeBlast(x: number, y: number, radius: number): void;
