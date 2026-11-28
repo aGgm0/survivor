@@ -1,12 +1,13 @@
-// Le Blindé (0.4, bloc B) : un gros démon en armure, à la corpulence du tank (32 × 36). Base : le
-// `big_zombie` du pack 0x72 (CC0) pour le corps et l'animation, mais la silhouette change pour qu'il
-// ne ressemble plus au pack (retour du 2026-11-27 : « faut les rendre plus uniques ») :
+// Le Chargeur (0.4, bloc B) : démon trapu à cornes de taureau, à la corpulence du tank (32 × 36).
+// C'était le démon en armure fait pour le Blindé (devenu le golem du pack Golems) : choisi le
+// 2026-11-29 pour le Chargeur, son heaume remplacé par des cornes de taureau (4 essais refusés
+// avant : orc_warrior à cornes, orc penché, big_zombie à tête de taureau). Base : le `big_zombie`
+// du pack 0x72 (CC0) pour le corps et l'animation :
 // - la masse verte qui flotte au-dessus de sa tête est retirée ;
-// - heaume en dôme au-dessus d'un visage de démon comme celui du tank (yeux, défenses) ;
-// - grandes cornes de bélier qui partent sur les côtés du heaume ;
-// - épaulières d'acier à pointe ;
-// - corps de démon rouge, ceinture et jambières de fer (le plastron et la « mâchoire » de fer
-//   essayés le 2026-11-27 ont été retirés : « bizarre »).
+// - visage de démon comme celui du tank (sourcils, yeux, défenses) ;
+// - grandes cornes de taureau qui partent sur les côtés de la tête puis montent ;
+// - épaulières d'acier à pointe (son armure physique) ;
+// - corps de démon rouge, ceinture et jambières de fer.
 // Toutes les pièces sont placées par rapport au trait du haut de la tête, retrouvé dans chaque
 // image : la tête monte, descend et s'écrase différemment d'une image à l'autre.
 // 8 images de 32 × 36 (4 au repos puis 4 en course). Atlas : `node tools/sprites/monsters.mjs`.
@@ -93,11 +94,9 @@ function stamp(c, x0, y0, rows, mirror = false) {
 }
 
 // Pièces, relatives au coin gauche (hx, hy) du trait du haut de la tête (12 px de large).
-/** Dôme du heaume, au-dessus du trait de la tête (3 lignes), de hx à hx + 11. */
-const HELM_DOME = ['...######...', '..#LLLLLL#..', '.#LSSSSSSS#.'];
 /**
  * Visage, comme celui du tank (retour du 2026-11-27 : « que la tête soit mieux faite, comme le
- * tank ») : peau rouge, ombre sous le heaume, 2 yeux de 2 × 2, bouche centrée avec 2
+ * tank ») : peau rouge, sourcils froncés, 2 yeux de 2 × 2, bouche centrée avec 2
  * défenses. 10 px de large (entre les 2 contours de la tête), 8 lignes sous le trait du haut.
  */
 // Retouche du 2026-11-28 : les 2 yeux de la même taille (2 × 2), bouche centrée entre eux.
@@ -111,14 +110,17 @@ const FACE = [
   'crB#####Br',
   'crrrrrrrrr',
 ];
-/** Corne de bélier gauche : part du bord du heaume et s'enroule vers l'extérieur et le haut. */
-const HORN = ['.##...', '#Bb#..', '#B#...', '#Bb##.', '.#bBB#', '..####'];
+/**
+ * Corne de taureau gauche : part du haut de la tête, file vers l'extérieur puis monte, pointe
+ * vers le haut (la droite est son miroir).
+ */
+const HORN = ['##.....', '#B#....', '#Bb#...', '.#bB###', '..#bBBB', '...####'];
 /** Épaulière gauche à pointe (au-dessus du bras gauche, plus massif). */
 const PAULDRON = ['..#...', '.#L#..', '.#S#..', '#LSSS#', '#SSSD#', '#DDDD#', '.####.'];
 /** Petite épaulière droite. */
 const PAULDRON_RIGHT = ['.#..', '#L#.', '#SS#', '#DS#', '.##.'];
 
-function armoredFrame(atlas, frameX) {
+function chargerFrame(atlas, frameX) {
   const img = crop(atlas, [frameX, FRAMES_Y, FRAME_W, FRAME_H]);
   const c = canvas(img);
   const [hx, hy] = headLine(c);
@@ -137,17 +139,14 @@ function armoredFrame(atlas, frameX) {
       if (to) c.set(x, y, to);
     }
 
-  // Heaume : dôme au-dessus du trait de la tête, qui devient le bord d'acier du heaume.
-  stamp(c, hx, hy - 3, HELM_DOME);
-  for (let x = hx + 1; x <= hx + 10; x++) c.set(x, hy, x === hx + 1 ? STEEL_LIGHT : STEEL);
   // Visage redessiné entre les 2 contours de la tête (la tête du big_zombie va du trait du haut
   // jusqu'au trait du cou, 9 lignes plus bas, dans les 8 images). Contour de droite refermé.
   stamp(c, hx + 1, hy + 1, FACE);
   for (let y = hy + 1; y <= hy + 8; y++) c.set(hx + 11, y, INK);
 
-  // Cornes de bélier, de chaque côté du heaume.
-  stamp(c, hx - 4, hy - 4, HORN);
-  stamp(c, hx + 15, hy - 4, HORN, true);
+  // Cornes de taureau, de chaque côté du haut de la tête.
+  stamp(c, hx - 6, hy - 3, HORN);
+  stamp(c, hx + 17, hy - 3, HORN, true);
 
   // Épaulières : la grosse à gauche (sur le bras), la petite à droite.
   stamp(c, hx - 5, hy + 2, PAULDRON);
@@ -156,14 +155,14 @@ function armoredFrame(atlas, frameX) {
   return img;
 }
 
-/** Les 8 images du Blindé. */
-export function armoredFrames(atlas) {
-  return FRAMES_X.map((x) => armoredFrame(atlas, x));
+/** Les 8 images du Chargeur. */
+export function chargerFrames(atlas) {
+  return FRAMES_X.map((x) => chargerFrame(atlas, x));
 }
 
-export const ARMORED_DEMON = {
-  anim: 'armored_demon',
+export const CHARGER_DEMON = {
+  anim: 'charger_demon',
   w: FRAME_W,
   h: FRAME_H,
-  frames: armoredFrames,
+  frames: chargerFrames,
 };

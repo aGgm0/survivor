@@ -125,7 +125,8 @@ export class Enemy implements Poolable {
     this.bossIndex = -1;
     this.chargeState = 'none';
     this.chargeUntil = 0;
-    this.nextChargeAt = Infinity;
+    // Chargeur : peut charger dès qu'il est à portée ; boss : date fixée à son apparition
+    this.nextChargeAt = type.charges ? 0 : Infinity;
     this.nextSummonAt = Infinity;
     this.summonAt = 0;
     this.fuseAt = 0;

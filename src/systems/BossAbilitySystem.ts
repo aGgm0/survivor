@@ -8,16 +8,30 @@ import type { SpawnSystem } from './SpawnSystem';
  * le mouvement ET l'annonce passent par ici, pour que la ligne annoncée soit la vraie trajectoire.
  */
 export function chargeSpeed(e: Enemy): number {
+  // Chargeur : sa propre vitesse de charge (× palier de vitesse de la vague)
+  const own = e.type.charges;
+  if (own) return own.speed * e.speedMult;
   return e.type.speed * (e.dashSpeedMult || e.speedMult) * BOSS_ABILITIES.charge.speedMult;
+}
+
+/** Durée de la charge (s) */
+export function chargeDuration(e: Enemy): number {
+  return e.type.charges?.duration ?? BOSS_ABILITIES.charge.duration;
+}
+
+/** Durée de l'annonce de la charge (s) */
+export function chargeWindup(e: Enemy): number {
+  return e.type.charges?.windup ?? (e.chargeWindup || BOSS_ABILITIES.charge.windup);
 }
 
 /** Distance parcourue pendant la charge (px) : longueur de l'annonce. */
 export function chargeDistance(e: Enemy): number {
-  return chargeSpeed(e) * BOSS_ABILITIES.charge.duration;
+  return chargeSpeed(e) * chargeDuration(e);
 }
 
 /**
- * Capacités des boss : charge et invocation (réglages dans BOSS_ABILITIES).
+ * Capacités des boss : charge et invocation (réglages dans BOSS_ABILITIES). La charge sert aussi
+ * aux ennemis qui ont `charges` (Chargeur), avec leurs propres réglages, à portée du joueur.
  * Chaque capacité passe par une étape d'ANNONCE (dessinée par la scène) avant d'agir :
  * c'est ce qui permet au joueur de l'esquiver. Le mouvement pendant la charge est géré par
  * MovementSystem, qui lit `chargeState`.
@@ -39,7 +53,12 @@ export class BossAbilitySystem {
     this.chargeWarnings = 0;
     this.summonWarnings = 0;
     for (const e of enemies.items) {
-      if (!e.active || !e.type.boss) continue;
+      if (!e.active) continue;
+      if (e.type.charges) {
+        this.updateCharge(e, now, playerX, playerY);
+        continue;
+      }
+      if (!e.type.boss) continue;
       if (this.updateCharge(e, now, playerX, playerY)) charges++;
       this.updateSummon(e, now, spawner);
     }
@@ -48,10 +67,11 @@ export class BossAbilitySystem {
 
   /**
    * none → windup (arrêt + ligne rouge) → dash (ligne droite) → none.
-   * Renvoie vrai quand le boss se lance (la scène fait trembler l'écran).
+   * Renvoie vrai quand le boss se lance (la scène fait trembler l'écran). Un Chargeur ne se
+   * lance qu'à portée du joueur (`charges.triggerRange`).
    */
   private updateCharge(e: Enemy, now: number, playerX: number, playerY: number): boolean {
-    const c = BOSS_ABILITIES.charge;
+    const interval = e.type.charges?.interval ?? BOSS_ABILITIES.charge.interval;
     switch (e.chargeState) {
       case 'none': {
         if (now < e.nextChargeAt) return false;
@@ -59,22 +79,24 @@ export class BossAbilitySystem {
         const dx = playerX - e.x;
         const dy = playerY - e.y;
         const dist = Math.hypot(dx, dy) || 1;
+        const range = e.type.charges?.triggerRange;
+        if (range !== undefined && dist > range) return false;
         e.chargeDirX = dx / dist;
         e.chargeDirY = dy / dist;
         e.chargeState = 'windup';
-        e.chargeUntil = now + (e.chargeWindup || c.windup);
+        e.chargeUntil = now + chargeWindup(e);
         this.chargeWarnings++;
         return false;
       }
       case 'windup':
         if (now < e.chargeUntil) return false;
         e.chargeState = 'dash';
-        e.chargeUntil = now + c.duration;
+        e.chargeUntil = now + chargeDuration(e);
         return true;
       case 'dash':
         if (now < e.chargeUntil) return false;
         e.chargeState = 'none';
-        e.nextChargeAt = now + c.interval * e.abilityRate;
+        e.nextChargeAt = now + interval * e.abilityRate;
         return false;
     }
   }

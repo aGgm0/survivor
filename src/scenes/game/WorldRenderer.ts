@@ -23,7 +23,7 @@ import type { Player } from '../../entities/Player';
 import type { Projectile } from '../../entities/Projectile';
 import type { Weapon } from '../../entities/Weapon';
 import { drawHpBar, hpBarHeight, type HpBarSkin } from './hpBar';
-import { chargeDistance } from '../../systems/BossAbilitySystem';
+import { chargeDistance, chargeWindup } from '../../systems/BossAbilitySystem';
 import type { DamageNumberSystem } from '../../systems/DamageNumberSystem';
 import type { EffectsSystem } from '../../systems/EffectsSystem';
 import type { GemSystem } from '../../systems/GemSystem';
@@ -242,11 +242,12 @@ export class WorldRenderer {
     const summon = BOSS_ABILITIES.summon;
     const now = this.world.runTime;
     for (const e of this.world.enemies.items) {
-      if (!e.active || !e.type.boss) continue;
+      // Boss et Chargeurs (même annonce de charge)
+      if (!e.active || (!e.type.boss && !e.type.charges)) continue;
       const x = e.renderX(alpha);
       const y = e.renderY(alpha);
       if (e.chargeState === 'windup') {
-        const windup = e.chargeWindup || BOSS_ABILITIES.charge.windup;
+        const windup = chargeWindup(e);
         const progress = clamp(1 - (e.chargeUntil - now) / windup, 0, 1);
         this.renderChargeTelegraph(ctx, e, x, y, progress);
       }

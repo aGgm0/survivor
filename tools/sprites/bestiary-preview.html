@@ -228,6 +228,17 @@
         };
       }
 
+      /** Pixels d'une grille (une lettre par pixel, '.' = rien) posée à (x0, dy0), couleurs par lettre. */
+      function grid(rows, x0, dy0, colors) {
+        const out = [];
+        rows.forEach((row, j) =>
+          [...row].forEach((c, i) => {
+            if (c !== '.') out.push([x0 + i, dy0 + j, colors[c]]);
+          }),
+        );
+        return out;
+      }
+
       /**
        * Les nouveaux ennemis. `skin` : rampe de la peau (pixels verts des orcs, ou tous les pixels
        * colorés si `all`) ; `gear` : rampe du reste (armure, robe...) ; absent = couleurs du pack.
@@ -236,11 +247,11 @@
         {
           id: 'armored',
           name: 'Blindé',
-          // Sprite fait par tools/sprites/armored-demon.mjs (atlas des monstres) : rien à recolorer ici.
-          sprite: 'armored_demon',
+          // Golem orange du pack Golems (public/assets/sprites/golems/, `node tools/sprites/import-golem.mjs`)
+          sprite: 'golem',
           scale: 2,
           resist: [50, 0],
-          role: 'Corpulence du tank, silhouette à lui : heaume en dôme, visage comme le tank, cornes de bélier, épaulière à pointe, corps rouge (2026-11-27, « rendre unique »).',
+          role: 'Golem orange du pack Golems, tel quel (licence : ni modification ni redistribution).',
         },
         {
           id: 'shaman',
@@ -304,15 +315,25 @@
           // Petites ailes de chauve-souris dans le dos, qui battent (retour du 2026-11-27).
           wings: { ink: '#222222', skin: '#5a2a90', body: 4 },
         },
+        // Chargeur (fiche validée le 2026-11-28), 5e essai (2026-11-29, idée de l'utilisateur) : l'ancien
+        // démon en armure du Blindé, heaume remplacé par des cornes de taureau
+        // (tools/sprites/charger-demon.mjs, atlas des monstres).
         {
           id: 'charger',
-          name: 'Chargeur',
-          sprite: 'orc_warrior',
-          scale: 2.2,
-          resist: [30, 0],
-          role: 'Petite charge annoncée (celle du boss, en court).',
-          skin: DEMON_SKIN,
-          gear: ['#1a0e08', '#3a2010', '#6a3a18', '#a8642a', '#e09a4a'],
+          name: 'Chargeur · ×1,5',
+          sprite: 'charger_demon',
+          scale: 1.5,
+          resist: [35, 20],
+          role: 'Démon trapu, cornes de taureau, épaulières d’acier. ×1,5 : à la taille de sa hitbox (rayon 15).',
+        },
+        {
+          id: 'chargerBig',
+          name: 'Chargeur · ×2',
+          sprite: 'charger_demon',
+          scale: 2,
+          resist: [35, 20],
+          role: 'Le même à ×2 (taille du tank) : à comparer.',
+          alt: true,
         },
         {
           id: 'splitter',
@@ -463,9 +484,61 @@
           d[i + 2] = rgb[2];
         }
         ctx.putImageData(img, 0, 0);
+        if (def.lean) lean(out, def.lean, tops);
+        // Tête d'origine effacée (elle est redessinée par `patch`)
+        if (def.clearHead)
+          for (let f = 0; f < 8; f++)
+            ctx.clearRect(
+              f * (out.width / 8) + def.clearHead.x,
+              tops[f],
+              out.width / 8 - def.clearHead.x,
+              def.clearHead.rows,
+            );
         if (def.wings) addWings(out, sheet.width / 8, def.wings);
         if (def.patch) addPatch(out, def.patch, tops);
         return out;
+      }
+
+      /**
+       * Penche le corps : chaque rangée décalée vers l'avant (la droite) de `shift(dy)` px, dy compté
+       * depuis le haut de la tête. Le contour est refermé aux marches (la partie qui dépasse d'une
+       * rangée à l'autre reçoit un trait sombre).
+       */
+      function lean(canvas, shift, tops) {
+        const ctx = canvas.getContext('2d');
+        const fw = canvas.width / 8;
+        const H = canvas.height;
+        for (let f = 0; f < 8; f++) {
+          const x0 = f * fw;
+          const src = ctx.getImageData(x0, 0, fw, H);
+          const dst = ctx.createImageData(fw, H);
+          for (let y = 0; y < H; y++) {
+            const d = shift(y - tops[f]);
+            for (let x = 0; x + d < fw; x++) {
+              const i = (y * fw + x) * 4;
+              const j = (y * fw + x + d) * 4;
+              for (let k = 0; k < 4; k++) dst.data[j + k] = src.data[i + k];
+            }
+          }
+          const op = (x, y) => dst.data[(y * fw + x) * 4 + 3] > 0;
+          const ink = (x, y) => dst.data.set([0x22, 0x22, 0x22, 255], (y * fw + x) * 4);
+          const span = (y) => {
+            let a = -1;
+            let b = -1;
+            for (let x = 0; x < fw; x++) if (op(x, y)) (a < 0 && (a = x), (b = x));
+            return a < 0 ? null : [a, b];
+          };
+          for (let y = 0; y < H - 1; y++) {
+            const a = span(y);
+            const b = span(y + 1);
+            if (!a || !b) continue;
+            for (let x = b[0]; x < a[0]; x++) ink(x, y + 1);
+            for (let x = a[0]; x < b[0]; x++) ink(x, y);
+            for (let x = b[1] + 1; x <= a[1]; x++) ink(x, y);
+            for (let x = a[1] + 1; x <= b[1]; x++) ink(x, y + 1);
+          }
+          ctx.putImageData(dst, x0, 0);
+        }
       }
 
       /** 1re ligne remplie de chacune des 8 images. */
@@ -546,28 +619,42 @@
         return map;
       }
 
-      const [atlas, list, monsters, monstersList] = await Promise.all([
-        loadImage(ATLAS),
-        loadList(ATLAS_LIST),
-        loadImage(MONSTERS).catch(() => null),
-        loadList(MONSTERS_LIST).catch(() => new Map()),
-      ]);
+      const GOLEMS = '/assets/sprites/golems/';
+      const [atlas, list, monsters, monstersList, golemIdle, golemIdleList, golemRun, golemRunList] =
+        await Promise.all([
+          loadImage(ATLAS),
+          loadList(ATLAS_LIST),
+          loadImage(MONSTERS).catch(() => null),
+          loadList(MONSTERS_LIST).catch(() => new Map()),
+          loadImage(`${GOLEMS}Golem_1_idle.png`).catch(() => null),
+          loadList(`${GOLEMS}Golem_1_idle_list`).catch(() => new Map()),
+          loadImage(`${GOLEMS}Golem_1_walk.png`).catch(() => null),
+          loadList(`${GOLEMS}Golem_1_walk_list`).catch(() => new Map()),
+        ]);
+      /** Sources d'images, dans l'ordre : chaque image d'animation est cherchée dans chacune. */
+      const SOURCES = [
+        { img: monsters, list: monstersList },
+        { img: golemIdle, list: golemIdleList },
+        { img: golemRun, list: golemRunList },
+        { img: atlas, list },
+      ];
 
       /** Les 4 images de repos puis les 4 de course, côte à côte dans un canvas. */
       function sheetFor(sprite) {
-        const fromMonsters = monstersList.has(`${sprite}_idle_anim_f0`) && monsters;
-        const src = fromMonsters ? monsters : atlas;
-        const l = fromMonsters ? monstersList : list;
         const frames = [];
         for (const anim of ['idle', 'run'])
-          for (let f = 0; f < 4; f++) frames.push(l.get(`${sprite}_${anim}_anim_f${f}`));
+          for (let f = 0; f < 4; f++) {
+            const name = `${sprite}_${anim}_anim_f${f}`;
+            const src = SOURCES.find((s) => s.img && s.list.has(name));
+            frames.push(src && { ...src.list.get(name), img: src.img });
+          }
         if (frames.some((f) => !f)) throw new Error(`sprite inconnu : ${sprite}`);
         const { w, h } = frames[0];
         const c = document.createElement('canvas');
         c.width = w * 8;
         c.height = h;
         const ctx = c.getContext('2d');
-        frames.forEach((f, i) => ctx.drawImage(src, f.x, f.y, f.w, f.h, i * w, 0, f.w, f.h));
+        frames.forEach((f, i) => ctx.drawImage(f.img, f.x, f.y, f.w, f.h, i * w, 0, f.w, f.h));
         return { canvas: c, w, h };
       }
 
@@ -596,10 +683,47 @@
         }
       }
 
+      /** Les 8 images élargies de `pad` px de chaque côté (place pour des cornes, une queue...) */
+      function padded(base, pad) {
+        const w = base.w + pad * 2;
+        const c = document.createElement('canvas');
+        c.width = w * 8;
+        c.height = base.h;
+        const ctx = c.getContext('2d');
+        for (let f = 0; f < 8; f++)
+          ctx.drawImage(base.canvas, f * base.w, 0, base.w, base.h, f * w + pad, 0, base.w, base.h);
+        return { canvas: c, w, h: base.h };
+      }
+
+      /**
+       * Efface ce qui dépasse au-dessus de la tête (mousse du big_zombie) : tout ce qui est au-dessus
+       * de la 1re rangée d'au moins `minRow` pixels, dans chaque image.
+       */
+      function trimmed(base, minRow) {
+        const c = document.createElement('canvas');
+        c.width = base.canvas.width;
+        c.height = base.h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(base.canvas, 0, 0);
+        const d = ctx.getImageData(0, 0, c.width, c.height).data;
+        for (let f = 0; f < 8; f++) {
+          for (let y = 0; y < base.h; y++) {
+            let n = 0;
+            for (let x = 0; x < base.w; x++) if (d[(y * c.width + f * base.w + x) * 4 + 3]) n++;
+            if (n >= minRow) {
+              ctx.clearRect(f * base.w, 0, base.w, y);
+              break;
+            }
+          }
+        }
+        return { canvas: c, w: base.w, h: base.h };
+      }
+
       const sheets = new Map();
       function variants(def) {
         if (!sheets.has(def.sprite)) sheets.set(def.sprite, sheetFor(def.sprite));
-        const base = sheets.get(def.sprite);
+        let base = def.pad ? padded(sheets.get(def.sprite), def.pad) : sheets.get(def.sprite);
+        if (def.trimAbove) base = trimmed(base, def.trimAbove);
         return { base, sheet: recolor(base.canvas, def, 0) };
       }
 

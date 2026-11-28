@@ -4,7 +4,7 @@
 // pack (data/sprites.ts : MONSTERS_ATLAS_URLS) : public/assets/sprites/monsters/monsters.png et
 // monsters_list (même format que tile_list du pack). Ajouter un monstre = un module ici.
 //
-// Retouches à la main : si tools/sprites/hand/<anim>.png existe (ex. armored_demon.png, une bande
+// Retouches à la main : si tools/sprites/hand/<anim>.png existe (ex. charger_demon.png, une bande
 // de 8 images côte à côte, 4 au repos puis 4 en course), il est pris TEL QUEL à la place du
 // sprite généré : le script n'écrase jamais une retouche. `--export <anim>` écrit la version
 // générée dans hand/ pour commencer à retoucher (sans écraser un fichier déjà là).
@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crop, readPng, writePng } from '../ui/png.mjs';
-import { ARMORED_DEMON } from './armored-demon.mjs';
+import { CHARGER_DEMON } from './charger-demon.mjs';
 import { KAMIKAZE_DEMON } from './kamikaze-demon.mjs';
 import { SWARM_DEMON } from './swarm-demon.mjs';
 import { TANK_DEMON } from './tank-demon.mjs';
@@ -23,7 +23,7 @@ const ATLAS = join(ROOT, 'public', 'assets', 'sprites', '0x72', '0x72_DungeonTil
 const OUT_DIR = join(ROOT, 'public', 'assets', 'sprites', 'monsters');
 const HAND_DIR = join(ROOT, 'tools', 'sprites', 'hand');
 /** Dans l'ordre des rangées : un nouveau monstre s'ajoute en bas (les autres ne bougent pas). */
-const MONSTERS = [TANK_DEMON, SWARM_DEMON, ARMORED_DEMON, KAMIKAZE_DEMON];
+const MONSTERS = [TANK_DEMON, SWARM_DEMON, CHARGER_DEMON, KAMIKAZE_DEMON];
 
 const atlas = readPng(ATLAS);
 

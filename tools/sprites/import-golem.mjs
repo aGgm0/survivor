@@ -6,7 +6,7 @@
 // - le dossier public/assets/sprites/golems/ est ignoré par git : seul le zip itch l'emporte ;
 // - la seule chose à nous est la liste qui découpe chaque image (90 × 64) autour du golem, à la
 //   même taille pour toutes, pour que ses pieds touchent le bas (format tile_list du pack 0x72).
-// Sans le pack, le jeu montre le démon en armure (tools/sprites/armored-demon.mjs) à la place.
+// Sans le pack, le jeu montre l'ogre du pack 0x72 à la place.
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

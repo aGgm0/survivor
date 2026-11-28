@@ -75,6 +75,20 @@ export interface EnemyType {
     readonly radius: number;
     readonly damage: number;
   };
+  /**
+   * Charge (Chargeur) : à `triggerRange` px du joueur, il s'arrête `windup` s (charge annoncée par
+   * les chevrons du boss), puis fonce tout droit à `speed` px/s pendant `duration` s, à travers la
+   * horde ; s'il touche le joueur pendant la charge, il fait `damage` au lieu de ses dégâts de
+   * contact. Une charge toutes les `interval` s au plus.
+   */
+  readonly charges?: {
+    readonly triggerRange: number;
+    readonly windup: number;
+    readonly speed: number;
+    readonly duration: number;
+    readonly interval: number;
+    readonly damage: number;
+  };
   /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
@@ -229,6 +243,27 @@ export const ENEMY_TYPES = {
     goldChance: 0.02,
     // Déclenchement (90) < portée (80) + rayon du joueur (16) : immobile, le joueur est touché.
     explodes: { triggerRange: 90, fuse: 0.7, radius: 80, damage: 25 },
+    preview: true,
+  },
+  /**
+   * Chargeur (0.4, bloc B, fiche validée le 2026-11-28) : démon trapu à cornes de taureau qui
+   * charge de loin (annoncé) : il faut s'écarter sur le côté. Armure physique 35, magique 20.
+   * Pas encore dans les vagues.
+   */
+  charger: {
+    id: 'charger',
+    hp: 60,
+    speed: 95,
+    contactDamage: 10,
+    xp: 3,
+    // 15 → 20 : sprite affiché ×2 (taille du tank, choix du 2026-11-29), hitbox un peu plus petite
+    radius: 20,
+    color: '#c0392b',
+    resistances: { physical: 35, magical: 20 },
+    knockbackFactor: 0.6, // en marche ; aucun recul pendant l'annonce et la charge
+    goldChance: 0.03,
+    // ≈ 250 px de charge (comme le boss de 5:00), annonce un peu plus courte que la sienne
+    charges: { triggerRange: 260, windup: 0.6, speed: 450, duration: 0.55, interval: 4, damage: 20 },
     preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */

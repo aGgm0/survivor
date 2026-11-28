@@ -6,6 +6,7 @@ const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   swarm: 'Essaim',
   armored: 'Blindé',
   kamikaze: 'Kamikaze',
+  charger: 'Chargeur',
 };
 import { WEAPON_LIST } from '../data/weapons';
 

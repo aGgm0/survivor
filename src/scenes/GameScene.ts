@@ -701,7 +701,10 @@ export class GameScene implements Scene, Build {
       if (this.god) continue; // menu de test : invincible
       // Kamikaze (0 dégâts au contact) : il ne frappe pas, il explose (voir updateFuses)
       if (!e?.active || e.type.contactDamage === 0 || this.elapsed < e.nextContactHitAt) continue;
-      this.player.takeHit(e.type.contactDamage * e.damageMult);
+      // Chargeur : coup de corne plus fort s'il touche pendant sa charge
+      const hit =
+        e.chargeState === 'dash' && e.type.charges ? e.type.charges.damage : e.type.contactDamage;
+      this.player.takeHit(hit * e.damageMult);
       this.feedback.playerHit();
       e.nextContactHitAt = this.elapsed + CONTACT_HIT_COOLDOWN;
       if (this.player.isDead) break;

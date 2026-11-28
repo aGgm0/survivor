@@ -33,7 +33,7 @@ export const MONSTERS_ATLAS_URLS = {
 /**
  * Golem orange du pack « Golems » (Blindé, 0.4) : 2 images du pack, copiées sans modification par
  * `node tools/sprites/import-golem.mjs` (licence : ni modification ni redistribution, dossier
- * ignoré par git). Collées sous les autres atlas au chargement ; absentes : démon en armure.
+ * ignoré par git). Collées sous les autres atlas au chargement ; absentes : l'ogre du pack 0x72.
  */
 const GOLEMS = `${import.meta.env.BASE_URL}assets/sprites/golems/`;
 export const GOLEM_ATLAS_URLS = [
@@ -147,19 +147,14 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
   },
   boss: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
   // Golem orange du pack Golems (choisi le 2026-11-27), même taille de pixel que le pack 0x72
-  // (31 × 38 visibles, ×2 comme le tank). Sans le pack : le démon en armure fait maison
-  // (tools/sprites/armored-demon.mjs).
+  // (31 × 38 visibles, ×2 comme le tank). Sans le pack : l'ogre du pack 0x72 (le démon en armure
+  // fait maison qui servait de secours est devenu le Chargeur le 2026-11-29).
   armored: {
     idle: 'golem_idle_anim',
     run: 'golem_run_anim',
     scale: 2,
     frameTime: 0.1,
-    fallback: {
-      idle: 'armored_demon_idle_anim',
-      run: 'armored_demon_run_anim',
-      scale: 2,
-      frameTime: 0.14,
-    },
+    fallback: { idle: 'ogre_idle_anim', run: 'ogre_run_anim', scale: 2, frameTime: 0.13 },
   },
   // Imp violet à cornes rouges et ailes (tools/sprites/swarm-demon.mjs), plus petit que le rapide ;
   // l'imp du pack en secours si l'atlas des monstres manque.
@@ -169,6 +164,15 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     scale: 1.3,
     frameTime: 0.06,
     fallback: { idle: 'imp_idle_anim', run: 'imp_run_anim', scale: 1.3, frameTime: 0.06 },
+  },
+  // Démon trapu à cornes de taureau (tools/sprites/charger-demon.mjs), ×2 comme le tank ; le
+  // big_zombie du pack en secours.
+  charger: {
+    idle: 'charger_demon_idle_anim',
+    run: 'charger_demon_run_anim',
+    scale: 2,
+    frameTime: 0.13,
+    fallback: { idle: 'big_zombie_idle_anim', run: 'big_zombie_run_anim', scale: 2, frameTime: 0.13 },
   },
   // Wogol à la bombe sur la tête (tools/sprites/kamikaze-demon.mjs) ; le wogol du pack en secours.
   kamikaze: {
