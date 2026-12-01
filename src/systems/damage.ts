@@ -49,6 +49,8 @@ export function damageEnemy(
   dirY: number,
   kind: HitKind = 'direct',
 ): void {
+  // Kamikaze mèche allumée : aucune arme ne le blesse ni ne le repousse, il explose forcément.
+  if (enemy.untouchable) return;
   // Résistance de l'ennemi au type de l'arme, moins la pénétration de l'arme.
   const resistance = enemy.resistances?.[source.damageType] ?? 0;
   const reduction = resistance > 0 ? resistReduction(resistance, source.penetration) : 0;

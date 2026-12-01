@@ -44,6 +44,7 @@ import { PickupSystem } from '../systems/PickupSystem';
 import { BossAbilitySystem } from '../systems/BossAbilitySystem';
 import { FuseSystem, blastHits } from '../systems/FuseSystem';
 import { EnemyShotSystem } from '../systems/EnemyShotSystem';
+import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { Projectile } from '../entities/Projectile';
@@ -181,6 +182,8 @@ export class GameScene implements Scene, Build {
   private readonly fuses = new FuseSystem(ENEMY_POOL_SIZE);
   /** Sorts des Chamans et projectiles ennemis (lus par le rendu) */
   readonly enemyShots = new EnemyShotSystem();
+  /** Flammes au sol laissées par les Kamikazes élites (lues par le rendu) */
+  readonly groundFires = new GroundFireSystem();
   /** Pièces d'or et nourriture lâchées par le mobilier */
   readonly pickups = new PickupSystem();
   /** Or gagné pendant cette partie (ajouté au total du profil à la fin) */
@@ -687,6 +690,7 @@ export class GameScene implements Scene, Build {
         e.knockbackResist,
         e.slowResist,
       );
+      child.resistTier = e.resistTier;
       child.vx = dx * split.burst;
       child.vy = dy * split.burst;
     }
@@ -702,9 +706,13 @@ export class GameScene implements Scene, Build {
     }
   }
 
-  /** Projectiles ennemis : ils avancent, et ceux qui touchent le joueur le blessent. */
+  /**
+   * Projectiles ennemis et flammes au sol : ils avancent ou s'éteignent, et ceux qui touchent le
+   * joueur le blessent.
+   */
   private applyShotDamage(dt: number): void {
-    const damage = this.enemyShots.update(dt, this.player);
+    const damage =
+      this.enemyShots.update(dt, this.player) + this.groundFires.update(this.elapsed, this.player);
     if (damage <= 0 || this.god || this.player.isDead) return;
     this.player.takeHit(damage);
     this.feedback.playerHit();
@@ -722,6 +730,8 @@ export class GameScene implements Scene, Build {
       const blast = e?.type.explodes;
       if (!e || !blast) continue;
       this.feedback.kamikazeBlast(e.x, e.y, blast.radius);
+      // Kamikaze élite : il laisse des flammes au sol
+      if (blast.fire) this.groundFires.spawn(blast.fire, e.x, e.y, this.elapsed, e.damageMult);
       if (!this.god && !this.player.isDead && blastHits(e, this.player)) {
         this.player.takeHit(blast.damage * e.damageMult);
         this.feedback.playerHit();

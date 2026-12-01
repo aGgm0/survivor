@@ -10,6 +10,9 @@ import { CollisionSystem } from '../src/systems/CollisionSystem';
 import { FuseSystem, blastHits } from '../src/systems/FuseSystem';
 import { MovementSystem } from '../src/systems/MovementSystem';
 import { makeHeadlessDeps } from '../sim/headlessDeps';
+import { WEAPONS } from '../src/data/weapons';
+import { Weapon } from '../src/entities/Weapon';
+import { damageEnemy } from '../src/systems/damage';
 
 const KAMIKAZE = ENEMY_TYPES.kamikaze;
 const BLAST = KAMIKAZE.explodes;
@@ -41,7 +44,8 @@ describe('Kamikaze (0.4, bloc B)', () => {
       knockbackFactor: 0.5,
       shoves: true,
     });
-    expect(BLAST).toEqual({ triggerRange: 90, fuse: 0.7, radius: 80, damage: 25 });
+    // Explose à 100 px, avant de toucher le joueur (retour du 2026-11-29)
+    expect(BLAST).toEqual({ triggerRange: 100, fuse: 0.7, radius: 120, damage: 25 });
     expect(resistReduction(KAMIKAZE.resistances.physical, 0)).toBeCloseTo(0.2);
     expect(resistReduction(KAMIKAZE.resistances.magical, 0)).toBeCloseTo(0.2);
   });
@@ -118,13 +122,32 @@ describe('Kamikaze (0.4, bloc B)', () => {
     expect(scene.player.hp).toBeGreaterThanOrEqual(hp);
   });
 
-  it('en partie : tué pendant la mèche, il n’explose pas', () => {
+  it('touchable en approche : on peut le tuer avant sa mèche (XP, kill)', () => {
+    const { scene, e } = sceneWithKamikaze(400);
+    scene.update(DT); // grille des ennemis à jour
+    expect(e.untouchable).toBe(false);
+    const trait = new Weapon(WEAPONS.arcaneBolt);
+    const events = { onHit: () => {}, onKill: () => {} };
+    damageEnemy(trait, e, 10, events, 1, 0);
+    expect(e.hp).toBeLessThan(KAMIKAZE.hp);
+    expect(scene['weaponSystem'].findNearest(e.x, e.y, 50)).toBe(e);
+  });
+
+  it('mèche allumée : intouchable, ignoré par la visée, il explose forcément', () => {
     const { scene, e } = sceneWithKamikaze(BLAST.triggerRange - 1);
     scene.update(DT);
     expect(e.fuseAt).toBeGreaterThan(0);
+    expect(e.untouchable).toBe(true);
+    const trait = new Weapon(WEAPONS.arcaneBolt);
+    const events = { onHit: () => {}, onKill: () => {} };
+    const hpBefore = e.hp;
+    damageEnemy(trait, e, 9999, events, 1, 0);
+    expect(e.hp).toBe(hpBefore);
+    expect(trait.totalDamage).toBe(0);
+    expect(scene['weaponSystem'].findNearest(e.x, e.y, 50)).not.toBe(e);
     const hp = scene.player.hp;
-    scene.enemies.release(e); // comme une arme qui le tue
     run(scene, BLAST.fuse + 0.05);
-    expect(scene.player.hp).toBeGreaterThanOrEqual(hp);
+    expect(e.active).toBe(false);
+    expect(scene.player.hp).toBeLessThan(hp);
   });
 });

@@ -1,7 +1,7 @@
 import { pickWeighted, type Rng } from '../core/math';
 import type { Pool } from '../core/Pool';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
-import { ENEMY_TYPES, type EnemyType } from '../data/enemies';
+import { ENEMY_TYPES, resistTierAt, type EnemyType } from '../data/enemies';
 import { FURNITURE } from '../data/furniture';
 import { SPAWN } from '../data/spawn';
 import { DEFAULT_STAGE, type StageDef } from '../data/stages';
@@ -31,6 +31,9 @@ type SpawnParams = Pick<WaveDef, 'weights' | 'hpMult' | 'speedMult'> &
 
 /** Fait apparaître les ennemis selon la vague en cours, et les boss à leurs instants. */
 export class SpawnSystem {
+  /** Palier de résistances des ennemis qui apparaissent (fixé à chaque appel daté) */
+  private tier = 0;
+
   private timer = 0;
   /** Prochain boss du niveau (`stage.bosses`) à faire apparaître */
   private nextBoss = 0;
@@ -80,6 +83,7 @@ export class SpawnSystem {
 
   /** `now` = temps de partie (s) : détermine la vague active et l'arrivée des boss. */
   update(dt: number, now: number, playerX: number, playerY: number): void {
+    this.tier = resistTierAt(now);
     const wave = this.currentWave(now);
     const interval = 1 / wave.perSecond;
     this.timer += dt;
@@ -198,6 +202,7 @@ export class SpawnSystem {
 
   /** Menu de test : un mini-boss tout de suite (index dans `stage.elites`). */
   spawnElite(index: number, playerX: number, playerY: number, now: number): void {
+    this.tier = resistTierAt(now);
     const elite = this.stage.elites[index];
     if (!elite) return;
     const wave = waveAt(this.stage.waves, now);
@@ -209,6 +214,7 @@ export class SpawnSystem {
    * avec les PV et la vitesse de la vague en cours. Respecte le plafond d'ennemis.
    */
   summonAround(x: number, y: number, now: number): void {
+    this.tier = resistTierAt(now);
     const wave = this.currentWave(now);
     const { basics, elites, radius } = BOSS_ABILITIES.summon;
     const total = basics + elites;
@@ -229,11 +235,13 @@ export class SpawnSystem {
         wave.slowResist,
       );
       e.summoned = true;
+      e.resistTier = this.tier;
     }
   }
 
   /** Debug (F4) : fait apparaître `count` ennemis d'un coup, tirés selon la vague en cours. */
   spawnBatch(count: number, now: number, playerX: number, playerY: number): void {
+    this.tier = resistTierAt(now);
     const wave = waveAt(this.stage.waves, now);
     for (let i = 0; i < count; i++) {
       if (!this.spawnFromWave(wave, playerX, playerY)) return;
@@ -286,6 +294,7 @@ export class SpawnSystem {
         wave.knockbackResist,
         wave.slowResist,
       );
+      e.resistTier = this.tier;
       placed++;
     }
     return placed;
@@ -296,6 +305,7 @@ export class SpawnSystem {
    * avec les PV et la vitesse de la vague en cours.
    */
   spawnType(type: EnemyType, playerX: number, playerY: number, now: number): void {
+    this.tier = resistTierAt(now);
     const wave = this.currentWave(now);
     if (type.pack) this.spawnPack(type, wave, playerX, playerY);
     else this.spawnAt(type, wave.hpMult, wave.speedMult, playerX, playerY);
@@ -325,6 +335,7 @@ export class SpawnSystem {
       knockbackResist,
       slowResist,
     );
+    enemy.resistTier = this.tier;
     return enemy;
   }
 

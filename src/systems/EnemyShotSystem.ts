@@ -1,5 +1,6 @@
 import { Pool } from '../core/Pool';
 import type { Camera } from '../core/Camera';
+import type { CasterDef } from '../data/enemies';
 import type { Enemy } from '../entities/Enemy';
 import { EnemyShot } from '../entities/EnemyShot';
 import type { CircleBody } from './CollisionSystem';
@@ -29,6 +30,12 @@ export class EnemyShotSystem {
     for (const e of enemies.items) {
       const caster = e.active ? e.type.caster : undefined;
       if (!caster) continue;
+      // Rafale en cours (Chaman élite) : les tirs suivants, visés sur le joueur à chaque fois
+      if (e.burstLeft > 0 && now >= e.burstAt) {
+        e.burstLeft--;
+        e.burstAt += caster.burst?.gap ?? 0;
+        this.fire(e, caster, player);
+      }
       if (e.castAt === 0) {
         if (now < e.nextCastAt) continue;
         if (Math.hypot(player.x - e.x, player.y - e.y) > caster.castRange) continue;
@@ -39,15 +46,22 @@ export class EnemyShotSystem {
       if (now < e.castAt) continue;
       e.castAt = 0;
       e.nextCastAt = now + caster.interval;
-      const shot = this.shots.acquire();
-      if (!shot) continue; // réserve pleine : le sort fait long feu
-      const ox = orbX(e, player.x);
-      const oy = e.y + caster.orb.y;
-      const dx = player.x - ox;
-      const dy = player.y - oy;
-      const d = Math.hypot(dx, dy) || 1;
-      shot.fire(caster.shot, ox, oy, dx / d, dy / d, e.damageMult);
+      e.burstLeft = (caster.burst?.count ?? 1) - 1;
+      e.burstAt = now + (caster.burst?.gap ?? 0);
+      this.fire(e, caster, player);
     }
+  }
+
+  /** Un tir depuis le bout du bâton, vers la position du joueur maintenant. */
+  private fire(e: Enemy, caster: CasterDef, player: Pick<CircleBody, 'x' | 'y'>): void {
+    const shot = this.shots.acquire();
+    if (!shot) return; // réserve pleine : le sort fait long feu
+    const ox = orbX(e, player.x);
+    const oy = e.y + caster.orb.y;
+    const dx = player.x - ox;
+    const dy = player.y - oy;
+    const d = Math.hypot(dx, dy) || 1;
+    shot.fire(caster.shot, ox, oy, dx / d, dy / d, e.damageMult);
   }
 
   /** Déplace les projectiles ; renvoie les dégâts reçus par le joueur pendant cette update. */

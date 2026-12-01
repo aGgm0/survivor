@@ -25,6 +25,7 @@ import type { Weapon } from '../../entities/Weapon';
 import { drawHpBar, hpBarHeight, type HpBarSkin } from './hpBar';
 import { chargeDistance, chargeWindup } from '../../systems/BossAbilitySystem';
 import { square, type EnemyShotSystem } from '../../systems/EnemyShotSystem';
+import type { GroundFireSystem } from '../../systems/GroundFireSystem';
 import type { DamageNumberSystem } from '../../systems/DamageNumberSystem';
 import type { EffectsSystem } from '../../systems/EffectsSystem';
 import type { GemSystem } from '../../systems/GemSystem';
@@ -77,6 +78,8 @@ export interface WorldView {
   readonly damageNumbers: DamageNumberSystem;
   /** Sorts des Chamans et projectiles ennemis */
   readonly enemyShots: EnemyShotSystem;
+  /** Flammes au sol qui brûlent le joueur (Kamikaze élite) */
+  readonly groundFires: GroundFireSystem;
   /** Temps de partie (s) : animations, clignotements */
   readonly runTime: number;
 }
@@ -139,6 +142,7 @@ export class WorldRenderer {
     this.world.gems.render(ctx, alpha, this.world.camera, this.deps.fx);
     this.world.pickups.render(ctx, alpha, this.world.camera, this.deps.sprites, this.world.runTime);
     this.renderWeapons(ctx, alpha, 'ground'); // auras : au sol, sous les ennemis
+    this.world.groundFires.render(ctx, this.world.camera, this.deps, this.world.runTime);
     this.renderBossTelegraphs(ctx, alpha); // au sol aussi : la zone à éviter
     this.renderFuseTelegraphs(ctx, alpha);
     this.renderEnemies(ctx, alpha);

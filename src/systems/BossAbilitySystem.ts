@@ -75,14 +75,10 @@ export class BossAbilitySystem {
     switch (e.chargeState) {
       case 'none': {
         if (now < e.nextChargeAt) return false;
-        // Direction fixée MAINTENANT : la ligne rouge montre exactement où il va foncer.
-        const dx = playerX - e.x;
-        const dy = playerY - e.y;
-        const dist = Math.hypot(dx, dy) || 1;
         const range = e.type.charges?.triggerRange;
-        if (range !== undefined && dist > range) return false;
-        e.chargeDirX = dx / dist;
-        e.chargeDirY = dy / dist;
+        if (range !== undefined && Math.hypot(playerX - e.x, playerY - e.y) > range) return false;
+        e.chargeChainLeft = (e.type.charges?.chain ?? 1) - 1;
+        this.aim(e, playerX, playerY);
         e.chargeState = 'windup';
         e.chargeUntil = now + chargeWindup(e);
         this.chargeWarnings++;
@@ -95,10 +91,32 @@ export class BossAbilitySystem {
         return true;
       case 'dash':
         if (now < e.chargeUntil) return false;
+        // Arrêt net à la fin de la charge : sinon il gardait son élan et, freiné comme la horde
+        // (accélération limitée), glissait encore loin (~450 px pour le Chargeur élite).
+        e.vx = 0;
+        e.vy = 0;
+        // Chargeur élite : la charge suivante est annoncée tout de suite, vers le joueur
+        if (e.chargeChainLeft > 0) {
+          e.chargeChainLeft--;
+          this.aim(e, playerX, playerY);
+          e.chargeState = 'windup';
+          e.chargeUntil = now + chargeWindup(e);
+          this.chargeWarnings++;
+          return false;
+        }
         e.chargeState = 'none';
         e.nextChargeAt = now + interval * e.abilityRate;
         return false;
     }
+  }
+
+  /** Direction fixée MAINTENANT : la ligne rouge montre exactement où il va foncer. */
+  private aim(e: Enemy, playerX: number, playerY: number): void {
+    const dx = playerX - e.x;
+    const dy = playerY - e.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    e.chargeDirX = dx / dist;
+    e.chargeDirY = dy / dist;
   }
 
   /** Annonce (cercle violet qui grandit) puis sbires autour du boss. */

@@ -32,6 +32,19 @@ export interface CasterDef {
   readonly windup: number;
   readonly orb: { readonly x: number; readonly y: number };
   readonly shot: EnemyShotDef;
+  /** Rafale : `count` tirs à `gap` s d'écart après l'annonce (Chaman élite) ; absent = 1 tir */
+  readonly burst?: { readonly count: number; readonly gap: number };
+}
+
+/** Flammes laissées au sol (Kamikaze élite) : brûlent le joueur qui est dedans. */
+export interface GroundFireDef {
+  /** px */
+  readonly radius: number;
+  /** s */
+  readonly duration: number;
+  /** s entre deux brûlures */
+  readonly tick: number;
+  readonly damage: number;
 }
 
 export interface EnemyType {
@@ -97,13 +110,16 @@ export interface EnemyType {
   /**
    * Kamikaze : à `triggerRange` px du joueur (de centre à centre), il s'arrête et allume sa mèche ;
    * `fuse` s plus tard, il explose et meurt (sans XP ni kill). Le joueur est touché si son corps
-   * chevauche le cercle de `radius` px (annoncé pendant la mèche). Tué avant : pas d'explosion.
+   * chevauche le cercle de `radius` px (annoncé pendant la mèche). Mèche allumée, il est
+   * intouchable (Enemy.untouchable) : il explose forcément ; tué avant, il n'explose pas.
    */
   readonly explodes?: {
     readonly triggerRange: number;
     readonly fuse: number;
     readonly radius: number;
     readonly damage: number;
+    /** Flammes laissées au sol après l'explosion (Kamikaze élite) */
+    readonly fire?: GroundFireDef;
   };
   /**
    * Charge (Chargeur) : à `triggerRange` px du joueur, il s'arrête `windup` s (charge annoncée par
@@ -118,6 +134,8 @@ export interface EnemyType {
     readonly duration: number;
     readonly interval: number;
     readonly damage: number;
+    /** Charges enchaînées d'affilée (Chargeur élite) ; absent = 1 */
+    readonly chain?: number;
   };
   /**
    * À sa mort, se coupe en `count` ennemis `into` (id d'un type), lancés vers l'extérieur à
@@ -278,8 +296,10 @@ export const ENEMY_TYPES = {
     knockbackFactor: 0.5, // les armes qui repoussent ne le tiennent pas à distance
     shoves: true, // il traverse la horde comme l'Essaim (sinon bloqué derrière les tanks)
     goldChance: 0.02,
-    // Déclenchement (90) < portée (80) + rayon du joueur (16) : immobile, le joueur est touché.
-    explodes: { triggerRange: 90, fuse: 0.7, radius: 80, damage: 25 },
+    // Retour de jeu (2026-11-29) : mèche à 100 px (il explose avant de toucher le joueur), et
+    // intouchable une fois la mèche allumée (Enemy.untouchable) : il explose forcément. Portée
+    // 80 → 120 : un joueur immobile (100 < 120 + 16) est toujours touché ; il faut faire ~36 px.
+    explodes: { triggerRange: 100, fuse: 0.7, radius: 120, damage: 25 },
     preview: true,
   },
   /**
@@ -363,6 +383,110 @@ export const ENEMY_TYPES = {
     },
     preview: true,
   },
+  /**
+   * Élites des nouveaux ennemis (0.4, bloc B, fiches validées le 2026-11-29) : comme les élites
+   * actuelles (×3 dorées, anneau, barre de PV, insensibles au ralentissement, recul réduit, XP ×20,
+   * +or et nourriture), chacune avec sa capacité boostée. Pas encore dans les vagues.
+   */
+  /** Chaman élite : 2 grosses boules d'affilée, plus rapides */
+  shamanElite: {
+    id: 'shamanElite',
+    elite: true,
+    big: true,
+    hp: 500,
+    speed: 85,
+    contactDamage: 15,
+    xp: 20,
+    radius: 22,
+    color: '#b14cff',
+    resistances: { magical: 30 },
+    knockbackFactor: 0.3,
+    slowResist: 1,
+    caster: {
+      keepMin: 240,
+      keepMax: 320,
+      retreatSpeed: 60,
+      castRange: 400,
+      interval: 3,
+      windup: 0.5,
+      // Bout du bâton sur le sprite ×3
+      orb: { x: 24, y: -38 },
+      // Rayon ×3 ; vitesse ×2 (×3 = 540 px/s serait presque impossible à esquiver)
+      shot: { speed: 360, radius: 24, damage: 20, life: 2, colors: ['#2a1040', '#b14cff', '#f0d0ff'] },
+      burst: { count: 2, gap: 0.3 },
+    },
+    preview: true,
+  },
+  /** Chargeur élite : 2 charges enchaînées, annonce et charge 2 fois plus rapides */
+  chargerElite: {
+    id: 'chargerElite',
+    elite: true,
+    big: true,
+    hp: 1200,
+    speed: 95,
+    contactDamage: 20,
+    xp: 20,
+    radius: 30,
+    color: '#c0392b',
+    resistances: { physical: 35, magical: 20 },
+    knockbackFactor: 0.3,
+    slowResist: 1,
+    // Même distance que le Chargeur (≈ 250 px). 900 px/s (×2) → 700 (retour de jeu du
+    // 2026-11-29 : « un peu trop rapide »)
+    charges: {
+      triggerRange: 260,
+      windup: 0.3,
+      speed: 700,
+      duration: 0.355,
+      interval: 4,
+      damage: 35,
+      chain: 2,
+    },
+    preview: true,
+  },
+  /** Kamikaze élite : explose collé au joueur, très grand cercle, flammes au sol */
+  kamikazeElite: {
+    id: 'kamikazeElite',
+    elite: true,
+    big: true,
+    hp: 400,
+    speed: 170,
+    contactDamage: 0,
+    xp: 20,
+    radius: 20,
+    color: '#ff9a2a',
+    resistances: { physical: 25, magical: 25 },
+    knockbackFactor: 0.3,
+    slowResist: 1,
+    shoves: true,
+    // Mèche à 100 px et intouchable une fois allumée, comme le Kamikaze (retour du 2026-11-29) :
+    // il faut courir ~76 px pour sortir du cercle de 160 px pendant la mèche de 1 s
+    explodes: {
+      triggerRange: 100,
+      fuse: 1,
+      radius: 160,
+      damage: 45,
+      fire: { radius: 160, duration: 3, tick: 0.5, damage: 5 },
+    },
+    preview: true,
+  },
+  /** Diviseur élite : se coupe en 6 Diviseurs normaux (12 petits en tout) */
+  splitterElite: {
+    id: 'splitterElite',
+    elite: true,
+    big: true,
+    hp: 1000,
+    speed: 70,
+    contactDamage: 25,
+    xp: 20,
+    radius: 32,
+    color: '#d45aa0',
+    resistances: { physical: 10, magical: 10 },
+    knockbackFactor: 0.3,
+    slowResist: 1,
+    splits: { into: 'splitter', count: 6, burst: 150 },
+    preview: true,
+  },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */
   crate: {
     id: 'crate',
@@ -384,3 +508,40 @@ export const ENEMY_TYPE_LIST: readonly EnemyType[] = Object.values(ENEMY_TYPES);
 export const ENEMY_BY_ID: ReadonlyMap<string, EnemyType> = new Map(
   ENEMY_TYPE_LIST.map((t) => [t.id, t]),
 );
+
+/**
+ * Résistances par palier de temps (validé le 2026-11-29) : à chaque palier (0-10, 10-20, 20-30 min,
+ * le dernier gardé ensuite), +10 aux résistances que le type a DÉJÀ, jamais aux autres, plafond 70.
+ * Le type garde son identité (le tank reste « anti-magie ») et la pénétration reste un choix.
+ * Les boss ont leurs propres résistances (`resistances` de leur apparition).
+ */
+export const RESIST_TIERS = { every: 600, bonus: 10, cap: 70, count: 3 } as const;
+
+/** Palier de résistances d'un ennemi qui apparaît à `now` (s de partie). */
+export function resistTierAt(now: number): number {
+  return Math.min(RESIST_TIERS.count - 1, Math.floor(now / RESIST_TIERS.every));
+}
+
+function tiered(base: Resistances | undefined, tier: number): Resistances | undefined {
+  if (!base || tier === 0) return base;
+  const out: Partial<Record<DamageType, number>> = {};
+  for (const key of Object.keys(base) as DamageType[]) {
+    const v = base[key] ?? 0;
+    out[key] = v > 0 ? Math.max(v, Math.min(RESIST_TIERS.cap, v + RESIST_TIERS.bonus * tier)) : v;
+  }
+  return out;
+}
+
+/** Résistances de chaque type à chaque palier, calculées une fois : rien n'est créé en jeu. */
+const TIERED: ReadonlyMap<EnemyType, readonly (Resistances | undefined)[]> = new Map(
+  ENEMY_TYPE_LIST.map((t) => [
+    t,
+    // Les boss ont leurs propres résistances : pas de palier
+    Array.from({ length: RESIST_TIERS.count }, (_, k) => tiered(t.resistances, t.boss ? 0 : k)),
+  ]),
+);
+
+/** Résistances d'un type au palier `tier`. */
+export function tieredResistances(type: EnemyType, tier: number): Resistances | undefined {
+  return TIERED.get(type)?.[Math.min(tier, RESIST_TIERS.count - 1)] ?? type.resistances;
+}

@@ -213,7 +213,7 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
     if (dx * dx + dy * dy > touch * touch) continue;
     if (mine) {
       // Le mobilier ne déclenche pas une mine (l'explosion le casse quand même).
-      if (e.type.prop) continue;
+      if (e.type.prop || e.untouchable) continue;
       explode(weapon, o, ctx);
       return;
     }
@@ -312,13 +312,14 @@ function renderBrambles(
 }
 
 /**
- * Flammes laissées par une mine : rangées de `ground-flames` (en boucle, décalées d'une flamme
- * à l'autre) qui remplissent le disque, puis s'éteignent en fondu. Secours sans l'effet : disque
+ * Flammes laissées par une mine (et par le Kamikaze élite, GroundFireSystem) : rangées de
+ * `ground-flames` (en boucle, décalées d'une flamme à l'autre) qui remplissent le disque, puis
+ * s'éteignent en fondu. Secours sans l'effet : disque
  * orangé transparent.
  */
-function renderFire(
+export function renderFire(
   ctx: CanvasRenderingContext2D,
-  rc: WeaponRenderContext,
+  rc: Pick<WeaponRenderContext, 'effects'>,
   x: number,
   y: number,
   r: number,

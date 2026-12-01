@@ -58,7 +58,8 @@ export class ProjectileSystem {
     for (let j = 0; j < count; j++) {
       const e = this.candidates[j];
       // `active` : un ennemi tué plus tôt dans cette update est encore dans la grille.
-      if (!e?.active || p.hasHit(e)) continue;
+      // Un ennemi intouchable (Kamikaze mèche allumée) ne bloque pas les projectiles : ils le traversent.
+      if (!e?.active || e.untouchable || p.hasHit(e)) continue;
       const minDist = p.radius + e.type.radius;
       const dx = e.x - p.x;
       const dy = e.y - p.y;

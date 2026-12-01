@@ -1,6 +1,11 @@
 import { lerp } from '../core/math';
 import type { Poolable } from '../core/Pool';
-import { ENEMY_TYPES, type EnemyType, type Resistances } from '../data/enemies';
+import {
+  ENEMY_TYPES,
+  tieredResistances,
+  type EnemyType,
+  type Resistances,
+} from '../data/enemies';
 import { MAX_ORBS } from '../data/weapons';
 import type { Weapon } from './Weapon';
 
@@ -58,6 +63,11 @@ export class Enemy implements Poolable {
   /** Lanceur de sorts : fin de l'annonce en cours (0 = pas de sort), prochain sort possible */
   castAt = 0;
   nextCastAt = 0;
+  /** Rafale en cours (Chaman élite) : tirs restants, date du prochain */
+  burstLeft = 0;
+  burstAt = 0;
+  /** Chargeur élite : charges qui restent à enchaîner après celle en cours */
+  chargeChainLeft = 0;
   /** Délais des capacités × ce facteur (boss du sans fin : de plus en plus rapides) */
   abilityRate = 1;
   /** Instant (temps de partie, en s) à partir duquel il peut de nouveau toucher le joueur. */
@@ -78,9 +88,20 @@ export class Enemy implements Poolable {
   /** Résistances propres à ce boss (BossSpawn), à la place de celles du type ; undefined sinon */
   resistancesOverride: Resistances | undefined = undefined;
 
-  /** Résistances de cet ennemi : celles de son type, sauf un boss qui a les siennes */
+  /**
+   * Intouchable : les armes ne le visent pas, ne le blessent pas, ne le repoussent pas, et les
+   * projectiles le traversent. Kamikaze mèche allumée : il explose forcément.
+   */
+  get untouchable(): boolean {
+    return this.fuseAt > 0;
+  }
+
+  /** Palier de résistances (data/enemies.ts : RESIST_TIERS), fixé à son apparition */
+  resistTier = 0;
+
+  /** Résistances de cet ennemi : celles de son type à son palier, sauf un boss qui a les siennes */
   get resistances(): Resistances | undefined {
-    return this.resistancesOverride ?? this.type.resistances;
+    return this.resistancesOverride ?? tieredResistances(this.type, this.resistTier);
   }
 
   // Effets d'état (voir systems/status.ts). Chacun a une date de fin en temps de partie.
@@ -125,6 +146,7 @@ export class Enemy implements Poolable {
     this.waveHit = -1;
     this.type = type;
     this.resistancesOverride = undefined;
+    this.resistTier = 0;
     this.bossIndex = -1;
     this.chargeState = 'none';
     this.chargeUntil = 0;
@@ -135,6 +157,9 @@ export class Enemy implements Poolable {
     this.fuseAt = 0;
     this.castAt = 0;
     this.nextCastAt = 0;
+    this.burstLeft = 0;
+    this.burstAt = 0;
+    this.chargeChainLeft = 0;
     this.abilityRate = 1;
     this.maxHp = type.hp * hpMult;
     this.hp = this.maxHp;

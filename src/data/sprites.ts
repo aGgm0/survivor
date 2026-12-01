@@ -207,6 +207,35 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     frameTime: 0.08,
     fallback: { idle: 'wogol_idle_anim', run: 'wogol_run_anim', scale: 2, frameTime: 0.08 },
   },
+  // Élites des nouveaux ennemis : leur sprite ×3, dorées (comme les 2 élites actuelles)
+  shamanElite: {
+    idle: 'shaman_demon_idle_anim',
+    run: 'shaman_demon_run_anim',
+    scale: 3,
+    frameTime: 0.12,
+    tint: ELITE_TINT,
+  },
+  chargerElite: {
+    idle: 'charger_demon_idle_anim',
+    run: 'charger_demon_run_anim',
+    scale: 3,
+    frameTime: 0.13,
+    tint: ELITE_TINT,
+  },
+  kamikazeElite: {
+    idle: 'kamikaze_demon_idle_anim',
+    run: 'kamikaze_demon_run_anim',
+    scale: 3,
+    frameTime: 0.08,
+    tint: ELITE_TINT,
+  },
+  splitterElite: {
+    idle: 'splitter_demon_idle_anim',
+    run: 'splitter_demon_run_anim',
+    scale: 3,
+    frameTime: 0.1,
+    tint: ELITE_TINT,
+  },
   fastElite: {
     idle: 'imp_idle_anim',
     run: 'imp_run_anim',

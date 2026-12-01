@@ -9,6 +9,10 @@ const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   charger: 'Chargeur',
   splitter: 'Diviseur',
   shaman: 'Chaman',
+  shamanElite: 'Chaman élite',
+  chargerElite: 'Chargeur élite',
+  kamikazeElite: 'Kamikaze élite',
+  splitterElite: 'Diviseur élite',
 };
 import { WEAPON_LIST } from '../data/weapons';
 

@@ -73,6 +73,7 @@ describe('Chargeur (0.4, bloc B)', () => {
     expect(announced).toBeCloseTo(CHARGE.speed * CHARGE.duration);
     const startX = e.x;
     let dashedFrom = NaN;
+    let dashedTo = NaN;
     for (let i = 0; i < 120; i++) {
       now += DT;
       abilities.update(pool, now, 0, 0, noSummon);
@@ -81,10 +82,13 @@ describe('Chargeur (0.4, bloc B)', () => {
       collisions.rebuild(pool);
       movement.update(pool, 0, 0, DT, now);
       if (e.chargeState === 'windup') expect(e.x).toBe(startX);
+      if (!Number.isNaN(dashedFrom) && Number.isNaN(dashedTo) && e.chargeState === 'none')
+        dashedTo = e.x;
     }
     expect(e.chargeState).toBe('none');
     // Il fonce vers l'ancienne position du joueur (vers la gauche), à ±1 pas près
-    expect(dashedFrom - e.x).toBeGreaterThan(announced - CHARGE.speed * DT * 2);
+    expect(dashedFrom - dashedTo).toBeGreaterThan(announced - CHARGE.speed * DT * 2);
+    expect(dashedFrom - dashedTo).toBeLessThan(announced + CHARGE.speed * DT * 2);
     expect(e.nextChargeAt).toBeGreaterThan(now + CHARGE.interval - 1);
   });
 
