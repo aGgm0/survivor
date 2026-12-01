@@ -233,6 +233,29 @@ export const SUMMON_TELEGRAPH = {
 } as const;
 
 /**
+ * Regard du boss à l'œil : pointillés rouges pendant la visée (ils suivent le joueur), figés et
+ * clignotants pendant le verrou, puis rayon en 3 couches qui scintille pendant le tir.
+ */
+export const GAZE_LOOK = {
+  /** Clair (verrou), moyen (visée) */
+  colors: ['#ffd2c4', '#ff3b3b'],
+  /** px : taille d'un point des pointillés */
+  pixel: 4,
+  dotSpacing: 12,
+  aimAlpha: 0.7,
+  /** Hz : clignotement pendant le verrou */
+  lockBlink: 8,
+  /** Couches du rayon, de l'extérieur au cœur (largeur en part de celle du rayon) */
+  beam: [
+    { color: '#7a1414', width: 1, alpha: 0.85 },
+    { color: '#ff3b3b', width: 0.65, alpha: 1 },
+    { color: '#ffd2c4', width: 0.3, alpha: 1 },
+  ],
+  /** rad/s du scintillement du rayon */
+  flickerSpeed: 40,
+} as const;
+
+/**
  * Mèche du Kamikaze : la zone qui va exploser (anneau rouge fixe, au rayon de l'explosion) et un
  * 2e anneau qui part du Kamikaze et grandit jusqu'au bord : quand il l'atteint, ça explose.
  * Le Kamikaze clignote en blanc de plus en plus vite.
@@ -292,4 +315,53 @@ export const CHAIN_LOOK = {
   outerWidth: 3,
   innerWidth: 1,
   innerColor: '#ffffff',
+} as const;
+
+/** Braises de feu (couleurs : clair, moyen, sombre) de la Bête de feu */
+const BEAST_FIRE_COLORS = ['#fff1a8', '#ff8a2a', '#8a2a10'] as const;
+
+/**
+ * Bond de la Bête de feu : disque très léger sur la zone d'impact, anneau fixe à son bord, et un
+ * 2e anneau qui grandit jusqu'au bord à l'impact (comme la mèche du Kamikaze, en orange). En l'air,
+ * elle monte de `leap.height` px au sommet ; son ombre reste au sol.
+ */
+export const LEAP_TELEGRAPH = {
+  startAlpha: 0.5,
+  fillAlpha: 0.12,
+  fillColor: '#ff6a1a',
+  /** Ombre au sol pendant le saut : opacité, largeur et hauteur (× rayon de la hitbox) */
+  shadowAlpha: 0.35,
+  shadowWidth: 1,
+  shadowHeight: 0.35,
+  look: {
+    colors: BEAST_FIRE_COLORS,
+    fillAlpha: 0,
+    emberSpacing: 9,
+    emberSize: 4,
+    emberInset: 0,
+    spin: 1.5,
+    sparksPerSecond: 0,
+    sparkColor: '#ff8a2a',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  } satisfies AuraLook,
+} as const;
+
+/**
+ * Souffle de la Bête de feu, annonce : bords du cône et arc du bout en pointillés de braises
+ * (carrés de `pixel` px tous les `dotSpacing` px), qui suivent le joueur pendant la visée puis se
+ * figent et clignotent (`lockBlink` Hz) ; disque très léger dans le cône. Pendant le souffle :
+ * cône teinté (la zone qui brûle) sous les flammes du pack.
+ */
+export const BREATH_LOOK = {
+  colors: BEAST_FIRE_COLORS,
+  pixel: 4,
+  dotSpacing: 12,
+  aimAlpha: 0.75,
+  lockBlink: 8,
+  fillColor: '#ff6a1a',
+  aimFillAlpha: 0.06,
+  // Cône teinté pendant le souffle, seulement sans les effets du pack
+  fireFillAlpha: 0.18,
 } as const;

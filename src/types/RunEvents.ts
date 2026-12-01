@@ -26,10 +26,16 @@ export interface RunEvents {
   gemsPicked(): void;
   goldPicked(): void;
   healed(): void;
-  /** Capacités des boss : début d'une charge, annonce d'une charge, annonce d'une invocation */
+  /**
+   * Capacités des boss : début d'une charge, annonce d'une charge (`typeId` : type de l'ennemi qui
+   * charge, pour son son), annonce d'une invocation
+   */
   bossCharge(): void;
-  chargeWarning(): void;
+  chargeWarning(typeId?: string): void;
   summonWarning(): void;
+  /** Regard du boss à l'œil : début de la visée, départ du rayon */
+  gazeWarning(): void;
+  gazeFire(): void;
   /** Lanceur de sorts (Chaman) : début de l'annonce d'un sort */
   castWarning(): void;
   /** Kamikaze : mèche allumée, puis explosion de rayon `radius` en (x, y) */

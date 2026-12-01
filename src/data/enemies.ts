@@ -36,6 +36,25 @@ export interface CasterDef {
   readonly burst?: { readonly count: number; readonly gap: number };
 }
 
+/**
+ * Regard (boss à l'œil) : toutes les `interval` s (jamais pendant une charge), il s'arrête ;
+ * une ligne rouge part de l'œil (en `origin` px du centre) et suit le joueur pendant `aim` s, se
+ * fige et clignote `lock` s, puis un rayon de `length` × `width` px brûle `fire` s : `damage` au
+ * joueur s'il le touche, une seule fois par tir.
+ */
+export interface GazeDef {
+  readonly interval: number;
+  /** s avant le 1er regard, après l'apparition */
+  readonly firstDelay: number;
+  readonly aim: number;
+  readonly lock: number;
+  readonly fire: number;
+  readonly length: number;
+  readonly width: number;
+  readonly damage: number;
+  readonly origin: { readonly x: number; readonly y: number };
+}
+
 /** Flammes laissées au sol (Kamikaze élite) : brûlent le joueur qui est dedans. */
 export interface GroundFireDef {
   /** px */
@@ -45,6 +64,67 @@ export interface GroundFireDef {
   /** s entre deux brûlures */
   readonly tick: number;
   readonly damage: number;
+}
+
+/**
+ * Traînée (Bête de feu) : en marchant, une flamme au sol sous ses pattes toutes les `every` s.
+ * Pas pendant un bond ni une annonce (elle ne marche pas).
+ */
+export interface TrailDef {
+  readonly every: number;
+  readonly fire: GroundFireDef;
+}
+
+/**
+ * Bond (Bête de feu) : toutes les `interval` s, si le joueur est à moins de `triggerRange` px, un
+ * cercle de `radius` px est marqué sous lui (position figée). Elle se ramasse `crouch` s sur place,
+ * puis saute et retombe au centre du cercle à la fin de l'annonce (`windup` s en tout) : `damage`
+ * au joueur s'il chevauche le cercle, puis une flaque de feu (`puddle`). En l'air, elle passe
+ * au-dessus de tout : ni touchée, ni au contact du joueur.
+ */
+export interface LeapDef {
+  readonly interval: number;
+  /** s avant le 1er bond, après l'apparition */
+  readonly firstDelay: number;
+  readonly triggerRange: number;
+  readonly windup: number;
+  readonly crouch: number;
+  readonly radius: number;
+  readonly damage: number;
+  /** px : hauteur du saut au sommet (dessin seul) */
+  readonly height: number;
+  readonly puddle: GroundFireDef;
+}
+
+/**
+ * Souffle de feu (Bête de feu) : toutes les `interval` s (jamais pendant un bond), elle se cabre ;
+ * un cône de `length` px et `angle` degrés part de sa gueule (à `mouth.forward` px devant son
+ * centre, `mouth.up` px plus haut). Il suit le joueur `aim` s, se fige et clignote `lock` s, puis
+ * elle souffle `duration` s, immobile : le cône pivote vers le joueur à `turnSpeed` degrés/s au
+ * plus ; `damage` toutes les `tick` s au joueur dedans. Enragée (sous `rage.below` des PV max) :
+ * cône plus large, balayage plus rapide, et `rage.flames` flammes au sol laissées le long du cône
+ * à la fin.
+ */
+export interface BreathDef {
+  readonly interval: number;
+  /** s avant le 1er souffle, après l'apparition */
+  readonly firstDelay: number;
+  readonly aim: number;
+  readonly lock: number;
+  readonly duration: number;
+  readonly length: number;
+  readonly angle: number;
+  readonly turnSpeed: number;
+  readonly tick: number;
+  readonly damage: number;
+  readonly mouth: { readonly forward: number; readonly up: number };
+  readonly rage: {
+    readonly below: number;
+    readonly angle: number;
+    readonly turnSpeed: number;
+    readonly flames: number;
+    readonly fire: GroundFireDef;
+  };
 }
 
 export interface EnemyType {
@@ -144,7 +224,20 @@ export interface EnemyType {
   readonly splits?: { readonly into: string; readonly count: number; readonly burst: number };
   /** Lanceur de sorts à distance (Chaman) */
   readonly caster?: CasterDef;
-  /** Ennemi de la 0.4 (bloc B) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
+  /** Regard (boss à l'œil) : rayon annoncé qui part de l'œil */
+  readonly gaze?: GazeDef;
+  /**
+   * Boss sans la charge ni l'invocation communes (BOSS_ABILITIES) : il n'a que les siennes
+   * (Bête de feu : bond et souffle de feu).
+   */
+  readonly ownAbilities?: boolean;
+  /** Traînée de flammes au sol en marchant (Bête de feu) */
+  readonly trail?: TrailDef;
+  /** Bond sur le joueur (Bête de feu) */
+  readonly leap?: LeapDef;
+  /** Souffle de feu en cône qui balaie (Bête de feu) */
+  readonly breath?: BreathDef;
+  /** Ennemi de la 0.4 (blocs B et C) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
 
@@ -320,7 +413,14 @@ export const ENEMY_TYPES = {
     knockbackFactor: 0.6, // en marche ; aucun recul pendant l'annonce et la charge
     goldChance: 0.03,
     // ≈ 250 px de charge (comme le boss de 5:00), annonce un peu plus courte que la sienne
-    charges: { triggerRange: 260, windup: 0.6, speed: 450, duration: 0.55, interval: 4, damage: 20 },
+    charges: {
+      triggerRange: 260,
+      windup: 0.6,
+      speed: 450,
+      duration: 0.55,
+      interval: 4,
+      damage: 20,
+    },
     preview: true,
   },
   /**
@@ -379,7 +479,13 @@ export const ENEMY_TYPES = {
       windup: 0.5,
       // Bout du bâton sur le sprite ×2 (tools/sprites/shaman-demon.mjs) : 16 px devant, 27 au-dessus
       orb: { x: 16, y: -27 },
-      shot: { speed: 180, radius: 8, damage: 12, life: 3, colors: ['#2a1040', '#b14cff', '#f0d0ff'] },
+      shot: {
+        speed: 180,
+        radius: 8,
+        damage: 12,
+        life: 3,
+        colors: ['#2a1040', '#b14cff', '#f0d0ff'],
+      },
     },
     preview: true,
   },
@@ -412,7 +518,13 @@ export const ENEMY_TYPES = {
       // Bout du bâton sur le sprite ×3
       orb: { x: 24, y: -38 },
       // Rayon ×3 ; vitesse ×2 (×3 = 540 px/s serait presque impossible à esquiver)
-      shot: { speed: 360, radius: 24, damage: 20, life: 2, colors: ['#2a1040', '#b14cff', '#f0d0ff'] },
+      shot: {
+        speed: 360,
+        radius: 24,
+        damage: 20,
+        life: 2,
+        colors: ['#2a1040', '#b14cff', '#f0d0ff'],
+      },
       burst: { count: 2, gap: 0.3 },
     },
     preview: true,
@@ -485,6 +597,104 @@ export const ENEMY_TYPES = {
     knockbackFactor: 0.3,
     slowResist: 1,
     splits: { into: 'splitter', count: 6, burst: 150 },
+    preview: true,
+  },
+  /**
+   * Boss à l'œil (0.4, bloc C, fiche validée le 2026-12-01) : boss de fin (20:00) du niveau de 20 min,
+   * design de l'utilisateur. Charge (pose enragée) et regard. Pas d'invocation : le combat reste
+   * lisible. Pas encore dans le niveau (menu de test seulement).
+   */
+  eyeBoss: {
+    id: 'eyeBoss',
+    boss: true,
+    big: true,
+    hp: 6000, // provisoire : réglé au bloc D avec les vagues de 30 min
+    speed: 100,
+    contactDamage: 20,
+    xp: 50,
+    radius: 40,
+    color: '#52427c',
+    knockbackImmune: true,
+    slowResist: 1,
+    resistances: { physical: 30, magical: 30 },
+    // Charge des boss, avec ses propres réglages : ≈ 280 px, coup de 20 (comme son contact)
+    charges: {
+      triggerRange: 500,
+      windup: 0.7,
+      speed: 400,
+      duration: 0.7,
+      interval: 6,
+      damage: 20,
+    },
+    // Rayon plus long et plus large que prévu (« le tir plus long, un peu plus large », 2026-12-01)
+    gaze: {
+      interval: 8,
+      firstDelay: 4,
+      aim: 1,
+      lock: 0.4,
+      fire: 1.2,
+      length: 600,
+      width: 40,
+      damage: 20,
+      // Centre de l'œil sur le sprite ×3 : au-dessus du centre de la hitbox
+      origin: { x: 0, y: -48 },
+    },
+    preview: true,
+  },
+  /**
+   * Bête de feu (0.4, bloc C, fiche validée le 2026-12-01) : boss vers 12:30 (placement à
+   * confirmer). Traînée de flammes, bond, souffle de feu en cône qui balaie (à la place de
+   * l'anneau de feu, le 2026-12-01) ; enragée sous 50 % des PV. Pas encore dans le niveau (menu de
+   * test seulement).
+   */
+  fireBeast: {
+    id: 'fireBeast',
+    boss: true,
+    big: true,
+    hp: 12000, // provisoire : réglé au bloc D
+    speed: 90,
+    contactDamage: 25,
+    xp: 50,
+    radius: 44,
+    color: '#e0602a',
+    knockbackImmune: true,
+    slowResist: 1,
+    resistances: { physical: 40, magical: 60 },
+    ownAbilities: true,
+    trail: { every: 0.4, fire: { radius: 30, duration: 3, tick: 0.5, damage: 5 } },
+    leap: {
+      interval: 9,
+      firstDelay: 5,
+      triggerRange: 450,
+      windup: 0.9,
+      crouch: 0.3,
+      radius: 100,
+      damage: 25,
+      height: 90,
+      puddle: { radius: 80, duration: 4, tick: 0.5, damage: 5 },
+    },
+    // Cône de 300 px sur 50° : 8 toutes les 0,3 s (≈ 27/s), balaie vers le joueur à 35°/s
+    breath: {
+      interval: 7,
+      firstDelay: 3,
+      aim: 0.5,
+      lock: 0.3,
+      duration: 1.5,
+      length: 300,
+      angle: 50,
+      turnSpeed: 35,
+      tick: 0.3,
+      damage: 8,
+      // Gueule sur le sprite ×3 : devant le centre de la hitbox et plus haut
+      mouth: { forward: 40, up: 34 },
+      rage: {
+        below: 0.5,
+        angle: 70,
+        turnSpeed: 50,
+        flames: 3,
+        fire: { radius: 40, duration: 3, tick: 0.5, damage: 5 },
+      },
+    },
     preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */

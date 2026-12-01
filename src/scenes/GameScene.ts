@@ -44,6 +44,7 @@ import { PickupSystem } from '../systems/PickupSystem';
 import { BossAbilitySystem } from '../systems/BossAbilitySystem';
 import { FuseSystem, blastHits } from '../systems/FuseSystem';
 import { EnemyShotSystem } from '../systems/EnemyShotSystem';
+import { FireAbilitySystem } from '../systems/FireAbilitySystem';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
@@ -184,6 +185,8 @@ export class GameScene implements Scene, Build {
   readonly enemyShots = new EnemyShotSystem();
   /** Flammes au sol laissées par les Kamikazes élites (lues par le rendu) */
   readonly groundFires = new GroundFireSystem();
+  /** Attaques de la Bête de feu : traînée, bond, souffle de feu */
+  readonly fireAbilities = new FireAbilitySystem();
   /** Pièces d'or et nourriture lâchées par le mobilier */
   readonly pickups = new PickupSystem();
   /** Or gagné pendant cette partie (ajouté au total du profil à la fin) */
@@ -472,10 +475,21 @@ export class GameScene implements Scene, Build {
       this.player.x,
       this.player.y,
       this.spawner,
+      this.player.radius,
     );
     if (charges > 0) this.feedback.bossCharge();
-    if (this.bossAbilities.chargeWarnings > 0) this.feedback.chargeWarning();
+    if (this.bossAbilities.chargeWarnings > 0)
+      this.feedback.chargeWarning(this.bossAbilities.chargeWarner);
     if (this.bossAbilities.summonWarnings > 0) this.feedback.summonWarning();
+    if (this.bossAbilities.gazeWarnings > 0) this.feedback.gazeWarning();
+    if (this.bossAbilities.gazeShots > 0) this.feedback.gazeFire();
+    // Regard du boss à l'œil : dégâts au joueur (la mort est vue par applyContactDamage)
+    const gaze = this.bossAbilities.gazeDamage;
+    if (gaze > 0 && !this.god && !this.player.isDead) {
+      this.player.takeHit(gaze);
+      this.feedback.playerHit();
+    }
+    this.updateFireAbilities();
     this.enemyShots.updateCasters(this.enemies, this.elapsed, this.player);
     if (this.enemyShots.castWarnings > 0) this.feedback.castWarning();
     this.collisions.rebuild(this.enemies);
@@ -703,6 +717,25 @@ export class GameScene implements Scene, Build {
       this.pickups.drop('gold', this.rng.int(FURNITURE.goldMin, FURNITURE.goldMax) + bonus, x, y);
     } else {
       this.pickups.drop('food', FURNITURE.foodHeal, x, y);
+    }
+  }
+
+  /** Bête de feu : traînée, bond, souffle. Dégâts au joueur et ressenti. */
+  private updateFireAbilities(): void {
+    const fire = this.fireAbilities;
+    fire.update(this.enemies, this.elapsed, this.player, this.groundFires);
+    if (fire.leapWarnings > 0) this.feedback.leapWarning();
+    if (fire.breathWarnings > 0) this.feedback.breathWarning();
+    if (fire.breathStarts > 0) this.feedback.breathStart();
+    if (fire.rageStarts > 0) this.feedback.beastRage();
+    for (let i = 0; i < fire.landingCount; i++) {
+      const e = fire.landings[i];
+      const leap = e?.type.leap;
+      if (e && leap) this.feedback.leapLanded(e.x, e.y, leap.radius);
+    }
+    if (fire.damage > 0 && !this.god && !this.player.isDead) {
+      this.player.takeHit(fire.damage);
+      this.feedback.playerHit();
     }
   }
 

@@ -51,7 +51,25 @@ export const SFX = {
   // Réaction en chaîne : jusqu'à 3 boums à la fois, espacés, sinon ça sature.
   'mine-boom': { volume: 0.45, minGap: 0.07, maxVoices: 3, pitchJitter: 0.1 },
   thunder: { volume: 0.4, minGap: 0.08, maxVoices: 2, pitchJitter: 0.06 },
+  // Boss à l'œil (2026-12-01) : sons de boss, forts et peu limités (un seul boss à la fois)
+  'gaze-aim': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'gaze-fire': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'eye-roar': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0.03 },
+  // Bête de feu (2026-12-01) : sons de boss aussi
+  'beast-leap': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0.03 },
+  'beast-land': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0.04 },
+  'breath-inhale': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'breath-fire': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'beast-roar': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
 } as const satisfies Record<string, SoundSettings>;
+
+/**
+ * Son de l'annonce de la charge selon le type d'ennemi (absent : `boss-charge`, celui des boss
+ * actuels et des Chargeurs pour l'instant).
+ */
+export const CHARGE_WARNING_SOUNDS: Readonly<Record<string, SfxName>> = {
+  eyeBoss: 'eye-roar',
+};
 
 export type SfxName = keyof typeof SFX;
 

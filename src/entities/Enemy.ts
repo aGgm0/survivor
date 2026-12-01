@@ -1,11 +1,6 @@
 import { lerp } from '../core/math';
 import type { Poolable } from '../core/Pool';
-import {
-  ENEMY_TYPES,
-  tieredResistances,
-  type EnemyType,
-  type Resistances,
-} from '../data/enemies';
+import { ENEMY_TYPES, tieredResistances, type EnemyType, type Resistances } from '../data/enemies';
 import { MAX_ORBS } from '../data/weapons';
 import type { Weapon } from './Weapon';
 
@@ -68,6 +63,39 @@ export class Enemy implements Poolable {
   burstAt = 0;
   /** Chargeur élite : charges qui restent à enchaîner après celle en cours */
   chargeChainLeft = 0;
+  /** Regard (boss à l'œil) : étape, fin de l'étape, prochain regard, direction, joueur déjà touché */
+  gazeState: 'none' | 'aim' | 'lock' | 'fire' = 'none';
+  gazeUntil = 0;
+  nextGazeAt = Infinity;
+  gazeDirX = 1;
+  gazeDirY = 0;
+  gazeHit = false;
+  /** Traînée de flammes (Bête de feu) : prochaine flamme posée */
+  trailAt = 0;
+  /**
+   * Bond (Bête de feu) : rien, ramassée sur place (cercle marqué), ou en l'air. Point d'arrivée
+   * figé au début de l'annonce, vitesse en l'air, début du saut, impact, prochain bond.
+   */
+  leapState: 'none' | 'crouch' | 'air' = 'none';
+  leapToX = 0;
+  leapToY = 0;
+  leapVx = 0;
+  leapVy = 0;
+  leapAirAt = 0;
+  leapUntil = 0;
+  nextLeapAt = Infinity;
+  /**
+   * Souffle de feu (Bête de feu) : étape, fin de l'étape, prochain souffle, direction du cône (rad),
+   * dernière update (pour le balayage), prochaine brûlure du joueur.
+   */
+  breathState: 'none' | 'aim' | 'lock' | 'fire' = 'none';
+  breathUntil = 0;
+  nextBreathAt = Infinity;
+  breathDir = 0;
+  breathLast = 0;
+  breathHitAt = 0;
+  /** Rage (Bête de feu sous 50 % des PV) : déjà annoncée */
+  enraged = false;
   /** Délais des capacités × ce facteur (boss du sans fin : de plus en plus rapides) */
   abilityRate = 1;
   /** Instant (temps de partie, en s) à partir duquel il peut de nouveau toucher le joueur. */
@@ -93,7 +121,12 @@ export class Enemy implements Poolable {
    * projectiles le traversent. Kamikaze mèche allumée : il explose forcément.
    */
   get untouchable(): boolean {
-    return this.fuseAt > 0;
+    return this.fuseAt > 0 || this.airborne;
+  }
+
+  /** En plein bond (Bête de feu) : passe au-dessus de tout, ni touchée ni au contact du joueur. */
+  get airborne(): boolean {
+    return this.leapState === 'air';
   }
 
   /** Palier de résistances (data/enemies.ts : RESIST_TIERS), fixé à son apparition */
@@ -160,6 +193,28 @@ export class Enemy implements Poolable {
     this.burstLeft = 0;
     this.burstAt = 0;
     this.chargeChainLeft = 0;
+    this.gazeState = 'none';
+    this.gazeUntil = 0;
+    // NaN : pas encore armé (la date du 1er regard est fixée à sa 1re update, voir BossAbilitySystem)
+    this.nextGazeAt = type.gaze ? NaN : Infinity;
+    this.gazeHit = false;
+    this.trailAt = 0;
+    this.leapState = 'none';
+    this.leapToX = 0;
+    this.leapToY = 0;
+    this.leapVx = 0;
+    this.leapVy = 0;
+    this.leapAirAt = 0;
+    this.leapUntil = 0;
+    // NaN : pas encore armé (dates fixées à sa 1re update, voir FireAbilitySystem)
+    this.nextLeapAt = type.leap ? NaN : Infinity;
+    this.breathState = 'none';
+    this.breathUntil = 0;
+    this.nextBreathAt = type.breath ? NaN : Infinity;
+    this.breathDir = 0;
+    this.breathLast = 0;
+    this.breathHitAt = 0;
+    this.enraged = false;
     this.abilityRate = 1;
     this.maxHp = type.hp * hpMult;
     this.hp = this.maxHp;

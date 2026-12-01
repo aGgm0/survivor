@@ -1,6 +1,6 @@
 /* global console, process */
 // Atlas des monstres faits maison à partir du pack 0x72 (CC0) : `node tools/sprites/monsters.mjs`.
-// Une rangée par monstre (8 images : 4 au repos puis 4 en course), chargée en plus de l'atlas du
+// Une rangée par monstre (8 images : 4 au repos puis 4 en course, ou un cycle de 8 : `fullCycle`), chargée en plus de l'atlas du
 // pack (data/sprites.ts : MONSTERS_ATLAS_URLS) : public/assets/sprites/monsters/monsters.png et
 // monsters_list (même format que tile_list du pack). Ajouter un monstre = un module ici.
 //
@@ -14,6 +14,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crop, readPng, writePng } from '../ui/png.mjs';
 import { CHARGER_DEMON } from './charger-demon.mjs';
+import { EYE_BOSS, EYE_BOSS_RAGE } from './eye-boss.mjs';
+import { FIRE_BEAST, FIRE_BEAST_RAGE } from './fire-beast.mjs';
 import { KAMIKAZE_DEMON } from './kamikaze-demon.mjs';
 import { SHAMAN_DEMON } from './shaman-demon.mjs';
 import { SPLITTER_CHILD, SPLITTER_DEMON } from './splitter-demon.mjs';
@@ -33,6 +35,10 @@ const MONSTERS = [
   SPLITTER_DEMON,
   SPLITTER_CHILD,
   SHAMAN_DEMON,
+  EYE_BOSS,
+  EYE_BOSS_RAGE,
+  FIRE_BEAST,
+  FIRE_BEAST_RAGE,
 ];
 
 const atlas = readPng(ATLAS);
@@ -77,8 +83,14 @@ for (const m of MONSTERS) {
     for (let y = 0; y < m.h; y++) {
       f.data.copy(out.data, ((rowY + y) * width + n * m.w) * 4, y * m.w * 4, (y + 1) * m.w * 4);
     }
-    const anim = n < 4 ? 'idle' : 'run';
-    list.push(`${m.anim}_${anim}_anim_f${n % 4} ${n * m.w} ${rowY} ${m.w} ${m.h}`);
+    const rect = `${n * m.w} ${rowY} ${m.w} ${m.h}`;
+    if (m.fullCycle) {
+      // Un seul cycle de 8 images : le même au repos et en course
+      list.push(`${m.anim}_idle_anim_f${n} ${rect}`, `${m.anim}_run_anim_f${n} ${rect}`);
+    } else {
+      const anim = n < 4 ? 'idle' : 'run';
+      list.push(`${m.anim}_${anim}_anim_f${n % 4} ${rect}`);
+    }
   });
   rowY += m.h;
 }

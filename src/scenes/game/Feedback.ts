@@ -5,7 +5,13 @@
 import type { SoundPlayer } from '../../core/AudioEngine';
 import type { Camera } from '../../core/Camera';
 import { Rng } from '../../core/math';
-import { ARROW_FIRE_SOUND, FIRE_SOUNDS, HIT_SOUNDS, type SfxName } from '../../data/audio';
+import {
+  ARROW_FIRE_SOUND,
+  CHARGE_WARNING_SOUNDS,
+  FIRE_SOUNDS,
+  HIT_SOUNDS,
+  type SfxName,
+} from '../../data/audio';
 import { AURA_LOOKS, AURA_PULSE, PARTICLES, RESISTED_NUMBERS, SHAKE_EVENTS } from '../../data/feel';
 import type { Settings } from '../../data/settings';
 import { STATUS } from '../../data/status';
@@ -128,12 +134,21 @@ export class Feedback implements RunEvents {
     this.shake('bossCharge');
   }
 
-  chargeWarning(): void {
-    this.sound('boss-charge');
+  chargeWarning(typeId?: string): void {
+    this.sound((typeId && CHARGE_WARNING_SOUNDS[typeId]) || 'boss-charge');
   }
 
   summonWarning(): void {
     this.sound('boss-summon');
+  }
+
+  gazeWarning(): void {
+    this.sound('gaze-aim');
+  }
+
+  gazeFire(): void {
+    this.shake('bossCharge');
+    this.sound('gaze-fire');
   }
 
   castWarning(): void {
@@ -144,6 +159,31 @@ export class Feedback implements RunEvents {
   fuseLit(): void {
     // Grésillement de la mèche (pas encore de son à lui : celui de l'Éclair)
     this.sound('chain-zap');
+  }
+
+  /** Bête de feu : grognement puis saut */
+  leapWarning(): void {
+    this.sound('beast-leap');
+  }
+
+  leapLanded(x: number, y: number, radius: number): void {
+    this.deps.effects.play('blast', x, y, radius * 2, 0);
+    this.sound('beast-land');
+    this.shake('bossCharge');
+  }
+
+  breathWarning(): void {
+    this.sound('breath-inhale');
+  }
+
+  breathStart(): void {
+    this.sound('breath-fire');
+    this.shake('mineBlast');
+  }
+
+  beastRage(): void {
+    this.sound('beast-roar');
+    this.shake('bossCharge');
   }
 
   kamikazeBlast(x: number, y: number, radius: number): void {

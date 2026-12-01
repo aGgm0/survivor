@@ -1,5 +1,6 @@
 import type { Pool } from '../core/Pool';
 import { BOSS_ABILITIES } from '../data/waves';
+import type { GazeDef } from '../data/enemies';
 import type { Enemy } from '../entities/Enemy';
 import type { SpawnSystem } from './SpawnSystem';
 
@@ -39,8 +40,15 @@ export function chargeDistance(e: Enemy): number {
 export class BossAbilitySystem {
   /** Charges annoncées pendant la dernière update (la scène joue le son d'avertissement). */
   chargeWarnings = 0;
+  /** Type du dernier ennemi qui a annoncé une charge (son propre à certains : l'Œil rugit) */
+  chargeWarner = '';
   /** Invocations annoncées pendant la dernière update */
   summonWarnings = 0;
+  /** Regards : visées commencées et tirs partis pendant la dernière update (sons, tremblement) */
+  gazeWarnings = 0;
+  gazeShots = 0;
+  /** Dégâts des regards reçus par le joueur pendant la dernière update (appliqués par la scène) */
+  gazeDamage = 0;
 
   update(
     enemies: Pool<Enemy>,
@@ -48,17 +56,23 @@ export class BossAbilitySystem {
     playerX: number,
     playerY: number,
     spawner: Pick<SpawnSystem, 'summonAround'>,
+    playerRadius = 0,
   ): number {
     let charges = 0;
     this.chargeWarnings = 0;
     this.summonWarnings = 0;
+    this.gazeWarnings = 0;
+    this.gazeShots = 0;
+    this.gazeDamage = 0;
     for (const e of enemies.items) {
       if (!e.active) continue;
+      if (e.type.gaze) this.updateGaze(e, e.type.gaze, now, playerX, playerY, playerRadius);
+      // Charge à ses propres réglages (Chargeurs, boss à l'œil) ; les boss font trembler l'écran
       if (e.type.charges) {
-        this.updateCharge(e, now, playerX, playerY);
+        if (this.updateCharge(e, now, playerX, playerY) && e.type.boss) charges++;
         continue;
       }
-      if (!e.type.boss) continue;
+      if (!e.type.boss || e.type.ownAbilities) continue;
       if (this.updateCharge(e, now, playerX, playerY)) charges++;
       this.updateSummon(e, now, spawner);
     }
@@ -75,6 +89,7 @@ export class BossAbilitySystem {
     switch (e.chargeState) {
       case 'none': {
         if (now < e.nextChargeAt) return false;
+        if (e.gazeState !== 'none') return false; // jamais pendant un regard
         const range = e.type.charges?.triggerRange;
         if (range !== undefined && Math.hypot(playerX - e.x, playerY - e.y) > range) return false;
         e.chargeChainLeft = (e.type.charges?.chain ?? 1) - 1;
@@ -82,6 +97,7 @@ export class BossAbilitySystem {
         e.chargeState = 'windup';
         e.chargeUntil = now + chargeWindup(e);
         this.chargeWarnings++;
+        this.chargeWarner = e.type.id;
         return false;
       }
       case 'windup':
@@ -102,12 +118,67 @@ export class BossAbilitySystem {
           e.chargeState = 'windup';
           e.chargeUntil = now + chargeWindup(e);
           this.chargeWarnings++;
+          this.chargeWarner = e.type.id;
           return false;
         }
         e.chargeState = 'none';
         e.nextChargeAt = now + interval * e.abilityRate;
         return false;
     }
+  }
+
+  /**
+   * Regard : none → aim (la ligne suit le joueur) → lock (figée, clignote) → fire (rayon) → none.
+   * Jamais pendant une charge. Le joueur est touché une fois par tir s'il croise le rayon.
+   */
+  private updateGaze(
+    e: Enemy,
+    g: GazeDef,
+    now: number,
+    playerX: number,
+    playerY: number,
+    playerRadius: number,
+  ): void {
+    if (Number.isNaN(e.nextGazeAt)) e.nextGazeAt = now + g.firstDelay;
+    switch (e.gazeState) {
+      case 'none':
+        if (now < e.nextGazeAt || e.chargeState !== 'none') return;
+        e.gazeState = 'aim';
+        e.gazeUntil = now + g.aim;
+        this.aimGaze(e, g, playerX, playerY);
+        this.gazeWarnings++;
+        return;
+      case 'aim':
+        this.aimGaze(e, g, playerX, playerY);
+        if (now < e.gazeUntil) return;
+        e.gazeState = 'lock';
+        e.gazeUntil = now + g.lock;
+        return;
+      case 'lock':
+        if (now < e.gazeUntil) return;
+        e.gazeState = 'fire';
+        e.gazeUntil = now + g.fire;
+        e.gazeHit = false;
+        this.gazeShots++;
+        return;
+      case 'fire':
+        if (!e.gazeHit && gazeHits(e, g, playerX, playerY, playerRadius)) {
+          e.gazeHit = true;
+          this.gazeDamage += g.damage * e.damageMult;
+        }
+        if (now < e.gazeUntil) return;
+        e.gazeState = 'none';
+        e.nextGazeAt = now + g.interval * e.abilityRate;
+    }
+  }
+
+  /** Le regard part de l'œil vers le joueur. */
+  private aimGaze(e: Enemy, g: GazeDef, playerX: number, playerY: number): void {
+    const dx = playerX - (e.x + g.origin.x);
+    const dy = playerY - (e.y + g.origin.y);
+    const d = Math.hypot(dx, dy) || 1;
+    e.gazeDirX = dx / d;
+    e.gazeDirY = dy / d;
   }
 
   /** Direction fixée MAINTENANT : la ligne rouge montre exactement où il va foncer. */
@@ -134,4 +205,26 @@ export class BossAbilitySystem {
     e.summonAt = 0;
     e.nextSummonAt = now + s.interval * e.abilityRate;
   }
+}
+
+/**
+ * Le rayon du regard touche-t-il le joueur ? Distance du centre du joueur au segment (de l'œil,
+ * longueur `length`), comparée à la demi-largeur du rayon plus le rayon du joueur.
+ */
+export function gazeHits(
+  e: Enemy,
+  g: GazeDef,
+  playerX: number,
+  playerY: number,
+  playerRadius: number,
+): boolean {
+  const ox = e.x + g.origin.x;
+  const oy = e.y + g.origin.y;
+  const along = Math.max(
+    0,
+    Math.min(g.length, (playerX - ox) * e.gazeDirX + (playerY - oy) * e.gazeDirY),
+  );
+  const cx = ox + e.gazeDirX * along;
+  const cy = oy + e.gazeDirY * along;
+  return Math.hypot(playerX - cx, playerY - cy) < g.width / 2 + playerRadius;
 }

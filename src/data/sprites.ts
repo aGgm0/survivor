@@ -55,6 +55,16 @@ export interface SpriteDef {
   readonly tint?: SpriteTint;
   /** Apparence de secours si l'animation manque à l'atlas (monstre fait maison non chargé) */
   readonly fallback?: SpriteDef;
+  /** Pose enragée, à la place de `idle` / `run` pendant l'annonce et la charge (boss à l'œil) */
+  readonly rage?: { readonly idle: string; readonly run: string };
+}
+
+/** Animations à jouer : la pose enragée pendant une charge (annonce comprise), sinon la normale. */
+export function poseOf(
+  look: SpriteDef,
+  charging: boolean,
+): { readonly idle: string; readonly run: string } {
+  return charging && look.rage ? look.rage : look;
 }
 
 export const PLAYER_SPRITE: SpriteDef = {
@@ -172,7 +182,12 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     run: 'charger_demon_run_anim',
     scale: 2,
     frameTime: 0.13,
-    fallback: { idle: 'big_zombie_idle_anim', run: 'big_zombie_run_anim', scale: 2, frameTime: 0.13 },
+    fallback: {
+      idle: 'big_zombie_idle_anim',
+      run: 'big_zombie_run_anim',
+      scale: 2,
+      frameTime: 0.13,
+    },
   },
   // Siamois rose-magenta à deux têtes et ses petits (tools/sprites/splitter-demon.mjs) ; le goblin
   // du pack en secours.
@@ -197,7 +212,32 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     run: 'shaman_demon_run_anim',
     scale: 2,
     frameTime: 0.12,
-    fallback: { idle: 'orc_shaman_idle_anim', run: 'orc_shaman_run_anim', scale: 2, frameTime: 0.12 },
+    fallback: {
+      idle: 'orc_shaman_idle_anim',
+      run: 'orc_shaman_run_anim',
+      scale: 2,
+      frameTime: 0.12,
+    },
+  },
+  // Boss à l'œil (design de l'utilisateur, tools/sprites/eye-boss.mjs) : pose enragée pendant la
+  // charge ; le grand démon du pack en secours.
+  eyeBoss: {
+    idle: 'eye_boss_idle_anim',
+    run: 'eye_boss_run_anim',
+    scale: 3,
+    frameTime: 0.14,
+    rage: { idle: 'eye_boss_rage_idle_anim', run: 'eye_boss_rage_run_anim' },
+    fallback: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
+  },
+  // Bête de feu (tools/sprites/fire-beast.mjs) : cycle de marche de 8 images, pose cabrée pour la
+  // rage ; le grand démon du pack en secours.
+  fireBeast: {
+    idle: 'fire_beast_idle_anim',
+    run: 'fire_beast_run_anim',
+    scale: 3,
+    frameTime: 0.14,
+    rage: { idle: 'fire_beast_rage_idle_anim', run: 'fire_beast_rage_run_anim' },
+    fallback: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
   },
   // Wogol à la bombe sur la tête (tools/sprites/kamikaze-demon.mjs) ; le wogol du pack en secours.
   kamikaze: {
@@ -369,6 +409,9 @@ export const EFFECT_DIRS = {
   thornWall: `${PVFX}thorn-wall/`, // Champ de ronces
   groundFlames: `${PVFX}ground-flames/`, // flammes laissées par une mine (2026-11-27)
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
+  // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
+  flamethrower: `${PVFX}flamethrower/`,
+  fireBreath: `${PVFX}fire-breath/`,
 } as const;
 export type EffectName = keyof typeof EFFECT_DIRS;
 
@@ -467,6 +510,21 @@ export const MINE_FIRE_FX = {
   alpha: 0.9,
   fadeOut: 0.5,
 } as const satisfies { effect: EffectName; rows: readonly number[]; [key: string]: unknown };
+
+/**
+ * Souffle de la Bête de feu : `jet` (`flamethrower`, en boucle) dessiné en éventail, un jet tous
+ * les `jetEvery` degrés d'ouverture du cône (au moins 2), chacun étiré de la gueule jusqu'au bout
+ * du cône ; `thickness` : agrandissement en travers (× celui en longueur). Par-dessus, la bouffée
+ * `puff` (`fire-breath`, jouée une fois au début du souffle, en `puffTime` s) au centre du cône.
+ */
+export const BREATH_FX = {
+  jet: 'flamethrower',
+  puff: 'fireBreath',
+  jetEvery: 18,
+  thickness: 1,
+  alpha: 0.95,
+  puffTime: 0.9,
+} as const satisfies { jet: EffectName; puff: EffectName; [key: string]: unknown };
 
 /**
  * Coffre cassé : il s'ouvre (`open` s pour ses images), reste ouvert `linger` s puis s'efface ;

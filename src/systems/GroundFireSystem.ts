@@ -6,7 +6,7 @@ import { renderFire } from '../weapons/zone';
 import type { CircleBody } from './CollisionSystem';
 
 /** Flammes au sol en même temps au plus (réserve fixe) */
-export const GROUND_FIRE_POOL_SIZE = 32;
+export const GROUND_FIRE_POOL_SIZE = 64;
 
 /** Flammes laissées au sol par un ennemi (Kamikaze élite) : elles brûlent le joueur. */
 export class GroundFire {
@@ -18,18 +18,20 @@ export class GroundFire {
   until = 0;
   tick = 0;
   damage = 0;
-  /** Prochaine brûlure possible du joueur (horloge à part pour chaque flamme) */
-  nextHitAt = 0;
 }
 
 /**
  * Flammes au sol qui blessent le joueur : la première brûlure dès qu'il entre, puis toutes les
- * `tick` s tant qu'il reste dedans. Comme les autres dangers, les règles (dégâts) sont dans la
+ * `tick` s tant qu'il reste dedans. Une seule horloge pour toutes les flammes : debout dans
+ * plusieurs flammes qui se chevauchent (traînée de la Bête de feu), il ne brûle qu'une fois par
+ * tick, de la plus forte. Comme les autres dangers, les règles (dégâts) sont dans la
  * scène : `update` renvoie les dégâts reçus pendant cette update. Les boss du bloc C (zones au
  * sol) pourront s'en servir.
  */
 export class GroundFireSystem {
   readonly fires = new Pool(GROUND_FIRE_POOL_SIZE, () => new GroundFire());
+  /** Prochaine brûlure possible du joueur */
+  private nextHitAt = 0;
 
   /** Pose des flammes en (x, y). `damageMult` : vague de l'ennemi qui les laisse. */
   spawn(def: GroundFireDef, x: number, y: number, now: number, damageMult: number): void {
@@ -42,23 +44,25 @@ export class GroundFireSystem {
     f.until = now + def.duration;
     f.tick = def.tick;
     f.damage = def.damage * damageMult;
-    f.nextHitAt = 0;
   }
 
   /** Éteint les flammes finies ; renvoie les dégâts reçus par le joueur pendant cette update. */
   update(now: number, player: Pick<CircleBody, 'x' | 'y' | 'radius'>): number {
     let damage = 0;
+    let tick = 0;
+    const canBurn = now >= this.nextHitAt;
     for (const f of this.fires.items) {
       if (!f.active) continue;
       if (now >= f.until) {
         this.fires.release(f);
         continue;
       }
-      if (now < f.nextHitAt) continue;
+      if (!canBurn || f.damage <= damage) continue;
       if (Math.hypot(player.x - f.x, player.y - f.y) >= f.radius + player.radius) continue;
-      damage += f.damage;
-      f.nextHitAt = now + f.tick;
+      damage = f.damage;
+      tick = f.tick;
     }
+    if (damage > 0) this.nextHitAt = now + tick;
     return damage;
   }
 

@@ -406,6 +406,46 @@
           role: 'Le même à ×2 (taille du tank) : à comparer.',
           alt: true,
         },
+        // Boss à l'œil (design de l'utilisateur, 2026-12-01) : cornes recollées au corps
+        // (tools/sprites/eye-boss.mjs)
+        {
+          id: 'eyeBoss',
+          name: 'Boss à l’œil · repos',
+          sprite: 'eye_boss',
+          scale: 3,
+          resist: [0, 0],
+          role: 'Design de l’utilisateur. Les cornes montent et descendent avec le corps (avant : bout des cornes fixe, elles s’étiraient).',
+          alt: true,
+        },
+        {
+          id: 'eyeBossRage',
+          name: 'Boss à l’œil · charge (enragé)',
+          sprite: 'eye_boss_rage',
+          scale: 3,
+          resist: [0, 0],
+          role: 'Pose de la charge : pupille fendue, fissures qui brûlent.',
+          alt: true,
+        },
+        // Bête de feu (fiche validée le 2026-12-01) : planche livrée, prise telle quelle
+        // (tools/sprites/fire-beast.mjs)
+        {
+          id: 'fireBeast',
+          name: 'Bête de feu · marche',
+          sprite: 'fire_beast',
+          scale: 3,
+          resist: [40, 60],
+          role: 'Boss vers 12:30 : traînée de flammes, bond, anneau de feu à brèches.',
+          alt: true,
+        },
+        {
+          id: 'fireBeastRage',
+          name: 'Bête de feu · rage (cabrée)',
+          sprite: 'fire_beast_rage',
+          scale: 3,
+          resist: [40, 60],
+          role: 'Pose des annonces (bond, anneau) et de la rage sous 50 % des PV.',
+          alt: true,
+        },
         // Diviseur (fiche validée le 2026-11-29) : siamois à deux têtes (tools/sprites/splitter-demon.mjs)
         {
           id: 'splitter',

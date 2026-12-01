@@ -8,16 +8,25 @@ import type { Pool } from '../../core/Pool';
 import { frameAt, type SpriteAtlas } from '../../core/SpriteAtlas';
 import { DAMAGE_TYPES, type DamageType } from '../../data/combat';
 import { ENEMY_TYPE_LIST } from '../../data/enemies';
-import { CHARGE_TELEGRAPH, FUSE_TELEGRAPH, HP_BARS, SUMMON_TELEGRAPH } from '../../data/feel';
+import {
+  CHARGE_TELEGRAPH,
+  FUSE_TELEGRAPH,
+  GAZE_LOOK,
+  HP_BARS,
+  LEAP_TELEGRAPH,
+  SUMMON_TELEGRAPH,
+} from '../../data/feel';
 import {
   ENEMY_ANIM_OFFSET,
   ENEMY_IDLE_SPEED,
   enemySprite,
+  poseOf,
   HIT_FLASH_TINT,
   type EffectName,
   type SpriteDef,
 } from '../../data/sprites';
 import { BOSS_ABILITIES } from '../../data/waves';
+import type { GazeDef } from '../../data/enemies';
 import type { Enemy } from '../../entities/Enemy';
 import type { Player } from '../../entities/Player';
 import type { Projectile } from '../../entities/Projectile';
@@ -25,6 +34,7 @@ import type { Weapon } from '../../entities/Weapon';
 import { drawHpBar, hpBarHeight, type HpBarSkin } from './hpBar';
 import { chargeDistance, chargeWindup } from '../../systems/BossAbilitySystem';
 import { square, type EnemyShotSystem } from '../../systems/EnemyShotSystem';
+import { isRearing, type FireAbilitySystem } from '../../systems/FireAbilitySystem';
 import type { GroundFireSystem } from '../../systems/GroundFireSystem';
 import type { DamageNumberSystem } from '../../systems/DamageNumberSystem';
 import type { EffectsSystem } from '../../systems/EffectsSystem';
@@ -80,6 +90,8 @@ export interface WorldView {
   readonly enemyShots: EnemyShotSystem;
   /** Flammes au sol qui brûlent le joueur (Kamikaze élite) */
   readonly groundFires: GroundFireSystem;
+  /** Bonds et souffles de la Bête de feu */
+  readonly fireAbilities: FireAbilitySystem;
   /** Temps de partie (s) : animations, clignotements */
   readonly runTime: number;
 }
@@ -144,9 +156,17 @@ export class WorldRenderer {
     this.renderWeapons(ctx, alpha, 'ground'); // auras : au sol, sous les ennemis
     this.world.groundFires.render(ctx, this.world.camera, this.deps, this.world.runTime);
     this.renderBossTelegraphs(ctx, alpha); // au sol aussi : la zone à éviter
+    this.world.fireAbilities.render(
+      ctx,
+      this.world.camera,
+      this.deps,
+      this.world.enemies,
+      this.world.runTime,
+    );
     this.renderFuseTelegraphs(ctx, alpha);
     this.renderEnemies(ctx, alpha);
     this.renderCasts(ctx, alpha); // orbe au bout du bâton, par-dessus le Chaman
+    this.renderGazes(ctx, alpha); // le regard part de l'œil : par-dessus le corps du boss
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
     this.renderEliteRings(ctx, alpha);
     this.renderEliteBars(ctx, alpha);
@@ -266,6 +286,62 @@ export class WorldRenderer {
         const r = summon.radius * lerp(t.startScale, 1, progress) + e.type.radius;
         drawEmberRing(ctx, x, y, r, t.look, this.world.runTime, lerp(t.startAlpha, 1, progress));
       }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Regards des boss à l'œil en cours. */
+  private renderGazes(ctx: CanvasRenderingContext2D, alpha: number): void {
+    for (const e of this.world.enemies.items) {
+      const gaze = e.active && e.gazeState !== 'none' ? e.type.gaze : undefined;
+      if (gaze) this.renderGaze(ctx, e, e.renderX(alpha), e.renderY(alpha), gaze);
+    }
+  }
+
+  /**
+   * Regard : pointillés rouges qui suivent le joueur (visée), puis figés qui clignotent (verrou),
+   * puis rayon épais qui scintille (tir). Pixels calés sur une grille de 2 px.
+   */
+  private renderGaze(
+    ctx: CanvasRenderingContext2D,
+    e: Enemy,
+    x: number,
+    y: number,
+    g: GazeDef,
+  ): void {
+    const t = GAZE_LOOK;
+    const ox = x + g.origin.x;
+    const oy = y + g.origin.y;
+    const dx = e.gazeDirX;
+    const dy = e.gazeDirY;
+    const now = this.world.runTime;
+    if (e.gazeState === 'fire') {
+      const flicker = 0.85 + 0.15 * Math.sin(now * t.flickerSpeed);
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(Math.atan2(dy, dx));
+      for (let k = 0; k < t.beam.length; k++) {
+        const layer = t.beam[k];
+        if (!layer) continue;
+        const w = g.width * layer.width;
+        ctx.globalAlpha = layer.alpha * flicker;
+        ctx.fillStyle = layer.color;
+        ctx.fillRect(0, -w / 2, g.length, w);
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      return;
+    }
+    // Verrou : clignote ; visée : allumé, plus discret
+    const locked = e.gazeState === 'lock';
+    if (locked && Math.floor(now * t.lockBlink * 2) % 2 === 1) return;
+    ctx.globalAlpha = locked ? 1 : t.aimAlpha;
+    ctx.fillStyle = locked ? t.colors[0] : t.colors[1];
+    const p = t.pixel;
+    for (let d = t.dotSpacing; d < g.length; d += t.dotSpacing) {
+      const px = Math.round((ox + dx * d - p / 2) / 2) * 2;
+      const py = Math.round((oy + dy * d - p / 2) / 2) * 2;
+      ctx.fillRect(px, py, p, p);
     }
     ctx.globalAlpha = 1;
   }
@@ -495,7 +571,9 @@ export class WorldRenderer {
       const y = e.renderY(alpha);
       const r = e.type.radius;
       const moving = e.vx * e.vx + e.vy * e.vy > ENEMY_IDLE_SPEED * ENEMY_IDLE_SPEED;
-      const anim = sprites.animation(moving ? look.run : look.idle);
+      // Pose enragée pendant une charge, annonce comprise (boss à l'œil) ; Bête de feu cabrée
+      const pose = poseOf(look, e.chargeState !== 'none' || isRearing(e));
+      const anim = sprites.animation(moving ? pose.run : pose.idle);
       // Décalage par ennemi : sinon toute la horde pose le pied au même moment.
       const frame = frameAt(anim, this.world.runTime + e.id * ENEMY_ANIM_OFFSET, look.frameTime);
       if (!frame) continue;
@@ -503,14 +581,36 @@ export class WorldRenderer {
       if (!this.isOnScreen(x, y, r + frame.h * look.scale)) continue;
       // Tournés vers le joueur (et non selon leur vitesse, qui change de signe dans la mêlée).
       const mirrored = x > px;
-      sprites.draw(ctx, frame, x, y + r, look.scale, mirrored, look.tint);
+      const feet = y + r - this.leapLift(ctx, e, x, y + r);
+      sprites.draw(ctx, frame, x, feet, look.scale, mirrored, look.tint);
       if (e.flashUntil > this.world.runTime || this.fuseBlink(e)) {
         // Flash par-dessus, à demi transparent : on voit encore le monstre sous le blanc.
         ctx.globalAlpha = ENEMY_FLASH_ALPHA;
-        sprites.draw(ctx, frame, x, y + r, look.scale, mirrored, HIT_FLASH_TINT);
+        sprites.draw(ctx, frame, x, feet, look.scale, mirrored, HIT_FLASH_TINT);
         ctx.globalAlpha = 1;
       }
     }
+  }
+
+  /**
+   * Bête de feu en plein bond : hauteur du sprite au-dessus du sol (arc de 0 au sommet puis 0),
+   * avec son ombre au sol dessinée ici. 0 au sol.
+   */
+  private leapLift(ctx: CanvasRenderingContext2D, e: Enemy, x: number, groundY: number): number {
+    const leap = e.airborne ? e.type.leap : undefined;
+    if (!leap) return 0;
+    const air = leap.windup - leap.crouch;
+    const p = clamp(1 - (e.leapUntil - this.world.runTime) / air, 0, 1);
+    const t = LEAP_TELEGRAPH;
+    const r = e.type.radius;
+    // Ombre qui pâlit au sommet du saut
+    ctx.globalAlpha = t.shadowAlpha * (1 - 0.5 * Math.sin(Math.PI * p));
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(x, groundY, r * t.shadowWidth, r * t.shadowHeight, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    return Math.sin(Math.PI * p) * leap.height;
   }
 
   /** Kamikaze mèche allumée : blanc une demi-période sur deux, de plus en plus vite. */

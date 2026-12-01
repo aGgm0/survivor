@@ -32,7 +32,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Genre | Survivor / bullet heaven, roguelite |
 | Plateforme | Navigateur desktop (Chrome, Firefox). Mobile = `[LATER]` |
 | Contrôles | Clavier (ZQSD + flèches). Manette en 0.7 |
-| Durée d'une run | 10 min aujourd'hui ; **30 min pour la 1.0** (un seul niveau, voir § 9) |
+| Durée d'une run | 10 min aujourd'hui ; **20 min en 0.4** ; 30 min en fin de roadmap, si tout marche bien (un seul niveau, voir § 9) |
 | Univers / thème | Provisoire : magie / fantasy (un mage qui survit à des hordes). <!-- TODO: à affiner --> |
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
@@ -325,15 +325,15 @@ Roadmap versionnée validée le 2026-11-18 (bilan d'architecture fait le même j
 
 ### Objectif 1.0
 
-**Sortie gratuite sur itch.io, pas de vente.** Un seul niveau, **30 min, bien fait**. Le 2e niveau et la version PC viennent en 1.x.
+**Sortie gratuite sur itch.io, pas de vente.** Un seul niveau, **bien fait** : 20 min d'abord (0.4), 30 min seulement en fin de roadmap si tout marche bien (décidé le 2026-12-01). Le 2e niveau et la version PC viennent en 1.x.
 
 | | Aujourd'hui (0.1) | Cible 1.0 |
 |---|---|---|
-| Niveaux | 1 (10 min) | 1 (30 min) |
+| Niveaux | 1 (10 min) | 1 (20 min ; 30 min en fin de roadmap si tout va bien) |
 | Armes | 4 | 12 (au moins 8 comportements différents, autant de physiques que de magiques) |
 | Passifs | 9 | ~12 (dont la pénétration) |
 | Persos | 4 (8 depuis la 0.3.5) | 8, chacun avec ses stats et son ulti |
-| Ennemis | 3 + 2 élites + 1 boss | 8 à 10 types (dont des blindés), plus d'élites, 3 boss (10:00, 20:00, 30:00) |
+| Ennemis | 3 + 2 élites + 1 boss | 8 à 10 types (dont des blindés), plus d'élites, des boss jusqu'à 20:00 (30:00 avec les 30 min) |
 | Méta | 4 persos, boutique, profil | + bestiaire, relances, ~30 déblocages |
 
 ### 0.1.0 — Première version numérotée `[petite]`
@@ -526,15 +526,15 @@ Retours de jeu de l'utilisateur sur la 0.3.7 (2026-11-27), faits sur `main` pend
 - [ ] **Buff de l'Estoc** (demandé le 2026-11-27) <!-- TODO: chiffres à voir ensemble -->
 - [x] **Haches jumelles** : lancées tout autour du joueur (la 1re droit sur la cible) au lieu d'un éventail, 4 → 6 haches, dégâts ×0,9 → ×0,675 (−25 %) ; champ `around` des mutations de boomerang
 
-### 0.4 — Le niveau en 30 min `[grosse]`
-But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début de la version (comme pour la 0.3).
+### 0.4 — Le niveau en 20 min `[grosse]`
+But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : les 30 min passent en fin de roadmap, voir « Le niveau en 30 min » avant la 1.0). **Les 10 premières minutes ne changent pas** (vagues, rushs, élites, boss de 5:00 et 9:00) : tout le nouveau contenu va de 10:00 à 20:00. Plan détaillé à faire au début de la version (comme pour la 0.3).
 
 **Bloc A — Refactors** (le bot donne les mêmes chiffres avant et après)
 - [x] `StageDef` (`data/stages.ts`) : vagues, boss, élites, rushs, durée, sol, musiques ; `BOSS_TYPE` remplacé par un champ `boss` sur le type d'ennemi ; chaque boss prévu a son `type` et dit s'il invoque (`summons`) ; `RUN_DURATION` → `stage.duration` (2026-11-27, empreinte inchangée)
 - [x] `RunFlow` (`scenes/game/RunFlow.ts` : mort, victoire, prolongations, sans fin, écran de fin, inscription unique au profil) sorti de `GameScene` (962 → 912 lignes), testé seul (`tests/RunFlow.test.ts`) ; essayé en jeu (victoire à 10:00 par F2, sans fin, mort) (2026-11-27)
 
 **Bloc B — Bestiaire** (fini le 2026-11-29)
-- [x] 8 à 10 types d'ennemis (dont des blindés) : 3 + 6 nouveaux (2026-11-29). Paliers de temps **0-10 / 10-20 / 20-30 min** (validé le 2026-11-27) ; **même apparence à tous les paliers** (décidé le 2026-11-29 : seules les stats changent ; pas d'assombrissement, retour du 2026-11-27)
+- [x] 8 à 10 types d'ennemis (dont des blindés) : 3 + 6 nouveaux (2026-11-29). Paliers de temps **0-10 / 10-20 / 20-30 min** (validé le 2026-11-27 ; le 3e ne joue qu'en sans fin tant que la partie dure 20 min) ; **même apparence à tous les paliers** (décidé le 2026-11-29 : seules les stats changent ; pas d'assombrissement, retour du 2026-11-27)
 - [x] **Plan validé le 2026-11-27** (« ok reco ») : 6 nouveaux démons (tous faits le 2026-11-29) (noms provisoires), chacun oblige à changer quelque chose :
   - **Blindé** : **golem orange du pack Golems** (choisi le 2026-11-27 après 3 essais : petit `masked_orc`, puis gros démon en armure fait par script à partir du `big_zombie`, gardé en apparence de secours) ; images copiées sans modification par `tools/sprites/import-golem.mjs` (licence : ni modification ni redistribution, dossier ignoré par git, seulement dans le zip itch, exigé par `tools/release/itch.mjs`) ; fiche : 110 PV, vitesse 72, 10 dégâts, 6 XP, rayon 22, 50 / 0 (il faut de la magie), recul 30 %, 7,5 % d'or, `big`
   - **Chaman** (`orc_shaman` en démon à cornes, grand bâton d'os à orbe violet) : fiche validée le 2026-11-29 : 40 PV, vitesse 85 (recule à 60), 5 dégâts au contact, 3 XP, rayon 13, 0 / 30, 3 % d'or ; garde ses distances (avance au-delà de 320 px, recule sous 240) ; toutes les 3 s si le joueur est à moins de 400 px : annonce de 0,5 s (boule qui grossit au bout du bâton, immobile), puis boule violette vers la position du joueur (180 px/s, rayon 8, 12 dégâts, 3 s de vie, traverse la horde, indestructible). Fait au bloc B avec un système de **projectiles ennemis** (réserve fixe de 200, données dans data/), réutilisé par les boss du bloc C
@@ -560,14 +560,16 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
   - **Diviseur élite** : se coupe en 6 Diviseurs normaux (12 petits en tout), lancés en étoile ; 1 000 PV, 10 / 10, rayon 32, vitesse 70
 
 **Bloc C — Boss**
-- [ ] 3 boss (10:00, 20:00, 30:00) aux sprites différents, nouvelles capacités (projectiles, zones au sol)
-- [ ] **Donjon du duel** (idée de l'utilisateur, 2026-11-29) : à **15:00**, entre les boss de 10:00 et 20:00, un **portail** apparaît, ouvert 60 s ; **facultatif**. Dedans : une **arène à part**, un **1 contre 1** contre un boss de duel très fort (charge, invocation, projectiles, zones au sol), sans horde ; dehors, tout est **figé** (timer, horde). **Perdu = mort, fin de la partie** (c'est un pari). **Gagné = super mutation** (voir bloc E) d'une arme mutée **au choix** (écran de cartes). Toujours au moins une mutation à 15:00 (build complet vers 10 min aujourd'hui) <!-- TODO: le boss du duel (apparence, attaques, PV), l'arène (sol, taille, murs) ; à revoir si la courbe d'XP du bloc D repousse les mutations après 15:00 -->
+- [ ] Nouveaux boss de 10:00 à 20:00 (30:00 avec les 30 min, en fin de roadmap) aux sprites différents, nouvelles capacités (projectiles, zones au sol). **Plan validé le 2026-12-01** (« ok reco ») : comme au bloc B, un boss à la fois (fiche → planche → code + bouton F2 → essai), placés dans le niveau seulement au bloc D ; ordre : l'Œil, la Bête de feu (flammes au sol, ondes de feu en anneau), puis le donjon du duel (Champion) ; le Prince des démons (phases à 66 % et 33 %) attend les 30 min ; **l'Œil = boss de fin à 20:00** (décidé le 2026-12-01 : la victoire demandera de le tuer, comme le boss de 9:00 aujourd'hui), le duel à 15:00 <!-- TODO: placement de la Bête de feu (reco : vers 12:30) -->
+  - [x] **Boss de fin (20:00) : l'Œil** (nom provisoire ; design de l'utilisateur, `boss-oeil-anim.gif`, fiche validée le 2026-12-01) : type `eyeBoss`, 6 000 PV (provisoire : **à buffer** en boss de fin, PV et peut-être ses attaques, à voir au bloc D ; retour du 2026-12-01), vitesse 100, 20 au contact, rayon 40, 30 / 30, ni recul ni ralentissement, pas d'invocation. **Charge** à ses réglages (`charges` : annonce 0,7 s, ≈ 280 px, toutes les 6 s), **pose enragée** pendant l'annonce et la charge (`SpriteDef.rage`, `poseOf`). **Regard** (`gaze`, `GazeDef`) : visée 1 s (pointillés rouges qui suivent le joueur), verrou 0,4 s (figés, clignotent), tir 1,2 s d'un rayon de 600 × 40 px (« plus long, un peu plus large » que prévu), 20 dégâts une fois par tir, toutes les 8 s, jamais pendant une charge, immobile pendant le regard (`BossAbilitySystem.updateGaze`, `gazeHits`, `GAZE_LOOK`). Sprite `tools/sprites/eye-boss.mjs` depuis `tools/sprites/src/eye-boss.png` (les 8 images du GIF ; cornes recollées au corps : dans le GIF le bout des cornes restait fixe pendant que le corps montait et descendait). Bouton « Œil (boss) » du menu F2. **Sons** (2026-12-01, « le rayon bien énervé ») : `gaze-aim` (sifflement qui monte pendant la visée, 2 clics au verrou), `gaze-fire` (rayon qui gronde et vibre, 1,2 s), `eye-roar` (rugissement à l'annonce de sa charge, `CHARGE_WARNING_SOUNDS`) ; générés par `tools/audio/build-sfx.mjs` (ajoutés en bas : les autres sons ne changent pas), à écouter sur `tools/audio/preview.html`
+  - [x] **Bête de feu** (nom provisoire, fiche validée le 2026-12-01, « ok reco ») : vers 12:30 (placement à confirmer), 12 000 PV (provisoire, bloc D), vitesse 90, 25 au contact, rayon 44, 40 / 60, ni recul ni ralentissement, pas d'invocation. **Traînée de flammes** (une flamme de 30 px toutes les 0,4 s en marchant, 3 s, 5 toutes les 0,5 s : `GroundFireSystem`). **Bond** toutes les 9 s à la place de la charge : cercle de 100 px marqué sous le joueur, 0,9 s d'annonce, 25 à l'impact, flaque de feu de 80 px pendant 4 s. ~~Anneau de feu~~ remplacé le 2026-12-01 (son visuel ne plaisait pas ; effets choisis sur la planche, « ok reco ») par le **Souffle de feu** toutes les 7 s : elle se cabre, un cône de 300 px sur 50° en pointillés de braises part de sa gueule, suit le joueur 0,5 s, se fige et clignote 0,3 s ; puis elle souffle 1,5 s, immobile (bouffée `fire-breath` puis jets `flamethrower` du pack PVFX en éventail) : le cône pivote vers le joueur à 35°/s au plus, 8 toutes les 0,3 s dedans. **Rage sous 50 % des PV** : cône de 70°, balayage à 50°/s, 3 flammes au sol laissées le long du cône à la fin. Fait le 2026-12-01 (« j'aime bien ») : type `fireBeast` (`ownAbilities` : ni la charge ni l'invocation communes), `systems/FireAbilitySystem.ts` (traînée, bond : en l'air elle est intouchable et passe au-dessus du joueur ; souffle : `breathHits`), `LEAP_TELEGRAPH` / `BREATH_LOOK` (data/feel.ts), `BREATH_FX` (data/sprites.ts) ; flammes au sol : une seule brûlure par tick même dans plusieurs flammes (sinon la traînée cumulait), réserve 32 → 64. Sprite : planche livrée (`tools/sprites/src/fire-beast.png`, `fire-beast.mjs`, cycle de marche de 8 images : `fullCycle` dans `monsters.mjs`), pose cabrée pendant les annonces et en rage. Bouton « Bête de feu (boss) » du menu F2. **Sons** (2026-12-01) : `beast-leap` (grognement puis saut), `beast-land` (choc lourd, sol qui gronde, gerbe de flammes), `breath-inhale` (elle inspire pendant l'annonce du souffle), `breath-fire` (rugissement de flammes, 1,5 s), `beast-roar` (rage, plus grave que l'Œil) ; ajoutés en bas de `tools/audio/build-sfx.mjs`, à écouter sur `tools/audio/preview.html`
+- [ ] **Donjon du duel** (idée de l'utilisateur, 2026-11-29) : à **15:00**, avant le boss de fin (l'Œil, 20:00), un **portail** apparaît, ouvert 60 s ; **facultatif**. Dedans : une **arène à part**, un **1 contre 1** contre un boss de duel très fort (charge, invocation, projectiles, zones au sol), sans horde ; dehors, tout est **figé** (timer, horde). **Perdu = mort, fin de la partie** (c'est un pari). **Gagné = super mutation** (voir bloc E) d'une arme mutée **au choix** (écran de cartes). Toujours au moins une mutation à 15:00 (build complet vers 10 min aujourd'hui) <!-- TODO: le boss du duel (apparence, attaques, PV), l'arène (sol, taille, murs) ; à revoir si la courbe d'XP du bloc D repousse les mutations après 15:00 -->
 
-**Bloc D — Rythme des 30 min**
-- [ ] Vagues jusqu'à 30:00, sans fin après
+**Bloc D — Rythme des 20 min**
+- [ ] Vagues de 10:00 à 20:00 (avant 10:00 : rien ne change), sans fin après
 - [ ] **Revoir quels ennemis apparaissent, quand et environ combien** (demandé le 2026-11-28) : avec les nouveaux (Essaim, Blindé, Kamikaze, Chargeur, Diviseur, Chaman), un tableau par tranche de temps (types, ennemis/s, part de chacun, rushs, élites) à valider avant de coder les vagues <!-- TODO: le tableau, à faire ensemble -->
 - [ ] **Objets rares** des caisses : arrêt du temps, 20 or, bombe (tout sauf les boss) <!-- TODO: chance d'apparition, durée de l'arrêt du temps -->
-- [ ] Courbe d'XP refaite (build complet vers 25 min)
+- [ ] Courbe d'XP refaite (build complet vers 17 min) <!-- TODO: à confirmer -->
 
 **Bloc E — Progression longue** (remplace « armes au niveau 12 / emplacements 5 + 5 » : des choix plutôt que des chiffres en plus ; peut sortir à part en 0.4.x)
 - [ ] **Enchantements** (avancés de la 0.6) : le niveau 6 d'un passif enchante une arme au choix. L'effet dépend **du passif seul** et passe par des stats communes à toutes les armes (pénétration, type de dégâts, effets d'état, taille…). Un seul enchantement par arme. Effets des passifs existants en 0.4, ceux des nouveaux passifs en 0.6 <!-- TODO: les effets (pistes : Puissance = +pénétration, Duplicateur = change le type de dégâts, Vitalité = soin au kill…) -->
@@ -575,8 +577,8 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
 - [ ] **Piste : mutation personnalisée** (idée de l'utilisateur, à concevoir) : après la mutation (niv 6), les niveaux 7 à 11 sont des choix, et le niveau 12 donne une **mutation améliorée** qui dépend de ces choix <!-- TODO: forme des choix, nombre de versions finales, et si on garde les deux (enchantements + niv 12) ou un seul ; à revoir avec les super mutations du donjon, qui remplissent le même rôle -->
 - [ ] Courbe d'XP et « build complet à » revus avec le bot une fois ce bloc fait
 
-**Ce qu'apporte la 0.4 (côté joueur) :** une partie de 30 min, 3 boss, un donjon du duel facultatif à 15:00 qui donne une super mutation, un bestiaire 3 fois plus grand, des objets rares dans les caisses, les enchantements (et peut-être les mutations personnalisées).
-- **Finie quand :** une partie de 30 min se joue de bout en bout, sans temps mort ni build complet trop tôt.
+**Ce qu'apporte la 0.4 (côté joueur) :** une partie de 20 min (les 10 premières inchangées), de nouveaux boss, un donjon du duel facultatif à 15:00 qui donne une super mutation, un bestiaire 3 fois plus grand, des objets rares dans les caisses, les enchantements (et peut-être les mutations personnalisées).
+- **Finie quand :** une partie de 20 min se joue de bout en bout, sans temps mort ni build complet trop tôt.
 
 ### 0.5 — Persos, ultis, bestiaire `[grosse]`
 - [ ] Stats des 8 persos (un par arme de départ ; les 4 derniers arrivent en 0.3.5) : PV, vitesse, dégâts et armures physiques / magiques, pénétration
@@ -606,6 +608,11 @@ But : passer de 10 à 30 min sans temps mort. Plan détaillé à faire au début
 - [ ] Son (déplacé de la 0.2 le 2026-11-21 : pas bloquant pour « une partie juste ») : musique de partie plus longue (44 s aujourd'hui) et musiques du niveau de 30 min, reprise là où elle en était après un boss, retouches des bruitages et des jingles
 - [ ] Testeurs extérieurs, corrections, équilibrage final, perf
 - **Finie quand :** quelqu'un qui découvre le jeu le comprend sans explication ; deux semaines sans bug bloquant signalé.
+
+### Le niveau en 30 min `[grosse]` (fin de roadmap, si tout marche bien)
+Décidé le 2026-12-01 : la 0.4 s'arrête à 20 min ; les 30 min viennent seulement si le reste est prêt.
+- [ ] Vagues de 20:00 à 30:00 (3e palier de résistances), boss final à 30:00 : **Prince des démons** (phases à 66 % et 33 %)
+- [ ] Courbe d'XP et « build complet à » revus pour 30 min
 
 ### 1.0 — Sortie gratuite `[petite]`
 - [ ] Licences et crédits vérifiés (Raven gratuit suffit pour un jeu gratuit sans pub ni achats ; **pas de dons** sans revérifier sa licence)
@@ -930,6 +937,10 @@ Format : date — décision — raison.
 | 2026-11-29 | Fin du bloc B : résistances par palier = +10 à ce que le type a déjà (plafond 70, pas les boss) ; même apparence à tous les paliers ; plus d'élites = élites des nouveaux ennemis, avec leur capacité boostée | Choix de l'utilisateur (recos pour les résistances et les élites, « rien » pour l'apparence). +10 seulement à ce que le type a : le tank reste l'ennemi anti-magie, la pénétration reste un choix et pas une obligation |
 | 2026-11-29 | Arrêt net à la fin de chaque charge (Chargeurs et boss) ; Chargeur élite 900 → 700 px/s | Retour de jeu : le Chargeur élite « se casse à 200 m après ». Il gardait son élan et, freiné comme la horde (900 px/s²), glissait encore ~450 px. Touche aussi les boss (ils glissaient moins, chargeant moins vite) |
 | 2026-11-29 | Kamikazes (et élite) : mèche à 100 px, **intouchables une fois la mèche allumée** (`Enemy.untouchable` : ni visés, ni blessés, ni repoussés, traversés par les projectiles) ; portée du Kamikaze 80 → 120 px | Retour de jeu : il doit exploser avant de toucher le joueur, et forcément une fois lancé ; on peut toujours le tuer avant (précision de l'utilisateur : intouchable seulement quand il explose). Portée 120 : à 100 px, avec 80 px de portée, un joueur immobile n'aurait jamais été touché (100 > 80 + 16) |
+| 2026-12-01 | Bloc C : boss construits comme les ennemis du bloc B (F2 d'abord, niveau au bloc D) ; l'Œil (design de l'utilisateur) : charge en pose enragée + regard (rayon annoncé, visée qui suit puis se fige) | « ok reco ». L'Œil remplace le « Seigneur démon » prévu : sa pose enragée annonce la charge d'elle-même, et un œil géant appelle un rayon. Regard : visée qui suit le joueur puis verrou, pour que l'esquive se joue au dernier moment sans être injuste ; une seule touche par tir, malgré le rayon qui dure 1,2 s |
+| 2026-12-01 | 0.4 = niveau de **20 min** ; les 10 premières minutes ne changent pas ; les 30 min passent en fin de roadmap, si tout marche bien | Choix de l'utilisateur : faire 20 min bien avant d'en faire 30. Le contenu déjà fait (6 ennemis, élites, l'Œil) sert de 10:00 à 20:00 |
+| 2026-12-01 | L'Œil devient le boss de fin, à 20:00 (et plus à 10:00) ; duel gardé à 15:00 | Reco validée. À 10:00, il serait arrivé une minute après le boss de 9:00. En boss de fin, son regard et sa charge ferment la partie, comme le boss de 9:00 ferme celle de 10 min |
+| 2026-12-01 | Bête de feu : l'anneau de feu remplacé par un souffle de feu en cône qui balaie vers le joueur | Le visuel de l'anneau ne plaisait pas (braises, puis flammes au sol) ; les effets choisis sur la planche (`fire-breath`, `flamethrower`) partent de la gueule dans une direction. Remplacé plutôt qu'ajouté : avec la traînée et le bond, une 4e attaque rendait le combat confus. Différent du regard de l'Œil : large zone qui pivote, pas un trait qui se fige |
 | 2026-11-27 | `RunFlow` : la scène lui demande « est-ce fini ? » (`reachedVictory`, `playerDied`, `updateDying`) et lui confie l'écran de fin ; il ne connaît la partie que par 2 fonctions (`stats()` pour le bilan, `startEndless()`) | Bloc A de la 0.4. Les règles de fin de partie (une seule inscription, sans fin = victoire, partie de test jamais enregistrée) se testent sans faire tourner une partie. Pas de bus d'événements : un seul écouteur, comme décidé le 2026-11-22 |
 | 2026-11-27 | pixelfx (patch-gg, MIT) cloné dans `tools/vfx/pixelfx/`, ignoré par git et par ESLint ; rendu en sprite sheets par son propre outil (sans dépendance, format Aseprite comme Pixel Spells) | Demandé, pour les prochains effets. MIT : les effets rendus pourront aller dans `public/` (à créditer dans `LICENSES.md`), contrairement à Pixel Spells. Effets dessinés en vue de côté : ceux au sol seront à aplatir |
 | 2026-11-09 | Limite connue acceptée : quelques petits restent coincés au contact, entre deux tanks | Essai de "recul des petits écrasés" non concluant (ils sont à côté des tanks, pas devant), annulé. À revoir si gênant une fois les ennemis tuables |

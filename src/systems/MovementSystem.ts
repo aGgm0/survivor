@@ -66,10 +66,24 @@ export class MovementSystem {
     // vitesse de l'ennemi qui occupait cette place du pool avant, et la caisse glissait.
     // Mobilier, ou Kamikaze mèche allumée : ne bouge plus (le cercle annoncé reste juste). Le
     // recul s'ajoute à la vitesse, remise à 0 ici : il ne le déplace pas non plus.
-    // Lanceur de sorts pendant son annonce : immobile aussi.
-    if (e.type.prop || e.fuseAt > 0 || e.castAt > 0) {
+    // Lanceur de sorts pendant son annonce, boss pendant son regard : immobiles aussi. Bête de feu
+    // ramassée avant un bond ou pendant son souffle : sur place.
+    if (
+      e.type.prop ||
+      e.fuseAt > 0 ||
+      e.castAt > 0 ||
+      e.gazeState !== 'none' ||
+      e.leapState === 'crouch' ||
+      e.breathState !== 'none'
+    ) {
       this.nextVx[index] = 0;
       this.nextVy[index] = 0;
+      return;
+    }
+    // Bête de feu en plein bond : droit vers le cercle marqué, au-dessus de la horde
+    if (e.leapState === 'air') {
+      this.nextVx[index] = e.leapVx;
+      this.nextVy[index] = e.leapVy;
       return;
     }
     // Boss en charge : arrêt pendant l'annonce, puis ligne droite à grande vitesse (pas de foule).

@@ -13,6 +13,8 @@ const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   chargerElite: 'Chargeur élite',
   kamikazeElite: 'Kamikaze élite',
   splitterElite: 'Diviseur élite',
+  eyeBoss: 'Œil (boss)',
+  fireBeast: 'Bête de feu (boss)',
 };
 import { WEAPON_LIST } from '../data/weapons';
 
