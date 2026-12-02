@@ -239,6 +239,16 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     rage: { idle: 'fire_beast_rage_idle_anim', run: 'fire_beast_rage_run_anim' },
     fallback: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
   },
+  // Champion du duel (tools/sprites/champion.mjs) : épée levée pendant l'annonce de ses attaques ;
+  // le grand démon du pack en secours.
+  champion: {
+    idle: 'champion_idle_anim',
+    run: 'champion_run_anim',
+    scale: 3,
+    frameTime: 0.14,
+    rage: { idle: 'champion_attack_idle_anim', run: 'champion_attack_run_anim' },
+    fallback: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
+  },
   // Wogol à la bombe sur la tête (tools/sprites/kamikaze-demon.mjs) ; le wogol du pack en secours.
   kamikaze: {
     idle: 'kamikaze_demon_idle_anim',

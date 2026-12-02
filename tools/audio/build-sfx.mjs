@@ -545,6 +545,145 @@ const SOUNDS = {
     },
     { wave: 'noise', freq: 5000, to: 1500, dur: 0.6, delay: 0.7, attack: 0.1, curve: 2, vol: 0.35 },
   ],
+  // Donjon du duel (2026-12-02) : ajoutés en bas, les autres sons ne changent pas.
+  // Portail qui s'ouvre (1 s) : bourdonnement mystique qui monte, scintillement aigu.
+  'portal-open': [
+    {
+      wave: 'sine',
+      freq: 140,
+      to: 420,
+      dur: 1,
+      attack: 0.25,
+      hold: 0.5,
+      curve: 2,
+      vol: 0.55,
+      vib: { depth: 0.05, rate: 7 },
+    },
+    {
+      wave: 'triangle',
+      freq: 700,
+      to: 1400,
+      dur: 1,
+      attack: 0.4,
+      hold: 0.4,
+      curve: 2,
+      vol: 0.25,
+      vib: { depth: 0.08, rate: 11 },
+    },
+    { wave: 'noise', freq: 9000, to: 12000, dur: 0.9, attack: 0.5, hold: 0.3, curve: 3, vol: 0.15 },
+  ],
+  // Entrée / sortie de l'arène (0,5 s) : aspiration qui monte puis claque.
+  'duel-teleport': [
+    { wave: 'noise', freq: 500, to: 8000, dur: 0.45, attack: 0.3, hold: 0.2, curve: 3, vol: 0.6 },
+    { wave: 'sine', freq: 180, to: 1300, dur: 0.45, attack: 0.25, hold: 0.3, curve: 3, vol: 0.45 },
+    { wave: 'square', duty: 0.5, freq: 220, to: 70, dur: 0.15, delay: 0.42, curve: 2, vol: 0.4 },
+  ],
+  // Fente du Champion (annonce, 0,4 s) : la lame qui chante (« shing ») sur un grognement.
+  'champion-dash': [
+    { wave: 'triangle', freq: 2600, to: 2300, dur: 0.35, curve: 2.5, vol: 0.45 },
+    { wave: 'sine', freq: 3900, dur: 0.25, curve: 3, vol: 0.2 },
+    { wave: 'noise', freq: 9000, to: 4000, dur: 0.12, curve: 2, vol: 0.4 },
+    {
+      wave: 'saw',
+      freq: 85,
+      to: 120,
+      dur: 0.35,
+      attack: 0.05,
+      hold: 0.4,
+      curve: 2,
+      vol: 0.35,
+      vib: { depth: 0.12, rate: 20 },
+    },
+  ],
+  // Éventail de lames (annonce) : trois sifflements métalliques en rafale.
+  'blade-fan': [
+    { wave: 'noise', freq: 10000, to: 3000, dur: 0.12, curve: 2, vol: 0.5 },
+    { wave: 'noise', freq: 10000, to: 3000, dur: 0.12, delay: 0.08, curve: 2, vol: 0.45 },
+    { wave: 'noise', freq: 10000, to: 3000, dur: 0.12, delay: 0.16, curve: 2, vol: 0.4 },
+    { wave: 'triangle', freq: 2000, to: 1500, dur: 0.3, curve: 2.5, vol: 0.3 },
+  ],
+  // Pluie de lames (annonce) : lames qui montent dans le ciel, arpège métallique.
+  'blade-rain': [
+    {
+      wave: 'triangle',
+      notes: [880, 1175, 1568, 2093],
+      step: 0.08,
+      dur: 0.45,
+      hold: 0.6,
+      curve: 2,
+      vol: 0.45,
+    },
+    { wave: 'noise', freq: 3000, to: 9000, dur: 0.45, attack: 0.2, hold: 0.3, curve: 2, vol: 0.25 },
+  ],
+  // Une lame qui tombe : coup d'acier planté dans la pierre.
+  'blade-land': [
+    { wave: 'square', duty: 0.25, freq: 1800, to: 900, dur: 0.06, curve: 2.5, vol: 0.4 },
+    { wave: 'noise', freq: 2400, to: 600, dur: 0.16, curve: 2, vol: 0.6 },
+    { wave: 'sine', freq: 120, to: 50, dur: 0.18, curve: 2, vol: 0.55 },
+  ],
+  // Phase 2 du Champion : choc d'armure puis rugissement grave et métallique.
+  'champion-roar': [
+    { wave: 'square', duty: 0.5, freq: 900, to: 300, dur: 0.12, curve: 2, vol: 0.4 },
+    { wave: 'noise', freq: 4000, to: 1500, dur: 0.15, curve: 2, vol: 0.45 },
+    {
+      wave: 'saw',
+      freq: 70,
+      to: 130,
+      dur: 1,
+      delay: 0.08,
+      attack: 0.1,
+      hold: 0.45,
+      curve: 1.6,
+      vol: 0.6,
+      vib: { depth: 0.15, rate: 18 },
+    },
+    {
+      wave: 'square',
+      duty: 0.25,
+      freq: 140,
+      to: 240,
+      dur: 0.85,
+      delay: 0.08,
+      attack: 0.08,
+      hold: 0.45,
+      curve: 1.8,
+      vol: 0.3,
+      vib: { depth: 0.1, rate: 25 },
+    },
+    {
+      wave: 'noise',
+      freq: 1100,
+      to: 600,
+      dur: 0.9,
+      delay: 0.08,
+      attack: 0.06,
+      hold: 0.4,
+      curve: 1.6,
+      vol: 0.45,
+    },
+  ],
+  // Duel gagné : courte fanfare qui monte.
+  'duel-victory': [
+    {
+      wave: 'square',
+      duty: 0.5,
+      notes: [523, 659, 784, 1047],
+      step: 0.11,
+      dur: 0.75,
+      hold: 0.7,
+      curve: 1.5,
+      vol: 0.45,
+    },
+    {
+      wave: 'triangle',
+      notes: [262, 330, 392, 523],
+      step: 0.11,
+      dur: 0.75,
+      hold: 0.7,
+      curve: 1.5,
+      vol: 0.4,
+    },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

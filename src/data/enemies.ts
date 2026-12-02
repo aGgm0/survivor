@@ -34,6 +34,34 @@ export interface CasterDef {
   readonly shot: EnemyShotDef;
   /** Rafale : `count` tirs à `gap` s d'écart après l'annonce (Chaman élite) ; absent = 1 tir */
   readonly burst?: { readonly count: number; readonly gap: number };
+  /** Éventail (Champion) : chaque tir est `count` projectiles étalés sur `spread` degrés */
+  readonly fan?: { readonly count: number; readonly spread: number };
+}
+
+/**
+ * Pluie de lames (Champion) : toutes les `interval` s, `count` cercles de `radius` px marqués
+ * l'un après l'autre sous le joueur (`gap` s d'écart) ; chacun frappe `delay` s après avoir été
+ * marqué : `damage` au joueur qui le chevauche. Il faut bouger sans arrêt.
+ */
+export interface BladeRainDef {
+  readonly interval: number;
+  readonly firstDelay: number;
+  readonly count: number;
+  readonly gap: number;
+  readonly delay: number;
+  readonly radius: number;
+  readonly damage: number;
+}
+
+/**
+ * Phase 2 (Champion) : sous `below` des PV max, délais de toutes ses attaques × `rate`, fentes
+ * par `chain`, éventail de `fanCount` lames.
+ */
+export interface Phase2Def {
+  readonly below: number;
+  readonly rate: number;
+  readonly chain: number;
+  readonly fanCount: number;
 }
 
 /**
@@ -237,6 +265,10 @@ export interface EnemyType {
   readonly leap?: LeapDef;
   /** Souffle de feu en cône qui balaie (Bête de feu) */
   readonly breath?: BreathDef;
+  /** Pluie de lames (Champion) */
+  readonly bladeRain?: BladeRainDef;
+  /** Phase 2 sous un seuil de PV (Champion) */
+  readonly phase2?: Phase2Def;
   /** Ennemi de la 0.4 (blocs B et C) : seulement par le menu de test tant qu'il n'est pas dans les vagues */
   readonly preview?: boolean;
 }
@@ -695,6 +727,67 @@ export const ENEMY_TYPES = {
         fire: { radius: 40, duration: 3, tick: 0.5, damage: 5 },
       },
     },
+    preview: true,
+  },
+  /**
+   * Champion du donjon du duel (0.4, bloc C, fiche validée le 2026-12-01) : démon chevalier, seul
+   * dans l'arène. Fentes (charges enchaînées), éventail de lames (projectiles), pluie de lames
+   * (cercles sous le joueur) ; phase 2 sous 50 % des PV. N'apparaît que dans l'arène.
+   */
+  champion: {
+    id: 'champion',
+    boss: true,
+    big: true,
+    hp: 25000, // à régler à l'essai
+    speed: 130,
+    contactDamage: 25,
+    xp: 0, // la récompense du duel est la super mutation
+    radius: 32,
+    color: '#8a1c2a',
+    knockbackImmune: true,
+    slowResist: 1,
+    resistances: { physical: 40, magical: 40 },
+    ownAbilities: true,
+    // Fentes : 3 charges courtes (≈ 200 px), 0,4 s d'annonce chacune
+    charges: {
+      triggerRange: 450,
+      windup: 0.4,
+      speed: 500,
+      duration: 0.4,
+      interval: 6,
+      damage: 25,
+      chain: 3,
+    },
+    // Éventail de lames : avance toujours (keepMax 0) ; 7 lames sur 60°, 2 salves à 0,4 s
+    caster: {
+      keepMin: 0,
+      keepMax: 0,
+      retreatSpeed: 0,
+      castRange: 700,
+      interval: 5,
+      windup: 0.4,
+      // Bout de l'épée levée, sur le sprite ×3
+      orb: { x: 30, y: -70 },
+      shot: {
+        speed: 280,
+        radius: 7,
+        damage: 15,
+        life: 3,
+        colors: ['#3a0a10', '#d8323c', '#ffd8a8'],
+      },
+      burst: { count: 2, gap: 0.4 },
+      fan: { count: 7, spread: 60 },
+    },
+    bladeRain: {
+      interval: 9,
+      firstDelay: 4,
+      count: 4,
+      gap: 0.25,
+      delay: 0.9,
+      radius: 70,
+      damage: 20,
+    },
+    phase2: { below: 0.5, rate: 0.7, chain: 4, fanCount: 9 },
     preview: true,
   },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */

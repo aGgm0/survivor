@@ -7,6 +7,7 @@ import type { Camera } from '../../core/Camera';
 import { Rng } from '../../core/math';
 import {
   ARROW_FIRE_SOUND,
+  CAST_WARNING_SOUNDS,
   CHARGE_WARNING_SOUNDS,
   FIRE_SOUNDS,
   HIT_SOUNDS,
@@ -151,9 +152,9 @@ export class Feedback implements RunEvents {
     this.sound('gaze-fire');
   }
 
-  castWarning(): void {
-    // Pas encore de son à lui : le grésillement de l'Éclair, comme la mèche du Kamikaze
-    this.sound('chain-zap');
+  castWarning(typeId?: string): void {
+    // Chaman : pas encore de son à lui, le grésillement de l'Éclair ; Champion : ses lames
+    this.sound((typeId && CAST_WARNING_SOUNDS[typeId]) || 'chain-zap');
   }
 
   fuseLit(): void {
@@ -184,6 +185,33 @@ export class Feedback implements RunEvents {
   beastRage(): void {
     this.sound('beast-roar');
     this.shake('bossCharge');
+  }
+
+  /** Donjon du duel : portail, passage, Champion, victoire */
+  portalOpened(): void {
+    this.sound('portal-open');
+  }
+
+  duelTeleport(): void {
+    this.sound('duel-teleport');
+  }
+
+  bladeRainWarning(): void {
+    this.sound('blade-rain');
+  }
+
+  bladeLanded(x: number, y: number, radius: number): void {
+    this.deps.effects.play('clang', x, y, radius * 2, 0);
+    this.sound('blade-land');
+  }
+
+  championPhase2(): void {
+    this.sound('champion-roar');
+    this.shake('bossCharge');
+  }
+
+  duelWon(): void {
+    this.sound('duel-victory');
   }
 
   kamikazeBlast(x: number, y: number, radius: number): void {

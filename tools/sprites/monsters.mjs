@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crop, readPng, writePng } from '../ui/png.mjs';
 import { CHARGER_DEMON } from './charger-demon.mjs';
+import { CHAMPION, CHAMPION_ATTACK } from './champion.mjs';
 import { EYE_BOSS, EYE_BOSS_RAGE } from './eye-boss.mjs';
 import { FIRE_BEAST, FIRE_BEAST_RAGE } from './fire-beast.mjs';
 import { KAMIKAZE_DEMON } from './kamikaze-demon.mjs';
@@ -39,6 +40,8 @@ const MONSTERS = [
   EYE_BOSS_RAGE,
   FIRE_BEAST,
   FIRE_BEAST_RAGE,
+  CHAMPION,
+  CHAMPION_ATTACK,
 ];
 
 const atlas = readPng(ATLAS);

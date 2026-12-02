@@ -365,3 +365,73 @@ export const BREATH_LOOK = {
   // Cône teinté pendant le souffle, seulement sans les effets du pack
   fireFillAlpha: 0.18,
 } as const;
+
+/**
+ * Donjon du duel : portail (disque sombre, 2 anneaux de braises violettes qui tournent en sens
+ * inverse et respirent ; clignote ses `blinkLast` dernières s), flèche au bord de l'écran quand il
+ * est hors champ (`arrowMargin` px du bord, triangle de `arrowSize` px) ; arène : nuit au-delà du
+ * mur, mur épais, cercles rituels rouges au sol.
+ */
+export const DUEL_LOOK = {
+  portalCore: '#120a18',
+  portalPulse: 0.12,
+  blinkLast: 10,
+  arrowMargin: 36,
+  arrowSize: 14,
+  arrowColor: '#b14cff',
+  outside: '#07040a',
+  wallWidth: 18,
+  wallColor: '#2a1a24',
+  wallRim: '#5a2a3a',
+  ritualRadii: [70, 150, 240],
+  ritualAlpha: 0.35,
+  portalLook: {
+    colors: ['#f0d0ff', '#b14cff', '#5a1a8a'],
+    fillAlpha: 0,
+    emberSpacing: 8,
+    emberSize: 4,
+    emberInset: 4,
+    spin: 2,
+    sparksPerSecond: 0,
+    sparkColor: '#b14cff',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  } satisfies AuraLook,
+  ritualLook: {
+    colors: ['#ff9a8a', '#c8323c', '#5a0e18'],
+    fillAlpha: 0,
+    emberSpacing: 10,
+    emberSize: 4,
+    emberInset: 0,
+    spin: 0.15,
+    sparksPerSecond: 0,
+    sparkColor: '#c8323c',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  } satisfies AuraLook,
+} as const;
+
+/**
+ * Pluie de lames du Champion : cercles marqués sous le joueur, comme le bond de la Bête de feu
+ * mais en rouge acier (disque léger, anneau fixe, anneau qui grandit jusqu'au bord à l'impact).
+ */
+export const BLADE_RAIN_LOOK = {
+  startAlpha: 0.5,
+  fillAlpha: 0.12,
+  fillColor: '#d8323c',
+  look: {
+    colors: ['#ffe0d0', '#d8323c', '#5a0e18'],
+    fillAlpha: 0,
+    emberSpacing: 9,
+    emberSize: 4,
+    emberInset: 0,
+    spin: -1.5,
+    sparksPerSecond: 0,
+    sparkColor: '#d8323c',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  } satisfies AuraLook,
+} as const;

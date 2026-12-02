@@ -40,6 +40,11 @@ export class Weapon {
   level = 1;
   /** Variante choisie après le niveau max (null = pas encore mutée) */
   mutation: MutationDef | null = null;
+  /**
+   * Récompense du donjon du duel (PROVISOIRE, en attendant les super mutations) : dégâts ×N.
+   * 1 = pas de récompense.
+   */
+  superDamageMult = 1;
   /** s avant de pouvoir tirer / frapper ; ≤ 0 = prête (projectile) */
   cooldownTimer = 0;
   /** Angle actuel des orbes (orbite), et celui de l'update précédente pour l'interpolation */
@@ -206,7 +211,8 @@ export class Weapon {
     }
     // La mutation transforme les stats du niveau max, avant les passifs du joueur.
     const m = this.mutation;
-    this.damage = t.damage * (m?.damageMult ?? 1) * mods.damageMult * WEAPON_DAMAGE_MULT;
+    this.damage =
+      t.damage * (m?.damageMult ?? 1) * mods.damageMult * WEAPON_DAMAGE_MULT * this.superDamageMult;
     this.knockback = def.knockback * (m?.knockbackMult ?? 1) * mods.knockbackMult;
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.
     this.penetration = (def.penetration ?? 0) + (m?.penetration ?? 0) + (mods.penetration ?? 0);

@@ -15,6 +15,7 @@ const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   splitterElite: 'Diviseur élite',
   eyeBoss: 'Œil (boss)',
   fireBeast: 'Bête de feu (boss)',
+  champion: 'Champion (duel)',
 };
 import { WEAPON_LIST } from '../data/weapons';
 
@@ -38,6 +39,9 @@ export type DevAction =
   | { readonly kind: 'elite'; readonly index: number }
   /** id d'un type d'ennemi (ENEMY_TYPES) : un ennemi (ou un paquet) tout de suite */
   | { readonly kind: 'enemy'; readonly id: string }
+  /** Donjon du duel (0.4) : ouvrir le portail devant le joueur, quitter l'arène (essai) */
+  | { readonly kind: 'portal' }
+  | { readonly kind: 'leaveArena' }
   | { readonly kind: 'close' };
 
 /** État affiché par le panneau (fourni par la scène après chaque action). */
@@ -155,6 +159,12 @@ export class DevPanel {
     }
     time.append(this.button('Sans fin', { kind: 'endless' }));
 
+    const duel = this.section('Duel');
+    duel.append(
+      this.button('Ouvrir le portail', { kind: 'portal' }),
+      this.button('Quitter l’arène', { kind: 'leaveArena' }),
+    );
+
     const enemies = this.section('Ennemis');
     enemies.append(
       this.button('+100', { kind: 'spawn', count: 100 }),
@@ -181,6 +191,7 @@ export class DevPanel {
       weapons,
       passives,
       time,
+      duel,
       enemies,
       this.button('Fermer (F2)', { kind: 'close' }),
     );

@@ -94,6 +94,14 @@ export class Enemy implements Poolable {
   breathDir = 0;
   breathLast = 0;
   breathHitAt = 0;
+  /**
+   * Pluie de lames (Champion) : cercles qui restent à marquer, date du prochain, prochaine pluie.
+   */
+  rainLeft = 0;
+  rainAt = 0;
+  nextRainAt = Infinity;
+  /** Phase 2 (Champion, sous 50 % des PV) : déjà commencée */
+  phase2 = false;
   /** Rage (Bête de feu sous 50 % des PV) : déjà annoncée */
   enraged = false;
   /** Délais des capacités × ce facteur (boss du sans fin : de plus en plus rapides) */
@@ -215,6 +223,10 @@ export class Enemy implements Poolable {
     this.breathLast = 0;
     this.breathHitAt = 0;
     this.enraged = false;
+    this.rainLeft = 0;
+    this.rainAt = 0;
+    this.nextRainAt = type.bladeRain ? NaN : Infinity;
+    this.phase2 = false;
     this.abilityRate = 1;
     this.maxHp = type.hp * hpMult;
     this.hp = this.maxHp;

@@ -21,6 +21,8 @@ export class EnemyShotSystem {
   readonly shots = new Pool(ENEMY_SHOT_POOL_SIZE, () => new EnemyShot());
   /** Sorts annoncés pendant la dernière update (la scène joue le son) */
   castWarnings = 0;
+  /** Type du dernier ennemi qui a annoncé un sort (son propre au Champion) */
+  castWarner = '';
   /** Projectiles qui ont touché le joueur pendant la dernière update */
   hits = 0;
 
@@ -37,31 +39,40 @@ export class EnemyShotSystem {
         this.fire(e, caster, player);
       }
       if (e.castAt === 0) {
-        if (now < e.nextCastAt) continue;
+        // Jamais pendant une charge ni une pluie de lames (Champion) : une attaque à la fois
+        if (now < e.nextCastAt || e.chargeState !== 'none' || e.rainLeft > 0) continue;
         if (Math.hypot(player.x - e.x, player.y - e.y) > caster.castRange) continue;
         e.castAt = now + caster.windup;
         this.castWarnings++;
+        this.castWarner = e.type.id;
         continue;
       }
       if (now < e.castAt) continue;
       e.castAt = 0;
-      e.nextCastAt = now + caster.interval;
+      e.nextCastAt = now + caster.interval * e.abilityRate;
       e.burstLeft = (caster.burst?.count ?? 1) - 1;
       e.burstAt = now + (caster.burst?.gap ?? 0);
       this.fire(e, caster, player);
     }
   }
 
-  /** Un tir depuis le bout du bâton, vers la position du joueur maintenant. */
+  /**
+   * Un tir depuis le bout du bâton, vers la position du joueur maintenant. En éventail (Champion) :
+   * `fan.count` projectiles étalés sur `fan.spread` degrés, celui du milieu sur le joueur.
+   */
   private fire(e: Enemy, caster: CasterDef, player: Pick<CircleBody, 'x' | 'y'>): void {
-    const shot = this.shots.acquire();
-    if (!shot) return; // réserve pleine : le sort fait long feu
     const ox = orbX(e, player.x);
     const oy = e.y + caster.orb.y;
-    const dx = player.x - ox;
-    const dy = player.y - oy;
-    const d = Math.hypot(dx, dy) || 1;
-    shot.fire(caster.shot, ox, oy, dx / d, dy / d, e.damageMult);
+    const aim = Math.atan2(player.y - oy, player.x - ox);
+    const fan = caster.fan;
+    const count = fan ? (e.phase2 && e.type.phase2 ? e.type.phase2.fanCount : fan.count) : 1;
+    const spread = fan && count > 1 ? (fan.spread * Math.PI) / 180 : 0;
+    for (let k = 0; k < count; k++) {
+      const shot = this.shots.acquire();
+      if (!shot) return; // réserve pleine : le sort fait long feu
+      const a = count > 1 ? aim - spread / 2 + (spread * k) / (count - 1) : aim;
+      shot.fire(caster.shot, ox, oy, Math.cos(a), Math.sin(a), e.damageMult);
+    }
   }
 
   /** Déplace les projectiles ; renvoie les dégâts reçus par le joueur pendant cette update. */
@@ -93,7 +104,12 @@ export class EnemyShotSystem {
       const x = s.renderX(alpha);
       const y = s.renderY(alpha);
       const m = s.radius * 2;
-      if (x + m < camera.left || x - m > camera.right || y + m < camera.top || y - m > camera.bottom)
+      if (
+        x + m < camera.left ||
+        x - m > camera.right ||
+        y + m < camera.top ||
+        y - m > camera.bottom
+      )
         continue;
       const [ink, body, core] = s.colors;
       for (let k = TRAIL.count; k >= 1; k--) {

@@ -37,6 +37,8 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
   mutation: { tag: 'Mutation', css: 'choice-mutation' },
   heal: { tag: 'Soin', css: 'choice-heal' },
   gold: { tag: 'Or', css: 'choice-gold' },
+  // Récompense du donjon du duel (même cadre doré que les mutations)
+  superMutation: { tag: 'Super mutation', css: 'choice-mutation' },
 };
 
 /**
@@ -142,8 +144,14 @@ export class LevelUpOverlay {
 
   /** Bouton de relance : relances restantes, grisé quand on ne peut pas relancer. */
   setRerolls(left: number, enabled: boolean): void {
+    this.rerollButton.hidden = false;
     this.rerollButton.textContent = `Relancer · ${left}`;
     this.rerollButton.disabled = !enabled;
+  }
+
+  /** Écran sans relance (récompense du duel) */
+  hideReroll(): void {
+    this.rerollButton.hidden = true;
   }
 
   /** Vrai si le bouton de relance a été cliqué depuis la dernière lecture. */

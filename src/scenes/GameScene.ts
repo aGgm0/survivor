@@ -32,7 +32,7 @@ import {
   UPGRADE_CHOICE_COUNT,
 } from '../data/progression';
 import { ENEMY_POOL_SIZE, SPAWN } from '../data/spawn';
-import { ENEMY_BY_ID, ENEMY_TYPE_LIST } from '../data/enemies';
+import { ENEMY_BY_ID, ENEMY_TYPE_LIST, ENEMY_TYPES } from '../data/enemies';
 import { DEFAULT_STAGE, type StageDef } from '../data/stages';
 import { BOSS_ABILITIES } from '../data/waves';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
@@ -45,6 +45,9 @@ import { BossAbilitySystem } from '../systems/BossAbilitySystem';
 import { FuseSystem, blastHits } from '../systems/FuseSystem';
 import { EnemyShotSystem } from '../systems/EnemyShotSystem';
 import { FireAbilitySystem } from '../systems/FireAbilitySystem';
+import { DuelAbilitySystem } from '../systems/DuelAbilitySystem';
+import { ARENA_POOL_SIZE, DUEL_ARENA, DUEL_REWARD } from '../data/duel';
+import { Duel, insideArena, keepInArena } from './game/Duel';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
@@ -102,7 +105,10 @@ export interface GameSceneDeps {
   input: Pick<Input, 'isDown' | 'wasPressed'>;
   pauseOverlay: Pick<PauseOverlay, 'setVisible' | 'takeAction'>;
   endOverlay: Pick<EndOverlay, 'show' | 'hide' | 'takeAction'>;
-  levelUpOverlay: Pick<LevelUpOverlay, 'show' | 'hide' | 'takeClick' | 'setRerolls' | 'takeReroll'>;
+  levelUpOverlay: Pick<
+    LevelUpOverlay,
+    'show' | 'hide' | 'takeClick' | 'setRerolls' | 'takeReroll' | 'hideReroll'
+  >;
   hud: Pick<
     Hud,
     | 'setVisible'
@@ -154,7 +160,19 @@ export interface GameSceneDeps {
 export class GameScene implements Scene, Build {
   readonly player = new Player();
   readonly camera = new Camera();
-  readonly enemies = new Pool(ENEMY_POOL_SIZE, (i) => new Enemy(i));
+  /** La horde (tout le niveau) */
+  private readonly hordeEnemies = new Pool(ENEMY_POOL_SIZE, (i) => new Enemy(i));
+  /**
+   * Ennemis de l'arène du duel (le Champion). Ids après ceux de la horde : jamais deux ennemis
+   * avec le même id.
+   */
+  private readonly arenaEnemies = new Pool(ARENA_POOL_SIZE, (i) => new Enemy(ENEMY_POOL_SIZE + i));
+  /** Donjon du duel : portail, arène, retour */
+  readonly duel = new Duel();
+  /** Duel gagné : armes mutées proposées en récompense (null = pas d'écran de récompense) */
+  private duelRewards: Weapon[] | null = null;
+  /** Le Champion vient de tomber : écran de récompense à la fin de cette update */
+  private championDown = false;
   private readonly rng: Rng;
   private readonly spawner: SpawnSystem;
   private readonly collisions = new CollisionSystem(ENEMY_POOL_SIZE);
@@ -187,6 +205,8 @@ export class GameScene implements Scene, Build {
   readonly groundFires = new GroundFireSystem();
   /** Attaques de la Bête de feu : traînée, bond, souffle de feu */
   readonly fireAbilities = new FireAbilitySystem();
+  /** Pluie de lames et phase 2 du Champion (donjon du duel) */
+  readonly duelAbilities = new DuelAbilitySystem();
   /** Pièces d'or et nourriture lâchées par le mobilier */
   readonly pickups = new PickupSystem();
   /** Or gagné pendant cette partie (ajouté au total du profil à la fin) */
@@ -263,12 +283,12 @@ export class GameScene implements Scene, Build {
     this.weapons = [new Weapon(options.startWeapon ?? WEAPONS.arcaneBolt)];
     this.stage = options.stage ?? DEFAULT_STAGE;
     this.rng = new Rng(seed);
-    this.spawner = new SpawnSystem(this.enemies, this.rng, this.stage);
+    this.spawner = new SpawnSystem(this.hordeEnemies, this.rng, this.stage);
     this.flow = new RunFlow(
       deps,
       {
         stats: () => this.runStats(),
-        startEndless: () => this.spawner.startEndless(this.elapsed),
+        startEndless: () => this.spawner.startEndless(this.stageTime),
       },
       options.runDuration ?? this.stage.duration,
     );
@@ -330,6 +350,23 @@ export class GameScene implements Scene, Build {
 
   get kills(): number {
     return this.killCount;
+  }
+
+  /**
+   * Ennemis en jeu : ceux de l'arène pendant le duel, la horde sinon. Tous les systèmes passent
+   * par ici : pendant le duel, la horde n'est ni mise à jour, ni dessinée, ni visée (les armes
+   * trouvent leurs cibles dans la grille, reconstruite avec cette réserve) : elle est gelée.
+   */
+  get enemies(): Pool<Enemy> {
+    return this.duel.inArena ? this.arenaEnemies : this.hordeEnemies;
+  }
+
+  /**
+   * Temps de partie (timer, vagues, victoire, bilan) : l'horloge `elapsed` moins le temps passé
+   * dans l'arène. `elapsed` continue pendant le duel : les armes et les ennemis en ont besoin.
+   */
+  get stageTime(): number {
+    return this.elapsed - this.duel.time;
   }
 
   /** Vrai pendant l'écran de choix d'upgrade (le jeu est figé). */
@@ -419,6 +456,14 @@ export class GameScene implements Scene, Build {
       return;
     }
 
+    if (this.duelRewards) {
+      // Duel gagné : le jeu est figé, on attend le choix de l'arme récompensée.
+      this.freeze();
+      const index = this.readRewardInput(this.duelRewards.length);
+      if (index !== null) this.chooseDuelReward(index);
+      return;
+    }
+
     if (this.choices) {
       // Écran de level up : le jeu est figé, on attend un choix (clic ou 1-2-3).
       this.freeze();
@@ -446,13 +491,15 @@ export class GameScene implements Scene, Build {
     }
 
     this.elapsed += dt;
+    if (this.duel.inArena) this.duel.time += dt; // dehors, le temps est figé
     // Tremblement de l'écran (option) : purement visuel, il ne touche qu'au dessin.
     if (this.deps.settings.screenShake) this.camera.updateShake(dt, this.elapsed, SHAKE);
     else this.camera.resetShake();
-    // Victoire (timer atteint, plus de boss) : tout se fige, écran de victoire.
-    if (this.flow.reachedVictory(this.elapsed, this.isBossAlive())) {
+    // Victoire (timer atteint, plus de boss) : tout se fige, écran de victoire. Jamais dans l'arène.
+    if (!this.duel.inArena && this.flow.reachedVictory(this.stageTime, this.isBossAlive())) {
       // Victoire pile au timer : on affiche 10:00, pas l'arrondi du dernier pas fixe.
-      if (this.elapsed - dt < this.flow.duration) this.elapsed = this.flow.duration;
+      if (this.stageTime - dt < this.flow.duration)
+        this.elapsed = this.flow.duration + this.duel.time;
       this.setPaused(false);
       this.flow.end(true);
       return;
@@ -462,13 +509,22 @@ export class GameScene implements Scene, Build {
     const axisY = Number(input.isDown(CONTROLS.down)) - Number(input.isDown(CONTROLS.up));
     this.player.update(dt, axisX, axisY);
 
-    if (input.wasPressed(CONTROLS.debugSpawn)) {
-      this.spawner.spawnBatch(SPAWN.debugBatch, this.elapsed, this.player.x, this.player.y);
+    // Le portail d'abord : si le joueur vient d'entrer, la horde ne doit plus bouger (sinon le
+    // spawner la replacerait autour de lui, dans l'arène)
+    if (!this.duel.inArena) this.updatePortal();
+    if (this.duel.inArena) {
+      keepInArena(this.player, this.player.radius);
+    } else {
+      if (input.wasPressed(CONTROLS.debugSpawn)) {
+        this.spawner.spawnBatch(SPAWN.debugBatch, this.stageTime, this.player.x, this.player.y);
+      }
+      this.spawner.update(dt, this.stageTime, this.player.x, this.player.y);
     }
-    this.spawner.update(dt, this.elapsed, this.player.x, this.player.y);
-    // Musique du boss tant qu'un boss est en vie (le lecteur ne fait rien si elle joue déjà).
-    // Parcourir le pool à chaque update est bon marché : ~900 cases, aucune allocation.
-    this.deps.music?.play(this.isBossAlive() ? this.stage.music.boss : this.stage.music.run);
+    // Musique du boss tant qu'un boss est en vie (le lecteur ne fait rien si elle joue déjà), et
+    // dans l'arène. Parcourir le pool à chaque update est bon marché : ~900 cases, aucune allocation.
+    this.deps.music?.play(
+      this.duel.inArena || this.isBossAlive() ? this.stage.music.boss : this.stage.music.run,
+    );
     const charges = this.bossAbilities.update(
       this.enemies,
       this.elapsed,
@@ -490,10 +546,18 @@ export class GameScene implements Scene, Build {
       this.feedback.playerHit();
     }
     this.updateFireAbilities();
+    this.updateDuelAbilities();
     this.enemyShots.updateCasters(this.enemies, this.elapsed, this.player);
-    if (this.enemyShots.castWarnings > 0) this.feedback.castWarning();
+    if (this.enemyShots.castWarnings > 0) this.feedback.castWarning(this.enemyShots.castWarner);
     this.collisions.rebuild(this.enemies);
     this.movement.update(this.enemies, this.player.x, this.player.y, dt, this.elapsed);
+    if (this.duel.inArena) {
+      for (const e of this.arenaEnemies.items) if (e.active) keepInArena(e, e.type.radius);
+      // Les lames du Champion s'arrêtent au mur
+      for (const shot of this.enemyShots.shots.items) {
+        if (shot.active && !insideArena(shot.x, shot.y)) this.enemyShots.shots.release(shot);
+      }
+    }
     this.touchingCount = this.collisions.pushOutOfPlayer(this.enemies, this.player, this.touching);
     this.updateFuses();
     this.applyShotDamage(dt);
@@ -529,6 +593,11 @@ export class GameScene implements Scene, Build {
     this.effects.update(dt);
     this.feedback.update(dt, this.weapons, this.player.x, this.player.y);
     this.particles.update(dt);
+    if (this.championDown) {
+      this.championDown = false;
+      this.duelWon(); // les level up éventuels suivront, une fois la récompense choisie
+      return;
+    }
     if (this.pendingLevelUps > 0) this.openLevelUp();
   }
 
@@ -604,7 +673,7 @@ export class GameScene implements Scene, Build {
     const maxedOut = availableUpgrades(this).length === 0;
     this.progression.xpMult = maxedOut ? MAXED_XP_MULT : 1;
     // Noté une seule fois, pour l'équilibrage : à quel moment le build a été complet.
-    if (maxedOut && this.maxedAt === null) this.maxedAt = this.elapsed;
+    if (maxedOut && this.maxedAt === null) this.maxedAt = this.stageTime;
     this.pendingLevelUps--;
     if (this.pendingLevelUps > 0) {
       this.openLevelUp();
@@ -639,7 +708,7 @@ export class GameScene implements Scene, Build {
 
   /** Vrai pendant les prolongations : temps écoulé mais boss encore en vie. */
   get isOvertime(): boolean {
-    return this.flow.isOvertime(this.elapsed);
+    return this.flow.isOvertime(this.stageTime);
   }
 
   /** Un ennemi tombe à 0 PV : il lâche sa gemme d'XP et retourne au pool. */
@@ -652,6 +721,8 @@ export class GameScene implements Scene, Build {
       return;
     }
     if (e.bossIndex >= 0) this.checkBossChallenges(e.bossIndex);
+    // Champion tué : la récompense attend la fin de l'update (on est au milieu des armes)
+    if (this.duel.inArena && e.type === ENEMY_TYPES.champion) this.championDown = true;
     if (e.type.boss) this.gold += FURNITURE.bossGold;
     if (e.type.elite) this.gold += BOSS_ABILITIES.eliteGold;
     // Objets lâchés en plus de la gemme : écartés de part et d'autre (sinon ils se superposent).
@@ -667,7 +738,8 @@ export class GameScene implements Scene, Build {
     const bonusGem = 'bonusGem' in e.type ? e.type.bonusGem : undefined;
     const bonus = bonusGem !== undefined && this.rng.next() < bonusGem.chance;
     const xp = e.type.xp * e.xpMult * (bonus && bonusGem ? bonusGem.xpMult : 1);
-    this.gems.drop(e.x, e.y, xp, this.player.x, this.player.y, bonus);
+    // Pas de gemme vide (le Champion ne rapporte pas d'XP : sa récompense est la super mutation)
+    if (xp > 0) this.gems.drop(e.x, e.y, xp, this.player.x, this.player.y, bonus);
     // Une pièce de temps en temps (même aimant que les gemmes). Aléatoire séparé.
     const goldChance = e.type.goldChance ?? 0;
     if (goldChance > 0 && this.goldRng.next() < goldChance) {
@@ -713,10 +785,26 @@ export class GameScene implements Scene, Build {
   /** Butin d'un meuble : or (un peu plus en fin de partie) ou nourriture. Tiré avec l'aléatoire du jeu. */
   private dropLoot(x: number, y: number): void {
     if (this.rng.next() < FURNITURE.goldChance) {
-      const bonus = Math.floor(this.elapsed / FURNITURE.goldBonusEvery);
+      const bonus = Math.floor(this.stageTime / FURNITURE.goldBonusEvery);
       this.pickups.drop('gold', this.rng.int(FURNITURE.goldMin, FURNITURE.goldMax) + bonus, x, y);
     } else {
       this.pickups.drop('food', FURNITURE.foodHeal, x, y);
+    }
+  }
+
+  /** Champion : pluie de lames et phase 2. Dégâts au joueur et ressenti. */
+  private updateDuelAbilities(): void {
+    const duel = this.duelAbilities;
+    duel.update(this.enemies, this.elapsed, this.player);
+    if (duel.rainWarnings > 0) this.feedback.bladeRainWarning();
+    if (duel.phase2Starts > 0) this.feedback.championPhase2();
+    for (let i = 0; i < duel.landedCount; i++) {
+      const s = duel.landed[i];
+      if (s) this.feedback.bladeLanded(s.x, s.y, s.radius);
+    }
+    if (duel.damage > 0 && !this.god && !this.player.isDead) {
+      this.player.takeHit(duel.damage);
+      this.feedback.playerHit();
     }
   }
 
@@ -802,10 +890,117 @@ export class GameScene implements Scene, Build {
     if (this.player.isDead) this.flow.playerDied();
   }
 
+  /** Portail du duel ouvert : le joueur entre en le touchant ; sinon il se referme. */
+  private updatePortal(): void {
+    if (this.duel.updatePortal(this.stageTime, this.player) === 'enter') this.enterArena();
+  }
+
+  /**
+   * Entrée dans l'arène : le joueur y est posé, la horde reste où elle est (gelée : `enemies`
+   * passe à la réserve de l'arène). Les projectiles en vol restent dehors : ils sont retirés.
+   */
+  private enterArena(): void {
+    this.duel.enter(this.player);
+    this.afterTeleport();
+    this.spawnChampion();
+  }
+
+  /**
+   * Le Champion, en haut de l'arène (face au joueur, arrivé en bas). Un court répit avant sa
+   * première attaque : le temps de comprendre où l'on est.
+   */
+  private spawnChampion(): void {
+    const e = this.arenaEnemies.acquire();
+    if (!e) return;
+    e.spawn(ENEMY_TYPES.champion, DUEL_ARENA.x, DUEL_ARENA.y - DUEL_ARENA.playerStart.y);
+    e.nextCastAt = this.elapsed + DUEL_ARENA.firstAttack;
+    e.nextChargeAt = this.elapsed + DUEL_ARENA.firstAttack + 1;
+  }
+
+  /**
+   * Champion tué : une carte par arme mutée (la récompense). Sans arme mutée (seulement possible
+   * par le menu de test), retour direct.
+   */
+  private duelWon(): void {
+    this.feedback.duelWon();
+    const rewards = this.weapons.filter((w) => w.mutation !== null);
+    if (rewards.length === 0) {
+      this.leaveArena();
+      return;
+    }
+    this.duelRewards = rewards;
+    // Créer ces petits objets est sans risque : une fois par partie.
+    this.deps.levelUpOverlay.show(
+      0,
+      rewards.map((w) => ({
+        kind: 'superMutation',
+        title: w.mutation?.name ?? w.def.name,
+        weaponName: w.def.name,
+        accent: w.mutation?.color,
+        iconId: w.mutation?.id ?? w.def.id,
+        description: `Dégâts ×${DUEL_REWARD.damageMult} (provisoire : en attendant les super mutations)`,
+        levelText: '',
+        changes: [
+          {
+            label: 'dégâts',
+            before: String(Math.ceil(w.damage)),
+            after: String(Math.ceil(w.damage * DUEL_REWARD.damageMult)),
+          },
+        ],
+        scope: 'Récompense du duel · ne se change plus',
+      })),
+      'DUEL GAGNÉ',
+    );
+    this.deps.levelUpOverlay.hideReroll();
+  }
+
+  /** Index choisi au clavier ou à la souris parmi `count` cartes, ou null. */
+  private readRewardInput(count: number): number | null {
+    const { input, levelUpOverlay } = this.deps;
+    let index = levelUpOverlay.takeClick();
+    if (input.wasPressed(CONTROLS.choice1)) index = 0;
+    else if (input.wasPressed(CONTROLS.choice2)) index = 1;
+    else if (input.wasPressed(CONTROLS.choice3)) index = 2;
+    else if (input.wasPressed(CONTROLS.choice4)) index = 3;
+    return index !== null && index < count ? index : null;
+  }
+
+  /** L'arme choisie gagne sa récompense, puis retour dans le monde. */
+  chooseDuelReward(index: number): void {
+    const weapon = this.duelRewards?.[index];
+    if (!weapon) return;
+    this.feedback.uiClick();
+    weapon.superDamageMult = DUEL_REWARD.damageMult;
+    this.recomputeWeapons();
+    this.buildVersion++;
+    this.duelRewards = null;
+    this.deps.levelUpOverlay.hide();
+    this.leaveArena();
+  }
+
+  /** Écran de récompense du duel ouvert (tests) */
+  get isChoosingDuelReward(): boolean {
+    return this.duelRewards !== null;
+  }
+
+  /** Sortie de l'arène : retour là où il était, la horde repart telle qu'il l'a laissée. */
+  private leaveArena(): void {
+    for (const e of this.arenaEnemies.items) if (e.active) this.arenaEnemies.release(e);
+    this.duel.leave(this.player);
+    this.afterTeleport();
+  }
+
+  private afterTeleport(): void {
+    this.player.syncPrevious(); // pas de traînée entre les deux endroits au rendu
+    this.camera.resetShake();
+    for (const p of this.projectiles.items) if (p.active) this.projectiles.release(p);
+    this.feedback.duelTeleport();
+  }
+
   /** Chiffres de la partie pour le bilan (la victoire et le sans fin sont ajoutés par RunFlow). */
   private runStats(): RunStats {
     return {
-      time: this.elapsed,
+      time: this.stageTime,
       kills: this.killCount,
       gold: this.gold,
       level: this.progression.level,
@@ -844,7 +1039,7 @@ export class GameScene implements Scene, Build {
 
   render(ctx: CanvasRenderingContext2D, alpha: number): void {
     this.renderer.render(ctx, alpha);
-    this.deps.hud.setTime(this.elapsed);
+    this.deps.hud.setTime(this.stageTime);
     this.deps.hud.setProgress(this.progression.level, this.progression.progress);
     this.deps.hud.setHp(this.player.hp, this.player.maxHp);
     this.deps.hud.setKills(this.killCount);
@@ -938,16 +1133,25 @@ export class GameScene implements Scene, Build {
           return;
         break;
       case 'time':
-        this.elapsed = action.seconds;
+        this.elapsed = action.seconds + this.duel.time;
         this.spawner.jumpTo(action.seconds);
         return;
       case 'endless':
         if (this.flow.isEndless) return;
-        this.elapsed = Math.max(this.elapsed, this.flow.duration);
+        this.elapsed = Math.max(this.stageTime, this.flow.duration) + this.duel.time;
         this.flow.startEndless();
         return;
       case 'spawn':
-        this.spawner.spawnBatch(action.count, this.elapsed, player.x, player.y);
+        this.spawner.spawnBatch(action.count, this.stageTime, player.x, player.y);
+        return;
+      case 'portal':
+        if (
+          this.duel.openPortal(player.x, player.y, player.facingX, player.facingY, this.stageTime)
+        )
+          this.feedback.portalOpened();
+        return;
+      case 'leaveArena':
+        if (this.duel.inArena) this.leaveArena();
         return;
       case 'killAll':
         for (const e of this.enemies.items) {
@@ -955,17 +1159,17 @@ export class GameScene implements Scene, Build {
         }
         return;
       case 'boss':
-        this.spawner.spawnBoss(player.x, player.y, this.elapsed);
+        this.spawner.spawnBoss(player.x, player.y, this.stageTime);
         return;
       case 'gold':
         this.gold += action.amount;
         return;
       case 'elite':
-        this.spawner.spawnElite(action.index, player.x, player.y, this.elapsed);
+        this.spawner.spawnElite(action.index, player.x, player.y, this.stageTime);
         return;
       case 'enemy': {
         const type = ENEMY_TYPE_LIST.find((t) => t.id === action.id);
-        if (type) this.spawner.spawnType(type, player.x, player.y, this.elapsed);
+        if (type) this.spawner.spawnType(type, player.x, player.y, this.stageTime);
         return;
       }
       case 'close':

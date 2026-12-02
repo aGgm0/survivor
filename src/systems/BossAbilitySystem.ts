@@ -25,6 +25,12 @@ export function chargeWindup(e: Enemy): number {
   return e.type.charges?.windup ?? (e.chargeWindup || BOSS_ABILITIES.charge.windup);
 }
 
+/** Charges enchaînées d'affilée (Chargeur élite ; Champion, plus en phase 2) */
+export function chargeChain(e: Enemy): number {
+  if (e.phase2 && e.type.phase2) return e.type.phase2.chain;
+  return e.type.charges?.chain ?? 1;
+}
+
 /** Distance parcourue pendant la charge (px) : longueur de l'annonce. */
 export function chargeDistance(e: Enemy): number {
   return chargeSpeed(e) * chargeDuration(e);
@@ -90,9 +96,10 @@ export class BossAbilitySystem {
       case 'none': {
         if (now < e.nextChargeAt) return false;
         if (e.gazeState !== 'none') return false; // jamais pendant un regard
+        if (e.castAt > 0 || e.burstLeft > 0 || e.rainLeft > 0) return false; // une attaque à la fois
         const range = e.type.charges?.triggerRange;
         if (range !== undefined && Math.hypot(playerX - e.x, playerY - e.y) > range) return false;
-        e.chargeChainLeft = (e.type.charges?.chain ?? 1) - 1;
+        e.chargeChainLeft = chargeChain(e) - 1;
         this.aim(e, playerX, playerY);
         e.chargeState = 'windup';
         e.chargeUntil = now + chargeWindup(e);

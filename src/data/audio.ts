@@ -61,6 +61,16 @@ export const SFX = {
   'breath-inhale': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'breath-fire': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'beast-roar': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  // Donjon du duel (2026-12-02)
+  'portal-open': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'duel-teleport': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'champion-dash': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0.05 },
+  'blade-fan': { volume: 0.5, minGap: 0, maxVoices: 2, pitchJitter: 0.05 },
+  'blade-rain': { volume: 0.5, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  // 4 lames à 0,25 s d'écart : chacune doit s'entendre
+  'blade-land': { volume: 0.5, minGap: 0.05, maxVoices: 3, pitchJitter: 0.08 },
+  'champion-roar': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'duel-victory': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**
@@ -69,6 +79,12 @@ export const SFX = {
  */
 export const CHARGE_WARNING_SOUNDS: Readonly<Record<string, SfxName>> = {
   eyeBoss: 'eye-roar',
+  champion: 'champion-dash',
+};
+
+/** Son de l'annonce d'un sort selon le type d'ennemi (absent : `chain-zap`, celui des Chamans). */
+export const CAST_WARNING_SOUNDS: Readonly<Record<string, SfxName>> = {
+  champion: 'blade-fan',
 };
 
 export type SfxName = keyof typeof SFX;

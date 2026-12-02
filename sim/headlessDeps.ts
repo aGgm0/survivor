@@ -86,6 +86,7 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
         return c;
       },
       setRerolls: (left, enabled) => (ui.rerolls = { left, enabled }),
+      hideReroll: () => {},
       takeReroll: () => {
         const c = ui.rerollClick;
         ui.rerollClick = false;

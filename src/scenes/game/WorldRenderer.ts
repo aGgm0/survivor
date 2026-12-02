@@ -36,6 +36,7 @@ import { chargeDistance, chargeWindup } from '../../systems/BossAbilitySystem';
 import { square, type EnemyShotSystem } from '../../systems/EnemyShotSystem';
 import { isRearing, type FireAbilitySystem } from '../../systems/FireAbilitySystem';
 import type { GroundFireSystem } from '../../systems/GroundFireSystem';
+import type { DuelAbilitySystem } from '../../systems/DuelAbilitySystem';
 import type { DamageNumberSystem } from '../../systems/DamageNumberSystem';
 import type { EffectsSystem } from '../../systems/EffectsSystem';
 import type { GemSystem } from '../../systems/GemSystem';
@@ -44,6 +45,8 @@ import type { PickupSystem } from '../../systems/PickupSystem';
 import { behaviorOf } from '../../weapons/registry';
 import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
 import { drawEmberRing } from './embers';
+import type { Duel } from './Duel';
+import { renderArena, renderPortal } from './duelRender';
 import type { FloorDef } from '../../data/stages';
 import { buildFloor } from '../floor';
 
@@ -92,8 +95,13 @@ export interface WorldView {
   readonly groundFires: GroundFireSystem;
   /** Bonds et souffles de la Bête de feu */
   readonly fireAbilities: FireAbilitySystem;
+  /** Pluie de lames du Champion */
+  readonly duelAbilities: DuelAbilitySystem;
   /** Temps de partie (s) : animations, clignotements */
   readonly runTime: number;
+  /** Donjon du duel (portail, arène) et temps de partie sans le duel (fermeture du portail) */
+  readonly duel: Duel;
+  readonly stageTime: number;
 }
 
 /** Icône de résistance de chaque type de dégâts (bouclier gris, bouclier bleu) */
@@ -150,6 +158,8 @@ export class WorldRenderer {
 
     this.world.camera.begin(ctx);
     this.renderGrid(ctx);
+    if (this.world.duel.inArena) renderArena(ctx, this.world.camera, this.world.runTime);
+    renderPortal(ctx, this.world.camera, this.world.duel, this.world.stageTime, this.world.runTime);
     // Les gemmes sont au sol : dessinées sous les ennemis.
     this.world.gems.render(ctx, alpha, this.world.camera, this.deps.fx);
     this.world.pickups.render(ctx, alpha, this.world.camera, this.deps.sprites, this.world.runTime);
@@ -163,6 +173,7 @@ export class WorldRenderer {
       this.world.enemies,
       this.world.runTime,
     );
+    this.world.duelAbilities.render(ctx, this.world.camera, this.world.runTime);
     this.renderFuseTelegraphs(ctx, alpha);
     this.renderEnemies(ctx, alpha);
     this.renderCasts(ctx, alpha); // orbe au bout du bâton, par-dessus le Chaman
@@ -571,8 +582,12 @@ export class WorldRenderer {
       const y = e.renderY(alpha);
       const r = e.type.radius;
       const moving = e.vx * e.vx + e.vy * e.vy > ENEMY_IDLE_SPEED * ENEMY_IDLE_SPEED;
-      // Pose enragée pendant une charge, annonce comprise (boss à l'œil) ; Bête de feu cabrée
-      const pose = poseOf(look, e.chargeState !== 'none' || isRearing(e));
+      // Pose enragée pendant une charge, annonce comprise (boss à l'œil) ; Bête de feu cabrée ;
+      // Champion épée levée pendant ses annonces (éventail, pluie de lames)
+      const pose = poseOf(
+        look,
+        e.chargeState !== 'none' || isRearing(e) || e.castAt > 0 || e.rainLeft > 0,
+      );
       const anim = sprites.animation(moving ? pose.run : pose.idle);
       // Décalage par ennemi : sinon toute la horde pose le pied au même moment.
       const frame = frameAt(anim, this.world.runTime + e.id * ENEMY_ANIM_OFFSET, look.frameTime);
