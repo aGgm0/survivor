@@ -27,6 +27,11 @@ export interface PassiveDef {
    * (0.08 = +8 % de la vitesse de départ à chaque niveau).
    */
   readonly amount: number;
+  /**
+   * Bonus de chaque niveau à partir du niveau 6 (LATE_PASSIVE_LEVEL), s'il est plus petit
+   * (Célérité, Hâte : à 64 % de vitesse ou de délai en moins, le jeu casserait). Absent = `amount`.
+   */
+  readonly lateAmount?: number;
   /** PV/s de régénération en plus à chaque niveau (Vitalité : les PV max seuls ne soignaient pas) */
   readonly regenPerLevel?: number;
   /** Bas de la carte de level up : ce que le passif touche (ex. « Toutes armes ») */
@@ -39,7 +44,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     name: 'Vitalité',
     short: 'Vi',
     description: '+15 PV max (et soigne 15), +0,3 PV/s',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toi',
     stat: 'maxHp',
     amount: 15,
@@ -50,17 +55,18 @@ export const PASSIVES: readonly PassiveDef[] = [
     name: 'Célérité',
     short: 'Cé',
     description: '+8 % vitesse',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toi',
     stat: 'speedPct',
     amount: 0.08,
+    lateAmount: 0.04,
   },
   {
     id: 'attraction',
     name: 'Attraction',
     short: 'At',
     description: "+30 % rayon d'aimant",
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Ramassage (gemmes, or, nourriture)',
     stat: 'pickupPct',
     amount: 0.3,
@@ -70,7 +76,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     name: 'Puissance',
     short: 'Pu',
     description: '+10 % dégâts (toutes armes)',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toutes armes',
     stat: 'damagePct',
     amount: 0.1,
@@ -80,17 +86,18 @@ export const PASSIVES: readonly PassiveDef[] = [
     name: 'Hâte',
     short: 'Hâ',
     description: '-8 % cooldown (toutes armes)',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toutes armes sauf les orbes',
     stat: 'cooldownPct',
     amount: 0.08,
+    lateAmount: 0.04,
   },
   {
     id: 'impact',
     name: 'Impact',
     short: 'Im',
     description: '+8 % recul (toutes armes)',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Recul de toutes les armes',
     stat: 'knockbackPct',
     // 25 % → 8 % : +125 % au niveau 5 repoussait la horde hors de portée. Recul de base +15 %.
@@ -101,7 +108,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     name: 'Taille',
     short: 'Ta',
     description: '+4 % taille des projectiles, orbes, aura et explosions',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Projectiles, orbes, aura, explosions, Épée',
     stat: 'sizePct',
     // 7 % → 4 % : gros nerf (retour de jeu). Sur l'aura, ça se cumule avec l'Aura de givre (×1,4).
@@ -112,7 +119,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     name: 'Vélocité',
     short: 'Vé',
     description: '+5 % vitesse des projectiles (et portée) et rotation des orbes',
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Projectiles et orbes',
     stat: 'velocityPct',
     amount: 0.05, // 10 % → 5 % : gros nerf (retour de jeu)
@@ -123,7 +130,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     short: 'Du',
     description: "+1 projectile, orbe, hache, chaîne ou zone (pas l'Épée ni l'Aura)",
     // Le plus fort des passifs : seulement 3 niveaux (Tempête : 9 + 3 = 12 orbes, le maximum).
-    maxLevel: 3,
+    maxLevel: 4, // 3 → 4 (2026-12-02)
     scope: 'Toutes les armes sauf Épée et Aura',
     stat: 'extraCount',
     amount: 1,
@@ -136,7 +143,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     // 0.3 : +10 → +5 par niveau (retour : « sinon broken »). +25 au niveau 5 : le boss (30) passe
     // de −23 % à −5 %, le tank (50) de −33 % à −20 %. Une pénétration plus forte que la
     // résistance ne fait pas plus de dégâts (voir resistReduction).
-    maxLevel: 5,
+    maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Armure et résistance magique des ennemis',
     stat: 'penetration',
     amount: 5,
@@ -164,3 +171,18 @@ export const GOLD_UPGRADE = {
   description: '+10 or',
   amount: 10,
 } as const;
+
+/** Niveau de passif à partir duquel `lateAmount` remplace `amount` */
+export const LATE_PASSIVE_LEVEL = 6;
+
+/** Bonus du niveau `level` (1 = premier) d'un passif. */
+export function passiveAmountAt(passive: PassiveDef, level: number): number {
+  return level >= LATE_PASSIVE_LEVEL ? (passive.lateAmount ?? passive.amount) : passive.amount;
+}
+
+/** Bonus total d'un passif après `level` niveaux. */
+export function passiveAmountTotal(passive: PassiveDef, level: number): number {
+  let total = 0;
+  for (let i = 1; i <= level; i++) total += passiveAmountAt(passive, i);
+  return total;
+}

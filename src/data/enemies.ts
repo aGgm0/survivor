@@ -434,15 +434,17 @@ export const ENEMY_TYPES = {
    */
   charger: {
     id: 'charger',
-    hp: 60,
+    // 60 → 160 PV, résistances 35 / 20 → 55 / 40, recul 60 → 40 % (2026-12-02, retour de jeu :
+    // « après 11 min c'est chaud ») : moins nombreux mais plus solides, une menace qu'on vise
+    hp: 160,
     speed: 95,
     contactDamage: 10,
-    xp: 3,
+    xp: 7, // 3 → 7 : il encaisse comme un Blindé (6), il rapporte un peu plus
     // 15 → 20 : sprite affiché ×2 (taille du tank, choix du 2026-11-29), hitbox un peu plus petite
     radius: 20,
     color: '#c0392b',
-    resistances: { physical: 35, magical: 20 },
-    knockbackFactor: 0.6, // en marche ; aucun recul pendant l'annonce et la charge
+    resistances: { physical: 55, magical: 40 },
+    knockbackFactor: 0.4, // en marche ; aucun recul pendant l'annonce et la charge
     goldChance: 0.03,
     // ≈ 250 px de charge (comme le boss de 5:00), annonce un peu plus courte que la sienne
     charges: {

@@ -2,8 +2,20 @@ import type { DamageType } from '../data/combat';
 import type { Rng } from '../core/math';
 import { PLAYER_BASE } from '../data/player';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
-import { GOLD_UPGRADE, HEAL_UPGRADE, PASSIVES, type PassiveDef } from '../data/upgrades';
-import { WEAPON_LIST, weaponMaxLevel, type MutationDef, type WeaponDef } from '../data/weapons';
+import {
+  GOLD_UPGRADE,
+  HEAL_UPGRADE,
+  PASSIVES,
+  passiveAmountAt,
+  type PassiveDef,
+} from '../data/upgrades';
+import {
+  postMutationLevel,
+  WEAPON_LIST,
+  weaponMaxLevel,
+  type MutationDef,
+  type WeaponDef,
+} from '../data/weapons';
 import type { Player } from '../entities/Player';
 import { Weapon } from '../entities/Weapon';
 
@@ -69,6 +81,20 @@ export function availableUpgrades(build: Build): UpgradeChoice[] {
     // comme n'importe quelle carte (plus d'écran de mutation forcé).
     if (weapon.canMutate) {
       options.push(...mutationChoices(weapon));
+      continue;
+    }
+    // Arme mutée : ses niveaux 7 et 8
+    if (weapon.mutation) {
+      const post = postMutationLevel(weapon.def, weapon.level + 1);
+      if (post) {
+        options.push({
+          kind: 'weaponLevel',
+          weapon,
+          title: weapon.displayName,
+          description: post.description,
+          levelText: `Niv ${weapon.level + 1}`,
+        });
+      }
       continue;
     }
     const bonus = weapon.def.levels[weapon.level - 1]; // bonus du niveau suivant
@@ -301,7 +327,7 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
     case 'passive': {
       const level = build.passiveLevels.get(choice.passive.id) ?? 0;
       build.passiveLevels.set(choice.passive.id, level + 1);
-      applyPassive(build.player, choice.passive);
+      applyPassive(build.player, choice.passive, level + 1);
       return;
     }
     case 'heal':
@@ -313,40 +339,44 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
   }
 }
 
-/** Un niveau de passif. Les pourcentages portent sur la valeur de base (bonus additifs). */
-function applyPassive(player: Player, passive: PassiveDef): void {
+/**
+ * Le niveau `level` d'un passif. Les pourcentages portent sur la valeur de base (bonus
+ * additifs) ; à partir du niveau 6, certains donnent moins (`lateAmount` : Célérité, Hâte).
+ */
+function applyPassive(player: Player, passive: PassiveDef, level: number): void {
   player.regen += passive.regenPerLevel ?? 0;
+  const amount = passiveAmountAt(passive, level);
   switch (passive.stat) {
     case 'maxHp':
-      player.maxHp += passive.amount;
-      player.heal(passive.amount);
+      player.maxHp += amount;
+      player.heal(amount);
       return;
     case 'speedPct':
-      player.speed += PLAYER_BASE.speed * passive.amount;
+      player.speed += PLAYER_BASE.speed * amount;
       return;
     case 'pickupPct':
-      player.pickupRadius += PLAYER_BASE.pickupRadius * passive.amount;
+      player.pickupRadius += PLAYER_BASE.pickupRadius * amount;
       return;
     case 'damagePct':
-      player.damageMult += passive.amount;
+      player.damageMult += amount;
       return;
     case 'cooldownPct':
-      player.cooldownMult -= passive.amount;
+      player.cooldownMult -= amount;
       return;
     case 'knockbackPct':
-      player.knockbackMult += passive.amount;
+      player.knockbackMult += amount;
       return;
     case 'sizePct':
-      player.sizeMult += passive.amount;
+      player.sizeMult += amount;
       return;
     case 'velocityPct':
-      player.projectileSpeedMult += passive.amount;
+      player.projectileSpeedMult += amount;
       return;
     case 'extraCount':
-      player.extraCount += passive.amount;
+      player.extraCount += amount;
       return;
     case 'penetration':
-      player.penetration += passive.amount;
+      player.penetration += amount;
       return;
   }
 }
@@ -374,7 +404,7 @@ export function rebuildPassiveStats(
   player.penetration = 0;
   for (const passive of PASSIVES) {
     const level = passiveLevels.get(passive.id) ?? 0;
-    for (let i = 0; i < level; i++) applyPassive(player, passive);
+    for (let i = 1; i <= level; i++) applyPassive(player, passive, i);
   }
   player.hp = Math.min(hp, player.maxHp);
 }

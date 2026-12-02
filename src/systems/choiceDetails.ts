@@ -2,9 +2,9 @@
 // portée du bas. Logique pure, sans DOM : calculée une fois au level up, testée à part.
 
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
-import { GOLD_UPGRADE, HEAL_UPGRADE, type PassiveDef } from '../data/upgrades';
+import { GOLD_UPGRADE, HEAL_UPGRADE, type PassiveDef, passiveAmountTotal } from '../data/upgrades';
 import { DAMAGE_TYPE_NAMES } from '../data/combat';
-import { weaponMaxLevel, type WeaponDef } from '../data/weapons';
+import { weaponFinalLevel, type WeaponDef } from '../data/weapons';
 import { Weapon } from '../entities/Weapon';
 import { formatNumber as fmt } from '../ui/formatNumber';
 import { behaviorOf } from '../weapons/registry';
@@ -43,6 +43,9 @@ function weaponStats(w: Weapon): [string, string][] {
 function weaponLevelChanges(weapon: Weapon, build: Build): StatChange[] {
   const next = new Weapon(weapon.def);
   next.level = weapon.level + 1;
+  // Niveaux 7 et 8 : la mutation et la récompense du duel comptent aussi
+  next.mutation = weapon.mutation;
+  next.superDamageMult = weapon.superDamageMult;
   next.recompute(build.player);
   const before = weaponStats(weapon);
   const after = weaponStats(next);
@@ -57,7 +60,7 @@ function weaponLevelChanges(weapon: Weapon, build: Build): StatChange[] {
 
 /** Bonus total d'un passif à `level` niveaux, mis en forme selon sa stat. */
 function passiveTotal(passive: PassiveDef, level: number): string {
-  const n = passive.amount * level;
+  const n = passiveAmountTotal(passive, level);
   switch (passive.stat) {
     case 'maxHp':
       return `+${fmt(n)}`;
@@ -92,14 +95,14 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
     case 'weaponLevel':
       return {
         level: choice.weapon.level,
-        maxLevel: weaponMaxLevel(choice.weapon.def),
+        maxLevel: weaponFinalLevel(choice.weapon.def),
         changes: weaponLevelChanges(choice.weapon, build),
         scope: weaponScope(choice.weapon.def),
       };
     case 'newWeapon':
       return {
         level: 0,
-        maxLevel: weaponMaxLevel(choice.def),
+        maxLevel: weaponFinalLevel(choice.def),
         changes: [],
         scope: `${weaponScope(choice.def)} · emplacement ${build.weapons.length + 1} / ${MAX_WEAPONS}`,
       };

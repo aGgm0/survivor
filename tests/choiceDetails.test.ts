@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_PASSIVES, MAX_WEAPONS } from '../src/data/progression';
 import { PASSIVES } from '../src/data/upgrades';
-import { WEAPONS, weaponMaxLevel } from '../src/data/weapons';
+import { WEAPONS, weaponFinalLevel } from '../src/data/weapons';
 import { Player } from '../src/entities/Player';
 import { Weapon } from '../src/entities/Weapon';
 import { describeChoice } from '../src/systems/choiceDetails';
@@ -27,7 +28,8 @@ describe('détails des cartes de level up', () => {
       { kind: 'weaponLevel', weapon: bolt, title: '', description: '', levelText: '' },
       b,
     );
-    expect([d.level, d.maxLevel]).toEqual([2, weaponMaxLevel(WEAPONS.arcaneBolt)]);
+    // Crans jusqu'au niveau 8 : mutation (6) et niveaux 7 et 8 compris
+    expect([d.level, d.maxLevel]).toEqual([2, weaponFinalLevel(WEAPONS.arcaneBolt)]);
     expect(d.changes).toEqual([{ label: 'projectiles', before: '1', after: '2' }]);
     expect(d.scope).toBe(`Magique · ${WEAPONS.arcaneBolt.scope}`); // type de dégâts d'abord
   });
@@ -39,7 +41,7 @@ describe('détails des cartes de level up', () => {
       b,
     );
     expect(d.level).toBe(0);
-    expect(d.scope).toContain('emplacement 2 / 4');
+    expect(d.scope).toContain(`emplacement 2 / ${MAX_WEAPONS}`);
   });
 
   it('passif : total avant → après en %, emplacement seulement s’il est nouveau', () => {
@@ -53,7 +55,7 @@ describe('détails des cartes de level up', () => {
       before: '+0 %',
       after: `+${power.amount * 100} %`,
     });
-    expect(fresh.scope).toContain('emplacement 1 / 4');
+    expect(fresh.scope).toContain(`emplacement 1 / ${MAX_PASSIVES}`);
     const owned = describeChoice(
       { kind: 'passive', passive: power, title: '', description: '', levelText: '' },
       build([], [['power', 2]]),

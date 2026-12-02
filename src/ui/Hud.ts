@@ -112,11 +112,11 @@ export class Hud {
         );
         // Coin coloré du type de dégâts : on voit d'un coup d'œil si le build est d'un seul type.
         box.classList.add(`slot-${w.damageType}`);
-        // Arme mutée : étoile à la place du niveau (elle est au max) et bordure dorée.
+        // Arme mutée : étoile à la place du niveau 6, puis ★7 et ★8, et bordure dorée.
         if (w.mutation) {
           box.classList.add('slot-mutated');
           const lvl = box.querySelector('.slot-level');
-          if (lvl) lvl.textContent = '★';
+          if (lvl) lvl.textContent = w.level > 6 ? `★${w.level}` : '★';
         }
         return box;
       }),

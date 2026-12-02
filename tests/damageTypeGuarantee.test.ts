@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/math';
+import { MAX_WEAPONS } from '../src/data/progression';
 import { WEAPONS } from '../src/data/weapons';
 import { Player } from '../src/entities/Player';
 import { Weapon } from '../src/entities/Weapon';
@@ -40,7 +41,8 @@ describe('carte de l’autre type de dégâts', () => {
   });
 
   it('plus de place pour une arme : rien n’est forcé', () => {
-    const b = build(WEAPONS.arcaneBolt, WEAPONS.burningAura, WEAPONS.runicOrbs, WEAPONS.arcaneBolt);
+    // Emplacements pleins d'armes magiques
+    const b = build(...Array.from({ length: MAX_WEAPONS }, () => WEAPONS.arcaneBolt));
     const options = availableUpgrades(b);
     expect(options.some((c) => c.kind === 'newWeapon')).toBe(false);
     const picks = rollUpgradeChoices(options, new Rng(1), 3, false, [], 1, 'physical');

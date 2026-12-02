@@ -4,15 +4,19 @@
  * Courbe d'XP : `base + niveau × perLevel`, plus un terme qui grandit au carré après `steepFrom`.
  * Historique : × 10 → × 7 ("l'XP monte trop lentement" au début), puis terme au carré
  * (build complet atteint avant le boss de 9:00, surtout avec 4 passifs max) : 0,6, puis 0,75
- * (build complet à 08:44 et XP en plus des vagues bonus).
+ * (build complet à 08:44 et XP en plus des vagues bonus), puis 0,6 (partie de 20 min).
  */
 export const XP_CURVE = {
   base: 5,
   perLevel: 7,
   /** Les niveaux jusqu'à celui-ci gardent l'ancienne courbe : le début de partie ne change pas */
   steepFrom: 10,
-  /** XP en plus par (niveau − steepFrom)² */
-  steepFactor: 0.75,
+  /**
+   * XP en plus par (niveau − steepFrom)². 0,75 → 0,6 (2026-12-02, partie de 20 min, ≈ 78 niveaux
+   * pour finir son build) : build complet estimé vers 18:00 (bot invincible calé sur une partie
+   * réelle : niveau 42 à 10:00)
+   */
+  steepFactor: 0.6,
 } as const;
 
 /** XP nécessaire pour passer du niveau `level` au suivant (entier). */
@@ -53,5 +57,5 @@ export const EARLY_PASSIVES = { weight: 0.5, untilLevel: 10 } as const;
  * Emplacements : armes et passifs maximum en même temps. Une fois pleins, seuls ceux déjà
  * possédés peuvent encore monter de niveau : il faut choisir son build.
  */
-export const MAX_WEAPONS = 4;
-export const MAX_PASSIVES = 4;
+export const MAX_WEAPONS = 5;
+export const MAX_PASSIVES = 5;

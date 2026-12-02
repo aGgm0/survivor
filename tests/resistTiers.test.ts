@@ -25,7 +25,8 @@ describe('Résistances par palier (0.4, bloc B)', () => {
     expect(tieredResistances(ENEMY_TYPES.tank, 0)).toEqual({ magical: 50 });
     expect(tieredResistances(ENEMY_TYPES.tank, 1)).toEqual({ magical: 60 });
     expect(tieredResistances(ENEMY_TYPES.tank, 2)).toEqual({ magical: 70 });
-    expect(tieredResistances(ENEMY_TYPES.charger, 2)).toEqual({ physical: 55, magical: 40 });
+    // Chargeur 55 / 40 : +20 au 3e palier, plafonné à 70
+    expect(tieredResistances(ENEMY_TYPES.charger, 2)).toEqual({ physical: 70, magical: 60 });
     // Le rapide n'a aucune résistance : il n'en gagne pas
     expect(tieredResistances(ENEMY_TYPES.fast, 2)).toBeUndefined();
   });

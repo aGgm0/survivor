@@ -27,14 +27,14 @@ function setup(distance: number) {
 }
 
 describe('Chargeur (0.4, bloc B)', () => {
-  it('fiche validée : armure 35 / 20, charge de ≈ 250 px, coup de corne à 20', () => {
+  it('fiche : 160 PV, armure 55 / 40 (2026-12-02), charge de ≈ 250 px, coup de corne à 20', () => {
     expect(CHARGER).toMatchObject({
-      hp: 60,
+      hp: 160,
       speed: 95,
       contactDamage: 10,
-      xp: 3,
+      xp: 7,
       radius: 20,
-      knockbackFactor: 0.6,
+      knockbackFactor: 0.4,
     });
     expect(CHARGE).toEqual({
       triggerRange: 260,
@@ -44,8 +44,8 @@ describe('Chargeur (0.4, bloc B)', () => {
       interval: 4,
       damage: 20,
     });
-    expect(resistReduction(CHARGER.resistances.physical, 0)).toBeCloseTo(35 / 135);
-    expect(resistReduction(CHARGER.resistances.magical, 0)).toBeCloseTo(20 / 120);
+    expect(resistReduction(CHARGER.resistances.physical, 0)).toBeCloseTo(55 / 155);
+    expect(resistReduction(CHARGER.resistances.magical, 0)).toBeCloseTo(40 / 140);
   });
 
   it('dans les vagues dès 10:00 ; démon à cornes de taureau, big_zombie en secours', () => {

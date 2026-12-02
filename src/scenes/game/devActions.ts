@@ -6,7 +6,7 @@
 
 import { applyShopBonuses } from '../../data/shop';
 import { PASSIVES } from '../../data/upgrades';
-import { WEAPON_LIST, weaponMaxLevel } from '../../data/weapons';
+import { WEAPON_LIST, weaponFinalLevel, weaponMaxLevel } from '../../data/weapons';
 import type { Player } from '../../entities/Player';
 import { Weapon } from '../../entities/Weapon';
 import { rebuildPassiveStats } from '../../systems/upgrades';
@@ -25,10 +25,20 @@ export function devToggleWeapon(weapons: Weapon[], id: string): boolean {
   return true;
 }
 
-/** Monte ou baisse une arme dans ses niveaux normaux (1 à 5) ; retire sa mutation. */
+/**
+ * Monte ou baisse une arme. Mutée : dans ses niveaux 6 à 8 (au-dessous de 6, elle perd sa
+ * mutation). Sinon : dans ses niveaux normaux (1 à 5).
+ */
 export function devSetWeaponLevel(weapons: readonly Weapon[], id: string, delta: number): boolean {
   const w = weapons.find((x) => x.def.id === id);
   if (!w) return false;
+  if (w.mutation) {
+    const next = w.level + delta;
+    if (next > weaponMaxLevel(w.def)) {
+      w.level = Math.min(weaponFinalLevel(w.def), next);
+      return true;
+    }
+  }
   // La mutation (niveau 6) a ses propres boutons.
   w.setMutation(null);
   w.level = Math.max(1, Math.min(weaponMaxLevel(w.def), w.level + delta));

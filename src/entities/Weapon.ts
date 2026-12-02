@@ -1,5 +1,10 @@
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
-import { weaponMaxLevel, type MutationDef, type WeaponDef } from '../data/weapons';
+import {
+  POST_MUTATION_LEVELS,
+  weaponMaxLevel,
+  type MutationDef,
+  type WeaponDef,
+} from '../data/weapons';
 import { FLIGHT_STRIDE } from '../weapons/boomerang';
 import { behaviorOf } from '../weapons/registry';
 import type { LevelTotals } from '../weapons/WeaponBehavior';
@@ -209,14 +214,29 @@ export class Weapon {
       t.jumps += bonus.jumps ?? 0;
       t.duration += bonus.duration ?? 0;
     }
+    // Niveaux 7 et 8 (après la mutation) : bonus en % de dégâts et de taille
+    let postDamage = 1;
+    let postSize = 1;
+    const afterMutation = this.level - weaponMaxLevel(def) - 1;
+    for (let i = 0; i < afterMutation; i++) {
+      postDamage += POST_MUTATION_LEVELS[i]?.damagePct ?? 0;
+      postSize += POST_MUTATION_LEVELS[i]?.sizePct ?? 0;
+    }
     // La mutation transforme les stats du niveau max, avant les passifs du joueur.
     const m = this.mutation;
     this.damage =
-      t.damage * (m?.damageMult ?? 1) * mods.damageMult * WEAPON_DAMAGE_MULT * this.superDamageMult;
+      t.damage *
+      (m?.damageMult ?? 1) *
+      postDamage *
+      mods.damageMult *
+      WEAPON_DAMAGE_MULT *
+      this.superDamageMult;
     this.knockback = def.knockback * (m?.knockbackMult ?? 1) * mods.knockbackMult;
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.
     this.penetration = (def.penetration ?? 0) + (m?.penetration ?? 0) + (mods.penetration ?? 0);
-    // Le reste dépend du type (Taille, Vélocité, Duplicateur, Hâte...).
-    behavior.applyStats(this, def, t, mods);
+    // Le reste dépend du type (Taille, Vélocité, Duplicateur, Hâte...). Taille du niveau 8 :
+    // ajoutée à celle du passif (créer un objet ici est sans risque : seulement au level up).
+    const sized = postSize === 1 ? mods : { ...mods, sizeMult: (mods.sizeMult ?? 1) * postSize };
+    behavior.applyStats(this, def, t, sized);
   }
 }

@@ -38,14 +38,14 @@ function weapon(def: WeaponDef, player: Player, mutation = -1): Weapon {
 }
 
 describe('nouveaux passifs : données', () => {
-  it('Taille +4 %, Vélocité +5 % (5 niveaux), Duplicateur +1 (3 niveaux)', () => {
-    expect(passive('size')).toMatchObject({ amount: 0.04, maxLevel: 5 });
-    expect(passive('velocity')).toMatchObject({ amount: 0.05, maxLevel: 5 });
-    expect(passive('duplicator')).toMatchObject({ amount: 1, maxLevel: 3 });
+  it('Taille +4 %, Vélocité +5 % (8 niveaux depuis le 2026-12-02), Duplicateur +1 (4 niveaux)', () => {
+    expect(passive('size')).toMatchObject({ amount: 0.04, maxLevel: 8 });
+    expect(passive('velocity')).toMatchObject({ amount: 0.05, maxLevel: 8 });
+    expect(passive('duplicator')).toMatchObject({ amount: 1, maxLevel: 4 });
   });
 
-  it('le Duplicateur ne va pas au-delà du niveau 3', () => {
-    expect(() => playerWith('duplicator', 4)).toThrow();
+  it('le Duplicateur ne va pas au-delà du niveau 4', () => {
+    expect(() => playerWith('duplicator', 5)).toThrow();
   });
 });
 

@@ -6,7 +6,7 @@ import { ENEMY_TYPES } from '../src/data/enemies';
 import { PLAYER_BASE } from '../src/data/player';
 import { EARLY_PASSIVES, MAX_PASSIVES, MAX_WEAPONS, xpToNext } from '../src/data/progression';
 import { HEAL_UPGRADE, PASSIVES } from '../src/data/upgrades';
-import { WEAPON_LIST, WEAPONS, weaponMaxLevel } from '../src/data/weapons';
+import { WEAPON_LIST, WEAPONS, weaponFinalLevel, weaponMaxLevel } from '../src/data/weapons';
 import { Enemy } from '../src/entities/Enemy';
 import { Player } from '../src/entities/Player';
 import { Projectile } from '../src/entities/Projectile';
@@ -40,10 +40,11 @@ describe('XpSystem', () => {
     expect(new XpSystem().xpForNext).toBe(12);
   });
 
-  it('se durcit après le niveau 10 : + 0,75 × (niveau − 10)²', () => {
-    expect(xpToNext(11)).toBe(83); // 82 + 0,75 arrondi
-    expect(xpToNext(20)).toBe(220);
-    expect(xpToNext(30)).toBe(515);
+  it('se durcit après le niveau 10 : + 0,6 × (niveau − 10)²', () => {
+    expect(xpToNext(10)).toBe(75); // les 10 premiers niveaux ne changent pas
+    expect(xpToNext(11)).toBe(83); // 82 + 0,6 arrondi
+    expect(xpToNext(20)).toBe(205);
+    expect(xpToNext(30)).toBe(455);
   });
 
   it('monte de niveau et garde le surplus', () => {
@@ -191,20 +192,24 @@ describe('upgrades — options et tirage', () => {
 
   it('exclut ce qui est au maximum, et propose le soin quand tout est au max', () => {
     const build = makeBuild();
-    build.weapons.push(
-      new Weapon(WEAPONS.burningAura),
-      new Weapon(WEAPONS.runicOrbs),
-      new Weapon(WEAPONS.sword),
-    );
+    // Tous les emplacements d'armes pris
+    for (const def of WEAPON_LIST) {
+      if (build.weapons.length >= MAX_WEAPONS) break;
+      if (!build.weapons.some((w) => w.def === def)) build.weapons.push(new Weapon(def));
+    }
     for (const w of build.weapons) w.level = weaponMaxLevel(w.def);
     for (const p of PASSIVES) build.passiveLevels.set(p.id, p.maxLevel);
     // Armes au niveau 5 : il reste leurs mutations (le niveau 6), 2 par arme.
     expect(availableUpgrades(build).every((o) => o.kind === 'mutation')).toBe(true);
-    expect(availableUpgrades(build)).toHaveLength(8);
+    expect(availableUpgrades(build)).toHaveLength(2 * MAX_WEAPONS);
     for (const w of build.weapons) {
       w.mutation = w.def.mutations?.[0] ?? null;
       w.level++;
     }
+    // Mutées (niv 6) : il reste leurs niveaux 7 et 8
+    expect(availableUpgrades(build).every((o) => o.kind === 'weaponLevel')).toBe(true);
+    expect(availableUpgrades(build)).toHaveLength(MAX_WEAPONS);
+    for (const w of build.weapons) w.level = weaponFinalLevel(w.def);
     expect(availableUpgrades(build)).toHaveLength(0);
     // Tout au maximum : au choix un petit soin ou un peu d'or.
     const choices = rollUpgradeChoices([], new Rng(1), 3);

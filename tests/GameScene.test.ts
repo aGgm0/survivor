@@ -7,8 +7,8 @@ import { PLAYER_DEATH } from '../src/data/feel';
 import { PLAYER_BASE } from '../src/data/player';
 import { GameScene } from '../src/scenes/GameScene';
 import { DEFAULT_SETTINGS } from '../src/data/settings';
-import { WEAPONS, weaponMaxLevel } from '../src/data/weapons';
-import { MAX_PASSIVES, MAXED_XP_MULT, REROLLS_PER_RUN } from '../src/data/progression';
+import { WEAPON_LIST, WEAPONS, weaponFinalLevel, weaponMaxLevel } from '../src/data/weapons';
+import { MAX_PASSIVES, MAX_WEAPONS, MAXED_XP_MULT, REROLLS_PER_RUN } from '../src/data/progression';
 import { choiceKey } from '../src/systems/upgrades';
 import { PASSIVES } from '../src/data/upgrades';
 import { BOSS_ABILITIES } from '../src/data/waves';
@@ -353,12 +353,13 @@ describe('GameScene — level up', () => {
     const aura = new Weapon(WEAPONS.burningAura);
     aura.level = weaponMaxLevel(WEAPONS.burningAura);
     scene.weapons.push(aura);
-    // Les 3 autres armes déjà mutées (4 emplacements pleins) et les passifs au max :
+    // Les autres armes déjà mutées (emplacements pleins) et les passifs au max :
     // il ne reste que les 2 mutations de l'aura dans le tirage.
-    for (const def of [WEAPONS.arcaneBolt, WEAPONS.runicOrbs, WEAPONS.sword]) {
+    const others = WEAPON_LIST.filter((d) => d !== WEAPONS.burningAura).slice(0, MAX_WEAPONS - 1);
+    for (const def of others) {
       const w = new Weapon(def);
-      w.level = weaponMaxLevel(def) + 1;
-      w.mutation = def.mutations[0];
+      w.level = weaponFinalLevel(def); // mutée et au niveau 8
+      w.mutation = def.mutations?.[0] ?? null;
       scene.weapons.push(w);
     }
     for (const p of PASSIVES.slice(0, MAX_PASSIVES)) scene.passiveLevels.set(p.id, p.maxLevel);
@@ -380,16 +381,17 @@ describe('GameScene — level up', () => {
 
   it('tout au maximum : les niveaux suivants demandent ×4 d’XP', () => {
     const { scene, press } = newScene({ armed: false });
-    // Tout au max sauf un passif à 4/5, toutes les armes mutées.
-    for (const def of [WEAPONS.arcaneBolt, WEAPONS.burningAura, WEAPONS.runicOrbs, WEAPONS.sword]) {
+    // Tout au max sauf un passif à 4/5, toutes les armes mutées (emplacements pleins).
+    for (const def of WEAPON_LIST.slice(0, MAX_WEAPONS)) {
       const w = new Weapon(def);
-      w.level = weaponMaxLevel(def);
-      w.mutation = def.mutations[0];
+      w.level = weaponFinalLevel(def);
+      w.mutation = def.mutations?.[0] ?? null;
       scene.weapons.push(w);
     }
-    // 4 emplacements de passifs pleins : 3 au max + Impact à 4/5.
+    // Emplacements de passifs pleins : tous au max sauf Impact à 4/5.
     for (const p of PASSIVES.slice(0, MAX_PASSIVES - 1)) scene.passiveLevels.set(p.id, p.maxLevel);
-    scene.passiveLevels.set('impact', 4);
+    const impact = PASSIVES.find((p) => p.id === 'impact');
+    scene.passiveLevels.set('impact', (impact?.maxLevel ?? 1) - 1);
     expect(scene.progression.xpMult).toBe(1);
 
     giveXp(scene, scene.progression.xpForNext);

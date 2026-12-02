@@ -787,10 +787,11 @@ export const WEAPONS = {
 } as const satisfies Record<string, WeaponDef>;
 
 /**
- * Orbes maximum pour une arme d'orbite (Tempête d'orbes : 9). Chaque ennemi garde un délai de
- * re-touche PAR orbe, dans un tableau de cette taille réservé une fois pour toutes.
+ * Orbes maximum pour une arme d'orbite (Tempête d'orbes : 9, + 4 du Duplicateur au niveau 4).
+ * Chaque ennemi garde un délai de re-touche PAR orbe, dans un tableau de cette taille réservé
+ * une fois pour toutes.
  */
-export const MAX_ORBS = 12;
+export const MAX_ORBS = 13;
 
 /** Toutes les armes du jeu (ordre d'affichage, armes à débloquer au level up...). */
 export const WEAPON_LIST: readonly WeaponDef[] = Object.values(WEAPONS);
@@ -802,6 +803,36 @@ export function weaponRange(def: ProjectileWeaponDef): number {
 
 export function weaponMaxLevel(def: WeaponDef): number {
   return def.levels.length + 1;
+}
+
+/**
+ * Niveaux après la mutation (niveaux 7 et 8), les mêmes pour toutes les armes (2026-12-02 :
+ * build complet trop tôt dans la partie de 20 min). Simples bonus en % : les mutations changent
+ * déjà le nombre de projectiles, d'orbes ou de haches, un « +1 projectile » serait incohérent.
+ * La mutation personnalisée (bloc E) pourra les remplacer par des choix.
+ */
+export const POST_MUTATION_LEVELS: readonly {
+  readonly description: string;
+  readonly damagePct: number;
+  readonly sizePct: number;
+}[] = [
+  { description: 'Dégâts +20 %', damagePct: 0.2, sizePct: 0 },
+  { description: 'Dégâts +20 %, taille +10 %', damagePct: 0.2, sizePct: 0.1 },
+];
+
+/** Niveau le plus haut d'une arme : mutation (niv 6) puis niveaux d'après (7 et 8). */
+export function weaponFinalLevel(def: WeaponDef): number {
+  return def.mutations
+    ? weaponMaxLevel(def) + 1 + POST_MUTATION_LEVELS.length
+    : weaponMaxLevel(def);
+}
+
+/** Bonus du niveau `level` s'il vient après la mutation (7, 8), sinon undefined. */
+export function postMutationLevel(
+  def: WeaponDef,
+  level: number,
+): (typeof POST_MUTATION_LEVELS)[number] | undefined {
+  return POST_MUTATION_LEVELS[level - weaponMaxLevel(def) - 2];
 }
 
 /** Taille de la réserve de projectiles (toutes armes confondues). */
