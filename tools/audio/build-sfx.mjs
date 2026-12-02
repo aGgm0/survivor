@@ -780,6 +780,15 @@ const SOUNDS = {
     { wave: 'triangle', notes: [392, 523, 659, 784], step: 0.12, dur: 0.6, curve: 1.2, vol: 0.25 },
     { wave: 'sine', freq: 90, to: 60, dur: 0.5, curve: 1.5, vol: 0.35 },
   ],
+  // Feu d'artifice : sifflement qui monte, puis crépitement en plusieurs petits éclats
+  firework: [
+    { wave: 'square', freq: 900, to: 2400, dur: 0.18, curve: 0.8, vol: 0.12, duty: 0.3 },
+    { wave: 'noise', freq: 4000, dur: 0.08, delay: 0.16, curve: 2, vol: 0.4 },
+    { wave: 'noise', freq: 5000, dur: 0.05, delay: 0.26, curve: 2.5, vol: 0.3 },
+    { wave: 'noise', freq: 3500, dur: 0.05, delay: 0.33, curve: 2.5, vol: 0.28 },
+    { wave: 'noise', freq: 6000, dur: 0.04, delay: 0.39, curve: 2.5, vol: 0.22 },
+    { wave: 'noise', freq: 4500, dur: 0.04, delay: 0.46, curve: 3, vol: 0.18 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

@@ -13,6 +13,8 @@ import type { SpriteAtlas, SpriteFrame } from '../core/SpriteAtlas';
 
 // Réglages purement visuels (aucun effet sur le jeu).
 const POOL_SIZE = 64;
+/** Anneaux d'explosion : plus nombreux (Feu d'artifice : jusqu'à 84 explosions par salve) */
+const RING_POOL_SIZE = 192;
 /** s : durée de l'anneau d'explosion */
 const RING_LIFETIME = 0.25;
 /** L'anneau part de cette fraction du rayon et grandit jusqu'au rayon complet */
@@ -136,7 +138,7 @@ export type EffectSprites = Readonly<Partial<Record<EffectName, EffectSheet>>>;
 
 /** Effets visuels éphémères (explosions, coups d'épée). En pool : aucune allocation en jeu. */
 export class EffectsSystem {
-  private readonly rings = new Pool(POOL_SIZE, () => new Ring());
+  private readonly rings = new Pool(RING_POOL_SIZE, () => new Ring());
   private readonly slashes = new Pool(POOL_SIZE, () => new Slash());
   private readonly thrusts = new Pool(POOL_SIZE, () => new Thrust());
   private readonly oneShots = new Pool(POOL_SIZE, () => new OneShot());

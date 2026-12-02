@@ -32,6 +32,8 @@ export interface HitEvents {
   onOverloadSpark?(x: number, y: number): void;
   /** Optionnel : une chaîne de Surcharge passe le saut des étincelles (son, une fois par chaîne) */
   onOverload?(): void;
+  /** Optionnel : un trait du Feu d'artifice éclate en étincelles (son) */
+  onFireworks?(): void;
   /** Optionnel : une arme à projectiles vient de tirer (pour le bruitage). */
   onFire?(weapon: Weapon): void;
 }

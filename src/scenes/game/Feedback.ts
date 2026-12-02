@@ -233,6 +233,10 @@ export class Feedback implements RunEvents {
     this.sound('overload');
   }
 
+  fireworks(): void {
+    this.sound('firework');
+  }
+
   /** Une carte de super mutation se révèle */
   superCardRevealed(): void {
     this.sound('card-reveal');

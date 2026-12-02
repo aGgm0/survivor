@@ -326,6 +326,18 @@ export const HP_BARS = {
 /** Ceinture runique : anneau de carrés à l'orbite du moment, pendant qu'elle est déployée */
 export const BELT_RING = { gap: 24, size: 4, alpha: 0.6 } as const;
 
+/** Étincelles du Feu d'artifice : traînée de carrés derrière elles, cœur blanc */
+export const SPARK_LOOK = {
+  /** Nombre de carrés de traînée */
+  trail: 4,
+  /** px : longueur de la traînée */
+  trailLength: 22,
+  trailAlpha: 0.7,
+  core: '#ffffff',
+  /** px : côté du cœur blanc */
+  coreSize: 2,
+} as const;
+
 /** Lance du néant (super mutation du Trait perçant), dessinée par le code */
 export const LANCE_LOOK = {
   /** Demi-longueur et demi-largeur de la lance, en rayons du projectile (zone de contact) */

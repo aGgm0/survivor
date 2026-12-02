@@ -30,6 +30,12 @@ export class Projectile implements Poolable {
   /** Ennemis déjà touchés : un projectile perforant ne frappe jamais deux fois le même */
   readonly hitEnemies: (Enemy | null)[] = new Array<Enemy | null>(MAX_PIERCE).fill(null);
   hitCount = 0;
+  /** Feu d'artifice : 0 = trait tiré par l'arme, 1 et plus = étincelle de cette génération */
+  generation = 0;
+  /** Étincelle : rayon de son explosion (px) */
+  burstRadius = 0;
+  /** Étincelle : part du recul de l'arme */
+  knockbackMult = 1;
 
   /**
    * Réinitialise TOUT l'état (un projectile recyclé ne garde rien de sa vie précédente).
@@ -61,6 +67,9 @@ export class Projectile implements Poolable {
     this.pierceLeft = Math.min(MAX_PIERCE, pierce);
     this.hitCount = 0;
     this.hitEnemies.fill(null);
+    this.generation = 0;
+    this.burstRadius = 0;
+    this.knockbackMult = 1;
   }
 
   hasHit(enemy: Enemy): boolean {

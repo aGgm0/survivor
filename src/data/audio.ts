@@ -86,6 +86,7 @@ export const SFX = {
   'void-lance': { volume: 0.45, minGap: 0.1, maxVoices: 2, pitchJitter: 0.06 },
   // Ceinture runique : une fois par sortie (toutes les 3 s)
   'rune-belt': { volume: 0.45, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
+  firework: { volume: 0.4, minGap: 0.15, maxVoices: 2, pitchJitter: 0.08 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**

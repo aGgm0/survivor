@@ -225,11 +225,21 @@ describe('Champion du duel (0.4, bloc C)', () => {
   });
 });
 
-/** Partie arrêtée dans l'arène (le Champion est là), avec le Trait arcanique muté si demandé. */
+/**
+ * Seule arme : l'Arc en Flèche lourde, dont la super mutation (Baliste) n'est pas encore codée
+ * (elle donne le ×2 provisoire)
+ */
+function mutateBow(scene: GameScene): void {
+  scene.applyDevAction({ kind: 'weaponToggle', id: 'arcaneBolt' });
+  scene.applyDevAction({ kind: 'weaponToggle', id: 'bow' });
+  scene.applyDevAction({ kind: 'mutation', id: 'bow', index: 0 });
+}
+
+/** Partie arrêtée dans l'arène (le Champion est là), avec l'Arc muté si demandé. */
 function sceneInArena(mutated: boolean) {
   const scene = new GameScene(makeHeadlessDeps().deps, 1234, {});
   scene.enter();
-  if (mutated) scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 1 });
+  if (mutated) mutateBow(scene);
   scene.applyDevAction({ kind: 'portal' });
   const back = { x: scene.player.x, y: scene.player.y };
   scene.player.x = scene.duel.portalX;
@@ -265,7 +275,7 @@ describe('Fin du duel (0.4, bloc C)', () => {
     const { deps, ui } = makeHeadlessDeps();
     const scene = new GameScene(deps, 1234, {});
     scene.enter();
-    scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 1 });
+    mutateBow(scene);
     scene.applyDevAction({ kind: 'portal' });
     scene.player.x = scene.duel.portalX;
     scene.player.y = scene.duel.portalY;

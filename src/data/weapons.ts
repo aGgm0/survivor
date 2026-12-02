@@ -98,6 +98,16 @@ export interface SuperMutationDef {
     readonly knockbackMult: number;
     readonly color: string;
   };
+  /**
+   * Feu d'artifice (Trait éclaté) : chaque explosion lance `sparks` étincelles, sur autant de
+   * générations que `generations` ; une étincelle explose au 1er ennemi touché ou en fin de vol.
+   */
+  readonly fireworks?: {
+    readonly sparks: number;
+    /** Part du recul du trait lui-même (coup et explosion), pour que la gerbe ne chasse pas la horde */
+    readonly knockbackMult: number;
+    readonly generations: readonly FireworkGeneration[];
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -106,6 +116,25 @@ export interface SuperMutationDef {
     readonly lifetimeMult: number;
     readonly radiusMult: number;
   };
+}
+
+/** Une génération d'étincelles du Feu d'artifice */
+export interface FireworkGeneration {
+  /** Décalage de la gerbe par rapport au sens du parent (45 : en X, 0 : en +) */
+  readonly angleOffsetDeg: number;
+  /** px/s */
+  readonly speed: number;
+  /** s de vol */
+  readonly lifetime: number;
+  /** px : rayon de l'étincelle en vol (hitbox) */
+  readonly radius: number;
+  /** px : rayon de son explosion (× passif Taille) */
+  readonly explosionRadius: number;
+  /** Part des dégâts de l'arme */
+  readonly damageRatio: number;
+  /** Part du recul de l'arme (0 : une gerbe touche plusieurs fois le même ennemi) */
+  readonly knockbackMult: number;
+  readonly color: string;
 }
 
 export interface MutationDef {
@@ -458,7 +487,34 @@ export const WEAPONS = {
         description: 'Explosion 75 px · 70 % des dégâts',
         superMutation: {
           name: "Feu d'artifice",
-          description: '4 traits par explosion · 2 générations · 16 explosions max',
+          description: '4 étincelles par explosion · 2 générations · 21 explosions par trait',
+          coded: true,
+          fireworks: {
+            sparks: 4,
+            knockbackMult: 0.5, // retour de jeu : « ça pousse tout »
+            generations: [
+              {
+                angleOffsetDeg: 45,
+                speed: 300,
+                lifetime: 0.35,
+                radius: 5,
+                explosionRadius: 55,
+                damageRatio: 0.6,
+                knockbackMult: 0,
+                color: '#ffd35a',
+              },
+              {
+                angleOffsetDeg: 0,
+                speed: 250,
+                lifetime: 0.3,
+                radius: 4,
+                explosionRadius: 40,
+                damageRatio: 0.4,
+                knockbackMult: 0,
+                color: '#6ee7ff',
+              },
+            ],
+          },
         },
         color: '#ff8fd6',
         explosion: { radius: 75, damageRatio: 0.7 }, // rayon 60 → 75

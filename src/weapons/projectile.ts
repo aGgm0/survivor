@@ -7,7 +7,7 @@ import {
   type SpriteFrame,
 } from '../core/SpriteAtlas';
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
-import { LANCE_LOOK } from '../data/feel';
+import { LANCE_LOOK, SPARK_LOOK } from '../data/feel';
 import { ARROW_FLIGHT_FX, ARROW_SPRITE, BOLT_SPRITE, ENEMY_ANIM_OFFSET } from '../data/sprites';
 import type { ProjectileWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
@@ -106,7 +106,7 @@ function renderBolts(
   const items = rc.projectiles.items;
   for (let i = 0; i < items.length; i++) {
     const p = items[i];
-    if (!p?.active || p.source !== weapon) continue;
+    if (!p?.active || p.source !== weapon || p.generation > 0) continue;
     const x = p.renderX(rc.alpha);
     const y = p.renderY(rc.alpha);
     const scale = (p.radius * 2) / BOLT_SPRITE.headDiameter;
@@ -148,6 +148,52 @@ function renderLances(
     diamond(ctx, 0, half, width, look.outer);
     diamond(ctx, half * 0.15, half * 0.6, width * 0.35, look.core);
     ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Étincelles du Feu d'artifice : un carré pixel à leur couleur, cœur blanc, et une traînée de
+ * carrés plus petits le long de leur vol (positions calculées depuis la vitesse, rien de gardé).
+ */
+function renderSparks(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+): void {
+  const look = SPARK_LOOK;
+  const items = rc.projectiles.items;
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i];
+    if (!p?.active || p.source !== weapon || p.generation === 0) continue;
+    const x = p.renderX(rc.alpha);
+    const y = p.renderY(rc.alpha);
+    if (!rc.isOnScreen(x, y, look.trailLength)) continue;
+    const speed = Math.hypot(p.vx, p.vy) || 1;
+    const backX = -p.vx / speed;
+    const backY = -p.vy / speed;
+    ctx.fillStyle = p.color;
+    for (let k = look.trail; k >= 1; k--) {
+      const d = (k / look.trail) * look.trailLength;
+      const size = Math.max(2, Math.round(p.radius * 2 * (1 - k / (look.trail + 1))));
+      ctx.globalAlpha = look.trailAlpha * (1 - k / (look.trail + 1));
+      ctx.fillRect(
+        Math.round(x + backX * d - size / 2),
+        Math.round(y + backY * d - size / 2),
+        size,
+        size,
+      );
+    }
+    ctx.globalAlpha = 1;
+    const size = Math.round(p.radius * 2);
+    ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+    ctx.fillStyle = look.core;
+    ctx.fillRect(
+      Math.round(x - look.coreSize / 2),
+      Math.round(y - look.coreSize / 2),
+      look.coreSize,
+      look.coreSize,
+    );
   }
   ctx.globalAlpha = 1;
 }
@@ -246,7 +292,7 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       ctx.beginPath();
       for (let i = 0; i < items.length; i++) {
         const p = items[i];
-        if (!p?.active || p.source !== weapon) continue;
+        if (!p?.active || p.source !== weapon || p.generation > 0) continue;
         const x = p.renderX(rc.alpha);
         const y = p.renderY(rc.alpha);
         const r = p.radius * pass;
@@ -259,6 +305,7 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (weapon.superMutation?.fireworks) renderSparks(ctx, weapon, rc);
   },
 
   cardStats(weapon) {
@@ -267,6 +314,14 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       return [
         ['projectiles', formatNumber(weapon.count)],
         ['traverse', formatNumber(lance.pierce)],
+        cooldownStat(weapon.cooldown),
+      ];
+    }
+    const fireworks = weapon.superMutation?.fireworks;
+    if (fireworks) {
+      return [
+        ['projectiles', formatNumber(weapon.count)],
+        ['étincelles', formatNumber(fireworks.sparks)],
         cooldownStat(weapon.cooldown),
       ];
     }
