@@ -89,7 +89,7 @@ export class FireAbilitySystem {
     this.landingCount = 0;
     this.damage = 0;
     for (const e of enemies.items) {
-      if (!e.active) continue;
+      if (!e.active || e.isFrozen(now)) continue;
       const breath = e.type.breath;
       if (breath && !e.enraged && e.hp < e.maxHp * breath.rage.below) {
         e.enraged = true;

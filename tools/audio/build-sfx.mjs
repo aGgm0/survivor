@@ -684,6 +684,42 @@ const SOUNDS = {
       vol: 0.4,
     },
   ],
+  // Objets rares des caisses (2026-12-02). Sablier : le temps « se grippe » (glissé qui
+  // descend) puis un tic-tac d'horloge.
+  'time-stop': [
+    { wave: 'square', duty: 0.25, freq: 1400, to: 120, dur: 0.55, curve: 1.2, vol: 0.35 },
+    { wave: 'triangle', freq: 700, to: 60, dur: 0.6, curve: 1, vol: 0.45 },
+    { wave: 'noise', freq: 6000, dur: 0.03, delay: 0.62, curve: 2, vol: 0.5 },
+    { wave: 'square', duty: 0.5, freq: 1800, dur: 0.025, delay: 0.62, curve: 2, vol: 0.3 },
+    { wave: 'noise', freq: 4500, dur: 0.03, delay: 0.9, curve: 2, vol: 0.45 },
+    { wave: 'square', duty: 0.5, freq: 1350, dur: 0.025, delay: 0.9, curve: 2, vol: 0.25 },
+  ],
+  // Bombe : énorme explosion grave qui roule.
+  'screen-bomb': [
+    { wave: 'noise', freq: 3000, to: 200, dur: 1.1, curve: 1.6, vol: 0.9 },
+    { wave: 'square', duty: 0.5, freq: 110, to: 30, dur: 0.9, curve: 1.4, vol: 0.6 },
+    { wave: 'triangle', freq: 70, to: 25, dur: 1.2, curve: 1.2, vol: 0.7 },
+  ],
+  // Aimant : aspiration qui monte, puis petit tintement.
+  'magnet-pull': [
+    { wave: 'noise', freq: 800, to: 5000, dur: 0.6, attack: 0.3, curve: 1.5, vol: 0.4 },
+    { wave: 'triangle', freq: 200, to: 900, dur: 0.6, attack: 0.2, curve: 1.2, vol: 0.45 },
+    { wave: 'square', duty: 0.25, notes: [1319, 1760], step: 0.07, dur: 0.18, delay: 0.55, curve: 1.5, vol: 0.3 },
+  ],
+  // Bourse : cascade de pièces.
+  purse: [
+    {
+      wave: 'square',
+      duty: 0.25,
+      notes: [1568, 2093, 1760, 2349, 1976, 2637],
+      step: 0.05,
+      dur: 0.36,
+      hold: 0.8,
+      curve: 1.5,
+      vol: 0.35,
+    },
+    { wave: 'noise', freq: 9000, dur: 0.3, curve: 2, vol: 0.15 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

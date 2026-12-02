@@ -30,7 +30,7 @@ export class EnemyShotSystem {
   updateCasters(enemies: Pool<Enemy>, now: number, player: Pick<CircleBody, 'x' | 'y'>): void {
     this.castWarnings = 0;
     for (const e of enemies.items) {
-      const caster = e.active ? e.type.caster : undefined;
+      const caster = e.active && !e.isFrozen(now) ? e.type.caster : undefined;
       if (!caster) continue;
       // Rafale en cours (Chaman élite) : les tirs suivants, visés sur le joueur à chaque fois
       if (e.burstLeft > 0 && now >= e.burstAt) {

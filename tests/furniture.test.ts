@@ -37,7 +37,7 @@ describe('mobilier', () => {
     expect(CRATE).toMatchObject({ speed: 0, contactDamage: 0, knockbackImmune: true, prop: true });
   });
 
-  it('la visée automatique l’ignore (le Trait ne gâche pas de tir dessus)', () => {
+  it('la visée automatique le vise comme un ennemi (2026-12-02)', () => {
     const enemies = new Pool(10, (i) => new Enemy(i));
     enemies.acquire()?.spawn(CRATE, 50, 0);
     const collisions = new CollisionSystem(10);
@@ -46,7 +46,7 @@ describe('mobilier', () => {
       onHit: () => {},
       onKill: () => {},
     });
-    expect(system.findNearest(0, 0, 500)).toBeNull();
+    expect(system.findNearest(0, 0, 500)?.type).toBe(CRATE);
   });
 
   it('le casser ne compte ni comme kill ni dans le damage meter', () => {

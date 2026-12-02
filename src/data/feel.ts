@@ -32,6 +32,9 @@ export const PARTICLES = {
   crateColor: '#9a6b3f',
   /** Level up : anneau d'étincelles qui part du joueur */
   levelUp: { count: 28, speedMin: 260, speedMax: 300, size: 4, life: 0.5 },
+  /** Bombe (objet rare) : grand anneau d'éclats orange autour du joueur */
+  rareBomb: { count: 48, speedMin: 520, speedMax: 640, size: 6, life: 0.8 },
+  rareBombColor: '#ff9e40',
   levelUpColor: '#ffe27a',
 } as const;
 
@@ -168,6 +171,16 @@ export const PLAYER_DEATH = { hold: 0.15, shrink: 0.6, duration: 0.9 } as const;
 export const RESISTED_NUMBERS = { minReduction: 0.15, color: '#9a9a9a' } as const;
 
 /** Trauma ajouté par événement ; `cap` : ce choc seul ne monte pas au-dessus. */
+/**
+ * Sablier (objet rare) : voile bleu sur le monde pendant l'arrêt du temps (le joueur, dessiné
+ * par-dessus, garde ses couleurs) ; il s'efface pendant les dernières `fadeOut` s.
+ */
+export const TIME_STOP_LOOK = {
+  color: '#2a5d9f',
+  alpha: 0.3,
+  fadeOut: 0.6,
+} as const;
+
 export const SHAKE_EVENTS = {
   /** Plafonné : au milieu de la horde, l'écran ne doit pas trembler en continu */
   playerHit: { amount: 0.15, cap: 0.4 },

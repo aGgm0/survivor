@@ -76,6 +76,18 @@ export class GemSystem {
     return collected;
   }
 
+  /** Aimant (objet rare) : toutes les gemmes au sol partent vers le joueur. Renvoie leur nombre. */
+  attractAll(): number {
+    let count = 0;
+    for (const g of this.gems.items) {
+      if (!g.active || g.attracted) continue;
+      g.attracted = true;
+      g.speed = GEM_MAGNET.startSpeed;
+      count++;
+    }
+    return count;
+  }
+
   /** Fige les gemmes (pause, mort) : sans ça l'interpolation les ferait trembler. */
   freeze(): void {
     for (const g of this.gems.items) {

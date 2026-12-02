@@ -23,7 +23,7 @@ export class FuseSystem {
     this.lit = 0;
     this.blastCount = 0;
     for (const e of enemies.items) {
-      const fuse = e.active ? e.type.explodes : undefined;
+      const fuse = e.active && !e.isFrozen(now) ? e.type.explodes : undefined;
       if (!fuse) continue;
       if (e.fuseAt === 0) {
         if (Math.hypot(player.x - e.x, player.y - e.y) > fuse.triggerRange) continue;

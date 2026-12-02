@@ -36,11 +36,18 @@ function fingerprint(seed: number, limit: number, characterId?: string, forced?:
   };
 }
 
+/** ms : une partie de 3 min prend 1 à 5 s ; 5 s (le défaut) ne laissait plus de marge */
+const LONG_RUN_TIMEOUT = 20_000;
+
 describe('empreinte des parties (refactors sans changement de gameplay)', () => {
   for (const c of CHARACTERS) {
-    it(`perso ${c.id}, 3 min`, () => {
-      expect(fingerprint(7, 180, c.id)).toMatchSnapshot();
-    });
+    it(
+      `perso ${c.id}, 3 min`,
+      () => {
+        expect(fingerprint(7, 180, c.id)).toMatchSnapshot();
+      },
+      LONG_RUN_TIMEOUT,
+    );
   }
   // Chaque arme au niveau max, sans mutation puis avec chacune : tous les comportements passent.
   for (const def of Object.values(WEAPONS)) {

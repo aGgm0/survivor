@@ -41,7 +41,14 @@ export class MovementSystem {
     const items = enemies.items;
     for (let i = 0; i < items.length; i++) {
       const e = items[i];
-      if (e?.active) this.steer(e, i, targetX, targetY, dt, now);
+      if (!e?.active) continue;
+      // Figé par le Sablier : immobile, même sous les coups (pas de recul)
+      if (e.isFrozen(now)) {
+        this.nextVx[i] = 0;
+        this.nextVy[i] = 0;
+        continue;
+      }
+      this.steer(e, i, targetX, targetY, dt, now);
     }
     for (let i = 0; i < items.length; i++) {
       const e = items[i];

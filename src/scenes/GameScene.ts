@@ -38,7 +38,8 @@ import { BOSS_ABILITIES } from '../data/waves';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { BOSS_CHALLENGES } from '../data/characters';
-import { FURNITURE, PICKUPS } from '../data/furniture';
+import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
+import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
 import { applyShopBonuses } from '../data/shop';
 import { PickupSystem } from '../systems/PickupSystem';
 import { BossAbilitySystem } from '../systems/BossAbilitySystem';
@@ -96,6 +97,10 @@ const WEAPON_SEED_SALT = 0x6b43a9b5;
 const PARTICLE_SEED_SALT = 0xc2b2ae35;
 /** Idem pour l'or lâché par les ennemis (séparé : n'influe pas sur le reste de la partie) */
 const GOLD_SEED_SALT = 0x165667b1;
+/** Constante quelconque pour la seed du tirage des objets rares (séparé : la partie ne change pas) */
+const LOOT_SEED_SALT = 0x27220a95;
+/** s : flash des élites touchées par la Bombe */
+const BOMB_FLASH = 0.15;
 
 /**
  * Ce dont la scène a besoin. Les `Pick` ne demandent que les méthodes utilisées :
@@ -193,6 +198,10 @@ export class GameScene implements Scene, Build {
   private readonly feedback: Feedback;
   /** Tirages de l'or des ennemis : à part, pour qu'ajouter de l'or ne change pas les autres tirages */
   private readonly goldRng: Rng;
+  /** Objets rares des caisses : aléatoire à part */
+  private readonly lootRng: Rng;
+  /** Sablier : les ennemis ordinaires restent figés jusqu'à cet instant (temps de partie) */
+  private timeStopUntil = -Infinity;
   readonly gems = new GemSystem();
   /** Rangs de boutique de cette partie, et le bonus d'XP qu'ils donnent (Sagesse) */
   private readonly shopRanks: Readonly<Record<string, number>>;
@@ -318,6 +327,7 @@ export class GameScene implements Scene, Build {
       PARTICLES.drag,
     );
     this.goldRng = new Rng(seed ^ GOLD_SEED_SALT);
+    this.lootRng = new Rng(seed ^ LOOT_SEED_SALT);
     this.feedback = new Feedback(
       {
         camera: this.camera,
@@ -435,6 +445,16 @@ export class GameScene implements Scene, Build {
     return this.elapsed;
   }
 
+  /** s d'arrêt du temps restantes (Sablier), 0 hors arrêt : voile bleu du rendu. */
+  get timeStopLeft(): number {
+    return Math.max(0, this.timeStopUntil - this.elapsed);
+  }
+
+  /** Vrai pendant l'arrêt du temps du Sablier (écran bleuté, projectiles ennemis figés). */
+  get isTimeStopped(): boolean {
+    return this.elapsed < this.timeStopUntil;
+  }
+
   get isPaused(): boolean {
     return this.paused;
   }
@@ -520,6 +540,7 @@ export class GameScene implements Scene, Build {
       }
       this.spawner.update(dt, this.stageTime, this.player.x, this.player.y);
     }
+    this.freezeNewcomers();
     // Musique du boss tant qu'un boss est en vie (le lecteur ne fait rien si elle joue déjà), et
     // dans l'arène. Parcourir le pool à chaque update est bon marché : ~900 cases, aucune allocation.
     this.deps.music?.play(
@@ -588,6 +609,9 @@ export class GameScene implements Scene, Build {
     if (this.pickups.heal > 0) {
       this.player.heal(this.pickups.heal);
       this.feedback.healed();
+    }
+    for (const kind of RARE_KINDS) {
+      for (let n = this.pickups.rares[kind]; n > 0; n--) this.useRare(kind);
     }
     this.damageNumbers.update(dt);
     this.effects.update(dt);
@@ -784,6 +808,11 @@ export class GameScene implements Scene, Build {
 
   /** Butin d'un meuble : or (un peu plus en fin de partie) ou nourriture. Tiré avec l'aléatoire du jeu. */
   private dropLoot(x: number, y: number): void {
+    // Objet rare : tiré à part (la partie garde les mêmes tirages), à la place du butin normal
+    if (this.stageTime >= RARE_DROPS.from && this.lootRng.next() < RARE_DROPS.chance) {
+      this.pickups.drop(this.rollRare(), 0, x, y);
+      return;
+    }
     if (this.rng.next() < FURNITURE.goldChance) {
       const bonus = Math.floor(this.stageTime / FURNITURE.goldBonusEvery);
       this.pickups.drop('gold', this.rng.int(FURNITURE.goldMin, FURNITURE.goldMax) + bonus, x, y);
@@ -831,9 +860,90 @@ export class GameScene implements Scene, Build {
    * Projectiles ennemis et flammes au sol : ils avancent ou s'éteignent, et ceux qui touchent le
    * joueur le blessent.
    */
+  /** Tirage pondéré d'un objet rare (RARE_DROPS.weights). */
+  private rollRare(): RareKind {
+    const w = RARE_DROPS.weights;
+    let total = 0;
+    for (const k of RARE_KINDS) total += w[k];
+    let roll = this.lootRng.range(0, total);
+    for (const k of RARE_KINDS) {
+      roll -= w[k];
+      if (roll < 0) return k;
+    }
+    return 'purse';
+  }
+
+  /** Objet rare ramassé (aussi par le menu F2). */
+  useRare(kind: RareKind): void {
+    switch (kind) {
+      case 'purse':
+        this.gold += RARE_DROPS.purseGold;
+        this.feedback.rarePurse();
+        return;
+      case 'magnet':
+        this.gems.attractAll();
+        this.feedback.rareMagnet();
+        return;
+      case 'bomb':
+        this.screenBomb();
+        return;
+      case 'hourglass':
+        this.timeStop();
+        return;
+    }
+  }
+
+  /**
+   * Bombe : les ennemis ordinaires à l'écran meurent (XP et kills comptés, hors damage meter),
+   * les élites perdent une part de leurs PV max, les boss rien.
+   */
+  private screenBomb(): void {
+    const halfW = LOGICAL_WIDTH / 2;
+    const halfH = LOGICAL_HEIGHT / 2;
+    const { x, y } = this.player;
+    for (const e of this.enemies.items) {
+      if (!e.active || e.type.prop || e.type.boss) continue;
+      if (Math.abs(e.x - x) > halfW + e.type.radius || Math.abs(e.y - y) > halfH + e.type.radius)
+        continue;
+      if (e.type.elite) {
+        e.hp -= e.maxHp * RARE_DROPS.bombEliteDamage;
+        e.flashUntil = this.elapsed + BOMB_FLASH;
+        if (e.hp <= 0) this.killEnemy(e);
+        continue;
+      }
+      this.killEnemy(e);
+    }
+    this.feedback.rareBomb(x, y);
+  }
+
+  /**
+   * Sablier : les ennemis présents se figent (boss et élites moins longtemps) ; ceux qui
+   * apparaissent pendant l'arrêt du temps aussi (`freezeNewcomers`).
+   */
+  private timeStop(): void {
+    this.timeStopUntil = this.elapsed + RARE_DROPS.timeStop;
+    for (const e of this.enemies.items) {
+      if (!e.active || e.type.prop) continue;
+      const big = e.type.boss === true || e.type.elite === true;
+      e.freeze(this.elapsed, big ? RARE_DROPS.timeStopBig : RARE_DROPS.timeStop);
+    }
+    this.feedback.rareTimeStop();
+  }
+
+  /** Pendant l'arrêt du temps : les ennemis ordinaires qui viennent d'apparaître se figent aussi. */
+  private freezeNewcomers(): void {
+    if (!this.isTimeStopped) return;
+    for (const e of this.enemies.items) {
+      if (!e.active || e.type.prop || e.type.boss || e.type.elite) continue;
+      if (e.frozenUntil < this.timeStopUntil)
+        e.freeze(this.elapsed, this.timeStopUntil - this.elapsed);
+    }
+  }
+
   private applyShotDamage(dt: number): void {
-    const damage =
-      this.enemyShots.update(dt, this.player) + this.groundFires.update(this.elapsed, this.player);
+    // Sablier : les sorts en vol restent figés (ni déplacés, ni dangereux)
+    const shots = this.isTimeStopped ? 0 : this.enemyShots.update(dt, this.player);
+    const damage = shots + this.groundFires.update(this.elapsed, this.player);
     if (damage <= 0 || this.god || this.player.isDead) return;
     this.player.takeHit(damage);
     this.feedback.playerHit();
@@ -876,8 +986,10 @@ export class GameScene implements Scene, Build {
         continue;
       }
       if (this.god) continue; // menu de test : invincible
-      // Kamikaze (0 dégâts au contact) : il ne frappe pas, il explose (voir updateFuses)
+      // Kamikaze (0 dégâts au contact) : il ne frappe pas, il explose (voir updateFuses).
+      // Figé par le Sablier : il ne frappe pas non plus.
       if (!e?.active || e.type.contactDamage === 0 || this.elapsed < e.nextContactHitAt) continue;
+      if (e.isFrozen(this.elapsed)) continue;
       // Chargeur : coup de corne plus fort s'il touche pendant sa charge
       const hit =
         e.chargeState === 'dash' && e.type.charges ? e.type.charges.damage : e.type.contactDamage;
@@ -1159,6 +1271,16 @@ export class GameScene implements Scene, Build {
         return;
       case 'leaveArena':
         if (this.duel.inArena) this.leaveArena();
+        return;
+      case 'rare':
+        if (!action.drop) {
+          this.useRare(action.item);
+          return;
+        }
+        // Les 4 en ligne, à 120 px devant le joueur : on les voit, puis on va les ramasser
+        RARE_KINDS.forEach((item, k) => {
+          this.pickups.drop(item, 0, player.x + (k - 1.5) * 50, player.y - 120);
+        });
         return;
       case 'killAll':
         for (const e of this.enemies.items) {

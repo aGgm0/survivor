@@ -71,6 +71,11 @@ export const SFX = {
   'blade-land': { volume: 0.5, minGap: 0.05, maxVoices: 3, pitchJitter: 0.08 },
   'champion-roar': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'duel-victory': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  // Objets rares des caisses (2026-12-02)
+  'time-stop': { volume: 0.65, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'screen-bomb': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'magnet-pull': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  purse: { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**

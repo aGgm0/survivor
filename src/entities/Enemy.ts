@@ -108,6 +108,8 @@ export class Enemy implements Poolable {
   abilityRate = 1;
   /** Instant (temps de partie, en s) à partir duquel il peut de nouveau toucher le joueur. */
   nextContactHitAt = 0;
+  /** Sablier (objet rare) : figé jusqu'à cet instant (temps de partie, en s) */
+  frozenUntil = -Infinity;
   /** Instant (temps de partie, en s) jusqu'auquel il est affiché en blanc (vient d'être touché). */
   flashUntil = -Infinity;
   /**
@@ -130,6 +132,44 @@ export class Enemy implements Poolable {
    */
   get untouchable(): boolean {
     return this.fuseAt > 0 || this.airborne;
+  }
+
+  /** Figé par le Sablier : ne bouge pas, n'attaque pas, ne frappe pas au contact. */
+  isFrozen(now: number): boolean {
+    return now < this.frozenUntil;
+  }
+
+  /**
+   * Fige l'ennemi `duration` s. Ses attaques prévues sont repoussées d'autant : sans ça, toutes
+   * celles dont la date passe pendant le gel partiraient d'un coup au dégel (mèche comprise).
+   */
+  freeze(now: number, duration: number): void {
+    const until = now + duration;
+    // Déjà figé plus longtemps : rien à faire. Sinon on ne décale que du temps en plus.
+    const shift = until - Math.max(now, this.frozenUntil);
+    if (shift <= 0) return;
+    this.frozenUntil = until;
+    const later = (t: number): number => (t > now && Number.isFinite(t) ? t + shift : t);
+    this.chargeUntil = later(this.chargeUntil);
+    this.nextChargeAt = later(this.nextChargeAt);
+    this.nextSummonAt = later(this.nextSummonAt);
+    this.summonAt = later(this.summonAt);
+    this.fuseAt = later(this.fuseAt);
+    this.castAt = later(this.castAt);
+    this.nextCastAt = later(this.nextCastAt);
+    this.burstAt = later(this.burstAt);
+    this.gazeUntil = later(this.gazeUntil);
+    this.nextGazeAt = later(this.nextGazeAt);
+    this.trailAt = later(this.trailAt);
+    this.leapAirAt = later(this.leapAirAt);
+    this.leapUntil = later(this.leapUntil);
+    this.nextLeapAt = later(this.nextLeapAt);
+    this.breathUntil = later(this.breathUntil);
+    this.nextBreathAt = later(this.nextBreathAt);
+    this.breathHitAt = later(this.breathHitAt);
+    this.rainAt = later(this.rainAt);
+    this.nextRainAt = later(this.nextRainAt);
+    this.nextContactHitAt = later(this.nextContactHitAt);
   }
 
   /** En plein bond (Bête de feu) : passe au-dessus de tout, ni touchée ni au contact du joueur. */
@@ -236,6 +276,7 @@ export class Enemy implements Poolable {
     this.xpMult = hpMult;
     this.nextContactHitAt = 0;
     this.flashUntil = -Infinity; // jamais flashé : le 1er coup flashe toujours
+    this.frozenUntil = -Infinity;
     this.orbitHitAt.fill(0);
     this.nextAuraHitAt = 0;
     this.nextZoneHitAt = 0;

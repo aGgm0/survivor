@@ -1,4 +1,5 @@
 import { ENEMY_TYPE_LIST } from '../data/enemies';
+import { RARE_KINDS, type RareKind } from '../data/furniture';
 import { PASSIVES } from '../data/upgrades';
 
 /** Noms provisoires des nouveaux ennemis dans le menu de test (le jeu n'affiche pas encore de noms) */
@@ -42,6 +43,8 @@ export type DevAction =
   /** Donjon du duel (0.4) : ouvrir le portail devant le joueur, quitter l'arène (essai) */
   | { readonly kind: 'portal' }
   | { readonly kind: 'leaveArena' }
+  /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
+  | { readonly kind: 'rare'; readonly item: RareKind; readonly drop: boolean }
   | { readonly kind: 'close' };
 
 /** État affiché par le panneau (fourni par la scène après chaque action). */
@@ -83,6 +86,14 @@ const TIME_JUMPS: readonly (readonly [string, number])[] = [
  * Comme les autres menus, les clics sont seulement mémorisés ; la scène les applique dans son
  * update. Toute action transforme la partie en « partie de test » (pas enregistrée au profil).
  */
+/** Noms des objets rares dans le menu de test */
+const RARE_NAMES: Readonly<Record<RareKind, string>> = {
+  hourglass: 'Sablier',
+  purse: 'Bourse',
+  bomb: 'Bombe',
+  magnet: 'Aimant',
+};
+
 export class DevPanel {
   private readonly actions: DevAction[] = [];
   /** Éléments à mettre à jour par `refresh`, par clé (ex. "w:sword", "p:size") */
@@ -174,6 +185,14 @@ export class DevPanel {
       this.button('Quitter l’arène', { kind: 'leaveArena' }),
     );
 
+    const rares = this.section('Objets rares');
+    for (const item of RARE_KINDS) {
+      rares.append(this.button(RARE_NAMES[item], { kind: 'rare', item, drop: false }));
+    }
+    rares.append(
+      this.button('Poser les 4 au sol', { kind: 'rare', item: 'hourglass', drop: true }),
+    );
+
     const enemies = this.section('Ennemis');
     enemies.append(
       this.button('+100', { kind: 'spawn', count: 100 }),
@@ -201,6 +220,7 @@ export class DevPanel {
       passives,
       time,
       duel,
+      rares,
       enemies,
       this.button('Fermer (F2)', { kind: 'close' }),
     );

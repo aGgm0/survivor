@@ -77,9 +77,10 @@ export class WeaponSystem {
     let bestDistSq = range * range;
     for (let i = 0; i < count; i++) {
       const e = candidates[i];
-      // La visée automatique ignore le mobilier (on ne gâche pas un tir sur un tonneau) et les
-      // ennemis intouchables (Kamikaze mèche allumée).
-      if (!e?.active || e.type.prop || e.untouchable) continue;
+      // La visée automatique vise aussi les coffres, comme un ennemi (demandé le 2026-12-02 :
+      // ils n'étaient cassés qu'en marchant dessus ou par hasard), mais pas les ennemis
+      // intouchables (Kamikaze mèche allumée).
+      if (!e?.active || e.untouchable) continue;
       const dx = e.x - x;
       const dy = e.y - y;
       const distSq = dx * dx + dy * dy;

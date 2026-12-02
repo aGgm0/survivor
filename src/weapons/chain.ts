@@ -42,9 +42,9 @@ function alreadyHit(e: Enemy): boolean {
   return false;
 }
 
-/** Ennemi actif, pas du mobilier ni intouchable (Kamikaze mèche allumée), pas encore touché par cette décharge. */
+/** Ennemi actif (coffres compris), pas intouchable (Kamikaze mèche allumée), pas encore touché par cette décharge. */
 function eligible(e: Enemy | undefined): e is Enemy {
-  return e !== undefined && e.active && !e.type.prop && !e.untouchable && !alreadyHit(e);
+  return e !== undefined && e.active && !e.untouchable && !alreadyHit(e);
 }
 
 /** Le plus proche de (x, y) à moins de `range`, parmi ceux pas encore touchés ; null sinon. */

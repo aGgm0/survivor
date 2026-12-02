@@ -71,7 +71,7 @@ export class BossAbilitySystem {
     this.gazeShots = 0;
     this.gazeDamage = 0;
     for (const e of enemies.items) {
-      if (!e.active) continue;
+      if (!e.active || e.isFrozen(now)) continue;
       if (e.type.gaze) this.updateGaze(e, e.type.gaze, now, playerX, playerY, playerRadius);
       // Charge à ses propres réglages (Chargeurs, boss à l'œil) ; les boss font trembler l'écran
       if (e.type.charges) {

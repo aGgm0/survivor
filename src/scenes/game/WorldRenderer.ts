@@ -15,6 +15,7 @@ import {
   HP_BARS,
   LEAP_TELEGRAPH,
   SUMMON_TELEGRAPH,
+  TIME_STOP_LOOK,
 } from '../../data/feel';
 import {
   ENEMY_ANIM_OFFSET,
@@ -102,6 +103,8 @@ export interface WorldView {
   /** Donjon du duel (portail, arène) et temps de partie sans le duel (fermeture du portail) */
   readonly duel: Duel;
   readonly stageTime: number;
+  /** s d'arrêt du temps restantes (Sablier) ; 0 hors arrêt */
+  readonly timeStopLeft: number;
 }
 
 /** Icône de résistance de chaque type de dégâts (bouclier gris, bouclier bleu) */
@@ -181,6 +184,7 @@ export class WorldRenderer {
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
     this.renderEliteRings(ctx, alpha);
     this.renderEliteBars(ctx, alpha);
+    this.renderTimeStop(ctx);
     this.world.player.render(ctx, alpha, this.deps.sprites);
     this.renderPlayerBar(ctx, alpha);
     this.renderWeapons(ctx, alpha, 'above'); // orbes, projectiles
@@ -192,6 +196,18 @@ export class WorldRenderer {
   }
 
   /** Barre de PV au-dessus des mini-boss : on suit leur combat au milieu de la horde. */
+  /** Voile bleu de l'arrêt du temps, sur tout ce qui est déjà dessiné (pas sur le joueur). */
+  private renderTimeStop(ctx: CanvasRenderingContext2D): void {
+    const left = this.world.timeStopLeft;
+    if (left <= 0) return;
+    const cam = this.world.camera;
+    ctx.save();
+    ctx.globalAlpha = TIME_STOP_LOOK.alpha * Math.min(1, left / TIME_STOP_LOOK.fadeOut);
+    ctx.fillStyle = TIME_STOP_LOOK.color;
+    ctx.fillRect(cam.left, cam.top, cam.right - cam.left, cam.bottom - cam.top);
+    ctx.restore();
+  }
+
   private renderEliteBars(ctx: CanvasRenderingContext2D, alpha: number): void {
     const skin = this.deps.hpBars;
     const items = this.world.enemies.items;

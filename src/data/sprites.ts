@@ -608,6 +608,81 @@ export const PICKUP_SPRITES = {
   food: { anim: 'flask_red', scale: 2, frameTime: 1 },
 } as const;
 
+/**
+ * Objets rares des caisses : petits dessins en pixels (une lettre = une couleur, `.` = vide),
+ * dessinés ×3 (plus gros que les pièces). Ni sablier, ni bourse, ni aimant dans le pack 0x72 ;
+ * la bombe prend celle du pack quand il est chargé.
+ */
+export interface PixelArt {
+  readonly rows: readonly string[];
+  readonly palette: Readonly<Record<string, string>>;
+}
+export const RARE_PIXEL_ART: Readonly<Record<'hourglass' | 'purse' | 'bomb' | 'magnet', PixelArt>> =
+  {
+    hourglass: {
+      rows: [
+        'wwwwwwwwww',
+        '.gssssssg.',
+        '.gssssssg.',
+        '..gssssg..',
+        '...gssg...',
+        '....gg....',
+        '....sg....',
+        '...g.sg...',
+        '..g..s.g..',
+        '.g..sss.g.',
+        '.gssssssg.',
+        'wwwwwwwwww',
+      ],
+      palette: { w: '#8d5a2b', g: '#bfe3ff', s: '#ffd54f' },
+    },
+    purse: {
+      rows: [
+        '..dd..dd..',
+        '...dyyd...',
+        '...yyyy...',
+        '..dbbbbd..',
+        '.dbbbbbbd.',
+        'dbbbyybbbd',
+        'dbbyyyybbd',
+        'dbbbyybbbd',
+        'dbbbbbbbbd',
+        '.dddddddd.',
+      ],
+      palette: { d: '#5a3a1a', b: '#a8743a', y: '#ffd54f' },
+    },
+    bomb: {
+      rows: [
+        '.......yo.',
+        '......d...',
+        '...kkkd...',
+        '..kkkkkk..',
+        '.kkwkkkkk.',
+        '.kwkkkkkk.',
+        '.kkkkkkkk.',
+        '.kkkkkkkk.',
+        '..kkkkkk..',
+        '...kkkk...',
+      ],
+      palette: { k: '#2b2b3a', w: '#8888a8', d: '#8d5a2b', y: '#ffd54f', o: '#ff7043' },
+    },
+    magnet: {
+      rows: [
+        '..rrrrrr..',
+        '.rrRRRRrr.',
+        'rrR....Rrr',
+        'rR......Rr',
+        'rR......Rr',
+        'rR......Rr',
+        'ww......ww',
+        'ww......ww',
+      ],
+      palette: { r: '#e53935', R: '#8e1c1c', w: '#e0e0e0' },
+    },
+  };
+/** Bombe du pack (animation), quand l'atlas est chargé */
+export const RARE_BOMB_SPRITE = { anim: 'bomb', scale: 3, frameTime: 0.15 } as const;
+
 /** Apparence d'un type d'ennemi par son id ; undefined = forme simple. */
 export function enemySprite(typeId: string): SpriteDef | undefined {
   return (ENEMY_SPRITES as Readonly<Record<string, SpriteDef | undefined>>)[typeId];

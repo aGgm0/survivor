@@ -31,6 +31,8 @@ const ENEMY_HIT_FLASH = 0.08;
 const ENEMY_FLASH_GAP = 0.25;
 /** Constante quelconque pour dériver la seed des étincelles d'aura de celle du jeu */
 const AURA_SEED_SALT = 0x27d4eb2f;
+/** px : explosion de la Bombe (objet rare), dessinée en grand autour du joueur */
+const BOMB_BLAST_SIZE = 480;
 
 export interface FeedbackDeps {
   readonly camera: Camera;
@@ -212,6 +214,34 @@ export class Feedback implements RunEvents {
 
   duelWon(): void {
     this.sound('duel-victory');
+  }
+
+  /** Objets rares des caisses */
+  rarePurse(): void {
+    this.sound('purse');
+  }
+
+  rareMagnet(): void {
+    this.sound('magnet-pull');
+  }
+
+  rareBomb(x: number, y: number): void {
+    // Gerbe de l'explosion des Mines, à la taille de l'écran ; gros tremblement
+    this.deps.effects.play('blast', x, y, BOMB_BLAST_SIZE, 0);
+    this.deps.particles.burst(
+      x,
+      y,
+      PARTICLES.rareBomb,
+      PARTICLES.rareBombColor,
+      PARTICLES.rareBomb.count,
+      true,
+    );
+    this.sound('screen-bomb');
+    this.shake('bossKill');
+  }
+
+  rareTimeStop(): void {
+    this.sound('time-stop');
   }
 
   kamikazeBlast(x: number, y: number, radius: number): void {
