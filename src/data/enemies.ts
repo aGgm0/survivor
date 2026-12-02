@@ -447,11 +447,12 @@ export const ENEMY_TYPES = {
     knockbackFactor: 0.4, // en marche ; aucun recul pendant l'annonce et la charge
     goldChance: 0.03,
     // ≈ 250 px de charge (comme le boss de 5:00), annonce un peu plus courte que la sienne
+    // 2026-12-02 (« nerf ») : annonce 0,6 → 0,8 s, 450 → 380 px/s, même distance (≈ 250 px)
     charges: {
       triggerRange: 260,
-      windup: 0.6,
-      speed: 450,
-      duration: 0.55,
+      windup: 0.8,
+      speed: 380,
+      duration: 0.65,
       interval: 4,
       damage: 20,
     },
@@ -578,13 +579,13 @@ export const ENEMY_TYPES = {
     knockbackFactor: 0.3,
     slowResist: 1,
     // Même distance que le Chargeur (≈ 250 px). 900 px/s (×2) → 700 (2026-11-29 : « un peu trop
-    // rapide ») → 500 (2026-12-02 : « ridicule ») : presque la vitesse du Chargeur, il reste
-    // dangereux par ses 2 charges enchaînées et son annonce 2 fois plus courte
+    // rapide ») → 500 (2026-12-02 : « ridicule ») → 420, annonce 0,3 → 0,4 s (2026-12-02, nerf
+    // des Chargeurs) : il reste dangereux par ses 2 charges enchaînées et son annonce courte
     charges: {
       triggerRange: 260,
-      windup: 0.3,
-      speed: 500,
-      duration: 0.495,
+      windup: 0.4,
+      speed: 420,
+      duration: 0.59,
       interval: 4,
       damage: 35,
       chain: 2,

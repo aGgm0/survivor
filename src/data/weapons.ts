@@ -67,6 +67,18 @@ export interface SuperMutationDef {
    * (1 + `gainPerHit` × n) des dégâts, `maxMult` au plus. Vitesse et durée de vie multipliées
    * (portée = leur produit), zone de contact ×`radiusMult`.
    */
+  readonly moons?: {
+    /** Lunes autour de chaque orbe, à `distance` px de son centre (× Taille) */
+    readonly perOrb: number;
+    readonly distance: number;
+    /** Rayon d'une lune, en part du rayon de l'orbe */
+    readonly radiusMult: number;
+    /** rad/s ; négatif : sens inverse des orbes */
+    readonly angularSpeed: number;
+    readonly damageMult: number;
+    readonly knockbackMult: number;
+    readonly color: string;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -809,7 +821,22 @@ export const WEAPONS = {
         name: 'Orbes géants',
         short: 'Og',
         description: '3 orbes ×2,2 · dégâts ×2,5 · rotation ×0,85 · pénétration +60',
-        superMutation: { name: 'Système solaire', description: '+2 lunes par orbe' },
+        superMutation: {
+          name: 'Système solaire',
+          description: '+2 lunes par orbe · lunes ×0,75 des dégâts · rotation inverse',
+          coded: true,
+          // Les lunes balaient de ≈ 76 à 200 px du joueur : elles comblent le trou entre lui et
+          // ses orbes. Recul ×0,5 : sinon plus personne n'arrive au contact (retour de la 0.1.2)
+          moons: {
+            perOrb: 2,
+            distance: 55,
+            radiusMult: 0.45,
+            angularSpeed: -6,
+            damageMult: 0.75,
+            knockbackMult: 0.5,
+            color: '#ffe7a8',
+          },
+        },
         color: '#e040fb',
         count: 3,
         orbRadiusMult: 2.2,
@@ -910,6 +937,8 @@ export const WEAPONS = {
  * une fois pour toutes.
  */
 export const MAX_ORBS = 13;
+/** Lunes au plus (Système solaire : 2 par orbe) */
+export const MAX_MOONS = MAX_ORBS * 2;
 
 /** Toutes les armes du jeu (ordre d'affichage, armes à débloquer au level up...). */
 export const WEAPON_LIST: readonly WeaponDef[] = Object.values(WEAPONS);

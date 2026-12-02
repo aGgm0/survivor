@@ -64,6 +64,11 @@ export class Weapon {
   pulseIndex = 0;
   angle = 0;
   prevAngle = 0;
+  /** Système solaire : angle des lunes (autour de leur orbe), rayon et distance (px, × Taille) */
+  moonAngle = 0;
+  prevMoonAngle = 0;
+  moonRadius = 0;
+  moonDistance = 0;
   /** Dégâts réellement infligés (sans l'excédent sur un ennemi déjà presque mort) */
   totalDamage = 0;
   kills = 0;

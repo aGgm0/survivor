@@ -38,9 +38,9 @@ describe('Chargeur (0.4, bloc B)', () => {
     });
     expect(CHARGE).toEqual({
       triggerRange: 260,
-      windup: 0.6,
-      speed: 450,
-      duration: 0.55,
+      windup: 0.8,
+      speed: 380,
+      duration: 0.65,
       interval: 4,
       damage: 20,
     });
@@ -101,7 +101,7 @@ describe('Chargeur (0.4, bloc B)', () => {
     e.spawn(CHARGER, scene.player.x + 150, scene.player.y);
     const hp = scene.player.hp;
     // Annonce puis charge : il traverse le joueur
-    for (let i = 0; i < 60 && scene.player.hp === hp; i++) scene.update(DT);
+    for (let i = 0; i < 90 && scene.player.hp === hp; i++) scene.update(DT);
     expect(hp - scene.player.hp).toBeCloseTo(CHARGE.damage, 0);
   });
 });

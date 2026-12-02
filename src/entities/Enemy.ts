@@ -1,7 +1,7 @@
 import { lerp } from '../core/math';
 import type { Poolable } from '../core/Pool';
 import { ENEMY_TYPES, tieredResistances, type EnemyType, type Resistances } from '../data/enemies';
-import { MAX_ORBS } from '../data/weapons';
+import { MAX_MOONS, MAX_ORBS } from '../data/weapons';
 import type { Weapon } from './Weapon';
 
 /** Un ennemi. Les instances vivent dans un Pool : on ne les crée jamais en cours de partie. */
@@ -116,7 +116,8 @@ export class Enemy implements Poolable {
    * Pour chaque orbe (index = n° de l'orbe) : instant à partir duquel il peut de nouveau le
    * toucher. Tableau typé créé une seule fois avec l'ennemi : aucune allocation en jeu.
    */
-  readonly orbitHitAt = new Float64Array(MAX_ORBS);
+  // Orbes, puis lunes du Système solaire (case MAX_ORBS + n° de la lune)
+  readonly orbitHitAt = new Float64Array(MAX_ORBS + MAX_MOONS);
   /** Instant (temps de partie, en s) à partir duquel l'aura peut de nouveau le brûler. */
   nextAuraHitAt = 0;
   /** Zones au sol (Chausse-trapes) : temps de partie du prochain coup possible (horloge à part) */

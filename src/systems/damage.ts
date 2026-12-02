@@ -43,6 +43,7 @@ const DAMAGE_CEIL_EPSILON = 1e-6;
  * Blesse un ennemi avec une arme. Point de passage unique pour toutes les armes
  * (projectile, aura, orbite) : les stats du damage meter et le recul restent cohérents.
  * (`dirX`, `dirY`) : direction du recul, de longueur 1 (ex. sens du projectile).
+ * `knockbackMult` : part du recul de l'arme (lunes du Système solaire : ×0,5).
  * Les dégâts sont réduits par la résistance de l'ennemi au type de l'arme (moins sa
  * pénétration), puis arrondis à l'entier supérieur ; jamais moins de MIN_DAMAGE.
  */
@@ -54,6 +55,7 @@ export function damageEnemy(
   dirX: number,
   dirY: number,
   kind: HitKind = 'direct',
+  knockbackMult = 1,
 ): void {
   // Kamikaze mèche allumée : aucune arme ne le blesse ni ne le repousse, il explose forcément.
   if (enemy.untouchable) return;
@@ -79,7 +81,7 @@ export function damageEnemy(
     events.onKill(enemy);
     return;
   }
-  applyKnockback(enemy, source.knockback, dirX, dirY);
+  applyKnockback(enemy, source.knockback * knockbackMult, dirX, dirY);
 }
 
 /**

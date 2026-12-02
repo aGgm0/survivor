@@ -130,7 +130,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [fast, 20],
       [tank, 20],
       [armored, 15],
-      [charger, 3], // 10 → 3 (2026-12-02) : plus solides, bien moins nombreux
+      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
     ],
     hpMult: 4,
     speedMult: 1.45,
@@ -144,7 +144,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [fast, 20],
       [tank, 15],
       [armored, 15],
-      [charger, 3], // 10 → 3 (2026-12-02) : plus solides, bien moins nombreux
+      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
       [shaman, 7],
       [kamikaze, 3],
     ],
@@ -176,7 +176,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [fast, 20],
       [armored, 15],
       [tank, 10],
-      [charger, 3], // 10 → 3 (2026-12-02) : plus solides, bien moins nombreux
+      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
       [shaman, 8],
       [splitter, 7],
       [kamikaze, 5],
@@ -194,7 +194,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [fast, 20],
       [armored, 15],
       [tank, 10],
-      [charger, 3], // 10 → 3 (2026-12-02) : plus solides, bien moins nombreux
+      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
       [splitter, 10],
       [shaman, 8],
       [kamikaze, 5],
@@ -212,7 +212,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [fast, 25],
       [armored, 12],
       [splitter, 10],
-      [charger, 3], // 10 → 3 (2026-12-02) : plus solides, bien moins nombreux
+      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
       [tank, 8],
       [shaman, 5],
       [kamikaze, 5],
@@ -232,7 +232,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [splitter, 12],
       [armored, 10],
       [kamikaze, 8],
-      [charger, 8],
+      [charger, 4], // 8 → 4 (2026-12-02)
       [tank, 5],
       [shaman, 2],
       [swarm, 1],
@@ -255,7 +255,7 @@ const DUNGEON_BONUS_WAVES: readonly BonusWaveDef[] = [
   // 16:30 – 17:00 : Kamikazes (≈ 60), juste après la sortie du duel
   { start: 990, end: 1020, type: kamikaze, perSecond: 2 },
   // 19:00 – 19:30 : Chargeurs (≈ 15 ; 1,5/s → 0,5/s le 2026-12-02 : ils sont bien plus solides)
-  { start: 1140, end: 1170, type: charger, perSecond: 0.5 },
+  { start: 1140, end: 1170, type: charger, perSecond: 0.25 }, // 0,5 → 0,25 (≈ 7)
 ];
 
 /** Mini-boss : PV et vitesse de la vague en cours. */
