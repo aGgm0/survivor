@@ -310,6 +310,10 @@ export class Feedback implements RunEvents {
       this.sound('void-lance');
       return;
     }
+    if (source.superMutation?.belt) {
+      this.sound('rune-belt');
+      return;
+    }
     const name =
       def.kind === 'projectile' && def.look === 'arrow' ? ARROW_FIRE_SOUND : FIRE_SOUNDS[def.kind];
     if (name) this.sound(name);

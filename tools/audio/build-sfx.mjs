@@ -748,7 +748,16 @@ const SOUNDS = {
   // Guillotine (super mutation) : la lame siffle en tombant, puis choc sec et métallique
   guillotine: [
     { wave: 'noise', freq: 2500, to: 8000, dur: 0.09, curve: 0.6, vol: 0.4 },
-    { wave: 'square', duty: 0.12, freq: 1400, to: 500, dur: 0.06, delay: 0.08, curve: 2.5, vol: 0.35 },
+    {
+      wave: 'square',
+      duty: 0.12,
+      freq: 1400,
+      to: 500,
+      dur: 0.06,
+      delay: 0.08,
+      curve: 2.5,
+      vol: 0.35,
+    },
     { wave: 'noise', freq: 3000, to: 600, dur: 0.08, delay: 0.08, curve: 3, vol: 0.55 },
     { wave: 'sine', freq: 140, to: 55, dur: 0.12, delay: 0.08, curve: 2, vol: 0.5 },
   ],
@@ -764,6 +773,12 @@ const SOUNDS = {
     { wave: 'noise', freq: 400, to: 2500, dur: 0.22, curve: 0.6, vol: 0.5 },
     { wave: 'sine', freq: 70, to: 160, dur: 0.2, curve: 0.8, vol: 0.5 },
     { wave: 'triangle', freq: 900, to: 220, dur: 0.18, delay: 0.16, curve: 2, vol: 0.3 },
+  ],
+  // Ceinture runique : souffle qui s'ouvre, avec un carillon de runes qui monte
+  'rune-belt': [
+    { wave: 'noise', freq: 600, to: 3500, dur: 0.6, curve: 0.7, vol: 0.4 },
+    { wave: 'triangle', notes: [392, 523, 659, 784], step: 0.12, dur: 0.6, curve: 1.2, vol: 0.25 },
+    { wave: 'sine', freq: 90, to: 60, dur: 0.5, curve: 1.5, vol: 0.35 },
   ],
 };
 

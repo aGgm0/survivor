@@ -69,6 +69,19 @@ export class Weapon {
   prevMoonAngle = 0;
   moonRadius = 0;
   moonDistance = 0;
+  /**
+   * Ceinture runique : s depuis le début du cycle, part déployée (0 à 1), demi-axes de son ovale
+   * (px), taille de ses orbes et son angle ; « prev » : à l'update précédente (interpolation)
+   */
+  beltClock = 0;
+  beltOut = 0;
+  beltX = 0;
+  beltY = 0;
+  prevBeltX = 0;
+  prevBeltY = 0;
+  beltOrbRadius = 0;
+  beltAngle = 0;
+  prevBeltAngle = 0;
   /** Dégâts réellement infligés (sans l'excédent sur un ennemi déjà presque mort) */
   totalDamage = 0;
   kills = 0;

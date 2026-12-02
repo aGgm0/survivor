@@ -323,6 +323,9 @@ export const HP_BARS = {
   fallback: { background: '#1a1a1a', fill: '#e5484d', outline: '#000', height: 5 },
 } as const;
 
+/** Ceinture runique : anneau de carrés à l'orbite du moment, pendant qu'elle est déployée */
+export const BELT_RING = { gap: 24, size: 4, alpha: 0.6 } as const;
+
 /** Lance du néant (super mutation du Trait perçant), dessinée par le code */
 export const LANCE_LOOK = {
   /** Demi-longueur et demi-largeur de la lance, en rayons du projectile (zone de contact) */

@@ -118,18 +118,19 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
     hpMult: 3.5, // était 2,5
     speedMult: 1.45, // était 1,3
   },
-  // ---- 10:00 → 20:00 (tableau validé le 2026-12-02). Un nouvel ennemi à la fois ; l'Essaim
-  // compte en paquets (un tirage = un paquet de 12 à 15) : son poids ≈ 1 donne 1 paquet toutes
-  // les 5 à 10 s selon la densité.
+  // ---- 10:00 → 20:00 (tableau validé le 2026-12-02, calmé le même jour : « calme la courbe de
+  // spawn après les 10 min, surtout les nouveaux » : densité −25 à −30 %, nouveaux ennemis à
+  // environ la moitié, la différence va aux basiques et aux rapides). Un nouvel ennemi à la fois ;
+  // l'Essaim compte en paquets (un tirage = un paquet de 12 à 15).
   // 10:00 – 11:00 : respiration après le rush de 8:00 – 10:00 ; Blindé, Chargeur
   {
     start: 600,
-    perSecond: 6,
+    perSecond: 5, // 6 → 5
     weights: [
-      [basic, 35],
-      [fast, 20],
+      [basic, 40],
+      [fast, 25],
       [tank, 20],
-      [armored, 15],
+      [armored, 8], // 15 → 8
       [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
     ],
     hpMult: 4,
@@ -138,15 +139,15 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
   // 11:00 – 12:30 : Chaman, Kamikaze
   {
     start: 660,
-    perSecond: 9,
+    perSecond: 7, // 9 → 7
     weights: [
-      [basic, 30],
-      [fast, 20],
+      [basic, 38],
+      [fast, 25],
       [tank, 15],
-      [armored, 15],
-      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
-      [shaman, 7],
-      [kamikaze, 3],
+      [armored, 8], // 15 → 8
+      [charger, 2],
+      [shaman, 4], // 7 → 4
+      [kamikaze, 2], // 3 → 2
     ],
     hpMult: 4.5,
     speedMult: 1.45,
@@ -155,87 +156,87 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
   // en plus du bond seraient illisibles)
   {
     start: 750,
-    perSecond: 6,
+    perSecond: 5, // 6 → 5
     weights: [
-      [basic, 35],
-      [fast, 25],
+      [basic, 42],
+      [fast, 30],
       [tank, 15],
-      [armored, 10],
-      [shaman, 10],
-      [kamikaze, 5],
+      [armored, 6], // 10 → 6
+      [shaman, 5], // 10 → 5
+      [kamikaze, 2], // 5 → 2
     ],
     hpMult: 5,
     speedMult: 1.45,
   },
-  // 14:00 – 15:00 : Diviseur, Essaim (1 paquet / 10 s)
+  // 14:00 – 15:00 : Diviseur, Essaim (≈ 1 paquet / 20 s)
   {
     start: 840,
-    perSecond: 11,
+    perSecond: 8, // 11 → 8
     weights: [
-      [basic, 25],
-      [fast, 20],
-      [armored, 15],
+      [basic, 35],
+      [fast, 25],
+      [armored, 8], // 15 → 8
       [tank, 10],
-      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
-      [shaman, 8],
-      [splitter, 7],
-      [kamikaze, 5],
-      [swarm, 0.9],
+      [charger, 2],
+      [shaman, 5], // 8 → 5
+      [splitter, 4], // 7 → 4
+      [kamikaze, 3], // 5 → 3
+      [swarm, 0.6], // 0,9 → 0,6
     ],
     hpMult: 5.5,
     speedMult: 1.5,
   },
-  // 15:00 – 17:00 : portail du duel (60 s) ; Essaim 1 paquet / 8 s
+  // 15:00 – 17:00 : portail du duel (60 s) ; Essaim ≈ 1 paquet / 15 s
   {
     start: 900,
-    perSecond: 12,
+    perSecond: 9, // 12 → 9
     weights: [
-      [basic, 22],
-      [fast, 20],
-      [armored, 15],
+      [basic, 32],
+      [fast, 25],
+      [armored, 8], // 15 → 8
       [tank, 10],
-      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
-      [splitter, 10],
-      [shaman, 8],
-      [kamikaze, 5],
-      [swarm, 1.05],
+      [charger, 2],
+      [splitter, 6], // 10 → 6
+      [shaman, 5], // 8 → 5
+      [kamikaze, 3], // 5 → 3
+      [swarm, 0.7], // 1,05 → 0,7
     ],
     hpMult: 6,
     speedMult: 1.55,
   },
-  // 17:00 – 18:30 : la marée monte ; Essaim 1 paquet / 6 s
+  // 17:00 – 18:30 : la marée monte ; Essaim ≈ 1 paquet / 12 s
   {
     start: 1020,
-    perSecond: 16,
+    perSecond: 11, // 16 → 11
     weights: [
-      [basic, 25],
-      [fast, 25],
-      [armored, 12],
-      [splitter, 10],
-      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
+      [basic, 32],
+      [fast, 30],
+      [armored, 7], // 12 → 7
+      [splitter, 6], // 10 → 6
+      [charger, 2],
       [tank, 8],
-      [shaman, 5],
-      [kamikaze, 5],
-      [swarm, 1.05],
+      [shaman, 3], // 5 → 3
+      [kamikaze, 3], // 5 → 3
+      [swarm, 0.7], // 1,05 → 0,7
     ],
     hpMult: 7,
     speedMult: 1.6,
   },
   // 18:30 – 20:00 et après (base du sans fin) : rush final de petits avant l'Œil ;
-  // Essaim 1 paquet / 5 s
+  // Essaim ≈ 1 paquet / 10 s
   {
     start: 1110,
-    perSecond: 20,
+    perSecond: 14, // 20 → 14
     weights: [
-      [fast, 30],
-      [basic, 25],
-      [splitter, 12],
-      [armored, 10],
-      [kamikaze, 8],
+      [fast, 36],
+      [basic, 30],
+      [splitter, 7], // 12 → 7
+      [armored, 6], // 10 → 6
+      [kamikaze, 4], // 8 → 4
       [charger, 4], // 8 → 4 (2026-12-02)
       [tank, 5],
       [shaman, 2],
-      [swarm, 1],
+      [swarm, 0.7], // 1 → 0,7
     ],
     hpMult: 8,
     speedMult: 1.65,
@@ -251,9 +252,9 @@ const DUNGEON_BONUS_WAVES: readonly BonusWaveDef[] = [
   // « violent vers 6:30 »). Pas décalé à 6:30 : il tomberait sur le basique élite de 7:00.
   { start: 360, end: 390, type: basic, perSecond: 4 },
   // 11:30 – 12:00 : nuée d'Essaims, 1 paquet / 3 s (≈ 10 paquets, ≈ 130 petits)
-  { start: 690, end: 720, type: swarm, perSecond: 1 / 3 },
+  { start: 690, end: 720, type: swarm, perSecond: 1 / 4 }, // 1/3 → 1/4 (≈ 7 paquets)
   // 16:30 – 17:00 : Kamikazes (≈ 60), juste après la sortie du duel
-  { start: 990, end: 1020, type: kamikaze, perSecond: 2 },
+  { start: 990, end: 1020, type: kamikaze, perSecond: 1.2 }, // 2 → 1,2 (≈ 36)
   // 19:00 – 19:30 : Chargeurs (≈ 15 ; 1,5/s → 0,5/s le 2026-12-02 : ils sont bien plus solides)
   { start: 1140, end: 1170, type: charger, perSecond: 0.25 }, // 0,5 → 0,25 (≈ 7)
 ];

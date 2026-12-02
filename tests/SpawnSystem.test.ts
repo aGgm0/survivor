@@ -316,8 +316,8 @@ describe('Rush d’Essaims (11:30 – 12:00)', () => {
     const spawner = new SpawnSystem(pool, new Rng(5));
     spawner.jumpTo(690);
     spawner.update(1 / 60, 690, 0, 0);
-    // 3 s du rush = 1 paquet (la vague normale ne tire presque jamais d'Essaim à 11:30)
-    for (let t = 690; t < 693; t += 1 / 60) spawner.update(1 / 60, t, 0, 0);
+    // 4 s du rush = 1 paquet (la vague normale ne tire presque jamais d’Essaim à 11:30)
+    for (let t = 690; t < 694.1; t += 1 / 60) spawner.update(1 / 60, t, 0, 0);
     const swarm = pool.items.filter((e) => e.active && e.type === ENEMY_TYPES.swarm).length;
     expect(swarm).toBeGreaterThanOrEqual(12);
     expect(swarm).toBeLessThanOrEqual(15 * 2);

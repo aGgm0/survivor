@@ -67,6 +67,25 @@ export interface SuperMutationDef {
    * (1 + `gainPerHit` × n) des dégâts, `maxMult` au plus. Vitesse et durée de vie multipliées
    * (portée = leur produit), zone de contact ×`radiusMult`.
    */
+  /**
+   * Ceinture runique (Tempête d'orbes) : un 2e anneau d'orbes qui, toutes les `period` s, sort
+   * en `out` s jusqu'à un ovale de `maxX` × `maxY` px (la forme de l'écran), y reste `hold` s,
+   * revient en `back` s ; les orbes normaux restent autour du joueur. Au bord, ses orbes sont
+   * ×`maxOrbScale` (sinon ils sauteraient par-dessus les ennemis) et ne vont pas plus vite que
+   * `maxLinearSpeed` px/s ; dégâts ×`damageMult`.
+   */
+  readonly belt?: {
+    readonly period: number;
+    readonly out: number;
+    readonly hold: number;
+    readonly back: number;
+    readonly maxX: number;
+    readonly maxY: number;
+    readonly maxOrbScale: number;
+    readonly maxLinearSpeed: number;
+    readonly damageMult: number;
+    readonly ringColor: string;
+  };
   readonly moons?: {
     /** Lunes autour de chaque orbe, à `distance` px de son centre (× Taille) */
     readonly perOrb: number;
@@ -799,7 +818,9 @@ export const WEAPONS = {
     short: 'OR',
     description: 'Des orbes tournent autour de toi',
     scope: 'Orbite · tourne autour de toi',
-    damage: 10, // 8 → 10 : compense le gros nerf du recul
+    // 8 → 10 : compense le gros nerf du recul. 10 → 17,5 (+75 %, 2026-12-02, demandé) : vaut
+    // pour les Orbes géants, la Tempête d'orbes et leurs super mutations (multiplicateurs)
+    damage: 17.5,
     // 320 → 370 → 350 → 200 : chaque orbe frappe (délai par orbe), le recul s'additionnait trop
     knockback: 200,
     count: 2,
@@ -858,7 +879,23 @@ export const WEAPONS = {
         description: '9 orbes · rotation ×1,6 · recul ×0,3',
         superMutation: {
           name: 'Ceinture runique',
-          description: 'Orbite jusqu’au bord de l’écran · toutes les 3 s',
+          description: '2e anneau jusqu’à 560 × 330 px · toutes les 3 s · dégâts ×2,5',
+          coded: true,
+          // v2 (2026-12-02, « styler mais pas si cheater ») : les orbes normaux restent (défense
+          // gardée), la ceinture est un 2e anneau ; 1,2 s au bord au lieu de 0,3 ; ×1,5 → ×2,5 ;
+          // ovale (en cercle de 560 px, elle sortait de l'écran en haut et en bas)
+          belt: {
+            period: 3,
+            out: 0.6,
+            hold: 1.2,
+            back: 0.6,
+            maxX: 560,
+            maxY: 330,
+            maxOrbScale: 2,
+            maxLinearSpeed: 2000,
+            damageMult: 2.5,
+            ringColor: '#b388ff',
+          },
         },
         color: '#b388ff',
         count: 9,
