@@ -823,14 +823,107 @@ body {
   background: rgba(10, 20, 40, 0.75);
 }
 
-/* Écran de mutation : fond violet, titre doré */
+/*
+ * Écran de récompense du duel (étape 4 des cartes de super mutation, 2026-12-02) : voile sombre
+ * neutre (le violet a été retiré : les cartes rouges ressortent mieux sur du noir) et une lueur
+ * rouge en dégradé doux qui monte du bas, la braise de l'arène (les 3 bandes nettes du début
+ * « ne passaient pas », retour du 2026-12-02). Petite secousse de l'écran quand le titre se pose.
+ */
 .overlay-mutation {
-  background: rgba(35, 10, 50, 0.8);
+  background:
+    linear-gradient(0deg, rgba(110, 18, 28, 0.55) 0%, rgba(60, 8, 16, 0.25) 14%, transparent 30%),
+    rgba(6, 4, 6, 0.8);
+  animation: screen-jolt 0.24s linear calc(var(--title-delay, 0s) + var(--arrive-duration, 0s) / 2);
 }
 
+@keyframes screen-jolt {
+  0% {
+    transform: translate(0, 6px);
+    animation-timing-function: steps(1, end);
+  }
+  33% {
+    transform: translate(-4px, -2px);
+    animation-timing-function: steps(1, end);
+  }
+  66% {
+    transform: translate(3px, 1px);
+    animation-timing-function: steps(1, end);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Titre : lettres dorées à 3 bandes et contour noir dur (comme le titre du menu), qui tombe et
+   claque juste avant la première carte (même chute que les cartes) */
 .overlay-mutation .overlay-title {
-  color: #ffd54f;
-  font-size: 36px;
+  font-size: 48px;
+  color: var(--ui-gold);
+  background: linear-gradient(
+    180deg,
+    #fff0b0 0%,
+    #fff0b0 34%,
+    var(--ui-gold) 34%,
+    var(--ui-gold) 68%,
+    var(--ui-gold-dark) 68%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(3px 0 0 #000) drop-shadow(-3px 0 0 #000) drop-shadow(0 3px 0 #000)
+    drop-shadow(0 -3px 0 #000) drop-shadow(4px 6px 0 rgba(0, 0, 0, 0.6));
+  animation: super-drop var(--arrive-duration, 0.5s) linear var(--title-delay, 0s) both;
+}
+
+/* Sous-titre : ce qu'on attend du joueur, en petit */
+.overlay-subtitle {
+  margin-top: -8px;
+  font-family: var(--ui-font-text);
+  font-size: 24px;
+  color: var(--ui-tan);
+  animation: card-fade-in 0.3s ease-out
+    calc(var(--title-delay, 0s) + var(--arrive-duration, 0s) / 2) both;
+}
+
+@keyframes card-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Après le choix : la carte choisie monte et s'allume en or, les autres tombent */
+/* .choice-super en plus : passer devant l'animation d'arrivée (.arrive-drop), écrite plus bas */
+#levelup-choices .choice.choice-super.choice-chosen {
+  animation: none;
+  transform: translateY(-12px);
+  box-shadow:
+    0 0 0 4px #ffd54f,
+    0 0 0 8px #000;
+}
+
+#levelup-choices .choice.choice-super.choice-dropped {
+  animation: card-drop-out 0.3s ease-in both;
+}
+
+@keyframes card-drop-out {
+  to {
+    opacity: 0;
+    transform: translateY(420px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay-mutation,
+  .overlay-mutation .overlay-title,
+  .overlay-subtitle {
+    animation: none;
+  }
+
+  #levelup-choices .choice.choice-super.choice-dropped {
+    animation: none;
+    visibility: hidden;
+  }
 }
 
 .choices {
@@ -1265,8 +1358,280 @@ body {
   color: var(--ui-gold);
 }
 
+/*
+ * Carte de super mutation (récompense du duel, variante D2 choisie le 2026-12-02 sur
+ * tools/ui/super-card-preview.html) : le grand cadre orné des menus repeint en rouge, chaîne en or
+ * (tools/ui/red-ornate-frame.mjs), fond noir-rouge et braises qui montent. Elle garde la mise en
+ * page des mutations (classe choice-mutation à côté). Sans le pack : bordure rouge unie.
+ */
+.choice-super {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-width: 24px;
+  border-color: #8f1d24;
+  /* 24 px pour un cadre de 24 px : 1 pixel du dessin = 1 pixel, net */
+  border-image: url('/assets/ui/darkages/panel-red.png') 24 / 24px stretch;
+  background: linear-gradient(180deg, #2a0a10 0%, #120708 60%, #0a0506 100%) border-box no-repeat;
+  /* Pas de halo flou (règle du projet) : on retire la lueur des cartes de mutation */
+  box-shadow: none;
+  padding: 8px 6px;
+}
+
+.choice-super .choice-badge {
+  padding: 4px 8px;
+  background: #a3192e;
+  color: #ffd54f;
+}
+
+.choice-super .choice-icon {
+  border-color: #ffd54f;
+  background: #2a0a10;
+}
+
+/* Nom en or pour toutes : chaque carte est une arme différente, pas besoin de sa couleur */
+.choice-super .choice-title {
+  color: #ffd54f;
+  text-shadow: 2px 2px 0 #000;
+}
+
+/*
+ * Braises : carrés de 3 à 4 px (ombres sans flou) qui montent derrière le texte, sur 2 couches à
+ * des vitesses différentes. Chaque couche est un motif qui se répète tous les 240 px (3 copies
+ * l'une au-dessus de l'autre) et monte d'exactement 240 px par tour : quand l'animation
+ * recommence, chaque braise est à la place d'une autre, la boucle ne se voit pas. 1 px par pas
+ * (steps) : mouvement fluide, mais toujours sur la grille de pixels.
+ */
+.choice-super::before,
+.choice-super::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  /* Une période (240 px) sous la carte, cachée par overflow : la copie du bas monte dans la carte
+     pendant que les autres montent, sans trou en bas avant la fin du tour */
+  bottom: -248px;
+  width: 4px;
+  height: 4px;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.choice-super::before {
+  /* couche du fond : braises plus petites et plus lentes */
+  width: 3px;
+  height: 3px;
+  opacity: 0.6;
+  box-shadow:
+    60px -18px 0 #ff8a3d,
+    200px -33px 0 -1px #ff6a2a,
+    130px -63px 0 #ffb347,
+    30px -109px 0 -1px #ff6a2a,
+    250px -141px 0 -1px #ffd54f,
+    100px -164px 0 -1px #ffd54f,
+    220px -189px 0 #ff6a2a,
+    180px -232px 0 #ff6a2a,
+    60px -258px 0 #ff8a3d,
+    200px -273px 0 -1px #ff6a2a,
+    130px -303px 0 #ffb347,
+    30px -349px 0 -1px #ff6a2a,
+    250px -381px 0 -1px #ffd54f,
+    100px -404px 0 -1px #ffd54f,
+    220px -429px 0 #ff6a2a,
+    180px -472px 0 #ff6a2a,
+    60px -498px 0 #ff8a3d,
+    200px -513px 0 -1px #ff6a2a,
+    130px -543px 0 #ffb347,
+    30px -589px 0 -1px #ff6a2a,
+    250px -621px 0 -1px #ffd54f,
+    100px -644px 0 -1px #ffd54f,
+    220px -669px 0 #ff6a2a,
+    180px -712px 0 #ff6a2a;
+  animation: super-embers 9s steps(240, end) infinite;
+}
+
+.choice-super::after {
+  box-shadow:
+    20px -10px 0 -1px #ff6a2a,
+    150px -25px 0 #ffb347,
+    80px -59px 0 #ffb347,
+    230px -73px 0 -1px #ffb347,
+    40px -109px 0 #ffb347,
+    190px -122px 0 #ffd54f,
+    110px -147px 0 #ff6a2a,
+    260px -180px 0 #ffb347,
+    10px -193px 0 -1px #ff6a2a,
+    170px -229px 0 #ff6a2a,
+    20px -250px 0 -1px #ff6a2a,
+    150px -265px 0 #ffb347,
+    80px -299px 0 #ffb347,
+    230px -313px 0 -1px #ffb347,
+    40px -349px 0 #ffb347,
+    190px -362px 0 #ffd54f,
+    110px -387px 0 #ff6a2a,
+    260px -420px 0 #ffb347,
+    10px -433px 0 -1px #ff6a2a,
+    170px -469px 0 #ff6a2a,
+    20px -490px 0 -1px #ff6a2a,
+    150px -505px 0 #ffb347,
+    80px -539px 0 #ffb347,
+    230px -553px 0 -1px #ffb347,
+    40px -589px 0 #ffb347,
+    190px -602px 0 #ffd54f,
+    110px -627px 0 #ff6a2a,
+    260px -660px 0 #ffb347,
+    10px -673px 0 -1px #ff6a2a,
+    170px -709px 0 #ff6a2a;
+  animation: super-embers 5s steps(240, end) infinite;
+}
+
+@keyframes super-embers {
+  to {
+    transform: translateY(-240px);
+  }
+}
+
+/*
+ * Arrivée des cartes de super mutation (étape 3). Durées posées par LevelUpOverlay
+ * (SUPER_CARD_ARRIVAL, data/feel.ts) : chaque carte commence à --arrive-delay et se révèle à la
+ * moitié de --arrive-duration, quand le jeu joue `card-reveal` : elle tombe d'en haut et se pose
+ * d'un coup, en tremblant (piste A « Chute », choisie le 2026-12-02 ; la « Révélation » face
+ * cachée a été retirée).
+ * Éclair et braises en carrés nets, sans flou (règle du projet).
+ */
+#levelup-choices .choice.arrive-drop {
+  animation: super-drop var(--arrive-duration) linear var(--arrive-delay) both;
+}
+
+/* Chute qui accélère, choc à 50 %, puis tremblement par à-coups */
+@keyframes super-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-640px);
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 1);
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(0);
+    animation-timing-function: steps(1, end);
+  }
+  58% {
+    transform: translate(-6px, 4px);
+    animation-timing-function: steps(1, end);
+  }
+  66% {
+    transform: translate(5px, -2px);
+    animation-timing-function: steps(1, end);
+  }
+  74% {
+    transform: translate(-3px, 1px);
+    animation-timing-function: steps(1, end);
+  }
+  82%,
+  100% {
+    transform: none;
+  }
+}
+
+/* Éclair blanc d'une image (≈ 30 ms) au moment où la carte se révèle */
+.choice-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0;
+  animation: super-flash var(--arrive-duration) linear var(--arrive-delay) both;
+}
+
+@keyframes super-flash {
+  0%,
+  49.9% {
+    opacity: 0;
+  }
+  50%,
+  56% {
+    opacity: 0.85;
+  }
+  56.1%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Gerbe de braises : carrés (ombres sans flou) qui partent du centre et s'éteignent par paliers */
+.choice-burst {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 5;
+  width: 4px;
+  height: 4px;
+  pointer-events: none;
+  box-shadow:
+    -40px -8px 0 #ffd54f,
+    36px -16px 0 #ff8a3d,
+    -24px -36px 0 #ff6a2a,
+    20px -40px 0 #ffd54f,
+    -48px 20px 0 #ff8a3d,
+    44px 16px 0 #ffb347,
+    -12px 40px 0 #ffd54f,
+    16px 36px 0 #ff6a2a,
+    0 -52px 0 #ffb347,
+    52px -4px 0 #ffd54f,
+    -56px -4px 0 #ff6a2a,
+    4px 52px 0 #ff8a3d;
+  opacity: 0;
+  animation: super-burst var(--arrive-duration) linear var(--arrive-delay) both;
+}
+
+@keyframes super-burst {
+  0%,
+  49.9% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.3);
+    animation-timing-function: ease-out;
+  }
+  85% {
+    opacity: 1;
+    animation-timing-function: steps(2, end);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #levelup-choices .choice.arrive-drop {
+    animation: none;
+  }
+
+  .choice-flash,
+  .choice-burst {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice-super::before,
+  .choice-super::after {
+    animation: none;
+  }
+}
+
 .choice-mutation .choice-desc {
   line-height: 1.5;
+}
+
+/* Une stat par ligne (description découpée sur « · ») */
+.choice-desc-line {
+  display: block;
 }
 
 /*
@@ -1533,6 +1898,33 @@ body {
   /* Glissement doux (retour de jeu : l'arrivée par à-coups était saccadée) */
   animation: card-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--card-index, 0) * 0.07s);
+}
+
+/*
+ * Récompense du duel : une carte par arme mutée, jusqu'à 5 (emplacements 5 / 5, 2026-12-02).
+ * 5 cartes de 300 px faisaient 1 564 px pour un écran de 1 280 : cartes plus étroites à 4 et 5.
+ */
+#levelup-choices:has(> .choice:nth-child(4)) .choice {
+  width: 290px;
+}
+
+#levelup-choices:has(> .choice:nth-child(5)) {
+  gap: 8px;
+}
+
+#levelup-choices:has(> .choice:nth-child(5)) .choice {
+  width: 240px;
+}
+
+/* À 240 px, les noms en 20 px étaient coupés (« Guillot ») : 16 px, une taille nette de la police */
+#levelup-choices:has(> .choice:nth-child(5)) .choice-title {
+  font-size: 16px;
+}
+
+/* Icône au-dessus du nom : le nom prend toute la largeur de la carte */
+#levelup-choices:has(> .choice:nth-child(5)) .choice-head {
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .choice-weapon {

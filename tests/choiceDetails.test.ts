@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../src/data/progression';
 import { PASSIVES } from '../src/data/upgrades';
-import { WEAPONS, weaponFinalLevel } from '../src/data/weapons';
+import { WEAPON_LIST, WEAPONS, weaponFinalLevel } from '../src/data/weapons';
 import { Player } from '../src/entities/Player';
 import { Weapon } from '../src/entities/Weapon';
 import { describeChoice } from '../src/systems/choiceDetails';
@@ -42,6 +42,9 @@ describe('détails des cartes de level up', () => {
     );
     expect(d.level).toBe(0);
     expect(d.scope).toContain(`emplacement 2 / ${MAX_WEAPONS}`);
+    // Stats seulement (pas de phrase) : les valeurs au niveau 1, sans « avant »
+    expect(d.changes.map((c) => c.label)).toContain('dégâts');
+    expect(d.changes.every((c) => c.before === '' && c.after !== '')).toBe(true);
   });
 
   it('passif : total avant → après en %, emplacement seulement s’il est nouveau', () => {
@@ -91,5 +94,27 @@ describe('détails des cartes de level up', () => {
     expect(heal.changes[0]).toEqual({ label: 'PV', before: '64', after: '79 / 100' });
     const gold = describeChoice({ kind: 'gold', title: '', description: '', levelText: '' }, b);
     expect(gold.changes[0]).toEqual({ label: 'or', before: '37', after: '47' });
+  });
+});
+
+describe('textes des cartes', () => {
+  it('chaque mutation a sa super mutation (nom et stats)', () => {
+    for (const def of WEAPON_LIST) {
+      for (const m of def.mutations ?? []) {
+        expect(m.superMutation.name, m.id).not.toBe('');
+        expect(m.superMutation.description, m.id).not.toBe('');
+      }
+    }
+  });
+
+  it('cartes d’armes : des stats, pas de phrases entre parenthèses', () => {
+    for (const def of WEAPON_LIST) {
+      for (const text of [
+        ...def.levels.map((l) => l.description),
+        ...(def.mutations ?? []).flatMap((m) => [m.description, m.superMutation.description]),
+      ]) {
+        expect(text, def.id).not.toMatch(/[()]/);
+      }
+    }
   });
 });

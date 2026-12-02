@@ -38,7 +38,8 @@ export type UpgradeChoice = {
 export function choiceIconId(choice: UpgradeChoice): string | undefined {
   switch (choice.kind) {
     case 'weaponLevel':
-      return choice.weapon.def.id;
+      // Arme mutée (niveaux 7 et 8) : l'icône de sa mutation, comme dans le HUD
+      return choice.weapon.mutation?.id ?? choice.weapon.def.id;
     case 'newWeapon':
       return choice.def.id;
     case 'mutation':
@@ -114,7 +115,9 @@ export function availableUpgrades(build: Build): UpgradeChoice[] {
         kind: 'newWeapon',
         def,
         title: def.name,
-        description: def.description,
+        // Stats seulement sur la carte (choiceDetails) : la phrase de l'arme reste pour le choix
+        // du perso et le Profil
+        description: '',
         levelText: 'Nouvelle arme',
       });
     }

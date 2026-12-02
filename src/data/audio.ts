@@ -76,6 +76,10 @@ export const SFX = {
   'screen-bomb': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'magnet-pull': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   purse: { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  // Une par carte de super mutation, à 0,25 s d'écart : chacune doit s'entendre
+  'card-reveal': { volume: 0.55, minGap: 0.05, maxVoices: 2, pitchJitter: 0.04 },
+  // Peut tomber sur des dizaines d'ennemis d'un coup dans la horde : limité
+  guillotine: { volume: 0.5, minGap: 0.06, maxVoices: 3, pitchJitter: 0.08 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**

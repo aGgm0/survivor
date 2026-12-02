@@ -58,6 +58,16 @@ function weaponLevelChanges(weapon: Weapon, build: Build): StatChange[] {
   return changes;
 }
 
+/**
+ * Stats d'une arme qu'on n'a pas encore, au niveau 1 avec les passifs du joueur : `before` vide,
+ * la carte n'écrit que « dégâts : 19 » (pas de phrase sur les cartes d'armes, 2026-12-02).
+ */
+function newWeaponStats(def: WeaponDef, build: Build): StatChange[] {
+  const weapon = new Weapon(def);
+  weapon.recompute(build.player);
+  return weaponStats(weapon).map(([label, after]) => ({ label, before: '', after }));
+}
+
 /** Bonus total d'un passif à `level` niveaux, mis en forme selon sa stat. */
 function passiveTotal(passive: PassiveDef, level: number): string {
   const n = passiveAmountTotal(passive, level);
@@ -103,7 +113,7 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
       return {
         level: 0,
         maxLevel: weaponFinalLevel(choice.def),
-        changes: [],
+        changes: newWeaponStats(choice.def, build),
         scope: `${weaponScope(choice.def)} · emplacement ${build.weapons.length + 1} / ${MAX_WEAPONS}`,
       };
     case 'mutation':

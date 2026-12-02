@@ -43,7 +43,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'vitality',
     name: 'Vitalité',
     short: 'Vi',
-    description: '+15 PV max (et soigne 15), +0,3 PV/s',
+    description: '+15 PV max · +0,3 PV/s',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toi',
     stat: 'maxHp',
@@ -65,7 +65,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'attraction',
     name: 'Attraction',
     short: 'At',
-    description: "+30 % rayon d'aimant",
+    description: '+30 % aimant',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Ramassage (gemmes, or, nourriture)',
     stat: 'pickupPct',
@@ -75,7 +75,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'power',
     name: 'Puissance',
     short: 'Pu',
-    description: '+10 % dégâts (toutes armes)',
+    description: '+10 % dégâts',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toutes armes',
     stat: 'damagePct',
@@ -85,7 +85,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'haste',
     name: 'Hâte',
     short: 'Hâ',
-    description: '-8 % cooldown (toutes armes)',
+    description: '-8 % délai',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toutes armes sauf les orbes',
     stat: 'cooldownPct',
@@ -96,7 +96,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'impact',
     name: 'Impact',
     short: 'Im',
-    description: '+8 % recul (toutes armes)',
+    description: '+8 % recul',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Recul de toutes les armes',
     stat: 'knockbackPct',
@@ -107,7 +107,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'size',
     name: 'Taille',
     short: 'Ta',
-    description: '+4 % taille des projectiles, orbes, aura et explosions',
+    description: '+4 % taille',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Projectiles, orbes, aura, explosions, Épée',
     stat: 'sizePct',
@@ -118,7 +118,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'velocity',
     name: 'Vélocité',
     short: 'Vé',
-    description: '+5 % vitesse des projectiles (et portée) et rotation des orbes',
+    description: '+5 % vitesse',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Projectiles et orbes',
     stat: 'velocityPct',
@@ -128,7 +128,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'duplicator',
     name: 'Duplicateur',
     short: 'Du',
-    description: "+1 projectile, orbe, hache, chaîne ou zone (pas l'Épée ni l'Aura)",
+    description: '+1 projectile',
     // Le plus fort des passifs : seulement 3 niveaux (Tempête : 9 + 3 = 12 orbes, le maximum).
     maxLevel: 4, // 3 → 4 (2026-12-02)
     scope: 'Toutes les armes sauf Épée et Aura',
@@ -139,7 +139,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'penetration',
     name: 'Pénétration',
     short: 'Pé',
-    description: '+5 pénétration (toutes armes)',
+    description: '+5 pénétration',
     // 0.3 : +10 → +5 par niveau (retour : « sinon broken »). +25 au niveau 5 : le boss (30) passe
     // de −23 % à −5 %, le tank (50) de −33 % à −20 %. Une pénétration plus forte que la
     // résistance ne fait pas plus de dégâts (voir resistReduction).

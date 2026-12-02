@@ -36,6 +36,9 @@ export const PARTICLES = {
   rareBomb: { count: 48, speedMin: 520, speedMax: 640, size: 6, life: 0.8 },
   rareBombColor: '#ff9e40',
   levelUpColor: '#ffe27a',
+  /** Exécution (Guillotine) : gerbe rouge en plus de l'éclat de mort normal */
+  execute: { count: 10, speedMin: 120, speedMax: 320, size: 4, life: 0.4 },
+  executeColor: '#d01830',
 } as const;
 
 /**
@@ -448,3 +451,32 @@ export const BLADE_RAIN_LOOK = {
     sparkSize: 0,
   } satisfies AuraLook,
 } as const;
+
+/**
+ * Arrivée des cartes de super mutation (récompense du duel, 0.4 bloc E, étape 3) : la carte n
+ * commence son animation à `start + n × stagger` s et dure `duration` s ; elle est révélée
+ * (retournée ou posée) à la moitié, avec le son `card-reveal`. Le choix est bloqué jusqu'à la
+ * fin de la dernière : à la fin du duel on clique encore, il ne faut pas choisir sans avoir lu.
+ * Le CSS lit ces durées (variables posées par LevelUpOverlay) : une seule source.
+ */
+export const SUPER_CARD_ARRIVAL = {
+  start: 0.45,
+  stagger: 0.25,
+  duration: 0.5,
+  /** Le titre « DUEL GAGNÉ » tombe et claque juste avant la première carte */
+  titleLead: 0.15,
+  /** Après le choix : la carte choisie s'allume, les autres tombent, puis retour dans le monde */
+  outro: 0.3,
+} as const;
+
+/** Fin de l'arrivée de `count` cartes, en s depuis l'ouverture de l'écran. */
+export function superCardsArrivalEnd(count: number): number {
+  const { start, stagger, duration } = SUPER_CARD_ARRIVAL;
+  return start + Math.max(0, count - 1) * stagger + duration;
+}
+
+/** Moment où la carte `index` est révélée (moitié de son animation). */
+export function superCardRevealAt(index: number): number {
+  const { start, stagger, duration } = SUPER_CARD_ARRIVAL;
+  return start + index * stagger + duration / 2;
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Pool } from '../src/core/Pool';
 import { DUEL_ARENA, DUEL_PORTAL, DUEL_REWARD } from '../src/data/duel';
 import { ENEMY_TYPES } from '../src/data/enemies';
+import { SUPER_CARD_ARRIVAL, superCardsArrivalEnd } from '../src/data/feel';
 import { Enemy } from '../src/entities/Enemy';
 import { GameScene } from '../src/scenes/GameScene';
 import { Duel, keepInArena } from '../src/scenes/game/Duel';
@@ -258,6 +259,34 @@ describe('Fin du duel (0.4, bloc C)', () => {
     expect(weapon.damage).toBeCloseTo(damage * DUEL_REWARD.damageMult);
     expect(scene.duel.state).toBe('done');
     expect(Math.hypot(scene.player.x - portal.x, scene.player.y - portal.y)).toBeLessThan(100);
+  });
+
+  it('arrivée des cartes : un clic pendant l’arrivée est ignoré, le choix marche ensuite', () => {
+    const { deps, ui } = makeHeadlessDeps();
+    const scene = new GameScene(deps, 1234, {});
+    scene.enter();
+    scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 0 });
+    scene.applyDevAction({ kind: 'portal' });
+    scene.player.x = scene.duel.portalX;
+    scene.player.y = scene.duel.portalY;
+    scene.update(DT);
+    const champion = scene.enemies.items.find((e) => e.active && e.type === ENEMY_TYPES.champion);
+    if (!champion) throw new Error();
+    champion.hp = 1;
+    for (let i = 0; i < 120 && !scene.isChoosingDuelReward; i++) scene.update(DT);
+    expect(scene.isChoosingDuelReward).toBe(true);
+    ui.click = 0;
+    scene.update(DT);
+    expect(scene.isChoosingDuelReward).toBe(true); // trop tôt : ignoré, et pas gardé pour plus tard
+    for (let t = 0; t < superCardsArrivalEnd(1); t += DT) scene.update(DT);
+    expect(scene.isChoosingDuelReward).toBe(true);
+    ui.click = 0;
+    scene.update(DT);
+    // La carte choisie reste montrée un instant, puis retour dans le monde
+    expect(scene.isChoosingDuelReward).toBe(true);
+    for (let t = 0; t <= SUPER_CARD_ARRIVAL.outro + DT; t += DT) scene.update(DT);
+    expect(scene.isChoosingDuelReward).toBe(false);
+    expect(scene.weapons[0]?.superDamageMult).toBe(DUEL_REWARD.damageMult);
   });
 
   it('sans arme mutée (menu de test) : retour direct, sans écran', () => {

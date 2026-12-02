@@ -32,14 +32,38 @@ export interface WeaponLevelBonus {
  * Une mutation : variante définitive d'une arme arrivée au niveau max (choix entre 2).
  * Les multiplicateurs s'appliquent aux stats du niveau 5 ; les champs absents ne changent rien.
  */
+/**
+ * Super mutation d'une mutation (récompense du donjon du duel, 0.4 bloc E) : nom et stats de sa
+ * carte, et ses effets une fois codée. Tant que `coded` est absent, la récompense reste le ×2
+ * dégâts provisoire (`DUEL_REWARD`).
+ */
+export interface SuperMutationDef {
+  readonly name: string;
+  /** Stats de la carte, séparées par « · » */
+  readonly description: string;
+  /** Effet codé : remplace le ×2 provisoire */
+  readonly coded?: true;
+  /**
+   * Exécution (Guillotine) : un coup qui laisse un ennemi sous `threshold` × ses PV max le tue
+   * (élites : `eliteThreshold`) ; jamais les boss ni le Champion.
+   */
+  readonly execute?: { readonly threshold: number; readonly eliteThreshold: number };
+  /** Remplace le multiplicateur de rayon de la mutation (Guillotine : ×2,5 au lieu de ×1,6) */
+  readonly radiusMult?: number;
+  /** Sprite du pack à la place de celui de la mutation */
+  readonly sprite?: string;
+}
+
 export interface MutationDef {
   readonly id: string;
   /** Nouveau nom de l'arme (HUD, damage meter) */
   readonly name: string;
   /** 2 lettres pour la case d'inventaire */
   readonly short: string;
-  /** Texte de la carte de choix */
+  /** Texte de la carte de choix : des stats seulement, séparées par « · » (une par ligne) */
   readonly description: string;
+  /** Super mutation (récompense du donjon du duel, 0.4 bloc E) */
+  readonly superMutation: SuperMutationDef;
   /** Nouvelle couleur de l'arme */
   readonly color: string;
   readonly damageMult?: number;
@@ -344,7 +368,7 @@ export const WEAPONS = {
     levels: [
       { description: '+5 dégâts', damage: 5 },
       { description: '+1 projectile', count: 1 },
-      { description: 'Cooldown -20 %', cooldownPct: -0.2 },
+      { description: 'Délai -20 %', cooldownPct: -0.2 },
       { description: '+1 projectile', count: 1 },
     ],
     mutations: [
@@ -352,7 +376,11 @@ export const WEAPONS = {
         id: 'piercingBolt',
         name: 'Trait perçant',
         short: 'Tp',
-        description: 'Traverse 5 ennemis avant de disparaître, dégâts ×0,9, pénétration +20',
+        description: 'Traverse 5 ennemis · dégâts ×0,9 · pénétration +20',
+        superMutation: {
+          name: 'Lance du néant',
+          description: 'Traverse tout · portée ×3 · +10 % dégâts par ennemi traversé',
+        },
         color: '#9ad7ff',
         penetration: 20, // 0.3 : perce aussi les défenses (tank : −33 % → −23 %)
         pierce: 5, // 3 → 5 : retour de jeu, dégâts inchangés
@@ -362,7 +390,11 @@ export const WEAPONS = {
         id: 'burstBolt',
         name: 'Trait éclaté',
         short: 'Té',
-        description: 'Explose à l’impact : 70 % des dégâts aux ennemis à moins de 75 px',
+        description: 'Explosion 75 px · 70 % des dégâts',
+        superMutation: {
+          name: "Feu d'artifice",
+          description: '4 traits par explosion · 2 générations · 16 explosions max',
+        },
         color: '#ff8fd6',
         explosion: { radius: 75, damageRatio: 0.7 }, // rayon 60 → 75
       },
@@ -398,15 +430,19 @@ export const WEAPONS = {
     levels: [
       { description: '+8 dégâts', damage: 8 },
       { description: '+1 flèche', count: 1 },
-      { description: 'Cooldown -20 %', cooldownPct: -0.2 },
-      { description: '+12 dégâts et +1 flèche', damage: 12, count: 1 },
+      { description: 'Délai -20 %', cooldownPct: -0.2 },
+      { description: '+12 dégâts · +1 flèche', damage: 12, count: 1 },
     ],
     mutations: [
       {
         id: 'heavyArrow',
         name: 'Flèche lourde',
         short: 'Fl',
-        description: 'Dégâts ×1,6, recul ×2, pénétration +40 : perce les blindés',
+        description: 'Dégâts ×1,6 · recul ×2 · pénétration +40',
+        superMutation: {
+          name: 'Baliste',
+          description: 'Flèche géante · embroche et traîne · explosion : dégâts cumulés',
+        },
         color: '#e8e8f0',
         damageMult: 1.6,
         knockbackMult: 2,
@@ -418,7 +454,11 @@ export const WEAPONS = {
         id: 'volley',
         name: 'Volée',
         short: 'Vo',
-        description: '5 flèches en éventail à chaque tir, dégâts ×0,6',
+        description: '5 flèches · dégâts ×0,6',
+        superMutation: {
+          name: 'Ciel de flèches',
+          description: '40 flèches · toutes les 4 s · grande zone',
+        },
         color: '#ffcf6b',
         count: 5,
         damageMult: 0.6,
@@ -453,15 +493,18 @@ export const WEAPONS = {
       { description: '+3 dégâts', damage: 3 },
       { description: 'Rayon +10 px', radius: 10 },
       { description: 'Durée +2 s', duration: 2 },
-      { description: '+3 dégâts et 2 zones par pose', damage: 3, count: 1 },
+      { description: '+3 dégâts · +1 zone par pose', damage: 3, count: 1 },
     ],
     mutations: [
       {
         id: 'mines',
         name: 'Mines',
         short: 'Mi',
-        description:
-          'Chaque zone devient une mine qui s’arme en 0,5 s et explose au contact (90 px, dégâts ×5), puis laisse des flammes au sol pendant 3 s',
+        description: 'Explosion 90 px · dégâts ×5 · armement 0,5 s · flammes 3 s',
+        superMutation: {
+          name: 'Ogive',
+          description: '1 pose sur 5 · explosion 350 px · dégâts ×20 · tapis de flammes',
+        },
         color: '#ff9f43',
         // Rework du 2026-11-27 (« pas ouf ») : 80 → 90 px, ×4 → ×5, armement (elle saute derrière
         // le joueur, dans la horde qui le suit), 2× plus durables pour qu'un champ de mines se
@@ -479,8 +522,11 @@ export const WEAPONS = {
         id: 'brambles',
         name: 'Champ de ronces',
         short: 'Cr',
-        description:
-          'Zones ×1,6 plus grandes, durent ×1,5, ralentissent de 30 % (pas les élites ni les boss)',
+        description: 'Zones ×1,6 · durée ×1,5 · ralentit 30 %',
+        superMutation: {
+          name: 'Forêt vivante',
+          description: 'Enracine 1,5 s · ennemi tué : +1 ronce',
+        },
         color: '#6fbf4a',
         radiusMult: 1.6,
         durationMult: 1.5,
@@ -513,15 +559,19 @@ export const WEAPONS = {
     levels: [
       { description: '+6 dégâts', damage: 6 },
       { description: '+1 hache', count: 1 },
-      { description: 'Cooldown -15 %', cooldownPct: -0.15 },
-      { description: '+8 dégâts, haches plus grosses', damage: 8, radius: 3 },
+      { description: 'Délai -15 %', cooldownPct: -0.15 },
+      { description: '+8 dégâts · rayon +3 px', damage: 8, radius: 3 },
     ],
     mutations: [
       {
         id: 'twinAxes',
         name: 'Haches jumelles',
         short: 'Hj',
-        description: '6 haches doubles lancées tout autour de toi, dégâts ×0,675',
+        description: '6 haches tout autour · dégâts ×0,675',
+        superMutation: {
+          name: 'Tempête de fer',
+          description: '12 haches tout autour · 5 ricochets',
+        },
         color: '#e8e8f0',
         // Retours de la 0.3.7 (2026-11-27) : tout autour au lieu d'un éventail, 4 → 6 haches,
         // ×0,9 → ×0,675 (−25 %). Contre la horde qui encercle : 6 × 0,675 = 4,05 contre 3,6 ;
@@ -536,7 +586,17 @@ export const WEAPONS = {
         id: 'executionerAxe',
         name: 'Hache du bourreau',
         short: 'Hb',
-        description: 'Hache énorme (×1,6) qui frappe ×1,7, mais vole moins vite (×0,7)',
+        description: 'Taille ×1,6 · dégâts ×1,7 · vitesse ×0,7 · recul ×1,5',
+        superMutation: {
+          name: 'Guillotine',
+          description: 'Exécute sous 25 % des PV · hache ×2,5',
+          coded: true,
+          // Élites : 15 % (pas écrit sur la carte : pour le wiki)
+          execute: { threshold: 0.25, eliteThreshold: 0.15 },
+          radiusMult: 2.5,
+          // Couperet du pack : une grande lame plate, comme celle d'une guillotine
+          sprite: 'weapon_cleaver',
+        },
         color: '#ff7a5c',
         radiusMult: 1.6,
         damageMult: 1.7,
@@ -572,16 +632,19 @@ export const WEAPONS = {
     levels: [
       { description: '+4 dégâts', damage: 4 },
       { description: '+1 saut', jumps: 1 },
-      { description: 'Cooldown -15 %', cooldownPct: -0.15 },
-      { description: '+6 dégâts et +2 sauts', damage: 6, jumps: 2 },
+      { description: 'Délai -15 %', cooldownPct: -0.15 },
+      { description: '+6 dégâts · +2 sauts', damage: 6, jumps: 2 },
     ],
     mutations: [
       {
         id: 'thunderstorm',
         name: 'Orage',
         short: 'Or',
-        description:
-          'La foudre frappe aussi 5 ennemis au hasard autour de toi et laisse une zone électrique au sol (1,5 s)',
+        description: '5 foudres · zone électrique 1,5 s',
+        superMutation: {
+          name: 'Jugement',
+          description: '3 foudres par seconde · zones électriques reliées',
+        },
         color: '#c9a0ff',
         // 2026-11-27 (« pas assez bien ») : 2 → 5 foudres, qui ne lancent plus de chaîne (5 chaînes
         // complètes auraient fait ~42 coups par décharge) mais laissent un champ électrique.
@@ -595,8 +658,11 @@ export const WEAPONS = {
         id: 'unbrokenArc',
         name: 'Arc continu',
         short: 'Ac',
-        description:
-          '+2 sauts qui vont jusqu’à 450 px ; perte de 6 % par saut, +1 % tous les 20 px de saut',
+        description: '+2 sauts · sauts jusqu’à 450 px · perte 6 % + 1 % / 20 px',
+        superMutation: {
+          name: 'Surcharge',
+          description: 'Jusqu’à 40 sauts · +5 % dégâts par saut',
+        },
         color: '#ffffff',
         // 0.3.1 : +4 sauts sans perte → +3 sauts à −8 %. 1re arme du damage meter dans 3 parties
         // sur 4 (33 à 48 %). 2026-11-27 (toujours trop fort) : idée de l'utilisateur, plus de
@@ -627,7 +693,7 @@ export const WEAPONS = {
       { description: '+2 dégâts', damage: 2 },
       { description: 'Rayon +15 px', radius: 15 },
       { description: 'Rayon +15 px', radius: 15 },
-      { description: '+3 dégâts, rayon +20 px', damage: 3, radius: 20 },
+      { description: '+3 dégâts · rayon +20 px', damage: 3, radius: 20 },
     ],
     mutations: [
       {
@@ -635,8 +701,11 @@ export const WEAPONS = {
         id: 'frostAura',
         name: 'Aura de givre',
         short: 'Gv',
-        description:
-          'Rayon ×1,7, dégâts ×0,6, gèle toutes les 0,6 s : ralentit de 45 % les ennemis dedans',
+        description: 'Rayon ×1,7 · dégâts ×0,6 · délai 0,6 s · ralentit 45 %',
+        superMutation: {
+          name: 'Zéro absolu',
+          description: 'Gel après 2 s · gelé tué : gèle ses voisins',
+        },
         color: '#8fd8ff',
         radiusMult: 1.68, // 1,4 → 1,68 : +20 % (retour de jeu)
         damageMult: 0.6,
@@ -651,7 +720,11 @@ export const WEAPONS = {
         name: 'Fournaise',
         short: 'Fo',
         description:
-          'Toutes les 1,2 s, une onde de feu part de toi (×1,6 rayon) : dégâts ×7,8 sur les gros, ×2,8 sur les autres, pénétration +30',
+          'Onde toutes les 1,2 s · rayon ×1,6 · gros ×7,8 · autres ×2,8 · pénétration +30',
+        superMutation: {
+          name: 'Cœur de soleil',
+          description: 'Onde aller-retour · anneau de flammes 3 s',
+        },
         color: '#ff5a1f',
         penetration: 30, // 0.3 : anti-gros, et retour « Fournaise trop faible » (tank : −33 % → −17 %)
         // 1,2 → 1,44 (+20 %) et dégâts 4 → 5,6 (+40 %), retour de jeu du 2026-11-27 : trop faible
@@ -689,17 +762,17 @@ export const WEAPONS = {
     levels: [
       { description: '+1 orbe', count: 1 },
       { description: '+1 orbe', count: 1 },
-      { description: '+1 orbe, +3 dégâts', count: 1, damage: 3 },
+      { description: '+1 orbe · +3 dégâts', count: 1, damage: 3 },
       // Retour de jeu : les orbes étaient trop collés au joueur. Vaut pour les 2 mutations.
-      { description: '+1 orbe, orbite plus large', count: 1, orbitDistance: 25 },
+      { description: '+1 orbe · orbite +25 px', count: 1, orbitDistance: 25 },
     ],
     mutations: [
       {
         id: 'giantOrbs',
         name: 'Orbes géants',
         short: 'Og',
-        description:
-          '3 orbes énormes (×2,2) sur une orbite plus large : dégâts ×2,5, rotation ×0,85, perce la résistance magique (60)',
+        description: '3 orbes ×2,2 · dégâts ×2,5 · rotation ×0,85 · pénétration +60',
+        superMutation: { name: 'Système solaire', description: '+2 lunes par orbe' },
         color: '#e040fb',
         count: 3,
         orbRadiusMult: 2.2,
@@ -718,7 +791,11 @@ export const WEAPONS = {
         id: 'orbStorm',
         name: 'Tempête d’orbes',
         short: 'To',
-        description: '9 orbes, rotation ×1,6, recul ×0,3',
+        description: '9 orbes · rotation ×1,6 · recul ×0,3',
+        superMutation: {
+          name: 'Ceinture runique',
+          description: 'Orbite jusqu’au bord de l’écran · toutes les 3 s',
+        },
         color: '#b388ff',
         count: 9,
         angularSpeedMult: 1.6,
@@ -751,14 +828,15 @@ export const WEAPONS = {
       { description: '+5 dégâts', damage: 5 },
       { description: 'Arc +40°', arcDeg: 40 },
       { description: 'Délai -20 %', cooldownPct: -0.2 },
-      { description: '+7 dégâts, portée +25 px', damage: 7, range: 25 },
+      { description: '+7 dégâts · portée +25 px', damage: 7, range: 25 },
     ],
     mutations: [
       {
         id: 'whirlwind',
         name: 'Tourbillon',
         short: 'Tb',
-        description: 'Le coup fait le tour complet (360°), dégâts ×0,85, recul ×1,3',
+        description: 'Arc 360° · dégâts ×0,85 · recul ×1,3',
+        superMutation: { name: "Ouragan d'acier", description: '1 tornade par coup · 3 s' },
         color: '#b0e0ff',
         arcDeg: 360,
         // 0,75 → 0,85 et recul ×1,3 (2026-11-21) : « vite inutile quand tout meurt avant, mais il
@@ -772,8 +850,11 @@ export const WEAPONS = {
         id: 'thrust',
         name: 'Estoc',
         short: 'Es',
-        description:
-          'Vise l’ennemi le plus proche : coup long et étroit (×2 portée, 30°) qui transperce la ligne, dégâts ×2, pénétration +30',
+        description: 'Portée ×2 · arc 30° · dégâts ×2 · recul ×1,5 · pénétration +30',
+        superMutation: {
+          name: 'Percée céleste',
+          description: 'Portée : tout l’écran · ennemi tué : nouvel estoc',
+        },
         color: '#ffd98a',
         penetration: 30, // 0.3 : le coup qui perce l'armure (basique élite : −33 % → −17 %)
         arcDeg: 30,
@@ -817,7 +898,7 @@ export const POST_MUTATION_LEVELS: readonly {
   readonly sizePct: number;
 }[] = [
   { description: 'Dégâts +20 %', damagePct: 0.2, sizePct: 0 },
-  { description: 'Dégâts +20 %, taille +10 %', damagePct: 0.2, sizePct: 0.1 },
+  { description: 'Dégâts +20 % · taille +10 %', damagePct: 0.2, sizePct: 0.1 },
 ];
 
 /** Niveau le plus haut d'une arme : mutation (niv 6) puis niveaux d'après (7 et 8). */

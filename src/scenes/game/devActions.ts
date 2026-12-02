@@ -55,6 +55,16 @@ export function devSetMutation(weapons: readonly Weapon[], id: string, index: nu
 }
 
 /**
+ * Donne ou retire la super mutation de l'arme (sans faire le duel). L'arme doit être mutée.
+ */
+export function devSetSuperMutation(weapons: readonly Weapon[], id: string): boolean {
+  const w = weapons.find((x) => x.def.id === id);
+  if (!w?.mutation) return false;
+  w.setSuperMutation(w.superMutation ? null : w.mutation.superMutation);
+  return true;
+}
+
+/**
  * Monte ou baisse un passif, puis recalcule toutes les stats du joueur (on peut BAISSER un passif,
  * ce que le level up ne fait jamais).
  */

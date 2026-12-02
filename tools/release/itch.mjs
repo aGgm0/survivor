@@ -29,6 +29,7 @@ const EXCLUDED = [
 const REQUIRED = [
   'index.html',
   'assets/ui/darkages/panel.png',
+  'assets/ui/darkages/panel-red.png', // node tools/ui/red-ornate-frame.mjs (cartes de super mutation)
   'assets/ui/raven/sword.png',
   'assets/sprites/pixel-spells/flame-nova/sprite-sheet.png', // node tools/vfx/import-pixel-spells.mjs
   'assets/sprites/pixel-spells/fireball-blast/sprite-sheet.png',

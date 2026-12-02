@@ -216,6 +216,18 @@ export class Feedback implements RunEvents {
     this.sound('duel-victory');
   }
 
+  /** Ennemi exécuté (Guillotine) : la lame tombe, gerbe rouge, son (limité dans la horde) */
+  executed(e: Enemy): void {
+    this.deps.effects.execute(e.x, e.y, e.type.radius);
+    this.deps.particles.burst(e.x, e.y, PARTICLES.execute, PARTICLES.executeColor);
+    this.sound('guillotine');
+  }
+
+  /** Une carte de super mutation se révèle */
+  superCardRevealed(): void {
+    this.sound('card-reveal');
+  }
+
   /** Objets rares des caisses */
   rarePurse(): void {
     this.sound('purse');

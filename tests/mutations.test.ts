@@ -22,6 +22,7 @@ const POISON_TEST: MutationDef = {
   name: 'Poison (test)',
   short: 'Pt',
   description: '',
+  superMutation: { name: '', description: '' },
   color: '#7cfc00',
   poison: { dpsRatio: 0.6, duration: 3 },
 };

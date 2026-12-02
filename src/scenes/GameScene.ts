@@ -8,13 +8,21 @@ import type { SpriteAtlas } from '../core/SpriteAtlas';
 import type { EffectSheet } from '../core/EffectSheet';
 import type { EffectName, SpriteDef } from '../data/sprites';
 import { CONTACT_HIT_COOLDOWN } from '../data/combat';
-import { LOW_HP, PARTICLES, SHAKE } from '../data/feel';
+import {
+  LOW_HP,
+  PARTICLES,
+  SHAKE,
+  SUPER_CARD_ARRIVAL,
+  superCardRevealAt,
+  superCardsArrivalEnd,
+} from '../data/feel';
 import { ParticleSystem } from '../systems/ParticleSystem';
 import { RunFlow, type RunStats } from './game/RunFlow';
 import { WorldRenderer } from './game/WorldRenderer';
 import {
   buildDevView,
   devSetMutation,
+  devSetSuperMutation,
   devSetPassive,
   devSetWeaponLevel,
   devToggleWeapon,
@@ -112,7 +120,7 @@ export interface GameSceneDeps {
   endOverlay: Pick<EndOverlay, 'show' | 'hide' | 'takeAction'>;
   levelUpOverlay: Pick<
     LevelUpOverlay,
-    'show' | 'hide' | 'takeClick' | 'setRerolls' | 'takeReroll' | 'hideReroll'
+    'show' | 'hide' | 'takeClick' | 'setRerolls' | 'takeReroll' | 'hideReroll' | 'markChosen'
   >;
   hud: Pick<
     Hud,
@@ -176,6 +184,10 @@ export class GameScene implements Scene, Build {
   readonly duel = new Duel();
   /** Duel gagné : armes mutées proposées en récompense (null = pas d'écran de récompense) */
   private duelRewards: Weapon[] | null = null;
+  /** Temps passé sur l'écran de récompense du duel (arrivée des cartes, choix bloqué avant) */
+  private duelRewardTime = 0;
+  /** Carte choisie, et quand : on la montre `SUPER_CARD_ARRIVAL.outro` s avant de partir */
+  private duelRewardPick: { index: number; at: number } | null = null;
   /** Le Champion vient de tomber : écran de récompense à la fin de cette update */
   private championDown = false;
   private readonly rng: Rng;
@@ -306,6 +318,7 @@ export class GameScene implements Scene, Build {
       onHit: (e, damage, kind, source, reduction) =>
         this.feedback.enemyHit(e, damage, kind, source, reduction),
       onKill: (e) => this.killEnemy(e),
+      onExecute: (e) => this.feedback.executed(e),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
       onThrust: (x, y, angle, arc, r, color) => this.feedback.thrust(x, y, angle, arc, r, color),
@@ -479,8 +492,26 @@ export class GameScene implements Scene, Build {
     if (this.duelRewards) {
       // Duel gagné : le jeu est figé, on attend le choix de l'arme récompensée.
       this.freeze();
-      const index = this.readRewardInput(this.duelRewards.length);
-      if (index !== null) this.chooseDuelReward(index);
+      const count = this.duelRewards.length;
+      const before = this.duelRewardTime;
+      this.duelRewardTime += dt;
+      for (let i = 0; i < count; i++) {
+        const at = superCardRevealAt(i);
+        if (before < at && this.duelRewardTime >= at) this.feedback.superCardRevealed();
+      }
+      // Lu dans tous les cas, pour qu'un clic fait pendant l'arrivée ne serve pas plus tard
+      const index = this.readRewardInput(count);
+      const pick = this.duelRewardPick;
+      if (pick) {
+        // Carte choisie montrée un instant (les autres tombent), puis retour dans le monde
+        if (this.duelRewardTime - pick.at >= SUPER_CARD_ARRIVAL.outro) {
+          this.chooseDuelReward(pick.index);
+        }
+      } else if (index !== null && this.duelRewardTime >= superCardsArrivalEnd(count)) {
+        this.duelRewardPick = { index, at: this.duelRewardTime };
+        this.feedback.uiClick();
+        this.deps.levelUpOverlay.markChosen(index);
+      }
       return;
     }
 
@@ -644,13 +675,23 @@ export class GameScene implements Scene, Build {
     // Créer ces petits objets est sans risque : seulement au level up.
     this.deps.levelUpOverlay.show(
       level,
-      this.choices.map((c) => ({
-        ...c,
-        ...describeChoice(c, this),
-        iconId: choiceIconId(c),
-        weaponName: c.kind === 'mutation' ? c.weapon.def.name : undefined,
-        accent: c.kind === 'mutation' ? c.mutation.color : undefined,
-      })),
+      this.choices.map((c) => {
+        // Niveaux 7 et 8 d'une arme mutée : la carte de sa mutation (cadre, nom, couleur), pas
+        // celle de l'arme d'avant (retour du 2026-12-02)
+        const mutation =
+          c.kind === 'mutation' ? c.mutation : c.kind === 'weaponLevel' ? c.weapon.mutation : null;
+        return {
+          ...c,
+          ...describeChoice(c, this),
+          kind: c.kind === 'weaponLevel' && mutation ? 'mutationLevel' : c.kind,
+          iconId: choiceIconId(c),
+          weaponName:
+            mutation && (c.kind === 'mutation' || c.kind === 'weaponLevel')
+              ? c.weapon.def.name
+              : undefined,
+          accent: mutation?.color,
+        };
+      }),
     );
     this.deps.levelUpOverlay.setRerolls(this.rerollsLeft, this.canReroll);
   }
@@ -1048,27 +1089,37 @@ export class GameScene implements Scene, Build {
       return;
     }
     this.duelRewards = rewards;
+    this.duelRewardTime = 0;
+    this.duelRewardPick = null;
     // Créer ces petits objets est sans risque : une fois par partie.
     this.deps.levelUpOverlay.show(
       0,
       rewards.map((w) => ({
         kind: 'superMutation',
-        title: w.mutation?.name ?? w.def.name,
+        // Nom de la super mutation, et seulement l'arme dessous (pas le nom de la mutation :
+        // retour du 2026-12-02)
+        title: w.mutation?.superMutation.name ?? w.def.name,
         weaponName: w.def.name,
         accent: w.mutation?.color,
+        // Icône de la mutation en attendant la sienne (choisie avec son effet)
         iconId: w.mutation?.id ?? w.def.id,
-        description: `Dégâts ×${DUEL_REWARD.damageMult} (provisoire : en attendant les super mutations)`,
+        description: w.mutation?.superMutation.description ?? '',
         levelText: '',
-        changes: [
-          {
-            label: 'dégâts',
-            before: String(Math.ceil(w.damage)),
-            after: String(Math.ceil(w.damage * DUEL_REWARD.damageMult)),
-          },
-        ],
-        scope: 'Récompense du duel · ne se change plus',
+        // Effet pas encore codé : ce que la carte donne vraiment pour l'instant (×2). Codé : ses
+        // stats seules, dans la description.
+        changes: w.mutation?.superMutation.coded
+          ? []
+          : [
+              {
+                label: `dégâts ×${DUEL_REWARD.damageMult}`,
+                before: String(Math.ceil(w.damage)),
+                after: String(Math.ceil(w.damage * DUEL_REWARD.damageMult)),
+              },
+            ],
+        scope: 'Une seule par partie · ne se change plus',
       })),
       'DUEL GAGNÉ',
+      'Choisis l’arme à sublimer',
     );
     this.deps.levelUpOverlay.hideReroll();
   }
@@ -1081,6 +1132,7 @@ export class GameScene implements Scene, Build {
     else if (input.wasPressed(CONTROLS.choice2)) index = 1;
     else if (input.wasPressed(CONTROLS.choice3)) index = 2;
     else if (input.wasPressed(CONTROLS.choice4)) index = 3;
+    else if (input.wasPressed(CONTROLS.choice5)) index = 4; // jusqu'à 5 armes mutées
     return index !== null && index < count ? index : null;
   }
 
@@ -1088,11 +1140,11 @@ export class GameScene implements Scene, Build {
   chooseDuelReward(index: number): void {
     const weapon = this.duelRewards?.[index];
     if (!weapon) return;
-    this.feedback.uiClick();
-    weapon.superDamageMult = DUEL_REWARD.damageMult;
+    weapon.setSuperMutation(weapon.mutation?.superMutation ?? null);
     this.recomputeWeapons();
     this.buildVersion++;
     this.duelRewards = null;
+    this.duelRewardPick = null;
     this.deps.levelUpOverlay.hide();
     this.leaveArena();
   }
@@ -1246,6 +1298,9 @@ export class GameScene implements Scene, Build {
         break;
       case 'mutation':
         if (!devSetMutation(this.weapons, action.id, action.index)) return;
+        break;
+      case 'superMutation':
+        if (!devSetSuperMutation(this.weapons, action.id)) return;
         break;
       case 'passive':
         if (!devSetPassive(player, this.passiveLevels, this.shopRanks, action.id, action.delta))

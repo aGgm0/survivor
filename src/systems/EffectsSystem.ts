@@ -47,6 +47,23 @@ const THRUST = {
 /** Les deux bords du trait (défini une fois : rien d'alloué par frame) */
 const SIDES = [-1, 1] as const;
 
+/**
+ * Exécution (Guillotine) : une lame d'acier tombe sur l'ennemi en `fall` s, puis une entaille
+ * rouge reste `cut` s à sa place. Pixels nets, sans flou.
+ */
+const EXECUTE = {
+  fall: 0.1,
+  cut: 0.18,
+  /** px au-dessus de l'ennemi d'où part la lame */
+  drop: 48,
+  /** px : épaisseur de la lame et de l'entaille, et ce qu'elles débordent de l'ennemi */
+  thickness: 6,
+  overhang: 8,
+  blade: '#e6edf2',
+  edge: '#5a6570',
+  cutColor: '#d01830',
+} as const;
+
 /** Un anneau d'explosion qui s'agrandit et s'efface. */
 class Ring implements Poolable {
   active = false;
@@ -82,6 +99,15 @@ class Thrust implements Poolable {
 }
 
 /** Un effet du pack joué une fois (coup, explosion, foudre), à la taille demandée. */
+class Execution implements Poolable {
+  active = false;
+  x = 0;
+  y = 0;
+  /** px : demi-largeur de la lame */
+  half = 0;
+  age = 0;
+}
+
 class OneShot implements Poolable {
   active = false;
   name: OneShotName = 'clang';
@@ -115,6 +141,7 @@ export class EffectsSystem {
   private readonly thrusts = new Pool(POOL_SIZE, () => new Thrust());
   private readonly oneShots = new Pool(POOL_SIZE, () => new OneShot());
   private readonly chests = new Pool(POOL_SIZE, () => new Chest());
+  private readonly executions = new Pool(POOL_SIZE, () => new Execution());
   /** Images de l'ouverture du coffre ; absentes : rien (le coffre disparaît d'un coup) */
   private readonly chestFrames: readonly SpriteFrame[];
   private readonly ringLifetime: number;
@@ -187,6 +214,16 @@ export class EffectsSystem {
     o.angle = angle;
   }
 
+  /** Ennemi exécuté en (x, y), de rayon `radius` : la lame tombe dessus. Réserve pleine : sauté. */
+  execute(x: number, y: number, radius: number): void {
+    const e = this.executions.acquire();
+    if (!e) return;
+    e.x = x;
+    e.y = y;
+    e.half = radius + EXECUTE.overhang;
+    e.age = 0;
+  }
+
   /** Coffre cassé en (x, y) (centre de sa hitbox, de rayon `radius`) : il s'ouvre puis s'efface. */
   chestOpen(x: number, y: number, radius: number): void {
     if (this.chestFrames.length === 0) return;
@@ -203,6 +240,7 @@ export class EffectsSystem {
       this.rings.activeCount +
       this.slashes.activeCount +
       this.thrusts.activeCount +
+      this.executions.activeCount +
       this.oneShots.activeCount
     );
   }
@@ -228,6 +266,11 @@ export class EffectsSystem {
       o.age += dt;
       if (o.age >= o.lifetime) this.oneShots.release(o);
     }
+    for (const e of this.executions.items) {
+      if (!e.active) continue;
+      e.age += dt;
+      if (e.age >= EXECUTE.fall + EXECUTE.cut) this.executions.release(e);
+    }
     const chestLife = CHEST_OPEN.open + CHEST_OPEN.linger;
     for (const c of this.chests.items) {
       if (!c.active) continue;
@@ -240,6 +283,7 @@ export class EffectsSystem {
   render(ctx: CanvasRenderingContext2D, camera: Camera): void {
     // Estoc : épée de l'atlas + trait d'énergie dessiné par le code (pas d'effet d'estoc dans PVFX).
     this.renderThrusts(ctx, camera);
+    this.renderExecutions(ctx, camera);
     this.renderChests(ctx, camera);
     if (this.sprites) {
       this.renderSprites(ctx, camera, this.sprites);
@@ -266,6 +310,35 @@ export class EffectsSystem {
       ctx.arc(s.x, s.y, s.range, s.angle - s.arc / 2, s.angle + s.arc / 2);
       ctx.closePath();
       ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Exécutions : la lame qui tombe, puis l'entaille rouge qui s'efface. */
+  private renderExecutions(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    const t = EXECUTE.thickness;
+    for (const e of this.executions.items) {
+      if (!e.active) continue;
+      if (e.x + e.half < camera.left || e.x - e.half > camera.right) continue;
+      if (e.y < camera.top - EXECUTE.drop || e.y - EXECUTE.drop > camera.bottom) continue;
+      const left = Math.round(e.x - e.half);
+      const width = Math.round(e.half * 2);
+      if (e.age < EXECUTE.fall) {
+        // Chute qui accélère (ease-in), lame d'acier bordée de sombre
+        const k = (e.age / EXECUTE.fall) ** 2;
+        const y = Math.round(e.y - EXECUTE.drop * (1 - k) - t / 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = EXECUTE.edge;
+        ctx.fillRect(left - 2, y - 2, width + 4, t + 4);
+        ctx.fillStyle = EXECUTE.blade;
+        ctx.fillRect(left, y, width, t);
+      } else {
+        // Entaille : s'efface par paliers (pixel art)
+        const fade = 1 - (e.age - EXECUTE.fall) / EXECUTE.cut;
+        ctx.globalAlpha = Math.ceil(fade * 3) / 3;
+        ctx.fillStyle = EXECUTE.cutColor;
+        ctx.fillRect(left, Math.round(e.y - t / 2), width, t);
+      }
     }
     ctx.globalAlpha = 1;
   }

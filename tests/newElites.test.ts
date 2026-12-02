@@ -61,7 +61,7 @@ describe('Élites des nouveaux ennemis (0.4, bloc B)', () => {
     const elite = ENEMY_TYPES.chargerElite.charges;
     const base = ENEMY_TYPES.charger.charges;
     expect(elite.windup).toBe(base.windup / 2);
-    expect(elite.speed).toBe(700);
+    expect(elite.speed).toBe(500);
     const { pool, e } = setup(ENEMY_TYPES.chargerElite, 200);
     expect(chargeDistance(e)).toBeCloseTo(base.speed * base.duration, -1);
     const abilities = new BossAbilitySystem();

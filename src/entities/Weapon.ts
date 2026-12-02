@@ -1,8 +1,10 @@
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
+import { DUEL_REWARD } from '../data/duel';
 import {
   POST_MUTATION_LEVELS,
   weaponMaxLevel,
   type MutationDef,
+  type SuperMutationDef,
   type WeaponDef,
 } from '../data/weapons';
 import { FLIGHT_STRIDE } from '../weapons/boomerang';
@@ -50,6 +52,8 @@ export class Weapon {
    * 1 = pas de récompense.
    */
   superDamageMult = 1;
+  /** Super mutation gagnée au donjon du duel (null : aucune) */
+  superMutation: SuperMutationDef | null = null;
   /** s avant de pouvoir tirer / frapper ; ≤ 0 = prête (projectile) */
   cooldownTimer = 0;
   /** Angle actuel des orbes (orbite), et celui de l'update précédente pour l'interpolation */
@@ -76,7 +80,18 @@ export class Weapon {
       this.damageAtMutation = this.totalDamage;
       this.killsAtMutation = this.kills;
     }
+    // Autre mutation (menu de test) : la super mutation de l'ancienne ne va plus avec
+    if (mutation !== this.mutation) this.setSuperMutation(null);
     this.mutation = mutation;
+  }
+
+  /**
+   * Donne la super mutation (récompense du duel), ou la retire avec null. Pas encore codée : le
+   * ×2 dégâts provisoire à la place de son effet. Appeler `recompute` ensuite.
+   */
+  setSuperMutation(superMutation: SuperMutationDef | null): void {
+    this.superMutation = superMutation;
+    this.superDamageMult = superMutation && !superMutation.coded ? DUEL_REWARD.damageMult : 1;
   }
 
   // Stats actuelles = base + bonus des niveaux + mutation + passifs du joueur. Recalculées par
@@ -160,9 +175,9 @@ export class Weapon {
     }
   }
 
-  /** Nom affiché : celui de la mutation si l'arme a muté. */
+  /** Nom affiché : celui de la super mutation, sinon de la mutation, sinon de l'arme. */
   get displayName(): string {
-    return this.mutation?.name ?? this.def.name;
+    return this.superMutation?.name ?? this.mutation?.name ?? this.def.name;
   }
 
   get damageType(): DamageType {

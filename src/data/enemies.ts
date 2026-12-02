@@ -577,13 +577,14 @@ export const ENEMY_TYPES = {
     resistances: { physical: 35, magical: 20 },
     knockbackFactor: 0.3,
     slowResist: 1,
-    // Même distance que le Chargeur (≈ 250 px). 900 px/s (×2) → 700 (retour de jeu du
-    // 2026-11-29 : « un peu trop rapide »)
+    // Même distance que le Chargeur (≈ 250 px). 900 px/s (×2) → 700 (2026-11-29 : « un peu trop
+    // rapide ») → 500 (2026-12-02 : « ridicule ») : presque la vitesse du Chargeur, il reste
+    // dangereux par ses 2 charges enchaînées et son annonce 2 fois plus courte
     charges: {
       triggerRange: 260,
       windup: 0.3,
-      speed: 700,
-      duration: 0.355,
+      speed: 500,
+      duration: 0.495,
       interval: 4,
       damage: 35,
       chain: 2,

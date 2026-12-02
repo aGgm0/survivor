@@ -16,6 +16,8 @@ export interface HitEvents {
   onHit(enemy: Enemy, damage: number, kind: HitKind, source: Weapon, reduction: number): void;
   /** Un ennemi tombe à 0 PV : la scène le retire, compte le kill, etc. */
   onKill(enemy: Enemy): void;
+  /** Optionnel : un ennemi vient d'être exécuté (Guillotine), avant son `onKill` */
+  onExecute?(enemy: Enemy, source: Weapon): void;
   /** Optionnel : une explosion a eu lieu (pour l'effet visuel). */
   onExplosion?(x: number, y: number, radius: number, color: string): void;
   /** Optionnel : souffle d'une aura (Fournaise), pour l'effet visuel, le son et le tremblement. */
@@ -58,18 +60,35 @@ export function damageEnemy(
   // Arrondi à l'entier supérieur : un petit bonus en % (Puissance, boutique) compte toujours.
   // La marge évite qu'une erreur de virgule (16,0000001) ne coûte un point de plus.
   amount = Math.max(MIN_DAMAGE, Math.ceil(amount - DAMAGE_CEIL_EPSILON));
+  // Exécution (Guillotine) : un coup qui le laisse sous le seuil le tue, avec tous ses PV restants
+  const executed = isExecuted(source, enemy, amount);
+  if (executed) amount = enemy.hp;
   // Seuls les dégâts réellement utiles comptent : 10 sur un ennemi à 3 PV = 3.
   // Le mobilier ne compte ni dans le damage meter ni dans les kills (défis des persos).
   const prop = enemy.type.prop === true;
   if (!prop) source.totalDamage += Math.min(amount, enemy.hp);
   enemy.hp -= amount;
   events.onHit(enemy, amount, kind, source, reduction);
+  if (executed) events.onExecute?.(enemy, source);
   if (enemy.hp <= 0) {
     if (!prop) source.kills++;
     events.onKill(enemy);
     return;
   }
   applyKnockback(enemy, source.knockback, dirX, dirY);
+}
+
+/**
+ * Vrai si ce coup exécute l'ennemi : l'arme a une super mutation qui exécute, et le coup le laisse
+ * vivant mais sous le seuil (élites : seuil plus bas). Jamais les boss (le Champion en est un),
+ * ni le mobilier.
+ */
+export function isExecuted(source: Weapon, enemy: Enemy, amount: number): boolean {
+  const execute = source.superMutation?.execute;
+  if (!execute || enemy.type.boss || enemy.type.prop) return false;
+  const left = enemy.hp - amount;
+  const threshold = enemy.type.elite ? execute.eliteThreshold : execute.threshold;
+  return left > 0 && left <= enemy.maxHp * threshold;
 }
 
 /** Masse de l'ennemi de référence (rayon², comme dans la physique de la horde). */

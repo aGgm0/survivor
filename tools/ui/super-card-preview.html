@@ -1,0 +1,577 @@
+<!doctype html>
+<!--
+  Planche des cartes de super mutation (bloc E de la 0.4, étape 1 : cadre et fond).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/super-card-preview.html
+  Les cartes sont construites par le vrai code du jeu (src/ui/LevelUpOverlay.ts) avec le vrai CSS
+  (src/style.css) : seule la classe de variante (super-a, super-b, super-c) est ajoutée ici.
+  Une fois la variante choisie, son CSS passe dans style.css et cette planche peut rester comme
+  outil de comparaison.
+  Note : chaque écran reprend les ids du jeu (#levelup-choices…) pour hériter de son CSS ; des ids
+  en double ne gênent pas dans une page d'outil.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cartes de super mutation</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      /* style.css bloque la page (jeu plein cadre) : ici on fait défiler */
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .note {
+        font-family: var(--ui-font-text);
+        font-size: 24px;
+        line-height: 20px;
+        color: var(--ui-tan);
+        margin: 0 0 10px;
+        max-width: 1100px;
+      }
+      .tools {
+        display: flex;
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .tools button {
+        font: 12px var(--ui-font);
+        color: var(--ui-text);
+        background: #2e322a;
+        border: 2px solid var(--ui-tan);
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      /* Un écran du jeu en 1280×720, réduit à la largeur de la page (comme core/Renderer) */
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        /* Faux fond de partie : dalles sombres, pour juger le contraste sous le voile */
+        background:
+          repeating-linear-gradient(0deg, transparent 0 31px, #1c1a20 31px 32px),
+          repeating-linear-gradient(90deg, transparent 0 31px, #1c1a20 31px 32px), #25222a;
+      }
+      .stage .overlay {
+        position: absolute;
+      }
+
+      /* ------------------------------------------------ communs aux 3 variantes */
+      .super-a,
+      .super-b,
+      .super-c {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        /* Pas de halo flou (règle du projet) : on retire la lueur de la carte de mutation */
+        box-shadow: none;
+      }
+      .super-a .choice-badge,
+      .super-b .choice-badge,
+      .super-c .choice-badge {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      .super-a .choice-title,
+      .super-b .choice-title,
+      .super-c .choice-title {
+        color: #ffd54f;
+        text-shadow: 2px 2px 0 #000;
+      }
+
+      /* ------------------------------------------------ A : or royal, pourpre de l'arène */
+      .super-a {
+        border-image-source: url('/assets/ui/kenney/card-mutation.png');
+        background: linear-gradient(180deg, #3b1650 0%, #22102e 45%, #140c1a 100%) border-box
+          no-repeat;
+        /* 2e cadre : trait sombre puis trait or, nets (ombres sans flou) */
+        box-shadow:
+          0 0 0 2px #0b0a0e,
+          0 0 0 4px var(--ui-gold),
+          0 0 0 6px #0b0a0e;
+        /* Les gemmes débordent du cadre : pas de découpe pour cette variante */
+        overflow: visible;
+      }
+      .super-a .choice-badge {
+        background: linear-gradient(180deg, #ffe08a 0 50%, #dcc47c 50% 100%);
+        color: #2a1238;
+      }
+      /* 4 gemmes violettes dans les coins (carrés de pixels) */
+      .super-a::before {
+        content: '';
+        position: absolute;
+        inset: -22px;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(#e2c2ff, #e2c2ff) 2px 2px / 2px 2px no-repeat,
+          linear-gradient(#b46cff, #b46cff) 0 0 / 8px 8px no-repeat,
+          linear-gradient(#e2c2ff, #e2c2ff) calc(100% - 4px) 2px / 2px 2px no-repeat,
+          linear-gradient(#b46cff, #b46cff) 100% 0 / 8px 8px no-repeat,
+          linear-gradient(#e2c2ff, #e2c2ff) 2px calc(100% - 4px) / 2px 2px no-repeat,
+          linear-gradient(#b46cff, #b46cff) 0 100% / 8px 8px no-repeat,
+          linear-gradient(#e2c2ff, #e2c2ff) calc(100% - 4px) calc(100% - 4px) / 2px 2px no-repeat,
+          linear-gradient(#b46cff, #b46cff) 100% 100% / 8px 8px no-repeat;
+      }
+
+      /* ------------------------------------------------ B : or et sang, braises */
+      .super-b {
+        /* Cadre Kenney repeint en rouge sang par le script de la page (canvas) */
+        border-image-source: var(--frame-blood, url('/assets/ui/kenney/card-mutation.png'));
+        background: linear-gradient(180deg, #2a0a10 0%, #120708 60%, #0a0506 100%) border-box
+          no-repeat;
+        /* Filet or à l'intérieur du cadre rouge */
+        box-shadow: inset 0 0 0 2px var(--ui-gold-dark);
+      }
+      .super-b .choice-badge {
+        background: #a3192e;
+        color: #ffd54f;
+      }
+      .super-b .choice-icon {
+        border-color: #ffd54f;
+        background: #2a0a10;
+      }
+      /* Braises : carrés de 2 à 4 px qui montent par à-coups */
+      .super-b::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -20px;
+        width: 4px;
+        height: 4px;
+        z-index: -1;
+        pointer-events: none;
+        background: #ff8a3d;
+        box-shadow:
+          30px -40px 0 #ffb347,
+          70px -110px 0 -1px #ff6a2a,
+          120px -20px 0 #ff8a3d,
+          160px -160px 0 -1px #ffd54f,
+          210px -70px 0 #ff6a2a,
+          250px -200px 0 -1px #ff8a3d,
+          50px -230px 0 #ffb347,
+          140px -280px 0 -1px #ff6a2a,
+          230px -320px 0 #ffd54f,
+          90px -360px 0 -1px #ff8a3d,
+          190px -400px 0 #ff6a2a,
+          20px -130px 0 -1px #ffd54f,
+          100px -190px 0 #ff8a3d,
+          260px -260px 0 -1px #ffb347,
+          170px -60px 0 #ffd54f,
+          10px -300px 0 #ff6a2a,
+          120px -430px 0 -1px #ffb347,
+          240px -450px 0 #ff8a3d;
+        animation: embers 3s steps(30, end) infinite;
+      }
+      @keyframes embers {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-120px);
+        }
+      }
+
+      /* ------------------------------------------------ C : céleste, grand cadre orné */
+      .super-c {
+        /* Grand cadre doré des menus (Dark Ages), sans son fond vert : on garde le nôtre */
+        border-width: 24px;
+        border-image: var(--frame-ornate, url('/assets/ui/darkages/panel.png')) 24 / 24px stretch;
+        background: linear-gradient(180deg, #1b1840 0%, #120f26 55%, #0b0a16 100%) border-box
+          no-repeat;
+        padding: 8px 6px;
+      }
+      .super-c .choice-badge {
+        background: #6f5bd6;
+        color: #fff4c8;
+      }
+      .super-c .choice-icon {
+        border-color: #ffd54f;
+        background: #1b1840;
+      }
+      /* Étoiles : pixels de 2 px, deux couches qui scintillent à tour de rôle */
+      .super-c::before,
+      .super-c::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 2px;
+        height: 2px;
+        z-index: -1;
+        pointer-events: none;
+        background: #fff4c8;
+      }
+      .super-c::before {
+        box-shadow:
+          20px 30px #fff4c8,
+          90px 14px #b9a8ff,
+          200px 40px #fff4c8,
+          240px 120px #b9a8ff,
+          30px 180px #fff4c8,
+          150px 220px #b9a8ff,
+          220px 300px #fff4c8,
+          60px 330px #b9a8ff,
+          180px 380px #fff4c8;
+        animation: twinkle 1.2s steps(1, end) infinite;
+      }
+      .super-c::after {
+        box-shadow:
+          60px 60px #b9a8ff,
+          150px 90px #fff4c8,
+          10px 120px #b9a8ff,
+          120px 160px #fff4c8,
+          250px 230px #b9a8ff,
+          90px 270px #fff4c8,
+          10px 300px #b9a8ff,
+          250px 350px #fff4c8;
+        animation: twinkle 1.2s steps(1, end) 0.6s infinite;
+      }
+      @keyframes twinkle {
+        50% {
+          opacity: 0.2;
+        }
+      }
+
+      /* ------------------------------------------------ D : grand cadre orné repeint en rouge + fond B
+         (demandé le 2026-12-02 : « le grand cadre mais en rouge, bien mythique », fond des cartes B).
+         Les cartes portent aussi la classe super-b (fond noir-rouge, braises, badge). */
+      .super-d1,
+      .super-d2 {
+        border-width: 24px;
+        border-image: var(--frame-red-gold, url('/assets/ui/darkages/panel.png')) 24 / 24px stretch;
+        /* Le filet or de B ne sert plus : le cadre orné a déjà ses ornements */
+        box-shadow: none;
+        padding: 8px 6px;
+      }
+      .super-d2 {
+        border-image-source: var(--frame-all-red, url('/assets/ui/darkages/panel.png'));
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .super-b::after,
+        .super-c::before,
+        .super-c::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cartes de super mutation · étape 4 : l'écran</h1>
+    <p class="note">
+      Écran « DUEL GAGNÉ » en 1280×720, cartes faites par le vrai code du jeu. Seuls le cadre, le
+      fond et le badge changent ; le contenu (tampon, « de Trait perçant », chiffres) est pour
+      l'étape 2, l'arrivée animée pour l'étape 3. Survole une carte pour voir le survol du jeu.
+    </p>
+    <div class="tools">
+      <button id="replay" type="button">Rejouer l'arrivée (chute)</button>
+      <button id="pick" type="button">Choisir la 2e carte</button>
+      <label><input id="sound" type="checkbox" checked /> son</label>
+    </div>
+    <div id="screens"></div>
+
+    <script type="module">
+      import { LevelUpOverlay } from '/src/ui/LevelUpOverlay.ts';
+      import { WEAPON_LIST } from '/src/data/weapons.ts';
+      import { superCardRevealAt } from '/src/data/feel.ts';
+
+      // Étape 2 : les 16 super mutations avec leur vrai contenu (data/weapons.ts), comme GameScene
+      // les montre ; par 5 (jusqu'à 5 armes mutées : le cas le plus large de l'écran)
+      const REAL = WEAPON_LIST.flatMap((def) =>
+        (def.mutations ?? []).map((m) => ({
+          kind: 'superMutation',
+          title: m.superMutation.name,
+          weaponName: def.name,
+          accent: m.color,
+          iconId: m.id,
+          description: m.superMutation.description,
+          levelText: '',
+          changes: [{ label: 'dégâts ×2', before: '40', after: '80' }],
+          scope: 'Une seule par partie · ne se change plus',
+        })),
+      );
+      const REAL_SCREENS = [];
+      for (let i = 0; i < REAL.length; i += 5) REAL_SCREENS.push(REAL.slice(i, i + 5));
+
+      // Textes d'exemple : 3 super mutations de la liste validée (noms provisoires)
+      const CARDS = [
+        {
+          kind: 'superMutation',
+          title: 'Guillotine',
+          iconId: 'executionerAxe',
+          accent: '#c8324a',
+          description: 'Exécute tout ennemi sous 25 % de ses PV (élites 15 %, jamais les boss)',
+          levelText: '',
+          changes: [{ label: 'taille', before: '×1,6', after: '×2,5' }],
+          scope: 'Récompense du duel · ne se change plus',
+        },
+        {
+          kind: 'superMutation',
+          title: 'Surcharge',
+          iconId: 'unbrokenArc',
+          accent: '#6fc3ff',
+          description: 'Saute tant qu’il reste un ennemi à portée, +5 % de dégâts par saut',
+          levelText: '',
+          changes: [{ label: 'sauts', before: '5', after: '40' }],
+          scope: 'Récompense du duel · ne se change plus',
+        },
+        {
+          kind: 'superMutation',
+          title: 'Système solaire',
+          iconId: 'giantOrbs',
+          accent: '#b46cff',
+          description: '2 lunes tournent autour de chaque orbe géant',
+          levelText: '',
+          changes: [{ label: 'orbes', before: '3', after: '3 + 6 lunes' }],
+          scope: 'Récompense du duel · ne se change plus',
+        },
+      ];
+
+      const VARIANTS = [
+        ['', "Aujourd'hui (référence) : cadre des mutations, badge « Super mutation »"],
+        ['super-a', 'A · Or royal : double cadre or, fond pourpre de l’arène, gemmes aux coins'],
+        ['super-b', 'B · Or et sang : cadre rouge sang à filet or, fond noir, braises qui montent'],
+        ['super-c', 'C · Céleste : grand cadre orné des menus, fond nuit étoilé qui scintille'],
+        ['super-b super-d1', 'D1 · Grand cadre orné, chaîne rouge sang et ornements or, fond B'],
+        ['super-b super-d2', 'D2 · Grand cadre orné tout en rouge, chaîne en or, fond B'],
+      ];
+
+      // Cadre Kenney or → rouge sang (même principe que tools/ui/tint-kenney.mjs) pour B
+      async function bloodFrame() {
+        const img = new Image();
+        img.src = '/assets/ui/kenney/card-mutation.png';
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, c.width, c.height);
+        const d = data.data;
+        for (let i = 0; i < d.length; i += 4) {
+          // Clarté relative à l'or d'origine (#dcc47c), appliquée au rouge sang (#a3192e)
+          const light = d[i] / 0xdc;
+          d[i] = Math.min(255, Math.round(0xa3 * light));
+          d[i + 1] = Math.min(255, Math.round(0x19 * light));
+          d[i + 2] = Math.min(255, Math.round(0x2e * light));
+        }
+        g.putImageData(data, 0, 0);
+        document.documentElement.style.setProperty('--frame-blood', `url(${c.toDataURL()})`);
+      }
+
+      // Grand cadre orné : l'intérieur gris-vert du pack devient transparent (remplissage depuis le
+      // centre, même couleur exacte) pour laisser voir notre fond étoilé
+      async function ornateFrame() {
+        const img = new Image();
+        img.src = '/assets/ui/darkages/panel.png';
+        await img.decode();
+        const c = document.createElement('canvas');
+        const w = (c.width = img.width);
+        const h = (c.height = img.height);
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, w, h);
+        const d = data.data;
+        const start = ((h >> 1) * w + (w >> 1)) * 4;
+        const key = [d[start], d[start + 1], d[start + 2]];
+        const same = (i) =>
+          d[i + 3] > 0 && d[i] === key[0] && d[i + 1] === key[1] && d[i + 2] === key[2];
+        const stack = [(h >> 1) * w + (w >> 1)];
+        while (stack.length) {
+          const p = stack.pop();
+          const i = p * 4;
+          if (!same(i)) continue;
+          d[i + 3] = 0;
+          const x = p % w;
+          if (x > 0) stack.push(p - 1);
+          if (x < w - 1) stack.push(p + 1);
+          if (p >= w) stack.push(p - w);
+          if (p < w * (h - 1)) stack.push(p + w);
+        }
+        g.putImageData(data, 0, 0);
+        document.documentElement.style.setProperty('--frame-ornate', `url(${c.toDataURL()})`);
+      }
+
+      // Grand cadre orné repeint : chaque couleur du pack (relevée une à une) → sa nouvelle couleur.
+      // Même intérieur transparent que pour C.
+      const CHAIN_TO_RED = {
+        '15202f': '2a070c', // fond de la chaîne
+        '406c91': 'b0203a', // maillons
+        '454c67': '6e1424',
+        '00032d': '1a0306',
+      };
+      const GOLD_TO_RED = {
+        fbd693: 'ff9a7a', // reflets
+        c99c61: 'e0443a',
+        a37e37: 'b52a2e',
+        '9b6526': '8f1d24',
+        '6c451f': '5e1018',
+        '56210c': '3d0810', // ombre
+      };
+      const CHAIN_TO_GOLD = {
+        '15202f': '3d2410',
+        '406c91': 'ffd54f',
+        '454c67': 'c19149',
+        '00032d': '2a1806',
+      };
+      async function recoloredFrame(cssVar, table) {
+        const img = new Image();
+        img.src = '/assets/ui/darkages/panel.png';
+        await img.decode();
+        const c = document.createElement('canvas');
+        const w = (c.width = img.width);
+        const h = (c.height = img.height);
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, w, h);
+        const d = data.data;
+        clearInterior(d, w, h);
+        for (let i = 0; i < d.length; i += 4) {
+          const hex = [d[i], d[i + 1], d[i + 2]]
+            .map((v) => v.toString(16).padStart(2, '0'))
+            .join('');
+          const to = table[hex];
+          if (!to || d[i + 3] === 0) continue;
+          d[i] = parseInt(to.slice(0, 2), 16);
+          d[i + 1] = parseInt(to.slice(2, 4), 16);
+          d[i + 2] = parseInt(to.slice(4, 6), 16);
+        }
+        g.putImageData(data, 0, 0);
+        document.documentElement.style.setProperty(cssVar, `url(${c.toDataURL()})`);
+      }
+
+      /** Intérieur gris-vert du pack rendu transparent (remplissage depuis le centre). */
+      function clearInterior(d, w, h) {
+        const start = ((h >> 1) * w + (w >> 1)) * 4;
+        const key = [d[start], d[start + 1], d[start + 2]];
+        const same = (i) =>
+          d[i + 3] > 0 && d[i] === key[0] && d[i + 1] === key[1] && d[i + 2] === key[2];
+        const stack = [(h >> 1) * w + (w >> 1)];
+        while (stack.length) {
+          const p = stack.pop();
+          const i = p * 4;
+          if (!same(i)) continue;
+          d[i + 3] = 0;
+          const x = p % w;
+          if (x > 0) stack.push(p - 1);
+          if (x < w - 1) stack.push(p + 1);
+          if (p >= w) stack.push(p - w);
+          if (p < w * (h - 1)) stack.push(p + w);
+        }
+      }
+
+      function fit() {
+        const k = Math.min(1, (document.body.clientWidth - 4) / 1280);
+        document.documentElement.style.setProperty('--k', String(k));
+      }
+
+      const overlays = [];
+      const screens = document.getElementById('screens');
+      const SCREENS = [
+        ...REAL_SCREENS.map((cards, i) => [
+          'super-real',
+          `Étape 2 · contenu réel, ${i * 5 + 1} à ${i * 5 + cards.length} sur ${REAL.length} (classe du jeu)`,
+          cards,
+        ]),
+        ...VARIANTS.map(([variant, label]) => [variant, label, CARDS]),
+      ];
+      for (const [variant, label, cards] of SCREENS) {
+        const h2 = document.createElement('h2');
+        h2.textContent = label;
+        const frame = document.createElement('div');
+        frame.className = 'frame';
+        frame.innerHTML = `<div class="stage"><div id="levelup-overlay" class="overlay overlay-levelup">
+            <p id="levelup-title" class="overlay-title"></p>
+            <div id="levelup-choices" class="choices"></div>
+            <button type="button" class="menu-button levelup-reroll" hidden></button>
+          </div></div>`;
+        screens.append(h2, frame);
+        const root = frame.querySelector('.overlay');
+        const overlay = new LevelUpOverlay(
+          root,
+          root.querySelector('.overlay-title'),
+          root.querySelector('.choices'),
+          root.querySelector('button.levelup-reroll'),
+        );
+        overlays.push([overlay, variant, root, cards]);
+      }
+
+      // Son de chaque carte révélée, aux mêmes moments que dans le jeu (5 cartes au plus)
+      const reveal = new Audio('/assets/audio/sfx/card-reveal.wav');
+      let timers = [];
+      function playSounds() {
+        for (const t of timers) clearTimeout(t);
+        timers = [];
+        if (!document.getElementById('sound').checked) return;
+        for (let i = 0; i < 5; i++) {
+          timers.push(
+            setTimeout(
+              () => {
+                const s = reveal.cloneNode();
+                s.volume = 0.5;
+                s.play().catch(() => {});
+              },
+              superCardRevealAt(i) * 1000,
+            ),
+          );
+        }
+      }
+
+      function showAll() {
+        playSounds();
+        for (const [overlay, variant, root, cards] of overlays) {
+          overlay.show(0, cards, 'DUEL GAGNÉ', 'Choisis l’arme à sublimer');
+          overlay.hideReroll();
+          // super-real : la classe choice-super du jeu suffit, rien à ajouter
+          if (variant && variant !== 'super-real') {
+            for (const card of root.querySelectorAll('.choice')) {
+              card.classList.add(...variant.split(' '));
+            }
+          }
+        }
+      }
+
+      fit();
+      addEventListener('resize', fit);
+      document.getElementById('replay').addEventListener('click', showAll);
+      // Après le choix : la carte s'allume, les autres tombent (le jeu revient au monde 0,3 s après)
+      document.getElementById('pick').addEventListener('click', () => {
+        for (const [overlay] of overlays) overlay.markChosen(1);
+      });
+      await Promise.all([
+        bloodFrame(),
+        ornateFrame(),
+        recoloredFrame('--frame-red-gold', CHAIN_TO_RED),
+        recoloredFrame('--frame-all-red', { ...GOLD_TO_RED, ...CHAIN_TO_GOLD }),
+      ]).catch(() => {});
+      showAll();
+    </script>
+  </body>
+</html>

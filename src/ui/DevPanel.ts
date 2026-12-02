@@ -29,6 +29,7 @@ export type DevAction =
   | { readonly kind: 'weaponLevel'; readonly id: string; readonly delta: number }
   /** index -1 = retirer la mutation */
   | { readonly kind: 'mutation'; readonly id: string; readonly index: number }
+  | { readonly kind: 'superMutation'; readonly id: string }
   | { readonly kind: 'passive'; readonly id: string; readonly delta: number }
   | { readonly kind: 'time'; readonly seconds: number }
   | { readonly kind: 'endless' }
@@ -160,6 +161,9 @@ export class DevPanel {
         row.append(this.button(`★${index + 1}`, { kind: 'mutation', id: def.id, index }, m.name)),
       );
       row.append(this.button('✕★', { kind: 'mutation', id: def.id, index: -1 }, 'Sans mutation'));
+      row.append(
+        this.button('★★', { kind: 'superMutation', id: def.id }, 'Super mutation (arme mutée)'),
+      );
       weapons.append(row);
     }
 

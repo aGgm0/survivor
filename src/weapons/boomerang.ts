@@ -149,7 +149,9 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     const m = weapon.mutation;
     // Une mutation peut imposer un nombre (Haches jumelles) ; le Duplicateur s'ajoute après.
     weapon.count = (m?.count ?? t.count) + (mods.extraCount ?? 0);
-    weapon.radius = t.radius * (m?.radiusMult ?? 1) * (mods.sizeMult ?? 1);
+    // Super mutation (Guillotine) : son rayon remplace celui de la mutation
+    const radiusMult = weapon.superMutation?.radiusMult ?? m?.radiusMult ?? 1;
+    weapon.radius = t.radius * radiusMult * (mods.sizeMult ?? 1);
     weapon.projectileSpeed = def.speed * (m?.speedMult ?? 1) * (mods.projectileSpeedMult ?? 1);
     weapon.range = def.range;
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
@@ -192,7 +194,7 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     if (!f) return;
     // Une mutation peut avoir son propre sprite (Hache du bourreau), dessiné à ses couleurs ;
     // sinon la hache de lancer, teinte à la couleur de la mutation s'il y en a une.
-    const own = weapon.mutation?.sprite;
+    const own = weapon.superMutation?.sprite ?? weapon.mutation?.sprite;
     const frame = rc.sprites?.animation(own ?? THROWING_AXE_SPRITE.frame)[0];
     // La hauteur du sprite couvre le diamètre de la zone qui frappe.
     const scale = frame ? (weapon.radius * 2) / frame.h : 1;

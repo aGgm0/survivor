@@ -704,7 +704,16 @@ const SOUNDS = {
   'magnet-pull': [
     { wave: 'noise', freq: 800, to: 5000, dur: 0.6, attack: 0.3, curve: 1.5, vol: 0.4 },
     { wave: 'triangle', freq: 200, to: 900, dur: 0.6, attack: 0.2, curve: 1.2, vol: 0.45 },
-    { wave: 'square', duty: 0.25, notes: [1319, 1760], step: 0.07, dur: 0.18, delay: 0.55, curve: 1.5, vol: 0.3 },
+    {
+      wave: 'square',
+      duty: 0.25,
+      notes: [1319, 1760],
+      step: 0.07,
+      dur: 0.18,
+      delay: 0.55,
+      curve: 1.5,
+      vol: 0.3,
+    },
   ],
   // Bourse : cascade de pièces.
   purse: [
@@ -719,6 +728,29 @@ const SOUNDS = {
       vol: 0.35,
     },
     { wave: 'noise', freq: 9000, dur: 0.3, curve: 2, vol: 0.15 },
+  ],
+  // Carte de super mutation révélée (retournée ou posée, 2026-12-02) : claquement sec de carte,
+  // puis un petit tintement grave et doré.
+  'card-reveal': [
+    { wave: 'noise', freq: 6000, to: 1500, dur: 0.07, curve: 2.5, vol: 0.55 },
+    { wave: 'sine', freq: 160, to: 70, dur: 0.12, curve: 2, vol: 0.45 },
+    {
+      wave: 'square',
+      duty: 0.25,
+      notes: [784, 1175],
+      step: 0.06,
+      dur: 0.22,
+      delay: 0.04,
+      curve: 1.6,
+      vol: 0.25,
+    },
+  ],
+  // Guillotine (super mutation) : la lame siffle en tombant, puis choc sec et métallique
+  guillotine: [
+    { wave: 'noise', freq: 2500, to: 8000, dur: 0.09, curve: 0.6, vol: 0.4 },
+    { wave: 'square', duty: 0.12, freq: 1400, to: 500, dur: 0.06, delay: 0.08, curve: 2.5, vol: 0.35 },
+    { wave: 'noise', freq: 3000, to: 600, dur: 0.08, delay: 0.08, curve: 3, vol: 0.55 },
+    { wave: 'sine', freq: 140, to: 55, dur: 0.12, delay: 0.08, curve: 2, vol: 0.5 },
   ],
 };
 

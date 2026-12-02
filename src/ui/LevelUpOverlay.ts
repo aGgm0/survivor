@@ -1,3 +1,4 @@
+import { SUPER_CARD_ARRIVAL } from '../data/feel';
 import type { StatChange } from '../systems/choiceDetails';
 import { splitStats } from './highlightStats';
 import { iconElement } from './icons';
@@ -35,10 +36,13 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
   weaponLevel: { tag: 'Arme', css: 'choice-weapon' },
   passive: { tag: 'Passif', css: 'choice-passive' },
   mutation: { tag: 'Mutation', css: 'choice-mutation' },
+  // Niveaux 7 et 8 d'une arme mutée : le cadre de sa mutation
+  mutationLevel: { tag: 'Mutation', css: 'choice-mutation' },
   heal: { tag: 'Soin', css: 'choice-heal' },
   gold: { tag: 'Or', css: 'choice-gold' },
-  // Récompense du donjon du duel (même cadre doré que les mutations)
-  superMutation: { tag: 'Super mutation', css: 'choice-mutation' },
+  // Récompense du donjon du duel : la mise en page des mutations, avec son propre cadre et fond
+  // (choice-super, variante D2 de tools/ui/super-card-preview.html)
+  superMutation: { tag: 'Super mutation', css: 'choice-mutation choice-super' },
 };
 
 /**
@@ -49,6 +53,8 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
 export class LevelUpOverlay {
   private clicked: number | null = null;
   private rerollClicked = false;
+  /** Sous-titre sous le titre (récompense du duel), créé ici : absent du HTML de départ */
+  private readonly subtitleEl: HTMLElement;
 
   constructor(
     private readonly el: HTMLElement,
@@ -57,14 +63,27 @@ export class LevelUpOverlay {
     private readonly rerollButton: HTMLButtonElement,
   ) {
     rerollButton.addEventListener('click', () => (this.rerollClicked = true));
+    // (`el` est ici l'élément de l'écran, pas la fonction el() plus bas)
+    this.subtitleEl = document.createElement('p');
+    this.subtitleEl.className = 'overlay-subtitle';
+    this.subtitleEl.hidden = true;
+    titleEl.after(this.subtitleEl);
   }
 
-  /** `title` remplace "NIVEAU N" (ex. pour l'écran de mutation). */
-  show(level: number, choices: readonly ChoiceView[], title?: string): void {
+  /** `title` remplace "NIVEAU N" (écran de récompense du duel), `subtitle` s'affiche dessous. */
+  show(level: number, choices: readonly ChoiceView[], title?: string, subtitle?: string): void {
     this.clicked = null;
     this.rerollClicked = false;
     this.titleEl.textContent = title ?? `NIVEAU ${level}`;
+    this.subtitleEl.textContent = subtitle ?? '';
+    this.subtitleEl.hidden = subtitle === undefined;
     this.el.classList.toggle('overlay-mutation', title !== undefined);
+    if (title !== undefined) {
+      // Le titre tombe juste avant la première carte (mêmes durées que les cartes, lues par le CSS)
+      const { start, duration, titleLead } = SUPER_CARD_ARRIVAL;
+      this.el.style.setProperty('--title-delay', `${start - titleLead}s`);
+      this.el.style.setProperty('--arrive-duration', `${duration}s`);
+    }
     // Créer des éléments ici est sans risque : ça n'arrive qu'au level up, pas à chaque frame.
     this.choicesEl.replaceChildren(
       ...choices.map((choice, index) => {
@@ -75,6 +94,13 @@ export class LevelUpOverlay {
         // Les cartes arrivent une par une (décalage lu par le CSS).
         button.style.setProperty('--card-index', String(index));
         if (choice.accent) button.style.setProperty('--accent', choice.accent);
+        if (isSuperCard(choice)) {
+          // Durées lues par le CSS : mêmes chiffres que le blocage du choix dans GameScene
+          const { start, stagger, duration } = SUPER_CARD_ARRIVAL;
+          button.classList.add('arrive-drop');
+          button.style.setProperty('--arrive-delay', `${start + index * stagger}s`);
+          button.style.setProperty('--arrive-duration', `${duration}s`);
+        }
 
         // Haut : badge de la sorte. Les touches 1-2-3 marchent toujours, mais ne sont plus écrites
         // (2026-11-27 : aucun raccourci clavier affiché à l'écran).
@@ -87,10 +113,12 @@ export class LevelUpOverlay {
         if (choice.iconId) iconBox.append(iconElement(choice.iconId, ''));
         const names = el('span', 'choice-names');
         const isMutation = choice.kind === 'mutation';
+        // Super mutation : même mise en page qu'une mutation (nom, arme dessous, tampon)
+        const isSuper = choice.kind === 'superMutation';
         names.append(
           el('span', 'choice-title', isMutation ? choice.title.replace(/^★\s*/, '') : choice.title),
         );
-        if (isMutation && choice.weaponName) {
+        if (choice.weaponName) {
           names.append(el('span', 'choice-weapon-name', `de ${choice.weaponName}`));
         }
         if (choice.level !== undefined && choice.maxLevel !== undefined) {
@@ -98,26 +126,38 @@ export class LevelUpOverlay {
             pips(choice.level, choice.maxLevel),
             el('span', 'choice-level', levelText(choice)),
           );
-        } else if (!isMutation && choice.levelText) {
+        } else if (!isMutation && !isSuper && choice.levelText) {
           names.append(el('span', 'choice-level', choice.levelText));
         }
         head.append(iconBox, names);
         button.append(top, head);
         if (isMutation) button.append(el('span', 'choice-stamp', '★ Niv 6 · définitif'));
+        if (isSuper) button.append(el('span', 'choice-stamp', '★★ Duel gagné'));
         if (choice.reason) button.append(el('span', 'choice-reason', choice.reason));
 
         button.append(el('span', 'choice-sep'));
-        // Effet : chiffres mis en avant (textContent par morceau, jamais d'innerHTML).
-        const desc = el('span', 'choice-desc');
-        desc.append(
-          ...splitStats(choice.description).map((part) =>
-            part.stat ? el('span', 'choice-stat', part.text) : part.text,
-          ),
-        );
-        button.append(desc);
+        // Effet : des stats seulement, une par ligne (« Rayon ×1,7 · dégâts ×0,6 »), chiffres mis en
+        // avant (textContent par morceau, jamais d'innerHTML). Vide : nouvelle arme, ses stats
+        // sont dans `changes`.
+        if (choice.description) {
+          const desc = el('span', 'choice-desc');
+          for (const stat of choice.description.split(' · ').map(keepUnits)) {
+            const line = el('span', 'choice-desc-line');
+            line.append(
+              ...splitStats(stat).map((part) =>
+                part.stat ? el('span', 'choice-stat', part.text) : part.text,
+              ),
+            );
+            desc.append(line);
+          }
+          button.append(desc);
+        }
         for (const c of choice.changes ?? []) {
           const line = el('span', 'choice-change');
-          line.append(`${c.label} : ${c.before} → `, el('span', 'choice-stat', c.after));
+          // Sans « avant » (nouvelle arme) : la valeur seule
+          const before = keepUnits(c.before);
+          line.append(before ? `${c.label} : ${before} → ` : `${c.label} : `);
+          line.append(el('span', 'choice-stat', keepUnits(c.after)));
           button.append(line);
         }
         if (choice.scope) {
@@ -128,11 +168,22 @@ export class LevelUpOverlay {
           }
           button.append(scope);
         }
+        if (isSuperCard(choice)) {
+          // Éclair et gerbe de braises au moment où elle se pose
+          button.append(el('span', 'choice-flash'), el('span', 'choice-burst'));
+        }
         button.addEventListener('click', () => (this.clicked = index));
         return button;
       }),
     );
     this.el.hidden = false;
+  }
+
+  /** Carte choisie (récompense du duel) : elle s'allume en or, les autres tombent. */
+  markChosen(index: number): void {
+    this.choicesEl.querySelectorAll('.choice').forEach((card, i) => {
+      card.classList.add(i === index ? 'choice-chosen' : 'choice-dropped');
+    });
   }
 
   /** Index de la carte cliquée depuis la dernière lecture, ou null. */
@@ -189,4 +240,16 @@ function pips(level: number, maxLevel: number): HTMLElement {
 function levelText(choice: ChoiceView): string {
   const level = choice.level ?? 0;
   return level === 0 ? 'Nouveau' : `Niv ${level} → ${level + 1}`;
+}
+
+/**
+ * Espace insécable entre un nombre et son unité (« 3 s », « 75 px », « 25 % ») : sur une carte
+ * étroite, l'unité ne part jamais seule à la ligne.
+ */
+function keepUnits(text: string): string {
+  return text.replace(/(\d) (?=s\b|px\b|%|PV\b)/g, '$1\u00a0');
+}
+
+function isSuperCard(choice: ChoiceView): boolean {
+  return choice.kind === 'superMutation';
 }
