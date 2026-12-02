@@ -36,7 +36,7 @@ function setup() {
 }
 
 describe('Bête de feu (0.4, bloc C)', () => {
-  it('fiche validée : boss, 12 000 PV, 40 / 60, pas encore dans le niveau', () => {
+  it('fiche validée : boss, 12 000 PV, 40 / 60, à 12:30', () => {
     expect(BEAST).toMatchObject({
       boss: true,
       hp: 12000,
@@ -48,7 +48,7 @@ describe('Bête de feu (0.4, bloc C)', () => {
       resistances: { physical: 40, magical: 60 },
       preview: true,
     });
-    expect(DUNGEON.bosses.some((b) => b.type === BEAST)).toBe(false);
+    expect(DUNGEON.bosses.find((b) => b.type === BEAST)?.time).toBe(750);
   });
 
   it('sprite : marche et pose cabrée pour la rage', () => {

@@ -37,9 +37,9 @@ describe('Diviseur (0.4, bloc B)', () => {
     expect('goldChance' in CHILD).toBe(false);
   });
 
-  it('ni le parent ni les enfants dans les vagues ; siamois, goblin en secours', () => {
-    for (const t of [SPLITTER, CHILD])
-      expect(DUNGEON.waves.some((w) => w.weights.some(([x]) => x === t))).toBe(false);
+  it('le parent dans les vagues dès 14:00, jamais les enfants seuls ; siamois, goblin en secours', () => {
+    expect(DUNGEON.waves.some((w) => w.weights.some(([x]) => x === SPLITTER))).toBe(true);
+    expect(DUNGEON.waves.some((w) => w.weights.some(([x]) => x === CHILD))).toBe(false);
     expect('preview' in CHILD).toBe(false); // pas de bouton F2 pour les enfants seuls
     expect(ENEMY_SPRITES.splitter?.idle).toBe('splitter_demon_idle_anim');
     expect(ENEMY_SPRITES.splitterChild?.idle).toBe('splitter_child_idle_anim');

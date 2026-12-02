@@ -54,8 +54,8 @@ describe('Chaman (0.4, bloc B)', () => {
     expect(SHOT).toMatchObject({ speed: 180, radius: 8, damage: 12, life: 3 });
   });
 
-  it('pas encore dans les vagues ; orc chaman au bâton, orc_shaman du pack en secours', () => {
-    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === SHAMAN))).toBe(false);
+  it('dans les vagues dès 11:00 ; orc chaman au bâton, orc_shaman du pack en secours', () => {
+    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === SHAMAN))).toBe(true);
     expect(ENEMY_SPRITES.shaman?.idle).toBe('shaman_demon_idle_anim');
     expect(ENEMY_SPRITES.shaman?.fallback?.idle).toBe('orc_shaman_idle_anim');
   });

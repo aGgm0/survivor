@@ -48,8 +48,8 @@ describe('Chargeur (0.4, bloc B)', () => {
     expect(resistReduction(CHARGER.resistances.magical, 0)).toBeCloseTo(20 / 120);
   });
 
-  it('pas encore dans les vagues ; démon à cornes de taureau, big_zombie en secours', () => {
-    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === CHARGER))).toBe(false);
+  it('dans les vagues dès 10:00 ; démon à cornes de taureau, big_zombie en secours', () => {
+    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === CHARGER))).toBe(true);
     expect(ENEMY_SPRITES.charger?.idle).toBe('charger_demon_idle_anim');
     expect(ENEMY_SPRITES.charger?.fallback?.idle).toBe('big_zombie_idle_anim');
   });

@@ -49,10 +49,13 @@ describe('GemSystem — aimant et ramassage', () => {
   });
 });
 
+/** x de la gemme la plus lointaine quand la réserve est remplie de 1000 à 1000 + taille − 1 */
+const FARTHEST = 1000 + GEM_POOL_SIZE - 1;
+
 describe('GemSystem — réserve pleine', () => {
   it('la gemme la plus éloignée du joueur est déplacée sur le kill, avec la nouvelle XP', () => {
     const gems = new GemSystem();
-    // Joueur en (0, 0) ; gemmes de x = 1000 à 1999 : la plus lointaine est en 1999.
+    // Joueur en (0, 0) ; gemmes de x = 1000 à FARTHEST : la plus lointaine est en FARTHEST.
     for (let i = 0; i < GEM_POOL_SIZE; i++) gems.drop(1000 + i, 0, 1, 0, 0);
     gems.drop(100, 0, 5, 0, 0); // réserve pleine, kill près du joueur
 
@@ -61,7 +64,7 @@ describe('GemSystem — réserve pleine', () => {
     expect(atKill).toHaveLength(1);
     // L'ancienne gemme (1 XP) est pénalisée, la nouvelle XP (5) reste entière.
     expect(atKill[0]?.value).toBe(1 * RELOCATED_GEM_XP_FACTOR + 5);
-    expect(gems.gems.items.some((g) => g.active && g.x === 1999)).toBe(false);
+    expect(gems.gems.items.some((g) => g.active && g.x === FARTHEST)).toBe(false);
   });
 
   it('seule l’XP déplacée est pénalisée : le total au sol baisse exactement de la pénalité', () => {
@@ -76,11 +79,11 @@ describe('GemSystem — réserve pleine', () => {
   it('ne déplace pas une gemme déjà attirée vers le joueur', () => {
     const gems = new GemSystem();
     for (let i = 0; i < GEM_POOL_SIZE; i++) gems.drop(1000 + i, 0, 1, 0, 0);
-    // Le joueur est près de la gemme la plus lointaine (1999) : elle est attirée.
-    const nearFar = { x: 2030, y: 0, radius: 16, pickupRadius: 60 };
+    // Le joueur est près de la gemme la plus lointaine : elle est attirée.
+    const nearFar = { x: FARTHEST + 31, y: 0, radius: 16, pickupRadius: 60 };
     gems.update(DT, nearFar);
     const attracted = gems.gems.items.find((g) => g.attracted);
-    // Nouveau kill, joueur considéré en (0, 0) : la plus lointaine non attirée est en 1998.
+    // Nouveau kill, joueur considéré en (0, 0) : la plus lointaine non attirée est juste avant.
     gems.drop(100, 0, 5, 0, 0);
     expect(attracted?.active).toBe(true);
     expect(attracted?.x).not.toBe(100);

@@ -39,8 +39,9 @@ describe('waveAt', () => {
     expect(waveAt(DUNGEON.waves, 30)).toBe(DUNGEON.waves[1]);
     expect(waveAt(DUNGEON.waves, 119.9)).toBe(DUNGEON.waves[1]);
     expect(waveAt(DUNGEON.waves, 120)).toBe(DUNGEON.waves[2]);
-    expect(waveAt(DUNGEON.waves, 599)).toBe(DUNGEON.waves[DUNGEON.waves.length - 1]);
-    expect(waveAt(DUNGEON.waves, 5000)).toBe(DUNGEON.waves[DUNGEON.waves.length - 1]); // après 10 min : la dernière
+    expect(waveAt(DUNGEON.waves, 599)?.start).toBe(480); // 8:00 – 10:00
+    expect(waveAt(DUNGEON.waves, 600)?.start).toBe(600); // 10:00 : la 2e moitié commence
+    expect(waveAt(DUNGEON.waves, 5000)).toBe(DUNGEON.waves[DUNGEON.waves.length - 1]); // après 20 min : la dernière
   });
 });
 
@@ -123,9 +124,17 @@ describe('SpawnSystem — vagues', () => {
   });
 
   it('la fin de partie envoie surtout des petits, de plus en plus vite', () => {
-    const counts = DUNGEON.waves.map((w) => w.perSecond);
-    for (let i = 1; i < counts.length; i++) {
-      expect(counts[i]).toBeGreaterThanOrEqual(counts[i - 1] ?? 0); // le rythme ne baisse jamais
+    // Le rythme ne baisse jamais, sauf aux 2 respirations voulues : 10:00 (après le rush de
+    // 8:00 – 10:00) et 12:30 (pendant la Bête de feu)
+    const breathers = new Set([600, 750]);
+    for (let i = 1; i < DUNGEON.waves.length; i++) {
+      const w = DUNGEON.waves[i];
+      if (!w || breathers.has(w.start)) continue;
+      expect(w.perSecond).toBeGreaterThanOrEqual(DUNGEON.waves[i - 1]?.perSecond ?? 0);
+    }
+    // Les PV, eux, montent toujours
+    for (let i = 1; i < DUNGEON.waves.length; i++) {
+      expect(DUNGEON.waves[i]?.hpMult).toBeGreaterThanOrEqual(DUNGEON.waves[i - 1]?.hpMult ?? 0);
     }
     const last = DUNGEON.waves[DUNGEON.waves.length - 1];
     const tankShare =
@@ -275,31 +284,42 @@ describe('mode sans fin', () => {
   });
 
   it('un boss toutes les 3 min, 50 % plus résistant à chaque fois', () => {
-    expect(endlessBossHpMult(DUNGEON.bosses[DUNGEON.bosses.length - 1], 1)).toBeCloseTo(
-      (DUNGEON.bosses[1]?.hpMult ?? 0) * 1.5,
-    );
+    const lastBoss = DUNGEON.bosses[DUNGEON.bosses.length - 1];
+    if (!lastBoss) throw new Error();
+    expect(endlessBossHpMult(lastBoss, 1)).toBeCloseTo(lastBoss.hpMult * 1.5);
     expect(endlessBossHpMult(DUNGEON.bosses[DUNGEON.bosses.length - 1], 2)).toBeCloseTo(
       endlessBossHpMult(DUNGEON.bosses[DUNGEON.bosses.length - 1], 1) * 1.5,
     );
 
     const { pool, spawner } = setup(2000);
-    // On saute après les boss normaux (un par update), puis on lance le sans fin à 10:00.
-    for (let i = 0; i < DUNGEON.bosses.length; i++) spawner.update(1 / 60, 600, 0, 0);
-    spawner.startEndless(600);
-    const bossesBefore = activeEnemies(pool).filter((e) => e.type === ENEMY_TYPES.boss).length;
-    spawner.update(1 / 60, 600 + ENDLESS.bossInterval - 1, 0, 0);
-    expect(activeEnemies(pool).filter((e) => e.type === ENEMY_TYPES.boss).length).toBe(
-      bossesBefore,
-    );
-    spawner.update(1 / 60, 600 + ENDLESS.bossInterval, 0, 0);
-    const bosses = activeEnemies(pool).filter((e) => e.type === ENEMY_TYPES.boss);
+    // On saute après les boss normaux (un par update), puis on lance le sans fin à 20:00.
+    // Les boss du sans fin reprennent le dernier du niveau (l'Œil).
+    const end = DUNGEON.duration;
+    for (let i = 0; i < DUNGEON.bosses.length; i++) spawner.update(1 / 60, end, 0, 0);
+    spawner.startEndless(end);
+    const isLast = (e: Enemy) => e.type === lastBoss.type;
+    const bossesBefore = activeEnemies(pool).filter(isLast).length;
+    spawner.update(1 / 60, end + ENDLESS.bossInterval - 1, 0, 0);
+    expect(activeEnemies(pool).filter(isLast).length).toBe(bossesBefore);
+    spawner.update(1 / 60, end + ENDLESS.bossInterval, 0, 0);
+    const bosses = activeEnemies(pool).filter(isLast);
     expect(bosses.length).toBe(bossesBefore + 1);
-    expect(
-      bosses.some(
-        (b) =>
-          b.maxHp ===
-          ENEMY_TYPES.boss.hp * endlessBossHpMult(DUNGEON.bosses[DUNGEON.bosses.length - 1], 1),
-      ),
-    ).toBe(true);
+    expect(bosses.some((b) => b.maxHp === lastBoss.type.hp * endlessBossHpMult(lastBoss, 1))).toBe(
+      true,
+    );
+  });
+});
+
+describe('Rush d’Essaims (11:30 – 12:00)', () => {
+  it('chaque apparition du rush est un paquet de 12 à 15', () => {
+    const pool = new Pool(3000, (i) => new Enemy(i));
+    const spawner = new SpawnSystem(pool, new Rng(5));
+    spawner.jumpTo(690);
+    spawner.update(1 / 60, 690, 0, 0);
+    // 3 s du rush = 1 paquet (la vague normale ne tire presque jamais d'Essaim à 11:30)
+    for (let t = 690; t < 693; t += 1 / 60) spawner.update(1 / 60, t, 0, 0);
+    const swarm = pool.items.filter((e) => e.active && e.type === ENEMY_TYPES.swarm).length;
+    expect(swarm).toBeGreaterThanOrEqual(12);
+    expect(swarm).toBeLessThanOrEqual(15 * 2);
   });
 });

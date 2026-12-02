@@ -29,6 +29,10 @@ describe('mini-boss (élites)', () => {
     expect(DUNGEON.elites.map((e) => [e.time, e.type.id])).toEqual([
       [180, 'fastElite'],
       [420, 'basicElite'],
+      [660, 'shamanElite'],
+      [840, 'chargerElite'],
+      [1020, 'kamikazeElite'],
+      [1110, 'splitterElite'],
     ]);
     const pool = new Pool(3000, (i) => new Enemy(i));
     const spawner = new SpawnSystem(pool, new Rng(2));

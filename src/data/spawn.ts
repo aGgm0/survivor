@@ -3,9 +3,11 @@
 export const SPAWN = {
   /**
    * Au-delà, le spawn automatique s'arrête (perf) ; les boss apparaissent quand même.
-   * 600 → 900 : en fin de partie la horde plafonnait et l'écran se vidait.
+   * 600 → 900 : en fin de partie la horde plafonnait et l'écran se vidait. 900 → 1 000
+   * (2026-12-02, partie de 20 min, jusqu'à 20 ennemis/s) : logique mesurée à 1,3 ms par update
+   * à 1 000 ennemis (`BENCH_ENEMIES=1000 npm run bench`).
    */
-  maxEnemies: 900,
+  maxEnemies: 1000,
   /** px au-delà du coin de l'écran où les ennemis apparaissent */
   offscreenMargin: 64,
   /**

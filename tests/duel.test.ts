@@ -276,3 +276,17 @@ describe('Fin du duel (0.4, bloc C)', () => {
     expect(scene.result?.victory).toBe(false);
   });
 });
+
+describe('Portail à 15:00 (0.4, bloc D)', () => {
+  it('s’ouvre tout seul à l’heure du niveau, devant le joueur', () => {
+    const scene = new GameScene(makeHeadlessDeps().deps, 1234, {});
+    scene['god'] = true;
+    scene.enter();
+    scene.applyDevAction({ kind: 'time', seconds: 899 });
+    scene.applyDevAction({ kind: 'close' });
+    for (let t = 0; t < 0.9; t += DT) scene.update(DT);
+    expect(scene.duel.state).toBe('idle');
+    for (let t = 0; t < 0.2; t += DT) scene.update(DT);
+    expect(scene.duel.state).toBe('portal');
+  });
+});

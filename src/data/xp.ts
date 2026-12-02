@@ -4,7 +4,7 @@
  * Réserve de gemmes au sol. Si elle est pleine, la gemme la plus éloignée du joueur est déplacée
  * sur le lieu du nouveau kill et récupère sa valeur (voir GemSystem.drop).
  */
-export const GEM_POOL_SIZE = 1000;
+export const GEM_POOL_SIZE = 1500; // 1 000 → 1 500 (2026-12-02) : plus de monde en 20 min
 
 /**
  * Quand la gemme la plus éloignée est déplacée sur un kill (réserve pleine), sa valeur est

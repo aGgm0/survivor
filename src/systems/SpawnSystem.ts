@@ -168,7 +168,9 @@ export class SpawnSystem {
       while (timer >= interval - FLOAT_EPSILON) {
         timer -= interval;
         if (this.enemies.activeCount < SPAWN.maxEnemies) {
-          this.spawnAt(bonus.type, wave.hpMult, wave.speedMult, playerX, playerY);
+          // Rush d'Essaims : un paquet à chaque fois
+          if (bonus.type.pack) this.spawnPack(bonus.type, wave, playerX, playerY);
+          else this.spawnAt(bonus.type, wave.hpMult, wave.speedMult, playerX, playerY);
         }
       }
       this.bonusTimers[i] = timer;

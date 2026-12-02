@@ -892,6 +892,13 @@ export class GameScene implements Scene, Build {
 
   /** Portail du duel ouvert : le joueur entre en le touchant ; sinon il se referme. */
   private updatePortal(): void {
+    // Le portail s'ouvre à l'heure du niveau (15:00), devant le joueur
+    const at = this.stage.duelAt;
+    if (at !== undefined && this.duel.state === 'idle' && this.stageTime >= at) {
+      const p = this.player;
+      if (this.duel.openPortal(p.x, p.y, p.facingX, p.facingY, this.stageTime))
+        this.feedback.portalOpened();
+    }
     if (this.duel.updatePortal(this.stageTime, this.player) === 'enter') this.enterArena();
   }
 

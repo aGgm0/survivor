@@ -22,13 +22,27 @@ export interface StageDef {
   readonly elites: readonly EliteSpawn[];
   /** Boss, triés par instant ; le dernier sert de modèle aux boss du sans fin */
   readonly bosses: readonly BossSpawn[];
+  /** s : ouverture du portail du donjon du duel (absent : pas de duel) */
+  readonly duelAt?: number;
   readonly floor: FloorDef;
   readonly music: { readonly run: MusicName; readonly boss: MusicName };
 }
 
-// ------------------------------------------------------------------ Donjon (le niveau de 10 min)
+// ------------------------------------------------------------------ Donjon (le niveau de 20 min)
 
-const { basic, fast, tank } = ENEMY_TYPES;
+const {
+  basic,
+  fast,
+  tank,
+  armored,
+  charger,
+  shaman,
+  kamikaze,
+  splitter,
+  swarm,
+  fireBeast,
+  eyeBoss,
+} = ENEMY_TYPES;
 
 /** Les 2 premières minutes : basiques et rapides, sans tanks */
 const OPENING_WEIGHTS: WaveDef['weights'] = [
@@ -104,6 +118,128 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
     hpMult: 3.5, // était 2,5
     speedMult: 1.45, // était 1,3
   },
+  // ---- 10:00 → 20:00 (tableau validé le 2026-12-02). Un nouvel ennemi à la fois ; l'Essaim
+  // compte en paquets (un tirage = un paquet de 12 à 15) : son poids ≈ 1 donne 1 paquet toutes
+  // les 5 à 10 s selon la densité.
+  // 10:00 – 11:00 : respiration après le rush de 8:00 – 10:00 ; Blindé, Chargeur
+  {
+    start: 600,
+    perSecond: 6,
+    weights: [
+      [basic, 35],
+      [fast, 20],
+      [tank, 20],
+      [armored, 15],
+      [charger, 10],
+    ],
+    hpMult: 4,
+    speedMult: 1.45,
+  },
+  // 11:00 – 12:30 : Chaman, Kamikaze
+  {
+    start: 660,
+    perSecond: 9,
+    weights: [
+      [basic, 30],
+      [fast, 20],
+      [tank, 15],
+      [armored, 15],
+      [charger, 10],
+      [shaman, 7],
+      [kamikaze, 3],
+    ],
+    hpMult: 4.5,
+    speedMult: 1.45,
+  },
+  // 12:30 – 14:00 : Bête de feu ; moins de monde pendant le boss, pas de Chargeur (ses charges
+  // en plus du bond seraient illisibles)
+  {
+    start: 750,
+    perSecond: 6,
+    weights: [
+      [basic, 35],
+      [fast, 25],
+      [tank, 15],
+      [armored, 10],
+      [shaman, 10],
+      [kamikaze, 5],
+    ],
+    hpMult: 5,
+    speedMult: 1.45,
+  },
+  // 14:00 – 15:00 : Diviseur, Essaim (1 paquet / 10 s)
+  {
+    start: 840,
+    perSecond: 11,
+    weights: [
+      [basic, 25],
+      [fast, 20],
+      [armored, 15],
+      [tank, 10],
+      [charger, 10],
+      [shaman, 8],
+      [splitter, 7],
+      [kamikaze, 5],
+      [swarm, 0.9],
+    ],
+    hpMult: 5.5,
+    speedMult: 1.5,
+  },
+  // 15:00 – 17:00 : portail du duel (60 s) ; Essaim 1 paquet / 8 s
+  {
+    start: 900,
+    perSecond: 12,
+    weights: [
+      [basic, 22],
+      [fast, 20],
+      [armored, 15],
+      [tank, 10],
+      [charger, 10],
+      [splitter, 10],
+      [shaman, 8],
+      [kamikaze, 5],
+      [swarm, 1.05],
+    ],
+    hpMult: 6,
+    speedMult: 1.55,
+  },
+  // 17:00 – 18:30 : la marée monte ; Essaim 1 paquet / 6 s
+  {
+    start: 1020,
+    perSecond: 16,
+    weights: [
+      [basic, 25],
+      [fast, 25],
+      [armored, 12],
+      [splitter, 10],
+      [charger, 10],
+      [tank, 8],
+      [shaman, 5],
+      [kamikaze, 5],
+      [swarm, 1.05],
+    ],
+    hpMult: 7,
+    speedMult: 1.6,
+  },
+  // 18:30 – 20:00 et après (base du sans fin) : rush final de petits avant l'Œil ;
+  // Essaim 1 paquet / 5 s
+  {
+    start: 1110,
+    perSecond: 20,
+    weights: [
+      [fast, 30],
+      [basic, 25],
+      [splitter, 12],
+      [armored, 10],
+      [kamikaze, 8],
+      [charger, 8],
+      [tank, 5],
+      [shaman, 2],
+      [swarm, 1],
+    ],
+    hpMult: 8,
+    speedMult: 1.65,
+  },
 ];
 
 /** Demandé : des déferlantes courtes de petits ennemis, pour casser le rythme. */
@@ -114,12 +250,23 @@ const DUNGEON_BONUS_WAVES: readonly BonusWaveDef[] = [
   // 0.1.1 : avec la vague de 6:00, on passait de 3,5 à 16 ennemis/s d'un coup (retour de testeur :
   // « violent vers 6:30 »). Pas décalé à 6:30 : il tomberait sur le basique élite de 7:00.
   { start: 360, end: 390, type: basic, perSecond: 4 },
+  // 11:30 – 12:00 : nuée d'Essaims, 1 paquet / 3 s (≈ 10 paquets, ≈ 130 petits)
+  { start: 690, end: 720, type: swarm, perSecond: 1 / 3 },
+  // 16:30 – 17:00 : Kamikazes (≈ 60), juste après la sortie du duel
+  { start: 990, end: 1020, type: kamikaze, perSecond: 2 },
+  // 19:00 – 19:30 : Chargeurs (≈ 45)
+  { start: 1140, end: 1170, type: charger, perSecond: 1.5 },
 ];
 
 /** Mini-boss : PV et vitesse de la vague en cours. */
 const DUNGEON_ELITES: readonly EliteSpawn[] = [
   { time: 180, type: ENEMY_TYPES.fastElite }, // 3:00
   { time: 420, type: ENEMY_TYPES.basicElite }, // 7:00
+  // Une élite par nouvel ennemi, aucune pendant la Bête de feu ni le duel
+  { time: 660, type: ENEMY_TYPES.shamanElite }, // 11:00
+  { time: 840, type: ENEMY_TYPES.chargerElite }, // 14:00
+  { time: 1020, type: ENEMY_TYPES.kamikazeElite }, // 17:00
+  { time: 1110, type: ENEMY_TYPES.splitterElite }, // 18:30
 ];
 
 /**
@@ -143,12 +290,20 @@ const DUNGEON_BOSSES: readonly BossSpawn[] = [
     dashSpeedMult: 1.2,
     resistances: { physical: 60, magical: 60 },
   },
+  // 12:30 : la Bête de feu (ses attaques sont les siennes : ni charge ni invocation communes)
+  { time: 750, type: fireBeast, summons: false, hpMult: 1, speedMult: 1 },
+  // 20:00 : l'Œil, boss de fin (la victoire demande de le tuer ; sinon prolongations)
+  { time: 1200, type: eyeBoss, summons: false, hpMult: 1, speedMult: 1 },
 ];
 
-/** Le donjon des démons : le seul niveau pour l'instant (10 min, boss à 5:00 et 9:00). */
+/**
+ * Le donjon des démons : le seul niveau pour l'instant. 20 min (0.4) : boss à 5:00, 9:00, Bête de
+ * feu à 12:30, portail du duel à 15:00, l'Œil à 20:00.
+ */
 export const DUNGEON: StageDef = {
   id: 'dungeon',
-  duration: 600,
+  duration: 1200,
+  duelAt: 900,
   waves: DUNGEON_WAVES,
   bonusWaves: DUNGEON_BONUS_WAVES,
   elites: DUNGEON_ELITES,

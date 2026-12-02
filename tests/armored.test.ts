@@ -25,8 +25,8 @@ describe('Blindé (0.4, bloc B)', () => {
     expect('magical' in ARMORED.resistances).toBe(false);
   });
 
-  it('pas encore dans les vagues ; golem orange, l’ogre du pack en secours', () => {
-    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === ARMORED))).toBe(false);
+  it('dans les vagues dès 10:00 ; golem orange, l’ogre du pack en secours', () => {
+    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === ARMORED))).toBe(true);
     expect(ENEMY_SPRITES.armored?.idle).toBe('golem_idle_anim');
     expect(ENEMY_SPRITES.armored?.fallback?.idle).toBe('ogre_idle_anim');
   });

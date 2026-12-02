@@ -7,7 +7,8 @@ import { GameScene } from '../src/scenes/GameScene';
 import { makeHeadlessDeps } from './headlessDeps';
 
 const DT = 1 / 60;
-const ENEMIES = 600;
+/** Ennemis gardés à l'écran (BENCH_ENEMIES=1000 pour essayer un autre plafond) */
+const ENEMIES = Number(process.env.BENCH_ENEMIES ?? 600);
 /** s mesurées (après 1 s pour laisser la horde se tasser autour du joueur) */
 const MEASURE = 10;
 
@@ -23,7 +24,7 @@ it(`bench : ${ENEMIES} ennemis`, () => {
   const steps = MEASURE * 60;
   const times: number[] = [];
   for (let i = 0; i < 60 + steps; i++) {
-    // Garde la horde à 600 : les armes en tuent, on en remet.
+    // Garde la horde au nombre voulu : les armes en tuent, on en remet.
     const missing = ENEMIES - scene.enemies.activeCount;
     if (missing > 0) scene.applyDevAction({ kind: 'spawn', count: missing });
     if (scene.isChoosingUpgrade) scene.chooseUpgrade(0);

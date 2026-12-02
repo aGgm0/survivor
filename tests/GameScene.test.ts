@@ -12,7 +12,6 @@ import { MAX_PASSIVES, MAXED_XP_MULT, REROLLS_PER_RUN } from '../src/data/progre
 import { choiceKey } from '../src/systems/upgrades';
 import { PASSIVES } from '../src/data/upgrades';
 import { BOSS_ABILITIES } from '../src/data/waves';
-import { DUNGEON } from '../src/data/stages';
 import { Weapon } from '../src/entities/Weapon';
 import { fakeCanvasContext } from '../sim/fakeCanvas';
 import type { DevAction, DevView } from '../src/ui/DevPanel';
@@ -1044,14 +1043,15 @@ describe('GameScene — rendu', () => {
     scene.enter();
     const ctx = fakeCanvasContext();
     scene.applyDevAction({ kind: 'god' });
+    // Le boss de 9:00 (charge + invocation) arrive à 540 ; le bouton « Boss » donne l'Œil
     scene.applyDevAction({ kind: 'time', seconds: 530 });
-    scene.applyDevAction({ kind: 'boss' });
     scene.applyDevAction({ kind: 'elite', index: 1 });
     scene.applyDevAction({ kind: 'close' });
     scene.player.hp = 10;
     let windups = 0;
     let summons = 0;
-    for (let i = 0; i < 15 * 60; i++) {
+    for (let i = 0; i < 25 * 60; i++) {
+      if (scene.isChoosingUpgrade) scene.chooseUpgrade(0); // la horde fait monter de niveau
       scene.update(DT);
       scene.render(ctx, 0.5);
       const boss = scene.enemies.items.find((e) => e.active && e.type === ENEMY_TYPES.boss);
@@ -1096,8 +1096,8 @@ describe('GameScene — rendu', () => {
     scene.render(ctx, 1);
     expect(drawn).toContain(physical);
     expect(drawn).not.toContain(magical);
-    // Boss du menu de test = le dernier boss prévu (9:00), avec ses propres résistances.
-    expect(bossResist).toEqual(DUNGEON.bosses[DUNGEON.bosses.length - 1]?.resistances);
+    // Boss du menu de test = le dernier boss prévu (l'Œil, à 20:00), avec les résistances de son type.
+    expect(bossResist).toEqual(ENEMY_TYPES.eyeBoss.resistances);
   });
 
   it('dessine une partie chargée sans erreur (mutations n° 2)', () => {

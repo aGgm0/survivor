@@ -26,10 +26,10 @@ function setup() {
 }
 
 describe('Boss à l’œil (0.4, bloc C)', () => {
-  it('fiche validée : boss, 6 000 PV, 30 / 30, charge ≈ 280 px, regard long et large', () => {
+  it('boss de fin à 20:00 : 20 000 PV, 30 / 30, charge ≈ 280 px, regard long et large', () => {
     expect(EYE).toMatchObject({
       boss: true,
-      hp: 6000,
+      hp: 20000,
       speed: 100,
       radius: 40,
       knockbackImmune: true,
@@ -38,7 +38,9 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
     });
     expect(EYE.charges.speed * EYE.charges.duration).toBeCloseTo(280);
     expect(GAZE).toMatchObject({ aim: 1, lock: 0.4, fire: 1.2, width: 40, damage: 20 });
-    expect(DUNGEON.bosses.some((b) => b.type === EYE)).toBe(false);
+    const last = DUNGEON.bosses[DUNGEON.bosses.length - 1];
+    expect(last?.type).toBe(EYE);
+    expect(last?.time).toBe(DUNGEON.duration);
   });
 
   it('pose enragée pendant la charge seulement', () => {

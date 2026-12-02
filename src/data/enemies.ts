@@ -640,7 +640,7 @@ export const ENEMY_TYPES = {
     id: 'eyeBoss',
     boss: true,
     big: true,
-    hp: 6000, // provisoire : réglé au bloc D avec les vagues de 30 min
+    hp: 20000, // boss de fin (2026-12-02) : 6 000 → 20 000 pour commencer, à régler en jouant
     speed: 100,
     contactDamage: 20,
     xp: 50,

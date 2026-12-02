@@ -50,8 +50,8 @@ describe('Kamikaze (0.4, bloc B)', () => {
     expect(resistReduction(KAMIKAZE.resistances.magical, 0)).toBeCloseTo(0.2);
   });
 
-  it('pas encore dans les vagues ; wogol à la bombe, le wogol du pack en secours', () => {
-    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === KAMIKAZE))).toBe(false);
+  it('dans les vagues dès 11:00 ; wogol à la bombe, le wogol du pack en secours', () => {
+    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === KAMIKAZE))).toBe(true);
     expect(ENEMY_SPRITES.kamikaze?.idle).toBe('kamikaze_demon_idle_anim');
     expect(ENEMY_SPRITES.kamikaze?.fallback?.idle).toBe('wogol_idle_anim');
   });
