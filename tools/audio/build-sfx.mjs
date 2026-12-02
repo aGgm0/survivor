@@ -752,6 +752,19 @@ const SOUNDS = {
     { wave: 'noise', freq: 3000, to: 600, dur: 0.08, delay: 0.08, curve: 3, vol: 0.55 },
     { wave: 'sine', freq: 140, to: 55, dur: 0.12, delay: 0.08, curve: 2, vol: 0.5 },
   ],
+  // Surcharge : gros crépitement électrique qui monte, puis claque
+  overload: [
+    { wave: 'noise', freq: 1500, to: 7000, dur: 0.35, curve: 0.8, vol: 0.45 },
+    { wave: 'square', duty: 0.3, freq: 110, to: 440, dur: 0.35, curve: 0.7, vol: 0.3 },
+    { wave: 'saw', freq: 55, to: 220, dur: 0.3, curve: 1, vol: 0.25 },
+    { wave: 'noise', freq: 9000, to: 2000, dur: 0.12, delay: 0.32, curve: 2.5, vol: 0.5 },
+  ],
+  // Lance du néant : souffle grave qui s'aspire, puis part
+  'void-lance': [
+    { wave: 'noise', freq: 400, to: 2500, dur: 0.22, curve: 0.6, vol: 0.5 },
+    { wave: 'sine', freq: 70, to: 160, dur: 0.2, curve: 0.8, vol: 0.5 },
+    { wave: 'triangle', freq: 900, to: 220, dur: 0.18, delay: 0.16, curve: 2, vol: 0.3 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

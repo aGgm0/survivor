@@ -28,6 +28,10 @@ export interface HitEvents {
   onSlash?(x: number, y: number, angle: number, arc: number, range: number, color: string): void;
   /** Optionnel : un effet du pack à jouer en (x, y), large de `size` px (mine, foudre, coup). */
   onEffect?(name: OneShotName, x: number, y: number, size: number, angle?: number): void;
+  /** Optionnel : un saut de Surcharge loin dans la chaîne (étincelles en (x, y)) */
+  onOverloadSpark?(x: number, y: number): void;
+  /** Optionnel : une chaîne de Surcharge passe le saut des étincelles (son, une fois par chaîne) */
+  onOverload?(): void;
   /** Optionnel : une arme à projectiles vient de tirer (pour le bruitage). */
   onFire?(weapon: Weapon): void;
 }

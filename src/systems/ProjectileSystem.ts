@@ -69,7 +69,12 @@ export class ProjectileSystem {
 
       // Recul dans le sens du projectile.
       const speed = Math.hypot(p.vx, p.vy) || 1;
-      damageEnemy(source, e, p.damage, this.events, p.vx / speed, p.vy / speed);
+      // Lance du néant : plus elle a traversé d'ennemis, plus elle fait mal (plafonné)
+      const lance = source.superMutation?.lance;
+      const damage = lance
+        ? p.damage * Math.min(lance.maxMult, 1 + lance.gainPerHit * p.hitCount)
+        : p.damage;
+      damageEnemy(source, e, damage, this.events, p.vx / speed, p.vy / speed);
 
       const explosion = source.mutation?.explosion;
       if (explosion) {

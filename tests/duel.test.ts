@@ -229,7 +229,7 @@ describe('Champion du duel (0.4, bloc C)', () => {
 function sceneInArena(mutated: boolean) {
   const scene = new GameScene(makeHeadlessDeps().deps, 1234, {});
   scene.enter();
-  if (mutated) scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 0 });
+  if (mutated) scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 1 });
   scene.applyDevAction({ kind: 'portal' });
   const back = { x: scene.player.x, y: scene.player.y };
   scene.player.x = scene.duel.portalX;
@@ -265,7 +265,7 @@ describe('Fin du duel (0.4, bloc C)', () => {
     const { deps, ui } = makeHeadlessDeps();
     const scene = new GameScene(deps, 1234, {});
     scene.enter();
-    scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 0 });
+    scene.applyDevAction({ kind: 'mutation', id: 'arcaneBolt', index: 1 });
     scene.applyDevAction({ kind: 'portal' });
     scene.player.x = scene.duel.portalX;
     scene.player.y = scene.duel.portalY;

@@ -319,6 +319,8 @@ export class GameScene implements Scene, Build {
         this.feedback.enemyHit(e, damage, kind, source, reduction),
       onKill: (e) => this.killEnemy(e),
       onExecute: (e) => this.feedback.executed(e),
+      onOverloadSpark: (x, y) => this.feedback.overloadSpark(x, y),
+      onOverload: () => this.feedback.overload(),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
       onThrust: (x, y, angle, arc, r, color) => this.feedback.thrust(x, y, angle, arc, r, color),

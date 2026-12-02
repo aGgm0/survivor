@@ -7,7 +7,7 @@ import type { Weapon } from './Weapon';
  * Nombre max d'ennemis qu'un projectile peut traverser (taille du tableau `hitEnemies`,
  * créé une fois avec le projectile : aucune allocation au tir).
  */
-export const MAX_PIERCE = 8;
+export const MAX_PIERCE = 60; // Lance du néant (8 avant)
 
 /** Un projectile. Vit dans un Pool : jamais créé en cours de partie. */
 export class Projectile implements Poolable {

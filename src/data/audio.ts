@@ -80,6 +80,10 @@ export const SFX = {
   'card-reveal': { volume: 0.55, minGap: 0.05, maxVoices: 2, pitchJitter: 0.04 },
   // Peut tomber sur des dizaines d'ennemis d'un coup dans la horde : limité
   guillotine: { volume: 0.5, minGap: 0.06, maxVoices: 3, pitchJitter: 0.08 },
+  // Une fois par chaîne de Surcharge qui dépasse 20 sauts (5 chaînes au plus par décharge)
+  overload: { volume: 0.5, minGap: 0.15, maxVoices: 2, pitchJitter: 0.05 },
+  // Lance du néant : une fois par tir (3 lances et plus partent ensemble)
+  'void-lance': { volume: 0.45, minGap: 0.1, maxVoices: 2, pitchJitter: 0.06 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**

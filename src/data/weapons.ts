@@ -52,6 +52,29 @@ export interface SuperMutationDef {
   readonly radiusMult?: number;
   /** Sprite du pack à la place de celui de la mutation */
   readonly sprite?: string;
+  /**
+   * Surcharge (Arc continu) : la chaîne saute jusqu'à `maxJumps` fois, sans perte ; le coup n° n
+   * fait (1 + `gainPerJump` × n) fois les dégâts. À partir du saut `sparksFrom` : étincelles sur
+   * chaque cible et son de surcharge (une fois par chaîne).
+   */
+  readonly overload?: {
+    readonly maxJumps: number;
+    readonly gainPerJump: number;
+    readonly sparksFrom: number;
+  };
+  /**
+   * Lance du néant (Trait perçant) : traverse `pierce` ennemis ; le n-ième touché prend
+   * (1 + `gainPerHit` × n) des dégâts, `maxMult` au plus. Vitesse et durée de vie multipliées
+   * (portée = leur produit), zone de contact ×`radiusMult`.
+   */
+  readonly lance?: {
+    readonly pierce: number;
+    readonly gainPerHit: number;
+    readonly maxMult: number;
+    readonly speedMult: number;
+    readonly lifetimeMult: number;
+    readonly radiusMult: number;
+  };
 }
 
 export interface MutationDef {
@@ -379,7 +402,18 @@ export const WEAPONS = {
         description: 'Traverse 5 ennemis · dégâts ×0,9 · pénétration +20',
         superMutation: {
           name: 'Lance du néant',
-          description: 'Traverse tout · portée ×3 · +10 % dégâts par ennemi traversé',
+          description: 'Traverse 60 ennemis · +10 % dégâts par ennemi · portée ×3',
+          coded: true,
+          // ×4 au plus (30e ennemi) : sans plafond, le 60e prendrait ×7. Portée ×3 = vitesse ×1,5
+          // et durée ×2 (assez lente pour qu'on la voie passer)
+          lance: {
+            pierce: 60,
+            gainPerHit: 0.1,
+            maxMult: 4,
+            speedMult: 1.5,
+            lifetimeMult: 2,
+            radiusMult: 1.25,
+          },
         },
         color: '#9ad7ff',
         penetration: 20, // 0.3 : perce aussi les défenses (tank : −33 % → −23 %)
@@ -661,7 +695,10 @@ export const WEAPONS = {
         description: '+2 sauts · sauts jusqu’à 450 px · perte 6 % + 1 % / 20 px',
         superMutation: {
           name: 'Surcharge',
-          description: 'Jusqu’à 40 sauts · +5 % dégâts par saut',
+          description: 'Jusqu’à 40 sauts · +5 % dégâts par saut · sauts 450 px',
+          coded: true,
+          // Additif : le 40e coup fait ×3 (×1,05^40 ≈ ×7 en multipliant : trop)
+          overload: { maxJumps: 40, gainPerJump: 0.05, sparksFrom: 20 },
         },
         color: '#ffffff',
         // 0.3.1 : +4 sauts sans perte → +3 sauts à −8 %. 1re arme du damage meter dans 3 parties

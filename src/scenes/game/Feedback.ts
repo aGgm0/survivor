@@ -223,6 +223,16 @@ export class Feedback implements RunEvents {
     this.sound('guillotine');
   }
 
+  /** Surcharge : étincelles sur une cible loin dans la chaîne */
+  overloadSpark(x: number, y: number): void {
+    this.deps.particles.burst(x, y, PARTICLES.overloadSpark, PARTICLES.overloadSparkColor);
+  }
+
+  /** Surcharge : une chaîne passe le 20e saut (son limité : une décharge peut en lancer 5) */
+  overload(): void {
+    this.sound('overload');
+  }
+
   /** Une carte de super mutation se révèle */
   superCardRevealed(): void {
     this.sound('card-reveal');
@@ -296,6 +306,10 @@ export class Feedback implements RunEvents {
 
   fired(source: Weapon): void {
     const def = source.def;
+    if (source.superMutation?.lance) {
+      this.sound('void-lance');
+      return;
+    }
     const name =
       def.kind === 'projectile' && def.look === 'arrow' ? ARROW_FIRE_SOUND : FIRE_SOUNDS[def.kind];
     if (name) this.sound(name);

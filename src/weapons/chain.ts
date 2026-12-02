@@ -17,8 +17,11 @@ import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from '.
 
 /** px : largeur de la foudre de l'Orage */
 const STRIKE_SIZE = 70;
-/** Segments d'éclair gardés pour le dessin (les plus vieux sont remplacés) */
-const MAX_BOLTS = 64;
+/**
+ * Segments d'éclair gardés pour le dessin (les plus vieux sont remplacés). 256 : la Surcharge
+ * (5 chaînes de 41 coups avec le Duplicateur) ; 64 suffisaient avant.
+ */
+const MAX_BOLTS = 256;
 /** Valeurs par segment dans `Weapon.bolts` : x1, y1, x2, y2, temps, sorte (0 : 1er coup, 1 : saut) */
 const BOLT_STRIDE = 6;
 const FIRST = 0;
@@ -33,7 +36,7 @@ const FIELD_STRIDE = 4;
  * jamais sur un ennemi, et deux chaînes de la même décharge ne frappent pas le même. Tableau
  * fixe partagé : une seule décharge est calculée à la fois.
  */
-const MAX_HITS = 128;
+const MAX_HITS = 256;
 const hit: (Enemy | null)[] = new Array<Enemy | null>(MAX_HITS).fill(null);
 let hitCount = 0;
 
@@ -111,7 +114,10 @@ function recordBolt(
   weapon.boltNext = (weapon.boltNext + 1) % MAX_BOLTS;
 }
 
-/** Une chaîne : depuis (fromX, fromY) sur `start`, puis `weapon.jumps` sauts au plus. */
+/**
+ * Une chaîne : depuis (fromX, fromY) sur `start`, puis `weapon.jumps` sauts au plus. Surcharge
+ * (super mutation) : jusqu'à `overload.maxJumps` sauts, et des dégâts qui montent au lieu de baisser.
+ */
 function runChain(
   weapon: Weapon,
   ctx: WeaponUpdateContext,
@@ -123,8 +129,17 @@ function runChain(
   let px = fromX;
   let py = fromY;
   let damage = weapon.damage;
-  for (let j = 0; j <= weapon.jumps && target && hitCount < MAX_HITS; j++) {
+  const overload = weapon.superMutation?.overload;
+  const maxJumps = overload ? overload.maxJumps : weapon.jumps;
+  for (let j = 0; j <= maxJumps && target && hitCount < MAX_HITS; j++) {
     hit[hitCount++] = target;
+    if (overload) {
+      damage = weapon.damage * (1 + overload.gainPerJump * j);
+      if (j >= overload.sparksFrom) {
+        if (j === overload.sparksFrom) ctx.events.onOverload?.();
+        ctx.events.onOverloadSpark?.(target.x, target.y);
+      }
+    }
     const tx = target.x;
     const ty = target.y;
     // Pas de segment de longueur nulle (départ de l'Orage : la foudre du pack le remplace).
@@ -136,7 +151,7 @@ function runChain(
     py = ty;
     target = nearestFree(ctx, px, py, weapon.jumpRange);
     // Perte de dégâts du saut : fixe, plus une part qui grandit avec sa longueur (Arc continu).
-    if (target) {
+    if (target && !overload) {
       const jump = Math.hypot(target.x - px, target.y - py);
       damage *= Math.max(0, 1 - weapon.falloff - weapon.falloffPerPx * jump);
     }
@@ -369,7 +384,7 @@ export const CHAIN_BEHAVIOR: WeaponBehavior<ChainWeaponDef> = {
 
   cardStats(weapon) {
     return [
-      ['sauts', formatNumber(weapon.jumps)],
+      ['sauts', formatNumber(weapon.superMutation?.overload?.maxJumps ?? weapon.jumps)],
       ['chaînes', formatNumber(weapon.count)],
       cooldownStat(weapon.cooldown),
     ];

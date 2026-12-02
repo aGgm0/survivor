@@ -7,6 +7,7 @@ import {
   type SpriteFrame,
 } from '../core/SpriteAtlas';
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
+import { LANCE_LOOK } from '../data/feel';
 import { ARROW_FLIGHT_FX, ARROW_SPRITE, BOLT_SPRITE, ENEMY_ANIM_OFFSET } from '../data/sprites';
 import type { ProjectileWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
@@ -37,12 +38,13 @@ function fire(
   const baseAngle = Math.atan2(target.y - y, target.x - x);
   const spread = (def.spreadDeg * Math.PI) / 180;
   const count = weapon.count;
+  const lifetime = def.projectileLifetime * (weapon.superMutation?.lance?.lifetimeMult ?? 1);
   let fired = 0;
   for (let i = 0; i < count; i++) {
     const projectile = ctx.projectiles.acquire();
     if (!projectile) break;
     const angle = baseAngle + (i - (count - 1) / 2) * spread;
-    projectile.launch(weapon, def.projectileLifetime, x, y, Math.cos(angle), Math.sin(angle));
+    projectile.launch(weapon, lifetime, x, y, Math.cos(angle), Math.sin(angle));
     fired++;
   }
   return fired > 0;
@@ -116,6 +118,58 @@ function renderBolts(
   }
 }
 
+/**
+ * Lance du néant : losange allongé violet-noir à cœur blanc, pointe dans le sens du tir, avec
+ * une traînée de petits losanges qui s'effacent derrière (positions calculées, rien de gardé).
+ */
+function renderLances(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+): void {
+  const look = LANCE_LOOK;
+  const items = rc.projectiles.items;
+  for (let i = 0; i < items.length; i++) {
+    const p = items[i];
+    if (!p?.active || p.source !== weapon) continue;
+    const x = p.renderX(rc.alpha);
+    const y = p.renderY(rc.alpha);
+    const half = p.radius * look.length;
+    if (!rc.isOnScreen(x, y, half * (1 + look.trail * look.trailGap))) continue;
+    const width = p.radius * look.width;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    for (let k = look.trail; k >= 1; k--) {
+      ctx.globalAlpha = look.trailAlpha * (1 - k / (look.trail + 1));
+      diamond(ctx, -k * half * look.trailGap, half * 0.6, width * 0.6, look.outer);
+    }
+    ctx.globalAlpha = 1;
+    diamond(ctx, 0, half, width, look.outer);
+    diamond(ctx, half * 0.15, half * 0.6, width * 0.35, look.core);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Losange centré en (cx, 0) dans le repère tourné : demi-longueur `half`, demi-largeur `w`. */
+function diamond(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  half: number,
+  w: number,
+  color: string,
+) {
+  ctx.beginPath();
+  ctx.moveTo(cx + half, 0);
+  ctx.lineTo(cx, w);
+  ctx.lineTo(cx - half, 0);
+  ctx.lineTo(cx, -w);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
 export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
   init(weapon, def) {
     weapon.cooldown = def.cooldown;
@@ -137,12 +191,14 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
     const velocity = mods.projectileSpeedMult ?? 1;
     // Une mutation peut imposer un nombre ; le Duplicateur s'ajoute APRÈS.
     weapon.count = (m?.count ?? t.count) + (mods.extraCount ?? 0);
-    weapon.projectileSpeed = def.projectileSpeed * velocity;
-    weapon.projectileRadius = def.projectileRadius * size;
+    // Lance du néant : plus rapide, vit plus longtemps, traverse 60 ennemis
+    const lance = weapon.superMutation?.lance;
+    weapon.projectileSpeed = def.projectileSpeed * velocity * (lance?.speedMult ?? 1);
+    weapon.projectileRadius = def.projectileRadius * size * (lance?.radiusMult ?? 1);
     // Durée de vie fixe : plus rapide = porte plus loin (et vise plus loin).
-    weapon.range = weapon.projectileSpeed * def.projectileLifetime;
+    weapon.range = weapon.projectileSpeed * def.projectileLifetime * (lance?.lifetimeMult ?? 1);
     weapon.explosionRadius = (m?.explosion?.radius ?? 0) * size;
-    weapon.pierce = m?.pierce ?? def.pierce ?? 1;
+    weapon.pierce = lance?.pierce ?? m?.pierce ?? def.pierce ?? 1;
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
   },
 
@@ -175,6 +231,10 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       renderArrows(ctx, weapon, rc, rc.sprites, arrow);
       return;
     }
+    if (weapon.superMutation?.lance) {
+      renderLances(ctx, weapon, rc);
+      return;
+    }
     const items = rc.projectiles.items;
     const fx = rc.fx;
     const bolt = fx?.animation(BOLT_SPRITE.anim);
@@ -202,6 +262,14 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
   },
 
   cardStats(weapon) {
+    const lance = weapon.superMutation?.lance;
+    if (lance) {
+      return [
+        ['projectiles', formatNumber(weapon.count)],
+        ['traverse', formatNumber(lance.pierce)],
+        cooldownStat(weapon.cooldown),
+      ];
+    }
     return [['projectiles', formatNumber(weapon.count)], cooldownStat(weapon.cooldown)];
   },
 };

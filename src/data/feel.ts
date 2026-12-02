@@ -39,6 +39,9 @@ export const PARTICLES = {
   /** Exécution (Guillotine) : gerbe rouge en plus de l'éclat de mort normal */
   execute: { count: 10, speedMin: 120, speedMax: 320, size: 4, life: 0.4 },
   executeColor: '#d01830',
+  /** Surcharge : étincelles blanc-bleu sur chaque cible au-delà du 20e saut */
+  overloadSpark: { count: 5, speedMin: 80, speedMax: 220, size: 4, life: 0.3 },
+  overloadSparkColor: '#dff6ff',
 } as const;
 
 /**
@@ -318,6 +321,19 @@ export const HP_BARS = {
   trail: { hold: 0.35, rate: 4, minRate: 0.15, color: '#ffe3a3' },
   /** Secours sans le pack (tests, pack absent) */
   fallback: { background: '#1a1a1a', fill: '#e5484d', outline: '#000', height: 5 },
+} as const;
+
+/** Lance du néant (super mutation du Trait perçant), dessinée par le code */
+export const LANCE_LOOK = {
+  /** Demi-longueur et demi-largeur de la lance, en rayons du projectile (zone de contact) */
+  length: 4,
+  width: 1.5,
+  outer: '#3a1060',
+  core: '#f4eaff',
+  /** Traînée : nombre de losanges, écart (en demi-longueurs) et opacité du premier */
+  trail: 3,
+  trailGap: 1.1,
+  trailAlpha: 0.6,
 } as const;
 
 /**

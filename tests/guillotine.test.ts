@@ -76,7 +76,7 @@ describe('Guillotine (super mutation de la Hache du bourreau)', () => {
     expect(w.displayName).toBe('Guillotine');
     // Les autres (pas encore codées) gardent le ×2
     const bolt = new Weapon(WEAPONS.arcaneBolt);
-    bolt.setMutation(WEAPONS.arcaneBolt.mutations?.[0] as MutationDef);
+    bolt.setMutation(WEAPONS.arcaneBolt.mutations?.[1] as MutationDef);
     bolt.setSuperMutation(bolt.mutation?.superMutation ?? null);
     expect(bolt.superDamageMult).toBe(DUEL_REWARD.damageMult);
   });
