@@ -1930,9 +1930,221 @@ body {
   image-rendering: pixelated;
 }
 
-/* Menu pause : boutons plus larges pour « Reprendre en plein écran (P) » sur une seule ligne */
+/*
+ * Menu pause : le build au-dessus des boutons (bloc F de la 0.4, variante B de
+ * tools/ui/build-pause-preview.html), boutons en ligne en dessous.
+ */
+#pause-overlay {
+  gap: 12px;
+}
+
 #pause-overlay .menu-buttons {
-  width: 460px;
+  flex-direction: row;
+  width: auto;
+  gap: 8px;
+}
+
+#pause-overlay .menu-button {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.pause-build {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pause-weapons,
+.pause-passives {
+  display: flex;
+  gap: 10px;
+}
+
+.pause-passives {
+  gap: 8px;
+}
+
+/* Une carte par arme : la case sombre du pack, violette si l'arme est enchantée */
+.pause-card {
+  width: 226px;
+  min-height: 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-style: solid;
+  border-width: 8px;
+  border-color: var(--ui-charcoal);
+  border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
+  image-rendering: pixelated;
+}
+
+.pause-card.is-enchanted,
+.pause-passive.is-enchanted {
+  border-image: none;
+  border: 4px solid #7a4fc0;
+  background: linear-gradient(180deg, #261a3c, #16111f);
+  padding: 12px 14px;
+}
+
+.pause-card-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pause-card-names {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pause-slot {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.pause-slot .icon {
+  width: 48px;
+  height: 48px;
+}
+
+.pause-name {
+  font-size: 12px;
+  color: var(--ui-text);
+}
+
+.pause-from {
+  font: var(--ui-text-small) / var(--ui-text-small-line) var(--ui-font-text);
+  color: var(--ui-tan);
+}
+
+.pause-pips {
+  display: flex;
+  gap: 3px;
+}
+
+.pause-pips .pip {
+  width: 8px;
+  height: 8px;
+  border-color: var(--ui-tan);
+}
+
+.pause-pips .pip-on {
+  background: var(--ui-tan);
+}
+
+.pause-pips .pip-gold {
+  border-color: var(--ui-gold);
+  background: var(--ui-gold);
+}
+
+.pause-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.pause-tag {
+  font-size: 10px;
+  padding: 2px 5px;
+  line-height: 14px;
+}
+
+.pause-tag.tag-super {
+  background: #d0303a;
+  color: #fff4e0;
+}
+
+.pause-tag.tag-mutation {
+  background: var(--ui-gold);
+  color: #000;
+}
+
+.pause-tag.tag-enchant {
+  background: #7a4fc0;
+  color: #f4ecff;
+}
+
+.pause-tag.tag-none {
+  color: #5c5866;
+  padding-left: 0;
+}
+
+.pause-stats {
+  display: flex;
+  flex-direction: column;
+}
+
+.pause-stat {
+  font: var(--ui-text-small) / var(--ui-text-small-line) var(--ui-font-text);
+  color: var(--ui-text);
+  white-space: nowrap;
+}
+
+.pause-stat-value {
+  color: var(--ui-green);
+}
+
+.pause-card-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pause-share {
+  font-size: 12px;
+  color: var(--ui-gold);
+  white-space: nowrap;
+}
+
+.pause-bar {
+  display: block;
+  height: 6px;
+  background: var(--ui-charcoal);
+}
+
+.pause-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ui-gold-dark);
+}
+
+/* Une petite fiche par passif : icône, niveau, bonus total, puis son enchantement */
+.pause-passive {
+  width: 226px;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 6px 8px;
+  align-items: center;
+  padding: 4px 8px;
+  border-style: solid;
+  border-width: 8px;
+  border-color: var(--ui-charcoal);
+  border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
+  image-rendering: pixelated;
+}
+
+.pause-passive .pause-slot,
+.pause-passive .pause-slot .icon {
+  width: 36px;
+  height: 36px;
+}
+
+.pause-passive .pause-tag {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.pause-total {
+  font: 20px / 16px var(--ui-font-text);
+  color: var(--ui-green);
 }
 
 /*

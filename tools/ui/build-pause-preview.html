@@ -1,0 +1,726 @@
+<!doctype html>
+<!--
+  Planche du menu pause avec le build (bloc F de la 0.4, 2026-12-03).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/build-pause-preview.html
+  Le build est un vrai build calculé par le code du jeu (armes, niveaux, mutations, super mutation,
+  enchantements, stats des cartes) ; seuls la part des dégâts et les kills sont inventés.
+  3 variantes : A à côté des boutons, B en fiches, C sur un écran « Build » à part.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Menu pause : le build</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .note {
+        font: var(--ui-text-small) / var(--ui-text-small-line) var(--ui-font-text);
+        color: var(--ui-tan);
+        margin: 0 0 6px;
+        max-width: 1200px;
+      }
+      .pair {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 31px, #1c1a20 31px 32px),
+          repeating-linear-gradient(90deg, transparent 0 31px, #1c1a20 31px 32px), #25222a;
+      }
+      /* Voile de la pause par-dessus le monde */
+      .veil {
+        position: absolute;
+        inset: 0;
+        background: rgb(8 7 12 / 0.72);
+      }
+      .screen {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+      }
+
+      /* ---------------------------------------------- briques communes */
+      .panel {
+        padding: 4px;
+        border-style: solid;
+        border-width: 36px;
+        border-color: var(--ui-gold-dark);
+        border-image: url('/assets/ui/darkages/panel.png') 24 fill / 36px stretch;
+        image-rendering: pixelated;
+      }
+      .panel-title {
+        font-size: 12px;
+        color: var(--ui-gold);
+        letter-spacing: 1px;
+        margin: 0 0 6px;
+      }
+      .slot .icon {
+        width: 36px;
+        height: 36px;
+        image-rendering: pixelated;
+      }
+      .slot.big {
+        width: 48px;
+        height: 48px;
+      }
+      .slot.big .icon {
+        width: 48px;
+        height: 48px;
+      }
+      .w-name {
+        font-size: 12px;
+      }
+      .w-from {
+        font: var(--ui-text-small) / var(--ui-text-small-line) var(--ui-font-text);
+        color: var(--ui-tan);
+      }
+      .tag {
+        display: inline-block;
+        font-size: 10px;
+        padding: 2px 5px;
+        color: #000;
+        white-space: nowrap;
+      }
+      .tag-mut {
+        background: var(--ui-gold);
+      }
+      .tag-super {
+        background: #d0303a;
+        color: #fff4e0;
+      }
+      .tag-ench {
+        background: #7a4fc0;
+        color: #f4ecff;
+      }
+      .tag-none {
+        background: none;
+        color: #5c5866;
+        padding-left: 0;
+      }
+      .stat {
+        font: var(--ui-text-small) / var(--ui-text-small-line) var(--ui-font-text);
+        color: var(--ui-text);
+        white-space: nowrap;
+      }
+      .stat b {
+        font-weight: normal;
+        color: var(--ui-green);
+      }
+      .share {
+        font-size: 12px;
+        color: var(--ui-gold);
+        white-space: nowrap;
+      }
+      .bar {
+        height: 6px;
+        background: #2e322a;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--ui-gold-dark);
+      }
+      .pips {
+        display: flex;
+        gap: 3px;
+      }
+      .pips i {
+        width: 8px;
+        height: 8px;
+        border: 2px solid var(--ui-tan);
+      }
+      .pips i.on {
+        background: var(--ui-tan);
+      }
+      .pips i.mut {
+        border-color: var(--ui-gold);
+        background: var(--ui-gold);
+      }
+
+      /* ---------------------------------------------- A : à côté des boutons */
+      .a-wrap {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .a-left {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .a-left .menu-buttons {
+        width: 300px;
+      }
+      .a-build {
+        width: 840px;
+      }
+      .a-row {
+        display: grid;
+        grid-template-columns: 48px 1fr 150px;
+        gap: 10px;
+        align-items: center;
+        padding: 5px 0;
+        border-bottom: 2px solid #2a2722;
+      }
+      .a-mid {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .a-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .a-stats {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .a-right {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-end;
+      }
+      .a-right .bar {
+        width: 100%;
+      }
+      .passives {
+        display: flex;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .passive {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .passive .p-level {
+        font-size: 10px;
+        color: var(--ui-gold);
+      }
+      .passive .p-total {
+        font: 20px / 16px var(--ui-font-text);
+        color: var(--ui-green);
+      }
+
+      /* ---------------------------------------------- B : fiches */
+      .b-cards {
+        display: flex;
+        gap: 10px;
+      }
+      .b-card {
+        width: 226px;
+        min-height: 330px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px 10px;
+        border-style: solid;
+        border-width: 8px;
+        border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
+        image-rendering: pixelated;
+      }
+      .b-card.is-ench {
+        border-image: none;
+        border: 4px solid #7a4fc0;
+        background: linear-gradient(180deg, #261a3c, #16111f);
+        padding: 12px 14px;
+      }
+      .b-head {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .b-tags {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        align-items: flex-start;
+      }
+      .b-stats {
+        display: flex;
+        flex-direction: column;
+      }
+      .b-foot {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .b-bottom {
+        display: flex;
+        gap: 30px;
+        align-items: center;
+      }
+      .b-bottom .menu-buttons {
+        flex-direction: row;
+        width: auto;
+        gap: 8px;
+      }
+      .b-bottom .menu-button {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .b-passives {
+        display: flex;
+        gap: 8px;
+      }
+      .b-passive {
+        width: 226px;
+        display: grid;
+        grid-template-columns: 52px 1fr;
+        gap: 6px 8px;
+        align-items: center;
+        padding: 4px 8px;
+        border-style: solid;
+        border-width: 8px;
+        border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
+        image-rendering: pixelated;
+      }
+      .b-passive.is-ench {
+        border-image: none;
+        border: 4px solid #7a4fc0;
+        background: linear-gradient(180deg, #261a3c, #16111f);
+        padding: 8px 12px;
+      }
+      .b-passive .slot {
+        width: 36px;
+        height: 36px;
+      }
+      .b-passive .slot .icon {
+        width: 36px;
+        height: 36px;
+      }
+      .b-passive-names {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .b-passive-line {
+        display: flex;
+        gap: 6px;
+        align-items: baseline;
+      }
+      /* L'enchantement sur toute la largeur de la fiche, sous l'icône */
+      .b-passive .tag {
+        grid-column: 1 / -1;
+        justify-self: start;
+        white-space: normal;
+        line-height: 14px;
+      }
+
+      /* ---------------------------------------------- C : écran Build à part */
+      .c-table {
+        border-collapse: collapse;
+        width: 1060px;
+      }
+      .c-table th {
+        font-size: 10px;
+        color: var(--ui-tan);
+        text-align: left;
+        padding: 0 8px 6px;
+        font-weight: normal;
+      }
+      .c-table td {
+        padding: 5px 8px;
+        border-top: 2px solid #2a2722;
+        vertical-align: middle;
+      }
+      .c-name {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .c-cols {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .c-tabs {
+        display: flex;
+        gap: 4px;
+      }
+      .c-tab {
+        font-size: 12px;
+        padding: 6px 14px;
+        color: var(--ui-tan);
+        border-bottom: 3px solid transparent;
+      }
+      .c-tab.on {
+        color: var(--ui-gold);
+        border-bottom-color: var(--ui-gold);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Menu pause : le build</h1>
+    <p class="note">
+      Build d'exemple à 16:00 : Lance du néant (Trait perçant niv 8, super mutation) avec Critique,
+      Orbes géants niv 7 avec Vampirisme, Épée niv 5 avec Frénésie, Aura ardente niv 3, Éclair en
+      chaîne niv 1 ; 5 passifs. Stats calculées par le jeu (sans les passifs) ; part des dégâts et
+      kills inventés.
+    </p>
+    <div id="screens"></div>
+    <script type="module">
+      import { WEAPONS } from '/src/data/weapons.ts';
+      import { ENCHANTMENTS } from '/src/data/enchantments.ts';
+      import { PASSIVES, passiveAmountTotal } from '/src/data/upgrades.ts';
+      import { DAMAGE_TYPE_NAMES } from '/src/data/combat.ts';
+      import { Weapon } from '/src/entities/Weapon.ts';
+      import { behaviorOf } from '/src/weapons/registry.ts';
+      import { iconElement } from '/src/ui/icons.ts';
+      import { formatNumber } from '/src/ui/formatNumber.ts';
+
+      const MODS = { damageMult: 1, cooldownMult: 1, knockbackMult: 1 };
+      const ench = (id) => ENCHANTMENTS.find((e) => e.id === id) ?? null;
+
+      /** Une arme du build : niveau, mutation (index), super mutation, enchantement */
+      function make(id, level, mutation, superMut, enchantment, share, kills) {
+        const def = WEAPONS[id];
+        const w = new Weapon(def);
+        w.level = level;
+        if (mutation !== null) {
+          const m = def.mutations[mutation];
+          w.setMutation(m);
+          if (superMut) w.setSuperMutation(m.superMutation);
+        }
+        w.enchantment = ench(enchantment);
+        w.recompute(MODS);
+        return { w, share, kills };
+      }
+      const BUILD = [
+        make('arcaneBolt', 8, 0, true, 'crit', 0.41, 6120),
+        make('runicOrbs', 7, 0, false, 'lifesteal', 0.27, 3480),
+        make('sword', 5, null, false, 'frenzy', 0.18, 2210),
+        make('burningAura', 3, null, false, null, 0.11, 1630),
+        make('chainLightning', 1, null, false, null, 0.03, 290),
+      ];
+      const PASSIVE_BUILD = [
+        ['power', 8],
+        ['haste', 8],
+        ['vitality', 8],
+        ['duplicator', 2],
+        ['size', 8],
+      ].map(([id, level]) => ({ p: PASSIVES.find((p) => p.id === id), level }));
+      const ENCHANTED_PASSIVES = new Set(['power', 'haste']); // enchantements pris (niveau max)
+      // Enchantement de chaque passif et l'arme qui l'a reçu (lu sur le build)
+      const ENCHANT_TARGET = new Map(
+        BUILD.filter(({ w }) => w.enchantment).map(({ w }) => [w.enchantment.passiveId, w]),
+      );
+
+      // ------------------------------------------------ petites fabriques
+      function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+      const iconIdOf = (w) => w.mutation?.id ?? w.def.id;
+      function slotOf(w, big = true) {
+        const s = el('span', `slot ${big ? 'big' : ''} slot-${w.damageType}`);
+        if (w.enchantment) s.classList.add('slot-enchanted');
+        s.append(iconElement(iconIdOf(w), w.short));
+        return s;
+      }
+      function pips(w) {
+        const row = el('span', 'pips');
+        for (let i = 1; i <= 8; i++) {
+          row.append(el('i', i <= Math.min(w.level, 5) ? 'on' : i <= w.level ? 'mut' : ''));
+        }
+        return row;
+      }
+      /** Stats de la carte (comme les cartes de level up) : dégâts, puis celles du type d'arme */
+      function statsOf(w) {
+        return [
+          ['dégâts', formatNumber(Math.ceil(w.damage))],
+          ...behaviorOf(w.def).cardStats(w, w.def),
+        ];
+      }
+      function statEl([label, value]) {
+        const s = el('span', 'stat', `${label} `);
+        s.append(el('b', '', value));
+        return s;
+      }
+      function tagsOf(w, withNone) {
+        const tags = [];
+        // Le nom de l'arme est déjà celui de sa mutation : l'étiquette dit seulement la sorte
+        if (w.superMutation) tags.push(el('span', 'tag tag-super', '★★ Super mutation'));
+        else if (w.mutation) tags.push(el('span', 'tag tag-mut', '★ Mutation'));
+        if (w.enchantment) tags.push(el('span', 'tag tag-ench', `◆ ${w.enchantment.name}`));
+        else if (withNone) tags.push(el('span', 'tag tag-none', '◇ pas d’enchantement'));
+        return tags;
+      }
+      const fromText = (w) => (w.mutation ? `de ${w.def.name}` : DAMAGE_TYPE_NAMES[w.damageType]);
+      function shareBar(share) {
+        const b = el('span', 'bar');
+        const i = el('i');
+        i.style.width = `${Math.round(share * 100)}%`;
+        b.append(i);
+        return b;
+      }
+      function passiveTotal(p, level) {
+        const n = passiveAmountTotal(p, level);
+        if (p.stat === 'maxHp' || p.stat === 'extraCount' || p.stat === 'penetration')
+          return `+${formatNumber(n)}`;
+        if (p.stat === 'cooldownPct') return `−${formatNumber(Math.round(n * 100))} %`;
+        return `+${formatNumber(Math.round(n * 100))} %`;
+      }
+      function passiveEl({ p, level }, withTotal) {
+        const box = el('span', 'passive');
+        const s = el('span', 'slot big');
+        if (ENCHANTED_PASSIVES.has(p.id)) s.classList.add('slot-mutated');
+        s.append(iconElement(p.id, p.short ?? p.name.slice(0, 2)));
+        box.append(s, el('span', 'p-level', `niv ${level}`));
+        if (withTotal) box.append(el('span', 'p-total', passiveTotal(p, level)));
+        box.title = p.name;
+        return box;
+      }
+      function buttons(row) {
+        const b = el('div', 'menu-buttons');
+        for (const label of ['Reprendre', 'Options', 'Rejouer', 'Menu principal']) {
+          b.append(el('button', 'menu-button', label));
+        }
+        if (row) b.style.flexDirection = 'row';
+        return b;
+      }
+      function stage(parent) {
+        const frame = el('div', 'frame');
+        const st = el('div', 'stage');
+        const screen = el('div', 'screen');
+        st.append(el('div', 'veil'), screen);
+        frame.append(st);
+        parent.append(frame);
+        return screen;
+      }
+
+      // ------------------------------------------------ A : à côté des boutons
+      function variantA(parent) {
+        const screen = stage(parent);
+        const wrap = el('div', 'a-wrap');
+        const left = el('div', 'a-left');
+        left.append(el('p', 'overlay-title', 'PAUSE'), buttons(false));
+        const build = el('div', 'panel a-build');
+        build.append(el('p', 'panel-title', 'TON BUILD'));
+        for (const { w, share, kills } of BUILD) {
+          const row = el('div', 'a-row');
+          const mid = el('div', 'a-mid');
+          const line1 = el('div', 'a-line');
+          const name = el('span', 'w-name', w.displayName);
+          name.style.color = w.color;
+          line1.append(name, ...tagsOf(w, false));
+          const line2 = el('div', 'a-line');
+          line2.append(pips(w), el('span', 'w-from', fromText(w)));
+          const stats = el('div', 'a-stats');
+          stats.append(...statsOf(w).slice(0, 4).map(statEl));
+          mid.append(line1, line2, stats);
+          const right = el('div', 'a-right');
+          right.append(
+            el('span', 'share', `${Math.round(share * 100)} %`),
+            shareBar(share),
+            el('span', 'w-from', `${formatNumber(kills)} kills`),
+          );
+          row.append(slotOf(w), mid, right);
+          build.append(row);
+        }
+        const passives = el('div', 'passives');
+        passives.append(...PASSIVE_BUILD.map((p) => passiveEl(p, true)));
+        build.append(passives);
+        wrap.append(left, build);
+        screen.append(wrap);
+      }
+
+      // ------------------------------------------------ B : fiches
+      function variantB(parent) {
+        const screen = stage(parent);
+        screen.append(el('p', 'overlay-title', 'PAUSE'));
+        const cards = el('div', 'b-cards');
+        for (const { w, share, kills } of BUILD) {
+          const card = el('div', `b-card ${w.enchantment ? 'is-ench' : ''}`);
+          const head = el('div', 'b-head');
+          const names = el('div', 'a-mid');
+          const name = el('span', 'w-name', w.displayName);
+          name.style.color = w.color;
+          names.append(name, el('span', 'w-from', fromText(w)), pips(w));
+          head.append(slotOf(w), names);
+          const tags = el('div', 'b-tags');
+          tags.append(...tagsOf(w, true));
+          const stats = el('div', 'b-stats');
+          stats.append(...statsOf(w).map(statEl));
+          const foot = el('div', 'b-foot');
+          foot.append(
+            el('span', 'share', `${Math.round(share * 100)} % des dégâts`),
+            shareBar(share),
+            el('span', 'w-from', `${formatNumber(kills)} kills`),
+          );
+          card.append(head, tags, stats, foot);
+          cards.append(card);
+        }
+        // Passifs : une petite fiche chacun ; violette avec le nom de l'enchantement et l'arme qui
+        // l'a reçu s'il est pris, « au max » s'il peut encore être pris, rien sinon
+        const passives = el('div', 'b-passives');
+        for (const { p, level } of PASSIVE_BUILD) {
+          const target = ENCHANT_TARGET.get(p.id);
+          const box = el('div', `b-passive ${target ? 'is-ench' : ''}`);
+          const s = el('span', 'slot big');
+          if (target) s.classList.add('slot-enchanted');
+          s.append(iconElement(p.id, p.name.slice(0, 2)));
+          const names = el('div', 'b-passive-names');
+          names.append(
+            el('span', 'w-name', p.name),
+            el('span', 'share', `niv ${level} / ${p.maxLevel}`),
+            el('span', 'p-total', passiveTotal(p, level)),
+          );
+          let tag;
+          if (target) tag = el('span', 'tag tag-ench', `◆ ${target.enchantment.name}`);
+          else if (level >= p.maxLevel) tag = el('span', 'tag tag-mut', 'Enchantement à prendre');
+          else tag = el('span', 'tag tag-none', '◇ enchantement au niv max');
+          box.append(s, names, tag);
+          passives.append(box);
+        }
+        const bottom = buttons(true);
+        bottom.style.width = 'auto';
+        bottom.style.gap = '8px';
+        screen.append(cards, passives, bottom);
+      }
+
+      // ------------------------------------------------ C : écran Build à part
+      function variantC(parent) {
+        // 1) La pause telle qu'aujourd'hui, avec un bouton « Build » en plus
+        const pause = stage(parent);
+        const b = buttons(false);
+        b.style.width = '460px';
+        b.insertBefore(el('button', 'menu-button', 'Build'), b.children[1]);
+        pause.append(el('p', 'overlay-title', 'PAUSE'), b);
+        // 2) L'écran Build : tableau complet
+        const screen = stage(parent);
+        const tabs = el('div', 'c-tabs');
+        tabs.append(el('span', 'c-tab on', 'Armes'), el('span', 'c-tab', 'Passifs'));
+        const panel = el('div', 'panel');
+        const table = el('table', 'c-table');
+        const head = el('tr');
+        for (const h of ['Arme', 'Niv', 'Mutation', 'Enchantement', 'Stats', 'Dégâts', 'Kills'])
+          head.append(el('th', '', h));
+        table.append(head);
+        for (const { w, share, kills } of BUILD) {
+          const tr = el('tr');
+          const name = el('td');
+          const nameBox = el('div', 'c-name');
+          const names = el('div', 'c-cols');
+          const n = el('span', 'w-name', w.displayName);
+          n.style.color = w.color;
+          names.append(n, el('span', 'w-from', fromText(w)));
+          nameBox.append(slotOf(w, false), names);
+          name.append(nameBox);
+          const lvl = el('td', 'share', String(w.level));
+          const mut = el('td');
+          mut.append(
+            w.superMutation
+              ? el('span', 'tag tag-super', '★★ super')
+              : w.mutation
+                ? el('span', 'tag tag-mut', '★ mutée')
+                : el('span', 'tag tag-none', '—'),
+          );
+          const en = el('td');
+          en.append(
+            w.enchantment
+              ? el('span', 'tag tag-ench', `◆ ${w.enchantment.name}`)
+              : el('span', 'tag tag-none', '—'),
+          );
+          const st = el('td');
+          const stCols = el('div', 'c-cols');
+          const list = statsOf(w);
+          for (let i = 0; i < list.length; i += 3) {
+            const line = el('div', 'a-stats');
+            line.append(...list.slice(i, i + 3).map(statEl));
+            stCols.append(line);
+          }
+          st.append(stCols);
+          const dmg = el('td');
+          const dmgCols = el('div', 'c-cols');
+          dmgCols.append(el('span', 'share', `${Math.round(share * 100)} %`), shareBar(share));
+          dmg.append(dmgCols);
+          tr.append(name, lvl, mut, en, st, dmg, el('td', 'w-from', formatNumber(kills)));
+          table.append(tr);
+        }
+        panel.append(table);
+        screen.append(el('p', 'overlay-title', 'BUILD'), tabs, panel);
+      }
+
+      function fit() {
+        const k = Math.min(0.75, (document.body.clientWidth - 12) / 1280);
+        document.documentElement.style.setProperty('--k', String(k));
+      }
+      fit();
+      addEventListener('resize', fit);
+
+      const VARIANTS = [
+        [
+          variantA,
+          'A · À côté des boutons : une ligne par arme (nom, mutation, enchantement, 4 stats, part des dégâts), passifs avec leur bonus total',
+        ],
+        [
+          variantB,
+          'B · Fiches (choisie) : une carte par arme avec toutes ses stats (cadre violet si enchantée), puis une fiche par passif avec son enchantement (pris : sur quelle arme ; à prendre ; pas encore au max)',
+        ],
+        [
+          variantC,
+          'C · Écran à part : bouton « Build » dans la pause, puis un tableau complet (onglets Armes / Passifs)',
+        ],
+      ];
+      const screens = document.getElementById('screens');
+      for (const [build, label] of VARIANTS) {
+        const h2 = el('h2', '', label);
+        const pair = el('div', 'pair');
+        screens.append(h2, pair);
+        build(pair);
+      }
+    </script>
+  </body>
+</html>

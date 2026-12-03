@@ -1,0 +1,95 @@
+// Le build du joueur tel que le montre le menu pause : une fiche par arme et par passif.
+// Logique pure, sans DOM : calculée une fois à la mise en pause, testée à part.
+
+import { DAMAGE_TYPE_NAMES, type DamageType } from '../data/combat';
+import { PASSIVES } from '../data/upgrades';
+import { weaponFinalLevel, weaponMaxLevel } from '../data/weapons';
+import type { Weapon } from '../entities/Weapon';
+import { passiveTotal, weaponStats } from './choiceDetails';
+
+export interface WeaponView {
+  /** Icône : celle de la mutation si l'arme a muté */
+  readonly iconId: string;
+  readonly short: string;
+  /** Nom affiché (super mutation, sinon mutation, sinon arme) */
+  readonly name: string;
+  /** Sous le nom : « de <arme> » si elle a muté, sinon son type de dégâts */
+  readonly from: string;
+  readonly color: string;
+  readonly damageType: DamageType;
+  readonly level: number;
+  /** Niveau le plus haut possible (crans) et dernier niveau avant la mutation (crans dorés après) */
+  readonly finalLevel: number;
+  readonly mutationAt: number;
+  readonly mutation: 'none' | 'mutation' | 'super';
+  /** Nom de l'enchantement, null : aucun */
+  readonly enchantment: string | null;
+  /** Stats de la carte de level up, passifs compris (dégâts d'abord) */
+  readonly stats: readonly (readonly [string, string])[];
+  /** Part des dégâts de la partie (0 à 1) et kills */
+  readonly share: number;
+  readonly kills: number;
+}
+
+export interface PassiveView {
+  readonly id: string;
+  readonly short: string;
+  readonly name: string;
+  readonly level: number;
+  readonly maxLevel: number;
+  /** Bonus total (« +80 % ») */
+  readonly total: string;
+  /** Enchantement pris (nom), null : pas encore */
+  readonly enchantment: string | null;
+  /** Au niveau max sans enchantement pris : sa carte peut sortir */
+  readonly enchantReady: boolean;
+}
+
+export interface BuildView {
+  readonly weapons: readonly WeaponView[];
+  readonly passives: readonly PassiveView[];
+}
+
+export function buildView(
+  weapons: readonly Weapon[],
+  passiveLevels: ReadonlyMap<string, number>,
+): BuildView {
+  let total = 0;
+  for (const w of weapons) total += w.totalDamage;
+  return {
+    weapons: weapons.map((w) => ({
+      iconId: w.mutation?.id ?? w.def.id,
+      short: w.short,
+      name: w.displayName,
+      from: w.mutation ? `de ${w.def.name}` : DAMAGE_TYPE_NAMES[w.damageType],
+      color: w.color,
+      damageType: w.damageType,
+      level: w.level,
+      finalLevel: weaponFinalLevel(w.def),
+      mutationAt: weaponMaxLevel(w.def),
+      mutation: w.superMutation ? 'super' : w.mutation ? 'mutation' : 'none',
+      enchantment: w.enchantment?.name ?? null,
+      stats: weaponStats(w),
+      share: total > 0 ? w.totalDamage / total : 0,
+      kills: w.kills,
+    })),
+    // Dans l'ordre où ils ont été pris (comme le HUD)
+    passives: [...passiveLevels].flatMap(([id, level]) => {
+      const p = PASSIVES.find((d) => d.id === id);
+      if (!p || level <= 0) return [];
+      const enchanted = weapons.find((w) => w.enchantment?.passiveId === id);
+      return [
+        {
+          id,
+          short: p.short,
+          name: p.name,
+          level,
+          maxLevel: p.maxLevel,
+          total: passiveTotal(p, level),
+          enchantment: enchanted?.enchantment?.name ?? null,
+          enchantReady: !enchanted && level >= p.maxLevel,
+        },
+      ];
+    }),
+  };
+}

@@ -34,7 +34,7 @@ function weaponScope(def: WeaponDef): string {
 }
 
 /** Stats comparables d'une arme, mises en forme ; seules celles qui changent seront montrées. */
-function weaponStats(w: Weapon): [string, string][] {
+export function weaponStats(w: Weapon): [string, string][] {
   // Les dégâts d'abord, puis ce qui dépend du type (voir src/weapons/).
   return [['dégâts', fmt(Math.ceil(w.damage))], ...behaviorOf(w.def).cardStats(w, w.def)];
 }
@@ -69,7 +69,7 @@ function newWeaponStats(def: WeaponDef, build: Build): StatChange[] {
 }
 
 /** Bonus total d'un passif à `level` niveaux, mis en forme selon sa stat. */
-function passiveTotal(passive: PassiveDef, level: number): string {
+export function passiveTotal(passive: PassiveDef, level: number): string {
   const n = passiveAmountTotal(passive, level);
   switch (passive.stat) {
     case 'maxHp':

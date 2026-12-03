@@ -85,6 +85,7 @@ const pauseOverlay = new PauseOverlay(
     menu: getElement('pause-menu', HTMLButtonElement),
   },
   () => fullscreen.forgetRestore(),
+  getElement('pause-build', HTMLDivElement),
 );
 const endOverlay = new EndOverlay(
   getElement('end-overlay', HTMLDivElement),

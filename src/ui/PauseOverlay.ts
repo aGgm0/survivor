@@ -1,3 +1,7 @@
+import type { BuildView, PassiveView, WeaponView } from '../systems/buildView';
+import { formatNumber } from './formatNumber';
+import { iconElement } from './icons';
+
 const RESUME_LABEL = 'Reprendre';
 // Pas d'Échap ici : le navigateur ne laisse pas Échap remettre le plein écran.
 const RESUME_FULLSCREEN_LABEL = 'Reprendre en plein écran';
@@ -20,6 +24,8 @@ export class PauseOverlay {
     private readonly el: HTMLElement,
     private readonly buttons: Readonly<Record<PauseAction, HTMLButtonElement>>,
     private readonly onHide: () => void = () => {},
+    /** Où dessiner le build (fiches des armes et des passifs) ; absent : pas de build */
+    private readonly buildEl: HTMLElement | null = null,
   ) {
     buttons.resume.addEventListener('click', () => (this.action = 'resume'));
     buttons.options.addEventListener('click', () => (this.action = 'options'));
@@ -27,9 +33,15 @@ export class PauseOverlay {
     buttons.menu.addEventListener('click', () => (this.action = 'menu'));
   }
 
-  setVisible(visible: boolean): void {
+  /**
+   * `build` : redessine le build (à chaque mise en pause) ; absent, celui d'avant reste (retour
+   * des Options).
+   */
+  setVisible(visible: boolean, build?: BuildView): void {
     // Un clic d'une pause précédente ne doit pas resservir à la suivante.
     this.action = null;
+    // Créer des éléments ici est sans risque : ça n'arrive qu'à la mise en pause.
+    if (build && this.buildEl) renderBuild(this.buildEl, build);
     this.el.hidden = !visible;
     if (!visible) {
       this.setResumeFullscreen(false);
@@ -48,4 +60,94 @@ export class PauseOverlay {
     this.action = null;
     return action;
   }
+}
+
+/** Fiches du build : une carte par arme (toutes ses stats), puis une petite fiche par passif. */
+function renderBuild(root: HTMLElement, build: BuildView): void {
+  const weapons = el('div', 'pause-weapons');
+  weapons.append(...build.weapons.map(weaponCard));
+  const passives = el('div', 'pause-passives');
+  passives.append(...build.passives.map(passiveCard));
+  root.replaceChildren(weapons, passives);
+}
+
+function weaponCard(w: WeaponView): HTMLElement {
+  const card = el('div', w.enchantment ? 'pause-card is-enchanted' : 'pause-card');
+  const head = el('div', 'pause-card-head');
+  const names = el('div', 'pause-card-names');
+  const name = el('span', 'pause-name', w.name);
+  name.style.color = w.color;
+  names.append(name, el('span', 'pause-from', w.from), pips(w));
+  head.append(slotOf(w.iconId, w.short, `slot-${w.damageType}`, w.enchantment !== null), names);
+
+  const tags = el('div', 'pause-tags');
+  if (w.mutation === 'super') tags.append(el('span', 'pause-tag tag-super', '★★ Super mutation'));
+  if (w.mutation === 'mutation') tags.append(el('span', 'pause-tag tag-mutation', '★ Mutation'));
+  tags.append(
+    w.enchantment
+      ? el('span', 'pause-tag tag-enchant', `◆ ${w.enchantment}`)
+      : el('span', 'pause-tag tag-none', '◇ pas d’enchantement'),
+  );
+
+  const stats = el('div', 'pause-stats');
+  for (const [label, value] of w.stats) {
+    const line = el('span', 'pause-stat', `${label} `);
+    line.append(el('span', 'pause-stat-value', value));
+    stats.append(line);
+  }
+
+  const foot = el('div', 'pause-card-foot');
+  const percent = Math.round(w.share * 100);
+  const bar = el('span', 'pause-bar');
+  const fill = el('span', 'pause-bar-fill');
+  fill.style.width = `${percent}%`;
+  bar.append(fill);
+  foot.append(
+    el('span', 'pause-share', `${percent} % des dégâts`),
+    bar,
+    el('span', 'pause-from', `${formatNumber(w.kills)} kills`),
+  );
+  card.append(head, tags, stats, foot);
+  return card;
+}
+
+/** Crans de niveau : remplis jusqu'au niveau, dorés après la mutation. */
+function pips(w: WeaponView): HTMLElement {
+  const row = el('span', 'pause-pips');
+  for (let i = 1; i <= w.finalLevel; i++) {
+    const on = i <= w.level;
+    row.append(el('span', !on ? 'pip' : i > w.mutationAt ? 'pip pip-gold' : 'pip pip-on'));
+  }
+  return row;
+}
+
+function passiveCard(p: PassiveView): HTMLElement {
+  const card = el('div', p.enchantment ? 'pause-passive is-enchanted' : 'pause-passive');
+  const names = el('div', 'pause-card-names');
+  names.append(
+    el('span', 'pause-name', p.name),
+    el('span', 'pause-share', `niv ${p.level} / ${p.maxLevel}`),
+    el('span', 'pause-total', p.total),
+  );
+  let tag: HTMLElement;
+  if (p.enchantment) tag = el('span', 'pause-tag tag-enchant', `◆ ${p.enchantment}`);
+  else if (p.enchantReady) tag = el('span', 'pause-tag tag-mutation', 'Enchantement à prendre');
+  else tag = el('span', 'pause-tag tag-none', '◇ enchantement au niv max');
+  card.append(slotOf(p.id, p.short, '', p.enchantment !== null), names, tag);
+  return card;
+}
+
+/** Case sombre du HUD avec l'icône (rune violette si enchanté). */
+function slotOf(iconId: string, short: string, extra: string, enchanted: boolean): HTMLElement {
+  const box = el('span', `slot pause-slot ${extra}`);
+  if (enchanted) box.classList.add('slot-enchanted');
+  box.append(iconElement(iconId, short));
+  return box;
+}
+
+function el(tag: string, className: string, text?: string): HTMLElement {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }

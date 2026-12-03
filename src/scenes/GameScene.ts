@@ -64,6 +64,7 @@ import { Player } from '../entities/Player';
 import { Projectile } from '../entities/Projectile';
 import { Weapon } from '../entities/Weapon';
 import { KillEnchantments } from '../systems/KillEnchantments';
+import { buildView } from '../systems/buildView';
 import { CollisionSystem } from '../systems/CollisionSystem';
 import { DamageNumberSystem } from '../systems/DamageNumberSystem';
 import { EffectsSystem } from '../systems/EffectsSystem';
@@ -1499,6 +1500,10 @@ export class GameScene implements Scene, Build {
   private setPaused(paused: boolean): void {
     this.paused = paused;
     this.deps.music?.setDucked(paused);
-    this.deps.pauseOverlay.setVisible(paused);
+    // Le build n'est calculé qu'à la mise en pause (jamais pendant la partie)
+    this.deps.pauseOverlay.setVisible(
+      paused,
+      paused ? buildView(this.weapons, this.passiveLevels) : undefined,
+    );
   }
 }
