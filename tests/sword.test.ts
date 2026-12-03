@@ -141,15 +141,16 @@ describe('Épée — mutations', () => {
     expect(hits).toHaveLength(1);
   });
 
-  it('Estoc : portée ×2, 30°, dégâts ×2, recul ×1,5', () => {
+  it('Estoc : portée ×2, 40°, dégâts ×2,4, délai ×0,85, recul ×1,5', () => {
     const base = new Weapon(SWORD);
     base.level = weaponMaxLevel(SWORD);
     base.recompute(NEUTRAL);
     const w = mutated(1);
     expect(THRUST.name).toBe('Estoc');
     expect(w.range).toBeCloseTo(base.range * 2);
-    expect(w.arc).toBeCloseTo((30 * Math.PI) / 180);
-    expect(w.damage).toBeCloseTo(base.damage * 2);
+    expect(w.arc).toBeCloseTo((40 * Math.PI) / 180);
+    expect(w.damage).toBeCloseTo(base.damage * 2.4);
+    expect(w.cooldown).toBeCloseTo(base.cooldown * 0.85);
     expect(w.knockback).toBeCloseTo(base.knockback * 1.5);
   });
 

@@ -330,6 +330,7 @@ export class GameScene implements Scene, Build {
       onStormCloud: () => this.feedback.stormCloud(),
       onArrowRain: () => this.feedback.arrowRain(),
       onOgive: (x, y, r) => this.feedback.ogive(x, y, r),
+      onCelestial: () => this.feedback.celestial(),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
       onThrust: (x, y, angle, arc, r, color) => this.feedback.thrust(x, y, angle, arc, r, color),

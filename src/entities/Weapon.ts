@@ -2,6 +2,7 @@ import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
 import {
   MAX_RAIN_ARROWS,
+  MAX_REBOUNDS,
   MAX_SUN_RINGS,
   POST_MUTATION_LEVELS,
   weaponMaxLevel,
@@ -190,6 +191,13 @@ export class Weapon {
   rainNextAt = 0;
   rainX = 0;
   rainY = 0;
+  /** Percée céleste : ricochets en attente (x, y en boucle), premier, nombre, prochain départ */
+  readonly rebounds = new Float64Array(MAX_REBOUNDS * 2);
+  reboundHead = 0;
+  reboundCount = 0;
+  reboundAt = 0;
+  /** Percée céleste : ricochets qu'il reste le droit de lancer pour l'attaque en cours */
+  reboundsLeft = 0;
   /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */
   ogivePoses = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */

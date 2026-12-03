@@ -257,6 +257,11 @@ export class Feedback implements RunEvents {
     this.sound('ogive-boom');
   }
 
+  /** Percée céleste : le coup qui traverse l'écran (tintement clair par-dessus le coup d'épée) */
+  celestial(): void {
+    this.sound('celestial-pierce');
+  }
+
   /** Forêt vivante : une ronce repousse sur un ennemi tué (craquement de bois) */
   brambleGrow(): void {
     this.sound('bramble-grow');

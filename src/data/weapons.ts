@@ -204,6 +204,19 @@ export interface SuperMutationDef {
     readonly maxGrown: number;
     readonly minGap: number;
   };
+  /**
+   * Percée céleste (Estoc) : le coup porte à `range` px (tout l'écran). Chaque ennemi tué par un
+   * estoc en relance un depuis sa place vers l'ennemi le plus proche (`reboundRange` px,
+   * × `reboundDamage` des dégâts, sans recul), l'un après l'autre (`reboundGap` s) ; un ricochet
+   * qui tue relance aussi, `maxRebounds` ricochets au plus par attaque.
+   */
+  readonly celestial?: {
+    readonly range: number;
+    readonly reboundRange: number;
+    readonly reboundDamage: number;
+    readonly maxRebounds: number;
+    readonly reboundGap: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -1168,16 +1181,28 @@ export const WEAPONS = {
         id: 'thrust',
         name: 'Estoc',
         short: 'Es',
-        description: 'Portée ×2 · arc 30° · dégâts ×2 · recul ×1,5 · pénétration +30',
+        description:
+          'Portée ×2 · arc 40° · dégâts ×2,4 · délai ×0,85 · recul ×1,5 · pénétration +30',
         superMutation: {
           name: 'Percée céleste',
-          description: 'Portée : tout l’écran · ennemi tué : nouvel estoc',
+          description: 'Portée 700 px · ennemi tué : estoc ×0,4 · 5 au plus',
+          coded: true,
+          celestial: {
+            range: 700,
+            reboundRange: 200,
+            reboundDamage: 0.4,
+            maxRebounds: 5,
+            reboundGap: 0.08,
+          },
         },
         color: '#ffd98a',
         penetration: 30, // 0.3 : le coup qui perce l'armure (basique élite : −33 % → −17 %)
-        arcDeg: 30,
+        // Buff du 2026-12-03 (demandé le 2026-11-27) : 30° ne touchait que 1 à 3 ennemis par
+        // coup. Arc 30 → 40°, dégâts ×2 → ×2,4, délai ×0,85 : ≈ +55 % de dégâts par seconde.
+        arcDeg: 40,
         rangeMult: 2,
-        damageMult: 2,
+        damageMult: 2.4,
+        cooldownMult: 0.85,
         knockbackMult: 1.5,
         thrust: true,
       },
@@ -1243,3 +1268,5 @@ export const PROJECTILE_POOL_SIZE = 500;
 export const MAX_SUN_RINGS = 6;
 /** Flèches du Ciel de flèches en même temps (en chute ou plantées) : 40 + 8 × 3 (Duplicateur) = 64, plus de la marge */
 export const MAX_RAIN_ARROWS = 96;
+/** Ricochets de la Percée céleste en attente (file fixe ; 16 par attaque, deux attaques qui se chevauchent) */
+export const MAX_REBOUNDS = 32;

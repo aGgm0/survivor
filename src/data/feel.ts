@@ -618,3 +618,8 @@ export const ROOT_LOOK = {
   light: '#4f8f2f',
   tip: '#8fd14f',
 } as const;
+
+/** Percée céleste (super mutation de l'Estoc) : couleur des ricochets (le coup principal garde celle de l'arme) */
+export const CELESTIAL_LOOK = {
+  reboundColor: '#fff3c4',
+} as const;

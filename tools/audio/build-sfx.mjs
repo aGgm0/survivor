@@ -833,6 +833,13 @@ const SOUNDS = {
     { wave: 'noise', freq: 1600, to: 600, dur: 0.05, delay: 0.08, curve: 2.5, vol: 0.4 },
     { wave: 'noise', freq: 5000, to: 2500, dur: 0.18, delay: 0.06, curve: 1.2, vol: 0.18 },
   ],
+  // Percée céleste : un trait de lumière, souffle aigu qui file puis tintement clair qui résonne
+  'celestial-pierce': [
+    { wave: 'noise', freq: 6000, to: 2000, dur: 0.15, curve: 1.5, vol: 0.3 },
+    { wave: 'sine', freq: 1760, dur: 0.5, delay: 0.03, curve: 1.6, vol: 0.22 },
+    { wave: 'sine', freq: 2640, dur: 0.4, delay: 0.05, curve: 1.8, vol: 0.14 },
+    { wave: 'triangle', freq: 3520, dur: 0.3, delay: 0.07, curve: 2, vol: 0.08 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé
