@@ -41,16 +41,24 @@ function fire(
   const baseAngle = Math.atan2(target.y - y, target.x - x);
   const spread = (def.spreadDeg * Math.PI) / 180;
   const count = weapon.count;
-  const lifetime = def.projectileLifetime * (weapon.superMutation?.lance?.lifetimeMult ?? 1);
+  const ballista = weapon.superMutation?.ballista;
+  const lifetime =
+    ballista?.lifetime ?? def.projectileLifetime * (weapon.superMutation?.lance?.lifetimeMult ?? 1);
+  const damage = weapon.damage * (ballista?.damageMult ?? 1);
   let fired = 0;
   for (let i = 0; i < count; i++) {
     const projectile = ctx.projectiles.acquire();
     if (!projectile) break;
     const angle = baseAngle + (i - (count - 1) / 2) * spread;
-    projectile.launch(weapon, lifetime, x, y, Math.cos(angle), Math.sin(angle));
+    projectile.launch(weapon, lifetime, x, y, Math.cos(angle), Math.sin(angle), damage);
     fired++;
   }
   return fired > 0;
+}
+
+/** Agrandissement du dessin des flèches : Baliste, sinon Flèche lourde, sinon 1 */
+export function arrowLookScale(weapon: Weapon): number {
+  return weapon.superMutation?.ballista?.lookScale ?? weapon.mutation?.lookScale ?? 1;
 }
 
 /** Flèches en vol : effet du pack en boucle, tourné dans le sens du tir, décalé par flèche. */
@@ -61,7 +69,7 @@ function renderFlights(
   flight: EffectSheet,
 ): void {
   const items = rc.projectiles.items;
-  const scale = ARROW_FLIGHT_FX.scale * (weapon.mutation?.lookScale ?? 1);
+  const scale = ARROW_FLIGHT_FX.scale * arrowLookScale(weapon);
   const reach = flight.clip.width * scale;
   for (let i = 0; i < items.length; i++) {
     const p = items[i];
@@ -84,7 +92,7 @@ function renderArrows(
 ): void {
   const items = rc.projectiles.items;
   const { rotation } = ARROW_SPRITE;
-  const scale = ARROW_SPRITE.scale * (weapon.mutation?.lookScale ?? 1);
+  const scale = ARROW_SPRITE.scale * arrowLookScale(weapon);
   const pivot = frame.w / 2;
   for (let i = 0; i < items.length; i++) {
     const p = items[i];
@@ -454,7 +462,8 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
     const size = mods.sizeMult ?? 1;
     const velocity = mods.projectileSpeedMult ?? 1;
     // Une mutation peut imposer un nombre ; le Duplicateur s'ajoute APRÈS.
-    weapon.count = (m?.count ?? t.count) + (mods.extraCount ?? 0);
+    const ballista = weapon.superMutation?.ballista;
+    weapon.count = (ballista?.count ?? m?.count ?? t.count) + (mods.extraCount ?? 0);
     // Lance du néant : plus rapide, vit plus longtemps, traverse 60 ennemis
     const lance = weapon.superMutation?.lance;
     weapon.projectileSpeed = def.projectileSpeed * velocity * (lance?.speedMult ?? 1);
@@ -464,6 +473,14 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
     weapon.explosionRadius = (m?.explosion?.radius ?? 0) * size;
     weapon.pierce = lance?.pierce ?? m?.pierce ?? def.pierce ?? 1;
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
+    if (ballista) {
+      // Carreau géant : plus lent, plus rare, vise aussi loin qu'il vole
+      weapon.projectileSpeed = ballista.speed * velocity;
+      weapon.projectileRadius = ballista.radius * size;
+      weapon.range = weapon.projectileSpeed * ballista.lifetime;
+      weapon.explosionRadius = ballista.burstRadius * size;
+      weapon.cooldown *= ballista.cooldownMult;
+    }
     const rain = weapon.superMutation?.arrowRain;
     if (rain) {
       weapon.rainInterval = scaledCooldown(rain.interval, 0, null, mods);
@@ -542,6 +559,15 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
   },
 
   cardStats(weapon) {
+    const ballista = weapon.superMutation?.ballista;
+    if (ballista) {
+      return [
+        ['carreaux', formatNumber(weapon.count)],
+        ['embroche', formatNumber(ballista.skewerMax)],
+        ['explosion', `${formatNumber(weapon.explosionRadius)} px`],
+        cooldownStat(weapon.cooldown),
+      ];
+    }
     const lance = weapon.superMutation?.lance;
     if (lance) {
       return [

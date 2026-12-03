@@ -3,7 +3,10 @@ import type { Weapon } from '../entities/Weapon';
 import type { Enemy } from '../entities/Enemy';
 import type { Projectile } from '../entities/Projectile';
 import { MAX_ENEMY_RADIUS, type CollisionSystem } from './CollisionSystem';
-import { damageEnemy, type HitEvents } from './damage';
+import type { SuperMutationDef } from '../data/weapons';
+import { applyKnockback, damageEnemy, type HitEvents } from './damage';
+
+type BallistaDef = NonNullable<SuperMutationDef['ballista']>;
 
 /**
  * Marge de recherche : la grille a été construite avant que les ennemis bougent dans cette
@@ -13,6 +16,9 @@ export const GRID_STALENESS_MARGIN = 8;
 
 /** px : largeur visible de l'effet d'impact d'un projectile (flèche fichée et poussière) */
 const IMPACT_SIZE = 44;
+
+/** Baliste : ouverture (rad) de l'éventail des embrochés relâchés */
+const RELEASE_FAN = 2;
 
 /**
  * Déplace les projectiles, gère leurs impacts sur les ennemis et leur fin de vie.
@@ -42,6 +48,19 @@ export class ProjectileSystem {
       p.y += p.vy * dt;
       p.life -= dt;
 
+      // Baliste : embroche, traîne, puis explose (bout de course, élite ou boss)
+      const ballista = p.generation === 0 ? p.source?.superMutation?.ballista : undefined;
+      if (ballista) {
+        const done = p.life <= 0 || this.ballistaHits(p, ballista);
+        this.carrySkewered(p, ballista);
+        if (done) {
+          this.ballistaBurst(p, ballista);
+          projectiles.release(p);
+        }
+        continue;
+      }
+      // Super mutation retirée en vol (menu F2) : on relâche ce qu'il tenait
+      if (p.skewerCount > 0) this.releaseSkewered(p, 0);
       // Étincelle du Feu d'artifice : elle éclate aussi en fin de vol, même sans rien toucher
       if (p.generation > 0) {
         if (p.life <= 0 || this.sparkTouches(p)) {
@@ -111,6 +130,84 @@ export class ProjectileSystem {
       return p.pierceLeft <= 0;
     }
     return false;
+  }
+
+  /**
+   * Baliste : touche chaque ennemi au contact (une fois), embroche les ennemis ordinaires qui
+   * survivent. Renvoie vrai s'il heurte une élite ou un boss : il explose alors sur place.
+   */
+  private ballistaHits(p: Projectile, ballista: BallistaDef): boolean {
+    const source = p.source;
+    if (!source) return true;
+    const reach = p.radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
+    const count = this.collisions.queryNeighbors(p.x, p.y, reach, this.candidates);
+    const speed = Math.hypot(p.vx, p.vy) || 1;
+    for (let j = 0; j < count; j++) {
+      const e = this.candidates[j];
+      if (!e?.active || e.untouchable || e.skeweredBy === p || p.hasHit(e)) continue;
+      const minDist = p.radius + e.type.radius;
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      if (dx * dx + dy * dy > minDist * minDist) continue;
+      const before = source.totalDamage;
+      // Sans recul : il est embroché, ou il bloque le carreau
+      damageEnemy(source, e, p.damage, this.events, p.vx / speed, p.vy / speed, 'direct', 0);
+      p.dealt += source.totalDamage - before;
+      if (e.type.elite || e.type.boss) return true;
+      if (p.hitCount < p.hitEnemies.length) p.hitEnemies[p.hitCount++] = e;
+      if (e.active && !e.type.prop && p.skewerCount < ballista.skewerMax) {
+        p.skewered[p.skewerCount++] = e;
+        e.skeweredBy = p;
+        e.frozenAt = 0;
+        e.frozenSpeedSq = 0;
+        e.frozenFacing = 0;
+      }
+    }
+    return false;
+  }
+
+  /** Baliste : les embrochés suivent la pointe, empilés le long du carreau. */
+  private carrySkewered(p: Projectile, ballista: BallistaDef): void {
+    const speed = Math.hypot(p.vx, p.vy) || 1;
+    const dirX = p.vx / speed;
+    const dirY = p.vy / speed;
+    for (let k = 0; k < p.skewerCount; k++) {
+      const e = p.skewered[k];
+      // Tué entre-temps (ou recyclé pour un autre ennemi) : il n'est plus à nous
+      if (!e?.active || e.skeweredBy !== p) continue;
+      const back = k * ballista.skewerSpacing;
+      e.x = p.x - dirX * back;
+      e.y = p.y - dirY * back;
+      e.vx = 0;
+      e.vy = 0;
+    }
+  }
+
+  /** Baliste : explosion des dégâts cumulés, puis les survivants sont relâchés et projetés. */
+  private ballistaBurst(p: Projectile, ballista: BallistaDef): void {
+    const source = p.source;
+    if (!source) return;
+    const radius = source.explosionRadius;
+    const damage = Math.min(p.dealt * ballista.burstRatio, p.damage * ballista.burstCap);
+    this.events.onBallista?.(p.x, p.y, radius);
+    if (damage > 0) this.explode(p, null, radius, damage, undefined, 0);
+    this.releaseSkewered(p, ballista.releaseKnockback);
+  }
+
+  /** Relâche les embrochés encore vivants, projetés en éventail vers l'avant. */
+  private releaseSkewered(p: Projectile, knockback: number): void {
+    const angle = Math.atan2(p.vy, p.vx);
+    const n = p.skewerCount;
+    for (let k = 0; k < n; k++) {
+      const e = p.skewered[k];
+      p.skewered[k] = null;
+      if (!e || e.skeweredBy !== p) continue;
+      e.skeweredBy = null;
+      if (!e.active || knockback <= 0) continue;
+      const a = angle + (n > 1 ? (k / (n - 1) - 0.5) * RELEASE_FAN : 0);
+      applyKnockback(e, knockback, Math.cos(a), Math.sin(a));
+    }
+    p.skewerCount = 0;
   }
 
   /**

@@ -226,20 +226,21 @@ describe('Champion du duel (0.4, bloc C)', () => {
 });
 
 /**
- * Seule arme : l'Arc en Flèche lourde, dont la super mutation (Baliste) n'est pas encore codée
+ * Seule arme : la Hache de lancer en Haches jumelles, dont la super mutation (Tempête de fer)
+ * n'est pas encore codée
  * (elle donne le ×2 provisoire)
  */
-function mutateBow(scene: GameScene): void {
+function mutateAxe(scene: GameScene): void {
   scene.applyDevAction({ kind: 'weaponToggle', id: 'arcaneBolt' });
-  scene.applyDevAction({ kind: 'weaponToggle', id: 'bow' });
-  scene.applyDevAction({ kind: 'mutation', id: 'bow', index: 0 });
+  scene.applyDevAction({ kind: 'weaponToggle', id: 'throwingAxe' });
+  scene.applyDevAction({ kind: 'mutation', id: 'throwingAxe', index: 0 });
 }
 
-/** Partie arrêtée dans l'arène (le Champion est là), avec l'Arc muté si demandé. */
+/** Partie arrêtée dans l'arène (le Champion est là), avec la Hache mutée si demandé. */
 function sceneInArena(mutated: boolean) {
   const scene = new GameScene(makeHeadlessDeps().deps, 1234, {});
   scene.enter();
-  if (mutated) mutateBow(scene);
+  if (mutated) mutateAxe(scene);
   scene.applyDevAction({ kind: 'portal' });
   const back = { x: scene.player.x, y: scene.player.y };
   scene.player.x = scene.duel.portalX;
@@ -258,7 +259,10 @@ describe('Fin du duel (0.4, bloc C)', () => {
     const damage = weapon.damage;
     const portal = { x: scene.duel.portalX, y: scene.duel.portalY };
     champion.hp = 1;
-    for (let i = 0; i < 120 && !scene.isChoosingDuelReward; i++) scene.update(DT);
+    // Les haches ne portent qu'à 300 px : le Champion vient au contact
+    champion.x = scene.player.x + 80;
+    champion.y = scene.player.y;
+    for (let i = 0; i < 240 && !scene.isChoosingDuelReward; i++) scene.update(DT);
     expect(scene.isChoosingDuelReward).toBe(true);
     // Le jeu est figé pendant le choix
     const time = scene.stageTime;
@@ -275,7 +279,7 @@ describe('Fin du duel (0.4, bloc C)', () => {
     const { deps, ui } = makeHeadlessDeps();
     const scene = new GameScene(deps, 1234, {});
     scene.enter();
-    mutateBow(scene);
+    mutateAxe(scene);
     scene.applyDevAction({ kind: 'portal' });
     scene.player.x = scene.duel.portalX;
     scene.player.y = scene.duel.portalY;
@@ -283,7 +287,10 @@ describe('Fin du duel (0.4, bloc C)', () => {
     const champion = scene.enemies.items.find((e) => e.active && e.type === ENEMY_TYPES.champion);
     if (!champion) throw new Error();
     champion.hp = 1;
-    for (let i = 0; i < 120 && !scene.isChoosingDuelReward; i++) scene.update(DT);
+    // Les haches ne portent qu'à 300 px : le Champion vient au contact
+    champion.x = scene.player.x + 80;
+    champion.y = scene.player.y;
+    for (let i = 0; i < 240 && !scene.isChoosingDuelReward; i++) scene.update(DT);
     expect(scene.isChoosingDuelReward).toBe(true);
     ui.click = 0;
     scene.update(DT);

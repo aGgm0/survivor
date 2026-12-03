@@ -840,6 +840,20 @@ const SOUNDS = {
     { wave: 'sine', freq: 2640, dur: 0.4, delay: 0.05, curve: 1.8, vol: 0.14 },
     { wave: 'triangle', freq: 3520, dur: 0.3, delay: 0.07, curve: 2, vol: 0.08 },
   ],
+  // Baliste (tir) : corde lourde qui claque, bois qui grince, carreau qui siffle en partant
+  'ballista-shot': [
+    { wave: 'square', duty: 0.4, freq: 140, to: 60, dur: 0.12, curve: 2, vol: 0.7 },
+    { wave: 'noise', freq: 2200, to: 300, dur: 0.08, curve: 2.5, vol: 0.6 },
+    { wave: 'triangle', freq: 220, to: 180, dur: 0.1, delay: 0.02, curve: 1.5, vol: 0.25 },
+    { wave: 'noise', freq: 4500, to: 1800, dur: 0.3, delay: 0.05, curve: 1.2, vol: 0.2 },
+  ],
+  // Baliste (explosion) : choc lourd et bois qui éclate, poussière qui retombe
+  'ballista-burst': [
+    { wave: 'square', duty: 0.5, freq: 110, to: 35, dur: 0.35, curve: 1.8, vol: 0.7 },
+    { wave: 'noise', freq: 3000, to: 200, dur: 0.5, curve: 1.5, vol: 0.8 },
+    { wave: 'noise', freq: 1400, to: 500, dur: 0.06, delay: 0.04, curve: 2.5, vol: 0.4 },
+    { wave: 'noise', freq: 1800, to: 600, dur: 0.05, delay: 0.1, curve: 2.5, vol: 0.3 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

@@ -225,6 +225,8 @@ export const SHAKE_EVENTS = {
   mineBlast: { amount: 0.12, cap: 0.35 },
   /** Ogive : une toutes les ~10 s au plus, elle doit secouer */
   ogive: { amount: 0.6, cap: 1 },
+  /** Baliste : un carreau toutes les ~2 s, une secousse moyenne */
+  ballista: { amount: 0.25, cap: 0.5 },
 } as const;
 
 /**
@@ -623,3 +625,8 @@ export const ROOT_LOOK = {
 export const CELESTIAL_LOOK = {
   reboundColor: '#fff3c4',
 } as const;
+
+/** Baliste (super mutation de la Flèche lourde) : anneau de choc de l'explosion du carreau */
+export const BALLISTA_LOOK = {
+  shockColor: '#e8d2a8',
+};

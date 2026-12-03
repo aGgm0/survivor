@@ -36,6 +36,8 @@ export interface HitEvents {
   onSunReturn?(): void;
   /** Percée céleste : le coup principal part (tout l'écran) */
   onCelestial?(): void;
+  /** Baliste : le carreau explose en (x, y) */
+  onBallista?(x: number, y: number, radius: number): void;
   /** Ogive : elle explose en (x, y) */
   onOgive?(x: number, y: number, radius: number): void;
   /** Ciel de flèches : une pluie commence */

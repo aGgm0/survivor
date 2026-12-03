@@ -127,6 +127,8 @@ export class Enemy implements Poolable {
   /** Forêt vivante : ronce posée qu'il touche (jusqu'à `forestUntil`) ; s'il meurt dedans, une ronce repousse */
   forestBy: Weapon | null = null;
   forestUntil = -Infinity;
+  /** Baliste : le carreau qui l'a embroché (null : libre) ; embroché, il est figé et traîné */
+  skeweredBy: object | null = null;
   /** Instant (temps de partie, en s) jusqu'auquel il est affiché en blanc (vient d'être touché). */
   flashUntil = -Infinity;
   /**
@@ -154,9 +156,12 @@ export class Enemy implements Poolable {
     return this.fuseAt > 0 || this.airborne;
   }
 
-  /** Figé par le Sablier : ne bouge pas, n'attaque pas, ne frappe pas au contact. */
+  /**
+   * Figé par le Sablier (ou embroché par la Baliste) : ne bouge pas, n'attaque pas, ne frappe
+   * pas au contact.
+   */
   isFrozen(now: number): boolean {
-    return now < this.frozenUntil;
+    return now < this.frozenUntil || this.skeweredBy !== null;
   }
 
   /**
@@ -310,6 +315,7 @@ export class Enemy implements Poolable {
     this.nextRootAt = 0;
     this.forestBy = null;
     this.forestUntil = -Infinity;
+    this.skeweredBy = null;
     this.orbitHitAt.fill(0);
     this.nextAuraHitAt = 0;
     this.nextZoneHitAt = 0;

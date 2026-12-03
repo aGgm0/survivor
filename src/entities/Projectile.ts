@@ -1,5 +1,6 @@
 import { lerp } from '../core/math';
 import type { Poolable } from '../core/Pool';
+import { MAX_SKEWERED } from '../data/weapons';
 import type { Enemy } from './Enemy';
 import type { Weapon } from './Weapon';
 
@@ -36,6 +37,10 @@ export class Projectile implements Poolable {
   burstRadius = 0;
   /** Étincelle : part du recul de l'arme */
   knockbackMult = 1;
+  /** Baliste : ennemis embrochés (traînés à la pointe), et dégâts faits par le carreau */
+  readonly skewered: (Enemy | null)[] = new Array<Enemy | null>(MAX_SKEWERED).fill(null);
+  skewerCount = 0;
+  dealt = 0;
 
   /**
    * Réinitialise TOUT l'état (un projectile recyclé ne garde rien de sa vie précédente).
@@ -70,6 +75,9 @@ export class Projectile implements Poolable {
     this.generation = 0;
     this.burstRadius = 0;
     this.knockbackMult = 1;
+    this.skewered.fill(null);
+    this.skewerCount = 0;
+    this.dealt = 0;
   }
 
   hasHit(enemy: Enemy): boolean {

@@ -1,6 +1,9 @@
 import type { DamageType } from './combat';
 import type { OneShotName } from './sprites';
 
+/** Baliste : ennemis embrochés au plus par carreau (tableau fixe de chaque projectile) */
+export const MAX_SKEWERED = 8;
+
 // Armes (voir CLAUDE.md § 5.4). Data-driven : ajouter une arme = ajouter une entrée ici.
 // Trois comportements (`kind`) : projectile, aura, orbite. Chacun a ses propres réglages.
 
@@ -216,6 +219,26 @@ export interface SuperMutationDef {
     readonly reboundDamage: number;
     readonly maxRebounds: number;
     readonly reboundGap: number;
+  };
+  /**
+   * Baliste (Flèche lourde) : un carreau géant (`count` + Duplicateur) qui embroche les ennemis
+   * ordinaires (`skewerMax` au plus) et les traîne ; il explose en bout de course ou sur une
+   * élite / un boss : `burstRatio` des dégâts qu'il a faits, au plus `burstCap` × un coup.
+   */
+  readonly ballista?: {
+    readonly count: number;
+    readonly damageMult: number;
+    readonly cooldownMult: number;
+    readonly speed: number;
+    readonly lifetime: number;
+    readonly radius: number;
+    readonly lookScale: number;
+    readonly skewerMax: number;
+    readonly skewerSpacing: number;
+    readonly burstRadius: number;
+    readonly burstRatio: number;
+    readonly burstCap: number;
+    readonly releaseKnockback: number;
   };
   readonly lance?: {
     readonly pierce: number;
@@ -676,7 +699,23 @@ export const WEAPONS = {
         description: 'Dégâts ×1,6 · recul ×2 · pénétration +40',
         superMutation: {
           name: 'Baliste',
-          description: 'Flèche géante · embroche et traîne · explosion : dégâts cumulés',
+          description: 'Carreau géant · embroche 8 ennemis · explosion 120 px : 50 % des dégâts',
+          coded: true,
+          ballista: {
+            count: 1,
+            damageMult: 1.5,
+            cooldownMult: 1.3,
+            speed: 480,
+            lifetime: 1.9, // ≈ 900 px
+            radius: 18,
+            lookScale: 4,
+            skewerMax: MAX_SKEWERED,
+            skewerSpacing: 10,
+            burstRadius: 120,
+            burstRatio: 0.5,
+            burstCap: 10,
+            releaseKnockback: 300,
+          },
         },
         color: '#e8e8f0',
         damageMult: 1.6,

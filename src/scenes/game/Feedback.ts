@@ -17,6 +17,7 @@ import {
   AURA_LOOKS,
   AURA_PULSE,
   OGIVE_LOOK,
+  BALLISTA_LOOK,
   PARTICLES,
   RESISTED_NUMBERS,
   SHAKE_EVENTS,
@@ -257,6 +258,14 @@ export class Feedback implements RunEvents {
     this.sound('ogive-boom');
   }
 
+  /** Baliste : le carreau éclate (explosion des Mines à sa taille, poussière, choc sourd) */
+  ballista(x: number, y: number, radius: number): void {
+    this.deps.effects.play('blast', x, y, radius * 2, 0);
+    this.deps.effects.explosion(x, y, radius, BALLISTA_LOOK.shockColor);
+    this.shake('ballista');
+    this.sound('ballista-burst');
+  }
+
   /** Percée céleste : le coup qui traverse l'écran (tintement clair par-dessus le coup d'épée) */
   celestial(): void {
     this.sound('celestial-pierce');
@@ -359,6 +368,10 @@ export class Feedback implements RunEvents {
     const def = source.def;
     if (source.superMutation?.lance) {
       this.sound('void-lance');
+      return;
+    }
+    if (source.superMutation?.ballista) {
+      this.sound('ballista-shot');
       return;
     }
     if (source.superMutation?.belt) {
