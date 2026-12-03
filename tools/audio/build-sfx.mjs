@@ -826,6 +826,13 @@ const SOUNDS = {
     { wave: 'sine', freq: 48, to: 28, dur: 1.4, curve: 1, vol: 0.6 },
     { wave: 'noise', freq: 600, to: 120, dur: 0.6, delay: 0.55, curve: 1.5, vol: 0.35 },
   ],
+  // Forêt vivante : une ronce sort de terre, bois qui craque et feuilles qui froissent
+  'bramble-grow': [
+    { wave: 'noise', freq: 1200, to: 400, dur: 0.05, curve: 2.5, vol: 0.5 },
+    { wave: 'square', duty: 0.3, freq: 180, to: 120, dur: 0.04, delay: 0.03, curve: 2, vol: 0.25 },
+    { wave: 'noise', freq: 1600, to: 600, dur: 0.05, delay: 0.08, curve: 2.5, vol: 0.4 },
+    { wave: 'noise', freq: 5000, to: 2500, dur: 0.18, delay: 0.06, curve: 1.2, vol: 0.18 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

@@ -257,6 +257,11 @@ export class Feedback implements RunEvents {
     this.sound('ogive-boom');
   }
 
+  /** Forêt vivante : une ronce repousse sur un ennemi tué (craquement de bois) */
+  brambleGrow(): void {
+    this.sound('bramble-grow');
+  }
+
   /** Ciel de flèches : une pluie commence (nuée de flèches qui sifflent) */
   arrowRain(): void {
     this.sound('arrow-rain');

@@ -604,3 +604,17 @@ export const OGIVE_LOOK = {
     { distance: 0.78, patch: 0.26, count: 9 },
   ],
 } as const;
+
+/**
+ * Forêt vivante : lianes aux pieds d'un ennemi enraciné (carrés de `pixel` px, `height` carrés
+ * de haut, écartées de `spread` × son rayon, `minSpread` px au moins).
+ */
+export const ROOT_LOOK = {
+  pixel: 3,
+  height: 5,
+  spread: 0.8,
+  minSpread: 7,
+  dark: '#2f5a1f',
+  light: '#4f8f2f',
+  tip: '#8fd14f',
+} as const;

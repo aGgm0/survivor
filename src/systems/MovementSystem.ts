@@ -42,8 +42,8 @@ export class MovementSystem {
     for (let i = 0; i < items.length; i++) {
       const e = items[i];
       if (!e?.active) continue;
-      // Figé par le Sablier : immobile, même sous les coups (pas de recul)
-      if (e.isFrozen(now)) {
+      // Figé par le Sablier, ou enraciné (Forêt vivante) : immobile, même sous les coups
+      if (e.isFrozen(now) || now < e.rootUntil) {
         this.nextVx[i] = 0;
         this.nextVy[i] = 0;
         continue;

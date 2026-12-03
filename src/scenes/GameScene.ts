@@ -27,6 +27,7 @@ import {
   devSetWeaponLevel,
   devToggleWeapon,
 } from './game/devActions';
+import { growBramble } from '../weapons/zone';
 import type { HpBarSkin } from './game/hpBar';
 import type { ResistIcons } from './game/WorldRenderer';
 import { updateHpTrail } from '../systems/hpTrail';
@@ -795,6 +796,10 @@ export class GameScene implements Scene, Build {
   private killEnemy(e: Enemy): void {
     // Zéro absolu : gelé par l'aura, il éclate (joué en fin d'update)
     this.shatters.enemyDied(e, this.elapsed);
+    // Forêt vivante : tué dans une ronce, une ronce repousse à sa place
+    if (e.forestBy && this.elapsed < e.forestUntil) {
+      if (growBramble(e.forestBy, e.x, e.y, this.elapsed)) this.feedback.brambleGrow();
+    }
     // Mobilier cassé : de l'or ou de la nourriture, pas d'XP ni de kill.
     if (e.type.prop) {
       this.feedback.crateBroken(e.x, e.y, e.type.radius);

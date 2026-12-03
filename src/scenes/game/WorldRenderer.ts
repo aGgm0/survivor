@@ -16,6 +16,7 @@ import {
   LEAP_TELEGRAPH,
   SUMMON_TELEGRAPH,
   TIME_STOP_LOOK,
+  ROOT_LOOK,
 } from '../../data/feel';
 import {
   ENEMY_ANIM_OFFSET,
@@ -627,11 +628,33 @@ export class WorldRenderer {
         sprites.draw(ctx, frame, x, feet, look.scale, mirrored, FROZEN_TINT);
         ctx.globalAlpha = 1;
       }
+      // Forêt vivante : enraciné, des lianes lui tiennent les pieds
+      if (this.world.runTime < e.rootUntil) this.drawRoots(ctx, x, y + r, r);
       if (e.flashUntil > this.world.runTime || this.fuseBlink(e)) {
         // Flash par-dessus, à demi transparent : on voit encore le monstre sous le blanc.
         ctx.globalAlpha = ENEMY_FLASH_ALPHA;
         sprites.draw(ctx, frame, x, feet, look.scale, mirrored, HIT_FLASH_TINT);
         ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  /**
+   * Lianes d'un ennemi enraciné : deux tiges en carrés pixel qui montent de chaque côté de ses
+   * pieds et se courbent vers lui (formule fixe : elles ne tremblent pas).
+   */
+  private drawRoots(ctx: CanvasRenderingContext2D, x: number, feet: number, r: number): void {
+    const look = ROOT_LOOK;
+    const p = look.pixel;
+    const spread = Math.max(look.minSpread, r * look.spread);
+    for (let side = -1; side <= 1; side += 2) {
+      for (let k = 0; k < look.height; k++) {
+        // Chaque carré monte et se rapproche du centre : une tige courbe.
+        const t = k / (look.height - 1);
+        const px = x + side * spread * (1 - t * t * 0.7);
+        const py = feet - k * p;
+        ctx.fillStyle = k === look.height - 1 ? look.tip : k % 2 === 0 ? look.dark : look.light;
+        ctx.fillRect(Math.round(px - p / 2), Math.round(py - p), p, p);
       }
     }
   }

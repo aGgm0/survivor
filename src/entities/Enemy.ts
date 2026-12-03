@@ -121,6 +121,12 @@ export class Enemy implements Poolable {
   chillHits = 0;
   /** Zéro absolu : l'arme qui l'a gelé ; s'il meurt encore gelé, il éclate (null : gel du Sablier) */
   shatterBy: Weapon | null = null;
+  /** Forêt vivante : enraciné (immobile) jusqu'à cet instant, puis pas avant `nextRootAt` */
+  rootUntil = -Infinity;
+  nextRootAt = 0;
+  /** Forêt vivante : ronce posée qu'il touche (jusqu'à `forestUntil`) ; s'il meurt dedans, une ronce repousse */
+  forestBy: Weapon | null = null;
+  forestUntil = -Infinity;
   /** Instant (temps de partie, en s) jusqu'auquel il est affiché en blanc (vient d'être touché). */
   flashUntil = -Infinity;
   /**
@@ -300,6 +306,10 @@ export class Enemy implements Poolable {
     this.frozenUntil = -Infinity;
     this.chillHits = 0;
     this.shatterBy = null;
+    this.rootUntil = -Infinity;
+    this.nextRootAt = 0;
+    this.forestBy = null;
+    this.forestUntil = -Infinity;
     this.orbitHitAt.fill(0);
     this.nextAuraHitAt = 0;
     this.nextZoneHitAt = 0;

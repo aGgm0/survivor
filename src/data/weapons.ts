@@ -189,6 +189,21 @@ export interface SuperMutationDef {
     readonly fire: { readonly radius: number; readonly duration: number };
     readonly scale: number;
   };
+  /**
+   * Forêt vivante (Champ de ronces) : un ennemi qui entre dans une ronce est enraciné
+   * `rootDuration` s (immobile, il frappe encore ; × sa résistance au ralentissement : ni élites
+   * ni boss), puis ne peut plus l'être pendant `rootCooldown` s. Un ennemi tué dans une ronce
+   * posée fait repousser une ronce (× `growScale` de taille, `growDuration` s), qui ne fait pas
+   * repousser à son tour ; `maxGrown` au plus, jamais à moins de `minGap` px du centre d'une autre.
+   */
+  readonly forest?: {
+    readonly rootDuration: number;
+    readonly rootCooldown: number;
+    readonly growScale: number;
+    readonly growDuration: number;
+    readonly maxGrown: number;
+    readonly minGap: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -765,6 +780,15 @@ export const WEAPONS = {
         superMutation: {
           name: 'Forêt vivante',
           description: 'Enracine 1,5 s · ennemi tué : +1 ronce',
+          coded: true,
+          forest: {
+            rootDuration: 1.5,
+            rootCooldown: 1.5,
+            growScale: 0.6,
+            growDuration: 4,
+            maxGrown: 12,
+            minGap: 40,
+          },
         },
         color: '#6fbf4a',
         radiusMult: 1.6,

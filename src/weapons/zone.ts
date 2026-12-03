@@ -7,6 +7,7 @@ import type { SpriteTint } from '../core/SpriteAtlas';
 import { BRAMBLE_FX, CALTROPS_SPRITE, MINE_FIRE_FX, ZONE_FX } from '../data/sprites';
 import { OGIVE_LOOK } from '../data/feel';
 import type { ZoneWeaponDef } from '../data/weapons';
+import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
@@ -39,6 +40,9 @@ const SPIKED = 5; // 1 : grand pic final déjà frappé
 const KIND = 6; // 0 : zone ou mine normale, OGIVE : l'Ogive (et ses flammes)
 const STRIDE = 7;
 const OGIVE = 1;
+const GROWN = 2; // Forêt vivante : ronce qui a repoussé sur un ennemi tué
+/** s : un ennemi reste « dans une ronce » ce temps après l'avoir touchée (mort comprise) */
+const FOREST_MARK = 0.1;
 const POSED = 1;
 const BURNING = 2;
 
@@ -82,6 +86,43 @@ function place(weapon: Weapon, x: number, y: number, now: number): number {
   z[o + SPIKED] = 0;
   z[o + KIND] = 0;
   return slot;
+}
+
+/**
+ * Forêt vivante : un ennemi tué dans une ronce posée fait repousser une ronce à sa place. Faux
+ * si elle ne pousse pas : déjà `maxGrown` ronces repoussées, ou une ronce trop près.
+ */
+export function growBramble(weapon: Weapon, x: number, y: number, now: number): boolean {
+  const forest = weapon.superMutation?.forest;
+  const z = weapon.zones;
+  if (!forest || !z) return false;
+  let grown = 0;
+  const gapSq = forest.minGap * forest.minGap;
+  for (let i = 0; i < MAX_ZONES; i++) {
+    const o = i * STRIDE;
+    if (z[o + ACTIVE] !== POSED || now >= (z[o + EXPIRES] ?? 0)) continue;
+    if (z[o + KIND] === GROWN) grown++;
+    if (((z[o + X] ?? 0) - x) ** 2 + ((z[o + Y] ?? 0) - y) ** 2 < gapSq) return false;
+  }
+  if (grown >= forest.maxGrown) return false;
+  const slot = place(weapon, x, y, now);
+  if (slot < 0) return false;
+  z[slot * STRIDE + KIND] = GROWN;
+  z[slot * STRIDE + EXPIRES] = now + forest.growDuration;
+  return true;
+}
+
+/** Forêt vivante : enracine (× résistance au ralentissement : ni élites ni boss), puis répit. */
+function root(
+  e: Enemy,
+  forest: NonNullable<NonNullable<Weapon['superMutation']>['forest']>,
+  now: number,
+): void {
+  if (now < e.nextRootAt || e.type.prop) return;
+  const duration = forest.rootDuration * (1 - (e.type.slowResist ?? 0)) * (1 - e.slowResist);
+  if (duration <= 0) return;
+  e.rootUntil = now + duration;
+  e.nextRootAt = now + duration + forest.rootCooldown;
 }
 
 /** Une Ogive est-elle déjà posée (pas encore explosée) ? */
@@ -221,8 +262,11 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
   }
   const x = z[o + X] ?? 0;
   const y = z[o + Y] ?? 0;
-  // L'Ogive, dessinée plus grosse, se déclenche aussi sur une zone plus grande.
-  const radius = weapon.radius * (ogive?.scale ?? 1);
+  // L'Ogive, dessinée plus grosse, se déclenche aussi sur une zone plus grande ; une ronce qui
+  // a repoussé est plus petite.
+  const forest = weapon.superMutation?.forest;
+  const grown = z[o + KIND] === GROWN;
+  const radius = weapon.radius * (ogive?.scale ?? 1) * (grown && forest ? forest.growScale : 1);
   const mine = weapon.mutation?.mine;
   // Pas encore armée : aucun ennemi ne peut la déclencher.
   if (mine && ctx.now < (z[o + BORN] ?? 0) + (ogive?.armTime ?? mine.armTime)) return;
@@ -246,6 +290,14 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
       if (e.type.prop || e.untouchable) continue;
       explode(weapon, o, ctx);
       return;
+    }
+    if (forest) {
+      // Dans une ronce posée : s'il meurt d'ici un instant, une ronce repousse (GameScene).
+      if (!grown) {
+        e.forestBy = weapon;
+        e.forestUntil = ctx.now + FOREST_MARK;
+      }
+      root(e, forest, ctx.now);
     }
     // Horloge par ennemi, propre aux zones : plusieurs zones posées l'une sur l'autre ne
     // blessent pas plus vite qu'une seule.
@@ -669,7 +721,8 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
         else renderFire(ctx, rc, x, y, r, age, left, i);
         continue;
       }
-      const r = weapon.radius;
+      const forest = weapon.superMutation?.forest;
+      const r = weapon.radius * (z[o + KIND] === GROWN && forest ? forest.growScale : 1);
       const mineRadius = mutation?.mine ? mutation.mine.radius * weapon.explosionRadius : 0;
       if (!rc.isOnScreen(x, y, Math.max(r, mineRadius))) continue;
       const age = rc.time - (z[o + BORN] ?? 0);
