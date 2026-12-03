@@ -24,6 +24,7 @@ const EFFECTS = [
   { pack: 'Unholy', from: 'Gold/BoneSpikes', to: 'bone-spikes' }, // Chausse-trapes
   { pack: 'Inferno', from: 'Fire/FireballBlast', to: 'fireball-blast' }, // explosion des Mines
   { pack: 'Inferno', from: 'Fire/Immolate', to: 'immolate' }, // anneau de flammes du Cœur de soleil
+  { pack: 'Frost', from: 'Ice/Frostburst', to: 'frostburst' }, // éclat du Zéro absolu
 ];
 
 /** Dossier d'un pack décompressé. */

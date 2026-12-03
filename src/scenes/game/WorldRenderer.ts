@@ -22,6 +22,7 @@ import {
   ENEMY_IDLE_SPEED,
   enemySprite,
   poseOf,
+  FROZEN_TINT,
   HIT_FLASH_TINT,
   type EffectName,
   type SpriteDef,
@@ -58,6 +59,8 @@ const HITBOX_COLOR = '#00e5ff';
 
 /** Opacité du flash sur les sprites */
 const ENEMY_FLASH_ALPHA = 0.65;
+/** Opacité du bleu glacé sur un ennemi gelé par le Zéro absolu (on voit encore le monstre) */
+const FROZEN_ALPHA = 0.6;
 const ENEMY_FLASH_COLOR = '#ffffff';
 
 /** Constante quelconque pour dériver la seed du tirage des dalles du sol de celle du jeu. */
@@ -597,7 +600,10 @@ export class WorldRenderer {
       const x = e.renderX(alpha);
       const y = e.renderY(alpha);
       const r = e.type.radius;
-      const moving = e.vx * e.vx + e.vy * e.vy > ENEMY_IDLE_SPEED * ENEMY_IDLE_SPEED;
+      // Figé (Sablier, Zéro absolu) : animation arrêtée sur l'image et la pose où il s'est figé
+      const frozen = e.isFrozen(this.world.runTime);
+      const speedSq = frozen ? e.frozenSpeedSq : e.vx * e.vx + e.vy * e.vy;
+      const moving = speedSq > ENEMY_IDLE_SPEED * ENEMY_IDLE_SPEED;
       // Pose enragée pendant une charge, annonce comprise (boss à l'œil) ; Bête de feu cabrée ;
       // Champion épée levée pendant ses annonces (éventail, pluie de lames)
       const pose = poseOf(
@@ -606,14 +612,21 @@ export class WorldRenderer {
       );
       const anim = sprites.animation(moving ? pose.run : pose.idle);
       // Décalage par ennemi : sinon toute la horde pose le pied au même moment.
-      const frame = frameAt(anim, this.world.runTime + e.id * ENEMY_ANIM_OFFSET, look.frameTime);
+      const animTime = frozen ? e.frozenAt : this.world.runTime;
+      const frame = frameAt(anim, animTime + e.id * ENEMY_ANIM_OFFSET, look.frameTime);
       if (!frame) continue;
       // Le sprite dépasse la hitbox vers le haut : marge de sa hauteur pour ne pas le couper au bord.
       if (!this.isOnScreen(x, y, r + frame.h * look.scale)) continue;
       // Tournés vers le joueur (et non selon leur vitesse, qui change de signe dans la mêlée).
-      const mirrored = x > px;
+      const mirrored = frozen && e.frozenFacing !== 0 ? e.frozenFacing > 0 : x > px;
       const feet = y + r - this.leapLift(ctx, e, x, y + r);
       sprites.draw(ctx, frame, x, feet, look.scale, mirrored, look.tint);
+      // Zéro absolu : gelé par l'aura (pas par le Sablier, qui a son voile sur tout le monde)
+      if (e.shatterBy && frozen) {
+        ctx.globalAlpha = FROZEN_ALPHA;
+        sprites.draw(ctx, frame, x, feet, look.scale, mirrored, FROZEN_TINT);
+        ctx.globalAlpha = 1;
+      }
       if (e.flashUntil > this.world.runTime || this.fuseBlink(e)) {
         // Flash par-dessus, à demi transparent : on voit encore le monstre sous le blanc.
         ctx.globalAlpha = ENEMY_FLASH_ALPHA;

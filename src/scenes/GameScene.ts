@@ -68,6 +68,7 @@ import { EffectsSystem } from '../systems/EffectsSystem';
 import { GemSystem } from '../systems/GemSystem';
 import { MovementSystem } from '../systems/MovementSystem';
 import { ProjectileSystem } from '../systems/ProjectileSystem';
+import { ShatterSystem } from '../systems/ShatterSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { StatusSystem } from '../systems/status';
 import type { HitEvents } from '../systems/damage';
@@ -202,6 +203,8 @@ export class GameScene implements Scene, Build {
   readonly projectiles = new Pool(PROJECTILE_POOL_SIZE, () => new Projectile());
   private readonly weaponSystem: WeaponSystem;
   private readonly projectileSystem: ProjectileSystem;
+  /** Zéro absolu : éclats des ennemis gelés tués */
+  private readonly shatters: ShatterSystem;
   private readonly statusSystem: StatusSystem;
   readonly damageNumbers: DamageNumberSystem;
   /** Éclats purement visuels (morts, caisses, level up) */
@@ -371,6 +374,9 @@ export class GameScene implements Scene, Build {
       seed,
     );
     this.projectileSystem = new ProjectileSystem(ENEMY_POOL_SIZE, this.collisions, hitEvents);
+    this.shatters = new ShatterSystem(ENEMY_POOL_SIZE, this.collisions, hitEvents, (x, y, r) =>
+      this.feedback.shatter(x, y, r),
+    );
     this.statusSystem = new StatusSystem(hitEvents);
     this.recomputeWeapons();
   }
@@ -576,6 +582,7 @@ export class GameScene implements Scene, Build {
       this.spawner.update(dt, this.stageTime, this.player.x, this.player.y);
     }
     this.freezeNewcomers();
+    this.lockFrozenFacing();
     // Musique du boss tant qu'un boss est en vie (le lecteur ne fait rien si elle joue déjà), et
     // dans l'arène. Parcourir le pool à chaque update est bon marché : ~900 cases, aucune allocation.
     this.deps.music?.play(
@@ -631,6 +638,7 @@ export class GameScene implements Scene, Build {
     );
     this.projectileSystem.update(dt, this.projectiles);
     this.statusSystem.update(this.enemies, this.elapsed);
+    this.shatters.update(this.elapsed);
     this.updateHpTrails(dt);
     // Sagesse (boutique) : plus d'XP par gemme.
     const gemXp = this.gems.update(dt, this.player);
@@ -782,6 +790,8 @@ export class GameScene implements Scene, Build {
 
   /** Un ennemi tombe à 0 PV : il lâche sa gemme d'XP et retourne au pool. */
   private killEnemy(e: Enemy): void {
+    // Zéro absolu : gelé par l'aura, il éclate (joué en fin d'update)
+    this.shatters.enemyDied(e, this.elapsed);
     // Mobilier cassé : de l'or ou de la nourriture, pas d'XP ni de kill.
     if (e.type.prop) {
       this.feedback.crateBroken(e.x, e.y, e.type.radius);
@@ -973,6 +983,17 @@ export class GameScene implements Scene, Build {
       e.freeze(this.elapsed, big ? RARE_DROPS.timeStopBig : RARE_DROPS.timeStop);
     }
     this.feedback.rareTimeStop();
+  }
+
+  /**
+   * Un ennemi qui vient d'être figé garde le côté vers lequel il regardait : sans ça, son sprite
+   * se retournerait quand le joueur passe de l'autre côté (il serait figé, mais bougerait encore).
+   */
+  private lockFrozenFacing(): void {
+    for (const e of this.enemies.items) {
+      if (!e.active || e.frozenFacing !== 0 || !e.isFrozen(this.elapsed)) continue;
+      e.frozenFacing = e.x > this.player.x ? 1 : -1;
+    }
   }
 
   /** Pendant l'arrêt du temps : les ennemis ordinaires qui viennent d'apparaître se figent aussi. */

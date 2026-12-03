@@ -126,6 +126,18 @@ export interface SuperMutationDef {
     /** s entre deux brûlures d'un même ennemi (une horloge pour tous les anneaux) */
     readonly ringInterval: number;
   };
+  /**
+   * Zéro absolu (Aura de givre) : au `freezeHits`-ième coup d'affilée de l'aura, l'ennemi est gelé
+   * (le gel du Sablier) ; un gelé qui meurt éclate (rayon, dégâts × ceux de l'arme) et gèle ses
+   * voisins `shatterFreeze` s. Ni les élites, ni les boss, ni le mobilier.
+   */
+  readonly absoluteZero?: {
+    readonly freezeHits: number;
+    readonly freezeDuration: number;
+    readonly shatterRadius: number;
+    readonly shatterDamageRatio: number;
+    readonly shatterFreeze: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -846,7 +858,15 @@ export const WEAPONS = {
         description: 'Rayon ×1,7 · dégâts ×0,6 · délai 0,6 s · ralentit 45 %',
         superMutation: {
           name: 'Zéro absolu',
-          description: 'Gel après 2 s · gelé tué : gèle ses voisins',
+          description: 'Gel 1,5 s au 4e coup · éclat 70 px ×1,5 · gèle 1 s autour',
+          coded: true,
+          absoluteZero: {
+            freezeHits: 4,
+            freezeDuration: 1.5,
+            shatterRadius: 70,
+            shatterDamageRatio: 1.5,
+            shatterFreeze: 1,
+          },
         },
         color: '#8fd8ff',
         radiusMult: 1.68, // 1,4 → 1,68 : +20 % (retour de jeu)

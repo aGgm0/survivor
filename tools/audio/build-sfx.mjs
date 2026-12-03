@@ -795,6 +795,14 @@ const SOUNDS = {
     { wave: 'sine', freq: 55, to: 110, dur: 0.38, curve: 0.8, vol: 0.4 },
     { wave: 'sine', freq: 120, to: 50, dur: 0.18, delay: 0.36, curve: 2, vol: 0.45 },
   ],
+  // Zéro absolu : un gelé éclate, verre qui casse (aigu, cristallin, quelques éclats qui tintent)
+  'ice-shatter': [
+    { wave: 'noise', freq: 7000, dur: 0.07, curve: 2.5, vol: 0.45 },
+    { wave: 'square', freq: 2600, to: 1900, dur: 0.06, curve: 2, vol: 0.12, duty: 0.2 },
+    { wave: 'sine', freq: 3300, dur: 0.12, delay: 0.04, curve: 2, vol: 0.18 },
+    { wave: 'sine', freq: 4200, dur: 0.1, delay: 0.09, curve: 2.5, vol: 0.14 },
+    { wave: 'noise', freq: 5000, dur: 0.04, delay: 0.13, curve: 3, vol: 0.2 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

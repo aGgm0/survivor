@@ -112,6 +112,15 @@ export class Enemy implements Poolable {
   nextContactHitAt = 0;
   /** Sablier (objet rare) : figé jusqu'à cet instant (temps de partie, en s) */
   frozenUntil = -Infinity;
+  /** Début du gel en cours, et sa vitesse² à ce moment : le dessin fige son image et sa pose */
+  frozenAt = 0;
+  frozenSpeedSq = 0;
+  /** Côté vers lequel il regardait en se figeant : 1 à gauche, -1 à droite, 0 pas encore noté */
+  frozenFacing = 0;
+  /** Zéro absolu : coups d'affilée de l'aura reçus (gelé au 4e) */
+  chillHits = 0;
+  /** Zéro absolu : l'arme qui l'a gelé ; s'il meurt encore gelé, il éclate (null : gel du Sablier) */
+  shatterBy: Weapon | null = null;
   /** Instant (temps de partie, en s) jusqu'auquel il est affiché en blanc (vient d'être touché). */
   flashUntil = -Infinity;
   /**
@@ -153,6 +162,12 @@ export class Enemy implements Poolable {
     // Déjà figé plus longtemps : rien à faire. Sinon on ne décale que du temps en plus.
     const shift = until - Math.max(now, this.frozenUntil);
     if (shift <= 0) return;
+    // Nouveau gel (pas une prolongation) : on retient l'image et la pose où il se fige
+    if (now >= this.frozenUntil) {
+      this.frozenAt = now;
+      this.frozenSpeedSq = this.vx * this.vx + this.vy * this.vy;
+      this.frozenFacing = 0; // noté par la scène (elle seule connaît la position du joueur)
+    }
     this.frozenUntil = until;
     const later = (t: number): number => (t > now && Number.isFinite(t) ? t + shift : t);
     this.chargeUntil = later(this.chargeUntil);
@@ -283,6 +298,8 @@ export class Enemy implements Poolable {
     this.nextContactHitAt = 0;
     this.flashUntil = -Infinity; // jamais flashé : le 1er coup flashe toujours
     this.frozenUntil = -Infinity;
+    this.chillHits = 0;
+    this.shatterBy = null;
     this.orbitHitAt.fill(0);
     this.nextAuraHitAt = 0;
     this.nextZoneHitAt = 0;

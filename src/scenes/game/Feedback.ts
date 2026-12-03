@@ -241,6 +241,13 @@ export class Feedback implements RunEvents {
     this.sound('solar-return');
   }
 
+  /** Zéro absolu : un gelé éclate (cristaux du pack, éclats de glace, verre qui casse) */
+  shatter(x: number, y: number, radius: number): void {
+    this.effect('frostburst', x, y, radius * 2);
+    this.deps.particles.burst(x, y, PARTICLES.shatter, PARTICLES.shatterColor);
+    this.sound('ice-shatter');
+  }
+
   /** Une carte de super mutation se révèle */
   superCardRevealed(): void {
     this.sound('card-reveal');

@@ -137,6 +137,8 @@ export const CHARACTER_SPRITES: Readonly<
 
 /** Silhouette blanche quand on prend un coup (joueur et ennemis) */
 export const HIT_FLASH_TINT: SpriteTint = { color: '#ffffff', mode: 'silhouette' };
+/** Ennemi gelé par le Zéro absolu : silhouette bleu glacé par-dessus le sprite (à demi transparente) */
+export const FROZEN_TINT: SpriteTint = { color: '#a8e4ff', mode: 'silhouette' };
 /** Filtre doré des mini-boss : on garde le dessin du monstre, mais il « brille » */
 export const ELITE_TINT: SpriteTint = { color: '#ffd36b', mode: 'multiply' };
 
@@ -419,6 +421,7 @@ export const EFFECT_DIRS = {
   thornWall: `${PVFX}thorn-wall/`, // Champ de ronces
   groundFlames: `${PVFX}ground-flames/`, // flammes laissées par une mine (2026-11-27)
   immolate: `${SPELLS}immolate/`, // Inferno/Fire/Immolate : anneau du Cœur de soleil (2026-12-02)
+  frostburst: `${SPELLS}frostburst/`, // Frost/Ice/Frostburst : éclat du Zéro absolu (2026-12-03)
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
   // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
   flamethrower: `${PVFX}flamethrower/`,
@@ -455,6 +458,8 @@ export const ONE_SHOT_FX = {
   strike: { speed: 1.4 },
   /** Flèche qui se fiche (dans un ennemi ou au sol, en bout de course) puis s'efface */
   arrowImpact: { speed: 1.3 },
+  /** Éclat d'un ennemi gelé (Zéro absolu) : cristaux de glace qui jaillissent et se brisent */
+  frostburst: { speed: 2 },
 } as const satisfies Partial<Record<EffectName, { speed: number }>>;
 export type OneShotName = keyof typeof ONE_SHOT_FX;
 

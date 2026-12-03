@@ -175,6 +175,29 @@ function applyAuraMutation(weapon: Weapon, e: Enemy, now: number): void {
 }
 
 /**
+ * Zéro absolu : compte les coups d'affilée de l'aura ; au dernier, gèle l'ennemi (le gel du
+ * Sablier : immobile, sans attaque) et note l'arme, pour qu'il éclate s'il meurt gelé.
+ */
+function chill(
+  weapon: Weapon,
+  e: Enemy,
+  zero: NonNullable<SuperMutationDef['absoluteZero']>,
+  now: number,
+): void {
+  if (!canFreeze(e) || e.isFrozen(now)) return;
+  e.chillHits++;
+  if (e.chillHits < zero.freezeHits) return;
+  e.chillHits = 0;
+  e.freeze(now, zero.freezeDuration);
+  e.shatterBy = weapon;
+}
+
+/** Ni les élites, ni les boss, ni le mobilier : ils résistent déjà au ralentissement. */
+export function canFreeze(e: Enemy): boolean {
+  return !e.type.elite && !e.type.boss && !e.type.prop;
+}
+
+/**
  * Fournaise : une onde part toutes les `cooldown` s et s'étend du joueur jusqu'à sa portée
  * en `travel` s. Chaque ennemi est touché une fois par onde, quand le front l'atteint (son
  * bord compte), plus fort s'il est gros.
@@ -368,10 +391,14 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
       const dy = e.y - y;
       if (dx * dx + dy * dy > touch * touch) continue;
       e.nextAuraHitAt = now + weapon.cooldown;
+      // Zéro absolu : sorti de l'aura (son ralentissement est retombé), il repart de zéro
+      const zero = weapon.superMutation?.absoluteZero;
+      if (zero && now >= e.slowUntil) e.chillHits = 0;
       // Recul vers l'extérieur, depuis le joueur.
       const dist = Math.sqrt(dx * dx + dy * dy) || 1;
       damageEnemy(weapon, e, weapon.damage, ctx.events, dx / dist, dy / dist);
       if (e.active) applyAuraMutation(weapon, e, now);
+      if (zero && e.active) chill(weapon, e, zero, now);
     }
   },
 

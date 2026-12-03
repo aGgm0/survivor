@@ -42,6 +42,9 @@ export const PARTICLES = {
   /** Surcharge : étincelles blanc-bleu sur chaque cible au-delà du 20e saut */
   overloadSpark: { count: 5, speedMin: 80, speedMax: 220, size: 4, life: 0.3 },
   overloadSparkColor: '#dff6ff',
+  /** Éclat d'un gelé (Zéro absolu) : éclats de glace */
+  shatter: { count: 8, speedMin: 90, speedMax: 240, size: 4, life: 0.35 },
+  shatterColor: '#bfeaff',
 } as const;
 
 /**
