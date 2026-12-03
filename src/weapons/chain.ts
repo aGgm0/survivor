@@ -3,7 +3,7 @@
 // continu (plus de sauts, très longs, la perte de dégâts dépend de la longueur du saut).
 
 import { clipFrameIndex } from '../core/EffectSheet';
-import { CHAIN_LOOK } from '../data/feel';
+import { CHAIN_LOOK, JUDGEMENT_LOOK } from '../data/feel';
 import { CHAIN_FX, STORM_FIELD_FX } from '../data/sprites';
 import type { ChainWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
@@ -26,8 +26,13 @@ const MAX_BOLTS = 256;
 const BOLT_STRIDE = 6;
 const FIRST = 0;
 const JUMP = 1;
-/** Zones électriques de l'Orage en même temps (au-delà, celle qui finit le plus tôt est remplacée) */
-const MAX_FIELDS = 24;
+/**
+ * Zones électriques de l'Orage en même temps (au-delà, celle qui finit le plus tôt est remplacée).
+ * 32 : le Jugement en pose ≈ 4,5 de plus en 1,5 s ; 24 avant.
+ */
+const MAX_FIELDS = 32;
+/** px : hauteur du nuage du Jugement au-dessus du joueur */
+const CLOUD_HEIGHT = 95;
 /** Valeurs par zone dans `Weapon.fields` : x, y, début, fin (0 : place libre) */
 const FIELD_STRIDE = 4;
 
@@ -215,6 +220,135 @@ function updateFields(weapon: Weapon, ctx: WeaponUpdateContext): void {
       damageEnemy(weapon, e, weapon.damage * field.damageMult, ctx.events, dx / d, dy / d);
     }
   }
+  const judgement = weapon.superMutation?.judgement;
+  if (!judgement) return;
+  // Jugement : les arcs entre zones frappent comme une zone (même horloge par ennemi).
+  for (let i = 0; i < MAX_FIELDS; i++) {
+    for (let n = 0; n < judgement.links; n++) {
+      const j = linkOf(f, i, n, judgement.linkRange, ctx.now);
+      if (j < 0) break;
+      hitArc(weapon, ctx, f, i, j, judgement.arcWidth, field);
+    }
+  }
+}
+
+/**
+ * Index de la `rank`-ième zone active la plus proche de la zone `i` (0 : la plus proche), à moins
+ * de `linkRange` px ; -1 s'il n'y en a pas. Aucune liste créée : on recompte à chaque rang.
+ */
+function linkOf(f: Float64Array, i: number, rank: number, linkRange: number, now: number): number {
+  const oi = i * FIELD_STRIDE;
+  if (now >= (f[oi + 3] ?? 0)) return -1;
+  const x = f[oi] ?? 0;
+  const y = f[oi + 1] ?? 0;
+  let prevDist = -1;
+  let prevIndex = -1;
+  let found = -1;
+  for (let r = 0; r <= rank; r++) {
+    let best = -1;
+    let bestDist = linkRange * linkRange;
+    for (let j = 0; j < MAX_FIELDS; j++) {
+      if (j === i) continue;
+      const o = j * FIELD_STRIDE;
+      if (now >= (f[o + 3] ?? 0)) continue;
+      const d = ((f[o] ?? 0) - x) ** 2 + ((f[o + 1] ?? 0) - y) ** 2;
+      // Plus loin que la précédente (à égalité : index plus grand), pour passer au rang suivant.
+      if (d < prevDist || (d === prevDist && j <= prevIndex)) continue;
+      if (d < bestDist) {
+        best = j;
+        bestDist = d;
+      }
+    }
+    if (best < 0) return -1;
+    prevDist = bestDist;
+    prevIndex = best;
+    found = best;
+  }
+  return found;
+}
+
+/** La zone `from` relie-t-elle la zone `to` (parmi ses `links` plus proches) ? */
+function isLinked(
+  f: Float64Array,
+  from: number,
+  to: number,
+  linkRange: number,
+  links: number,
+  now: number,
+): boolean {
+  for (let n = 0; n < links; n++) {
+    const j = linkOf(f, from, n, linkRange, now);
+    if (j < 0) return false;
+    if (j === to) return true;
+  }
+  return false;
+}
+
+/** Un arc du Jugement entre les zones `i` et `j` : frappe chaque ennemi qui le touche. */
+function hitArc(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  f: Float64Array,
+  i: number,
+  j: number,
+  width: number,
+  field: { readonly damageMult: number; readonly tick: number },
+): void {
+  const x1 = f[i * FIELD_STRIDE] ?? 0;
+  const y1 = f[i * FIELD_STRIDE + 1] ?? 0;
+  const x2 = f[j * FIELD_STRIDE] ?? 0;
+  const y2 = f[j * FIELD_STRIDE + 1] ?? 0;
+  const sx = x2 - x1;
+  const sy = y2 - y1;
+  const lenSq = sx * sx + sy * sy || 1;
+  const candidates = ctx.candidates;
+  const count = ctx.collisions.queryNeighbors(
+    (x1 + x2) / 2,
+    (y1 + y2) / 2,
+    Math.sqrt(lenSq) / 2 + width + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
+    candidates,
+  );
+  for (let k = 0; k < count; k++) {
+    const e = candidates[k];
+    if (!e?.active || ctx.now < e.nextFieldHitAt) continue;
+    // Distance du centre de l'ennemi au segment.
+    const t = Math.max(0, Math.min(1, ((e.x - x1) * sx + (e.y - y1) * sy) / lenSq));
+    const dx = e.x - (x1 + sx * t);
+    const dy = e.y - (y1 + sy * t);
+    const touch = width + e.type.radius;
+    if (dx * dx + dy * dy > touch * touch) continue;
+    e.nextFieldHitAt = ctx.now + field.tick;
+    damageEnemy(weapon, e, weapon.damage * field.damageMult, ctx.events, 0, 0);
+  }
+}
+
+/**
+ * Jugement : le nuage lâche ses foudres au rythme fixé (sans attendre le délai de l'arme), sur des
+ * ennemis au hasard autour du joueur ; sans cible, il reste prêt.
+ */
+function updateCloud(weapon: Weapon, ctx: WeaponUpdateContext): void {
+  const judgement = weapon.superMutation?.judgement;
+  const storm = weapon.mutation?.randomStrikes;
+  if (!judgement || !storm) return;
+  if (!weapon.cloudShown) {
+    weapon.cloudShown = true;
+    ctx.events.onStormCloud?.();
+  }
+  weapon.cloudTimer -= ctx.dt;
+  hitCount = 0;
+  while (weapon.cloudTimer <= 0) {
+    const target = randomFree(ctx, ctx.x, ctx.y, judgement.range);
+    if (!target) {
+      weapon.cloudTimer = 0;
+      return;
+    }
+    if (hitCount < MAX_HITS) hit[hitCount++] = target;
+    ctx.events.onEffect?.('strike', target.x, target.y, STRIKE_SIZE);
+    placeField(weapon, target.x, target.y, ctx.now, storm.field.duration);
+    damageEnemy(weapon, target, weapon.damage, ctx.events, 0, 0);
+    weapon.cloudFlashAt = ctx.now;
+    weapon.cloudTimer += 1 / judgement.strikesPerSecond;
+  }
 }
 
 /** Une zone électrique : `storm-field` du pack en boucle ; secours : disque à la couleur de l'arme. */
@@ -244,6 +378,127 @@ function renderField(
     ctx.fill();
   }
   ctx.globalAlpha = alpha;
+}
+
+/**
+ * Arcs du Jugement entre zones reliées : l'éclair des ricochets du pack étiré d'une zone à
+ * l'autre, en boucle ; secours : trait brisé. Fondu sur la zone qui s'éteint la première.
+ */
+function renderArcs(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+  f: Float64Array,
+  linkRange: number,
+  links: number,
+): void {
+  const sheet = rc.effects?.[CHAIN_FX.jump];
+  const look = JUDGEMENT_LOOK;
+  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < MAX_FIELDS; i++) {
+    for (let n = 0; n < links; n++) {
+      const j = linkOf(f, i, n, linkRange, rc.time);
+      if (j < 0) break;
+      // Un seul dessin par paire : la zone d'index le plus petit dessine (si l'autre la relie aussi).
+      if (j < i && isLinked(f, j, i, linkRange, links, rc.time)) continue;
+      const x1 = f[i * FIELD_STRIDE] ?? 0;
+      const y1 = f[i * FIELD_STRIDE + 1] ?? 0;
+      const x2 = f[j * FIELD_STRIDE] ?? 0;
+      const y2 = f[j * FIELD_STRIDE + 1] ?? 0;
+      if (!rc.isOnScreen((x1 + x2) / 2, (y1 + y2) / 2, linkRange)) continue;
+      const left = Math.min(
+        (f[i * FIELD_STRIDE + 3] ?? 0) - rc.time,
+        (f[j * FIELD_STRIDE + 3] ?? 0) - rc.time,
+      );
+      ctx.globalAlpha = alpha * look.alpha * Math.min(1, left / STORM_FIELD_FX.fadeOut);
+      if (sheet) {
+        // Décalé par paire : les arcs ne crépitent pas tous ensemble.
+        const ms = (rc.time * 1000 * look.speed + (i * 7 + j) * 113) % sheet.clip.totalMs;
+        sheet.drawStretched(ctx, clipFrameIndex(sheet.clip, ms), x1, y1, x2, y2, look.thickness);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const nx = -(y2 - y1) / len;
+      const ny = (x2 - x1) / len;
+      const seed = Math.floor(rc.time * 12) + i * 31 + j * 17;
+      for (let k = 1; k < 5; k++) {
+        const noise = Math.sin(seed + k * 12.9898) * 43758.5453;
+        const off = (noise - Math.floor(noise) - 0.5) * 16;
+        ctx.lineTo(x1 + ((x2 - x1) * k) / 5 + nx * off, y1 + ((y2 - y1) * k) / 5 + ny * off);
+      }
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = weapon.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
+/** Le point (x, y), relatif au centre du nuage, est-il dans une de ses bosses ? */
+function inCloud(x: number, y: number, time: number): boolean {
+  const puffs = JUDGEMENT_LOOK.cloud.puffs;
+  for (let k = 0; k < puffs.length; k++) {
+    const puff = puffs[k];
+    if (!puff) continue;
+    // Chaque bosse gonfle et dégonfle doucement, décalée des autres.
+    const r = puff[2] + Math.sin(time * 1.8 + k * 1.7) * 1.5;
+    const dx = x - puff[0];
+    const dy = y - puff[1];
+    if (dx * dx + dy * dy <= r * r) return true;
+  }
+  return false;
+}
+
+/**
+ * Nuage du Jugement au-dessus du joueur : bosses rondes en carrés pixel (contour sombre, dessous
+ * sombre, dessus clair), ombre au sol ; à chaque foudre, il s'éclaire en entier un instant.
+ */
+function renderCloud(ctx: CanvasRenderingContext2D, weapon: Weapon, rc: WeaponRenderContext): void {
+  const look = JUDGEMENT_LOOK.cloud;
+  const px = rc.playerX;
+  const py = rc.playerY;
+  const alpha = ctx.globalAlpha;
+  // Ombre au sol, sous le joueur.
+  ctx.globalAlpha = alpha * look.shadowAlpha;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(px, py + 6, look.halfWidth * 0.8, look.halfWidth * 0.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = alpha;
+  const lit = rc.time - weapon.cloudFlashAt < look.flash;
+  // Carrés calés sur la grille du monde autour du centre : le nuage ne scintille pas en bougeant.
+  const p = look.pixel;
+  const cx = Math.round(px / p) * p;
+  const cy = Math.round((py - CLOUD_HEIGHT + Math.sin(rc.time * 1.6) * 3) / p) * p;
+  const t = rc.time;
+  for (let gx = -look.halfWidth; gx <= look.halfWidth; gx += p) {
+    for (let gy = -look.halfHeight; gy <= look.halfHeight; gy += p) {
+      const mx = gx + p / 2;
+      const my = gy + p / 2;
+      const inside = inCloud(mx, my, t);
+      let color: string;
+      if (inside) {
+        // Éclair : tout le nuage passe d'un coup à ses couleurs éclairées (pas de fondu ni de
+        // tache blanche : un nuage d'orage s'éclaire de l'intérieur, en entier).
+        const c = lit ? look.lit : look;
+        if (!inCloud(mx, my + p, t)) color = c.under;
+        else if (!inCloud(mx, my - p, t)) color = c.top;
+        else color = c.body;
+      } else if (
+        inCloud(mx + p, my, t) ||
+        inCloud(mx - p, my, t) ||
+        inCloud(mx, my + p, t) ||
+        inCloud(mx, my - p, t)
+      ) {
+        color = look.outline;
+      } else continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(cx + gx, cy + gy, p, p);
+    }
+  }
 }
 
 export const CHAIN_BEHAVIOR: WeaponBehavior<ChainWeaponDef> = {
@@ -281,6 +536,7 @@ export const CHAIN_BEHAVIOR: WeaponBehavior<ChainWeaponDef> = {
 
   update(weapon, _def, ctx) {
     updateFields(weapon, ctx);
+    updateCloud(weapon, ctx);
     weapon.cooldownTimer -= ctx.dt;
     if (weapon.cooldownTimer > 0) return;
     const { x, y } = ctx;
@@ -328,6 +584,8 @@ export const CHAIN_BEHAVIOR: WeaponBehavior<ChainWeaponDef> = {
       if (!rc.isOnScreen(x, y, radius)) continue;
       renderField(ctx, rc, x, y, radius, rc.time - (f[o + 2] ?? 0), left, weapon.color);
     }
+    const judgement = weapon.superMutation?.judgement;
+    if (judgement) renderArcs(ctx, weapon, rc, f, judgement.linkRange, judgement.links);
   },
 
   /**
@@ -335,6 +593,7 @@ export const CHAIN_BEHAVIOR: WeaponBehavior<ChainWeaponDef> = {
    * Les coudes sont tirés d'une formule fixe (pas d'aléatoire au rendu) : le trait ne tremble pas.
    */
   renderAbove(ctx, weapon, _def, rc) {
+    if (weapon.superMutation?.judgement) renderCloud(ctx, weapon, rc);
     const bolts = weapon.bolts;
     if (!bolts) return;
     const look = CHAIN_LOOK;

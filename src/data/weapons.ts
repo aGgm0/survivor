@@ -138,6 +138,19 @@ export interface SuperMutationDef {
     readonly shatterDamageRatio: number;
     readonly shatterFreeze: number;
   };
+  /**
+   * Jugement (Orage) : un nuage suit le joueur et lâche `strikesPerSecond` foudres par seconde sur
+   * des ennemis au hasard à moins de `range` px (pleins dégâts, chacune laisse une zone
+   * électrique) ; chaque zone se relie à ses `links` voisines les plus proches à moins de
+   * `linkRange` px par un arc qui frappe ce qui le touche (à `arcWidth` px près), comme une zone.
+   */
+  readonly judgement?: {
+    readonly strikesPerSecond: number;
+    readonly range: number;
+    readonly linkRange: number;
+    readonly links: number;
+    readonly arcWidth: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -795,6 +808,8 @@ export const WEAPONS = {
         superMutation: {
           name: 'Jugement',
           description: '3 foudres par seconde · zones électriques reliées',
+          coded: true,
+          judgement: { strikesPerSecond: 3, range: 400, linkRange: 160, links: 2, arcWidth: 12 },
         },
         color: '#c9a0ff',
         // 2026-11-27 (« pas assez bien ») : 2 → 5 foudres, qui ne lancent plus de chaîne (5 chaînes

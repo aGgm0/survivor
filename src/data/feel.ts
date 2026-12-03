@@ -535,3 +535,37 @@ export function superCardRevealAt(index: number): number {
   const { start, stagger, duration } = SUPER_CARD_ARRIVAL;
   return start + index * stagger + duration / 2;
 }
+
+/**
+ * Jugement (super mutation de l'Orage) : arcs entre zones (éclair des ricochets étiré, en
+ * boucle, `speed` × sa vitesse) et nuage pixel au-dessus du joueur.
+ */
+export const JUDGEMENT_LOOK = {
+  alpha: 0.9,
+  speed: 0.8,
+  thickness: 0.7,
+  cloud: {
+    /** px : demi-largeur et demi-hauteur de la zone où l'on dessine le nuage */
+    halfWidth: 72,
+    halfHeight: 36,
+    /** px : taille d'un carré */
+    pixel: 4,
+    /** Bosses du nuage : x, y (px, depuis son centre), rayon */
+    puffs: [
+      [-40, 8, 20],
+      [-16, -6, 26],
+      [14, -12, 24],
+      [38, 4, 22],
+      [0, 10, 22],
+    ],
+    outline: '#120e1c',
+    under: '#2c2542',
+    body: '#4a4268',
+    top: '#7c73a8',
+    /** Couleurs du nuage éclairé par une foudre (tout le nuage, d'un coup) */
+    lit: { under: '#4a4a78', body: '#7a7cb4', top: '#b4bce8' },
+    /** s : durée de l'éclair dans le nuage après une foudre */
+    flash: 0.1,
+    shadowAlpha: 0.18,
+  },
+} as const;

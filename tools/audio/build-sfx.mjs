@@ -803,6 +803,13 @@ const SOUNDS = {
     { wave: 'sine', freq: 4200, dur: 0.1, delay: 0.09, curve: 2.5, vol: 0.14 },
     { wave: 'noise', freq: 5000, dur: 0.04, delay: 0.13, curve: 3, vol: 0.2 },
   ],
+  // Jugement : le nuage arrive, long grondement de tonnerre qui roule puis craque
+  'storm-cloud': [
+    { wave: 'noise', freq: 300, to: 120, dur: 1.4, curve: 0.7, vol: 0.5 },
+    { wave: 'sine', freq: 45, to: 35, dur: 1.3, curve: 0.8, vol: 0.45 },
+    { wave: 'noise', freq: 1800, to: 500, dur: 0.25, delay: 0.5, curve: 2, vol: 0.35 },
+    { wave: 'noise', freq: 900, to: 200, dur: 0.6, delay: 0.75, curve: 1.2, vol: 0.3 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

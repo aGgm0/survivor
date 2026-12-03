@@ -241,6 +241,11 @@ export class Feedback implements RunEvents {
     this.sound('solar-return');
   }
 
+  /** Jugement : le nuage d'orage arrive au-dessus du joueur */
+  stormCloud(): void {
+    this.sound('storm-cloud');
+  }
+
   /** Zéro absolu : un gelé éclate (cristaux du pack, éclats de glace, verre qui casse) */
   shatter(x: number, y: number, radius: number): void {
     this.effect('frostburst', x, y, radius * 2);

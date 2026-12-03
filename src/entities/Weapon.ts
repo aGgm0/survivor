@@ -172,6 +172,12 @@ export class Weapon {
   zones: Float64Array | null = null;
   /** Chaîne (Orage) : zones électriques au sol (voir src/weapons/chain.ts) ; null sinon */
   fields: Float64Array | null = null;
+  /** Jugement : temps avant la prochaine foudre du nuage (s) */
+  cloudTimer = 0;
+  /** Jugement : temps de partie de la dernière foudre du nuage (éclair dans le nuage) */
+  cloudFlashAt = -Infinity;
+  /** Jugement : le nuage s'est annoncé (grondement une seule fois) */
+  cloudShown = false;
   /** Boomerang : ids des ennemis déjà touchés par chaque arme en vol, pendant l'aller ou le retour */
   flightHits: Int32Array | null = null;
   /** Mêlée : coups du combo en cours qui restent à porter, et quand porter le prochain */

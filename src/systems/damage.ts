@@ -34,6 +34,8 @@ export interface HitEvents {
   onOverload?(): void;
   /** Optionnel : l'onde du Cœur de soleil commence son retour (son) */
   onSunReturn?(): void;
+  /** Jugement : le nuage apparaît */
+  onStormCloud?(): void;
   /** Optionnel : un trait du Feu d'artifice éclate en étincelles (son) */
   onFireworks?(): void;
   /** Optionnel : une arme à projectiles vient de tirer (pour le bruitage). */
