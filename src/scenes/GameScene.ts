@@ -636,6 +636,9 @@ export class GameScene implements Scene, Build {
     this.applyContactDamage();
     if (this.flow.isDying) return;
 
+    // Élan (enchantement) : les coups de cette update comptent comme « en mouvement »
+    const moving = this.player.vx !== 0 || this.player.vy !== 0;
+    for (const weapon of this.weapons) weapon.ownerMoving = moving;
     this.weaponSystem.update(
       dt,
       this.weapons,

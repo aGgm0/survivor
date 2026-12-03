@@ -56,6 +56,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Élan',
     description: 'Dégâts +20 % en mouvement',
     effect: { kind: 'momentum', damageMult: 1.2 },
+    coded: true,
   },
   {
     id: 'harvest',
@@ -70,6 +71,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Critique',
     description: '15 % de chances · dégâts ×2,5',
     effect: { kind: 'crit', chance: 0.15, mult: 2.5 },
+    coded: true,
   },
   {
     id: 'frenzy',
@@ -77,6 +79,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Frénésie',
     description: 'Délai −15 %',
     effect: { kind: 'frenzy', cooldownMult: 0.85 },
+    coded: true,
   },
   {
     id: 'stun',
@@ -91,6 +94,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Gigantisme',
     description: 'Taille +25 %',
     effect: { kind: 'giant', sizeMult: 1.25 },
+    coded: true,
   },
   {
     id: 'snare',
@@ -105,6 +109,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Écho',
     description: '25 % de chances · 2e coup ×0,6',
     effect: { kind: 'echo', chance: 0.25, damageMult: 0.6 },
+    coded: true,
   },
   {
     id: 'armorBreak',

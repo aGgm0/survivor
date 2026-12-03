@@ -3,7 +3,10 @@ import { ENCHANTMENTS, ENCHANT_BY_PASSIVE } from '../src/data/enchantments';
 import { PASSIVES } from '../src/data/upgrades';
 import { WEAPONS } from '../src/data/weapons';
 import { Player } from '../src/entities/Player';
+import { Enemy } from '../src/entities/Enemy';
 import { Weapon } from '../src/entities/Weapon';
+import { damageEnemy, type HitEvents } from '../src/systems/damage';
+import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import {
   applyUpgrade,
   availableUpgrades,
@@ -64,5 +67,82 @@ describe('enchantements', () => {
     expect(enchantCards(b).map((c) => c.title)).toEqual(['Frénésie', 'Gigantisme']);
     w1.enchantment = ENCHANT_BY_PASSIVE.get('haste') ?? null;
     expect(enchantCards(b)).toHaveLength(0);
+  });
+});
+
+describe('effets des enchantements (étape 2)', () => {
+  const NO_MODS = { damageMult: 1, cooldownMult: 1, knockbackMult: 1 };
+  const enchant = (id: string) => ENCHANTMENTS.find((e) => e.id === id) ?? null;
+
+  /** Une arme enchantée (ou pas), stats recalculées */
+  function weapon(def: (typeof WEAPONS)[keyof typeof WEAPONS], id: string | null): Weapon {
+    const w = new Weapon(def);
+    w.enchantment = id ? enchant(id) : null;
+    w.recompute(NO_MODS);
+    return w;
+  }
+
+  /** `n` coups de `amount` sur un ennemi sans résistance et aux PV infinis : les dégâts reçus */
+  function hits(w: Weapon, amount: number, n: number): number[] {
+    const e = new Enemy(0);
+    e.spawn(ENEMY_TYPES.fast, 0, 0);
+    e.hp = e.maxHp = 1e9;
+    const seen: number[] = [];
+    const events: HitEvents = { onHit: (_e, d) => seen.push(d), onKill: () => {} };
+    for (let i = 0; i < n; i++) damageEnemy(w, e, amount, events, 1, 0);
+    return seen;
+  }
+
+  it('Frénésie : délai ×0,85 ; sur les orbes, le délai de re-touche', () => {
+    expect(weapon(WEAPONS.arcaneBolt, 'frenzy').cooldown).toBeCloseTo(
+      weapon(WEAPONS.arcaneBolt, null).cooldown * 0.85,
+    );
+    expect(weapon(WEAPONS.runicOrbs, 'frenzy').rehitDelay).toBeCloseTo(
+      WEAPONS.runicOrbs.rehitCooldown * 0.85,
+    );
+    expect(weapon(WEAPONS.runicOrbs, null).rehitDelay).toBe(WEAPONS.runicOrbs.rehitCooldown);
+  });
+
+  it('Gigantisme : taille ×1,25', () => {
+    expect(weapon(WEAPONS.burningAura, 'giant').radius).toBeCloseTo(
+      weapon(WEAPONS.burningAura, null).radius * 1.25,
+    );
+    expect(weapon(WEAPONS.sword, 'giant').range).toBeCloseTo(
+      weapon(WEAPONS.sword, null).range * 1.25,
+    );
+  });
+
+  it('Critique : environ 15 % des coups à ×2,5', () => {
+    const seen = hits(weapon(WEAPONS.sword, 'crit'), 100, 4000);
+    const crits = seen.filter((d) => d === 250).length;
+    expect(seen.every((d) => d === 100 || d === 250)).toBe(true);
+    expect(crits / seen.length).toBeGreaterThan(0.12);
+    expect(crits / seen.length).toBeLessThan(0.18);
+  });
+
+  it('Élan : +20 % seulement quand le joueur bouge', () => {
+    const w = weapon(WEAPONS.sword, 'momentum');
+    expect(hits(w, 100, 1)).toEqual([100]);
+    w.ownerMoving = true;
+    expect(hits(w, 100, 1)).toEqual([120]);
+  });
+
+  it('Écho : environ 25 % des coups frappent une 2e fois à ×0,6, sans recul, jamais en chaîne', () => {
+    const w = weapon(WEAPONS.sword, 'echo');
+    const seen = hits(w, 100, 4000);
+    const echoes = seen.filter((d) => d === 60).length;
+    expect(seen.every((d) => d === 100 || d === 60)).toBe(true);
+    expect(seen.length).toBe(4000 + echoes); // un écho au plus par coup
+    expect(echoes / 4000).toBeGreaterThan(0.22);
+    expect(echoes / 4000).toBeLessThan(0.28);
+  });
+
+  it('sans enchantement : rien ne change, et l’aléatoire de l’arme n’est pas touché', () => {
+    const w = weapon(WEAPONS.sword, null);
+    const before = w.procRng.next();
+    const w2 = weapon(WEAPONS.sword, null);
+    w2.ownerMoving = true;
+    expect(hits(w2, 100, 50).every((d) => d === 100)).toBe(true);
+    expect(w2.procRng.next()).toBe(before);
   });
 });

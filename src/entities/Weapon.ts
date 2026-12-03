@@ -1,3 +1,4 @@
+import { Rng } from '../core/math';
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
 import type { EnchantDef } from '../data/enchantments';
@@ -57,6 +58,15 @@ export class Weapon {
    * 1 = pas de récompense.
    */
   superDamageMult = 1;
+  /**
+   * Tirages des enchantements au coup (Critique, Écho) : un aléatoire par arme, seedé par son id,
+   * séparé de celui du jeu (une arme non enchantée ne tire jamais : parties du bot inchangées).
+   */
+  readonly procRng: Rng;
+  /** Le joueur bouge pendant cette update (Élan) ; noté par la scène avant les armes */
+  ownerMoving = false;
+  /** Orbes : délai de re-touche par orbe et par ennemi (celui de l'arme ; Frénésie le réduit) */
+  rehitDelay = 0;
   /** Enchantement (passif au niveau max), un seul par arme ; null : aucun */
   enchantment: EnchantDef | null = null;
   /** Super mutation gagnée au donjon du duel (null : aucune) */
@@ -224,6 +234,7 @@ export class Weapon {
   nextStrikeAt = 0;
 
   constructor(readonly def: WeaponDef) {
+    this.procRng = new Rng(seedOf(def.id));
     this.damage = def.damage;
     this.knockback = def.knockback;
     this.penetration = def.penetration ?? 0;
@@ -320,9 +331,28 @@ export class Weapon {
     this.knockback = def.knockback * (m?.knockbackMult ?? 1) * mods.knockbackMult;
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.
     this.penetration = (def.penetration ?? 0) + (m?.penetration ?? 0) + (mods.penetration ?? 0);
-    // Le reste dépend du type (Taille, Vélocité, Duplicateur, Hâte...). Taille du niveau 8 :
-    // ajoutée à celle du passif (créer un objet ici est sans risque : seulement au level up).
-    const sized = postSize === 1 ? mods : { ...mods, sizeMult: (mods.sizeMult ?? 1) * postSize };
+    // Le reste dépend du type (Taille, Vélocité, Duplicateur, Hâte...). Taille du niveau 8 et
+    // enchantements Gigantisme / Frénésie : ajoutés à ceux des passifs (créer un objet ici est
+    // sans risque : seulement au level up).
+    const effect = this.enchantment?.effect;
+    const enchantSize = effect?.kind === 'giant' ? effect.sizeMult : 1;
+    const enchantCooldown = effect?.kind === 'frenzy' ? effect.cooldownMult : 1;
+    const sizeMult = postSize * enchantSize;
+    const sized =
+      sizeMult === 1 && enchantCooldown === 1
+        ? mods
+        : {
+            ...mods,
+            sizeMult: (mods.sizeMult ?? 1) * sizeMult,
+            cooldownMult: mods.cooldownMult * enchantCooldown,
+          };
     behavior.applyStats(this, def, t, sized);
   }
+}
+
+/** Seed stable tirée de l'id de l'arme (même arme, mêmes tirages d'une partie à l'autre) */
+function seedOf(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
 }

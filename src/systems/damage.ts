@@ -77,6 +77,12 @@ export function damageEnemy(
 ): void {
   // Kamikaze mèche allumée : aucune arme ne le blesse ni ne le repousse, il explose forcément.
   if (enemy.untouchable) return;
+  // Enchantements au coup (Élan, Critique), avant la résistance comme les autres bonus de dégâts.
+  // Un écho est déjà le coup modifié : il ne retire rien.
+  const effect = echoing ? undefined : source.enchantment?.effect;
+  if (effect?.kind === 'momentum' && source.ownerMoving) amount *= effect.damageMult;
+  if (effect?.kind === 'crit' && source.procRng.next() < effect.chance) amount *= effect.mult;
+  const raw = amount;
   // Résistance de l'ennemi au type de l'arme, moins la pénétration de l'arme.
   const resistance = enemy.resistances?.[source.damageType] ?? 0;
   const reduction = resistance > 0 ? resistReduction(resistance, source.penetration) : 0;
@@ -100,7 +106,16 @@ export function damageEnemy(
     return;
   }
   applyKnockback(enemy, source.knockback * knockbackMult, dirX, dirY);
+  // Écho : le coup frappe une 2e fois, plus faible, sans recul ; un écho n'en lance jamais un autre
+  if (effect?.kind === 'echo' && source.procRng.next() < effect.chance) {
+    echoing = true;
+    damageEnemy(source, enemy, raw * effect.damageMult, events, dirX, dirY, kind, 0);
+    echoing = false;
+  }
 }
+
+/** Vrai pendant le 2e coup d'un Écho (pas d'enchantement sur l'écho lui-même) */
+let echoing = false;
 
 /**
  * Vrai si ce coup exécute l'ennemi : l'arme a une super mutation qui exécute, et le coup le laisse

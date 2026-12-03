@@ -220,6 +220,7 @@ export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
     weapon.orbRadius = def.orbRadius;
     weapon.angularSpeed = def.angularSpeed;
     weapon.orbitDistance = def.orbitDistance;
+    weapon.rehitDelay = def.rehitCooldown;
   },
 
   levelBase(def, t) {
@@ -239,8 +240,11 @@ export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
     // L'orbite ne s'éloigne qu'avec une petite part du bonus de Taille (les orbes, eux, grossissent).
     weapon.orbitDistance =
       t.orbitDistance * (m?.orbitDistanceMult ?? 1) * (1 + (size - 1) * SIZE_ORBIT_SHARE);
-    // La Hâte n'accélère pas les orbes.
+    // La Hâte n'accélère pas les orbes. Frénésie (enchantement) réduit leur « délai » à eux : celui
+    // avant qu'un orbe retouche le même ennemi.
     weapon.cooldown = 0;
+    const effect = weapon.enchantment?.effect;
+    weapon.rehitDelay = def.rehitCooldown * (effect?.kind === 'frenzy' ? effect.cooldownMult : 1);
     const moons = weapon.superMutation?.moons;
     weapon.moonRadius = moons ? weapon.orbRadius * moons.radiusMult : 0;
     weapon.moonDistance = moons ? moons.distance * size : 0;
@@ -251,17 +255,17 @@ export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
    * le même ennemi qu'après `rehitCooldown` (sinon il prendrait des dégâts à chaque update).
    * Le délai est propre à chaque orbe : plusieurs orbes sur un même ennemi frappent tous.
    */
-  update(weapon, def, ctx) {
+  update(weapon, _def, ctx) {
     weapon.prevAngle = weapon.angle;
     weapon.angle += weapon.angularSpeed * ctx.dt;
     const orbs = Math.min(weapon.count, MAX_ORBS);
     for (let o = 0; o < orbs; o++) {
       const ox = orbX(ctx.x, weapon.angle, o, orbs, weapon.orbitDistance);
       const oy = orbY(ctx.y, weapon.angle, o, orbs, weapon.orbitDistance);
-      hitAround(weapon, ctx, ox, oy, weapon.orbRadius, o, def.rehitCooldown, weapon.damage, 1);
+      hitAround(weapon, ctx, ox, oy, weapon.orbRadius, o, weapon.rehitDelay, weapon.damage, 1);
     }
-    updateMoons(weapon, def.rehitCooldown, ctx, orbs);
-    updateBelt(weapon, def.rehitCooldown, ctx, orbs);
+    updateMoons(weapon, weapon.rehitDelay, ctx, orbs);
+    updateBelt(weapon, weapon.rehitDelay, ctx, orbs);
   },
 
   /** Orbes autour du joueur, à leur angle interpolé (rotation fluide à 144/240 Hz). */
