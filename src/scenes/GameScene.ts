@@ -327,6 +327,7 @@ export class GameScene implements Scene, Build {
       onFireworks: () => this.feedback.fireworks(),
       onSunReturn: () => this.feedback.sunReturn(),
       onStormCloud: () => this.feedback.stormCloud(),
+      onArrowRain: () => this.feedback.arrowRain(),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
       onThrust: (x, y, angle, arc, r, color) => this.feedback.thrust(x, y, angle, arc, r, color),

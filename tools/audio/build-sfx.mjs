@@ -810,6 +810,14 @@ const SOUNDS = {
     { wave: 'noise', freq: 1800, to: 500, dur: 0.25, delay: 0.5, curve: 2, vol: 0.35 },
     { wave: 'noise', freq: 900, to: 200, dur: 0.6, delay: 0.75, curve: 1.2, vol: 0.3 },
   ],
+  // Ciel de flèches : une nuée de flèches qui sifflent en montant, puis retombent en pluie
+  'arrow-rain': [
+    { wave: 'noise', freq: 1500, to: 5000, dur: 0.35, curve: 0.8, vol: 0.3 },
+    { wave: 'noise', freq: 4200, to: 1800, dur: 0.9, delay: 0.3, curve: 1, vol: 0.32 },
+    { wave: 'sine', freq: 1900, to: 1300, dur: 0.12, delay: 0.45, curve: 2, vol: 0.08 },
+    { wave: 'sine', freq: 2200, to: 1500, dur: 0.12, delay: 0.62, curve: 2, vol: 0.07 },
+    { wave: 'sine', freq: 1700, to: 1200, dur: 0.12, delay: 0.8, curve: 2, vol: 0.06 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

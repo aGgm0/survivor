@@ -241,6 +241,11 @@ export class Feedback implements RunEvents {
     this.sound('solar-return');
   }
 
+  /** Ciel de flèches : une pluie commence (nuée de flèches qui sifflent) */
+  arrowRain(): void {
+    this.sound('arrow-rain');
+  }
+
   /** Jugement : le nuage d'orage arrive au-dessus du joueur */
   stormCloud(): void {
     this.sound('storm-cloud');

@@ -1,6 +1,7 @@
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
 import {
+  MAX_RAIN_ARROWS,
   MAX_SUN_RINGS,
   POST_MUTATION_LEVELS,
   weaponMaxLevel,
@@ -172,6 +173,23 @@ export class Weapon {
   zones: Float64Array | null = null;
   /** Chaîne (Orage) : zones électriques au sol (voir src/weapons/chain.ts) ; null sinon */
   fields: Float64Array | null = null;
+  /**
+   * Ciel de flèches : flèches de la pluie, par emplacement : x, y (point d'impact), temps
+   * d'impact, déjà tombée (0 / 1). Libre quand l'impact est passé de plus de `stuck` s.
+   */
+  readonly rainArrows = new Float64Array(MAX_RAIN_ARROWS * 4).fill(-Infinity);
+  /** Ciel de flèches : temps avant la prochaine pluie (s), délai entre deux pluies (Hâte comprise) */
+  rainTimer = 0;
+  rainInterval = 0;
+  /** Ciel de flèches : flèches par pluie (Duplicateur compris) */
+  rainCount = 0;
+  /** Ciel de flèches : Taille du joueur (zone et impacts) */
+  rainSize = 1;
+  /** Ciel de flèches : pluie en cours (flèches qui restent à lâcher, prochaine, centre) */
+  rainLeft = 0;
+  rainNextAt = 0;
+  rainX = 0;
+  rainY = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */
   cloudTimer = 0;
   /** Jugement : temps de partie de la dernière foudre du nuage (éclair dans le nuage) */

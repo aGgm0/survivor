@@ -151,6 +151,27 @@ export interface SuperMutationDef {
     readonly links: number;
     readonly arcWidth: number;
   };
+  /**
+   * Ciel de flèches (Volée) : toutes les `interval` s (la Hâte compte), `arrows` flèches (+
+   * `arrowsPerExtra` par niveau de Duplicateur) tombent l'une après l'autre pendant `duration` s
+   * sur des ennemis au hasard à moins de `radius` px de là où était le joueur (à `aimJitter` px
+   * près ; un point au hasard s'il n'y a personne). Chaque flèche tombe en `fall` s et touche
+   * tous les ennemis à `impactRadius` px (× `damageRatio` les dégâts de l'arme, sans recul), puis
+   * reste plantée `stuck` s. Rayons × Taille.
+   */
+  readonly arrowRain?: {
+    readonly interval: number;
+    readonly arrows: number;
+    readonly arrowsPerExtra: number;
+    readonly duration: number;
+    readonly radius: number;
+    readonly aimJitter: number;
+    readonly fall: number;
+    readonly fallHeight: number;
+    readonly impactRadius: number;
+    readonly damageRatio: number;
+    readonly stuck: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -621,7 +642,23 @@ export const WEAPONS = {
         description: '5 flèches · dégâts ×0,6',
         superMutation: {
           name: 'Ciel de flèches',
-          description: '40 flèches · toutes les 4 s · grande zone',
+          description: '24 flèches · toutes les 4 s · grande zone',
+          coded: true,
+          arrowRain: {
+            interval: 4,
+            // 2026-12-03 (retour de jeu : « c'est n'importe quoi ») : 40 → 24 flèches, +8 → +5
+            // par Duplicateur, ×1,25 → ×0,8 : environ −60 % de dégâts par pluie.
+            arrows: 24,
+            arrowsPerExtra: 5,
+            duration: 1.2,
+            radius: 320,
+            aimJitter: 20,
+            fall: 0.35,
+            fallHeight: 220,
+            impactRadius: 28,
+            damageRatio: 0.8,
+            stuck: 0.8,
+          },
         },
         color: '#ffcf6b',
         count: 5,
@@ -1142,3 +1179,5 @@ export const PROJECTILE_POOL_SIZE = 500;
 
 /** Anneaux de flammes du Cœur de soleil en même temps (3 s de vie, une onde toutes les ~1 s) */
 export const MAX_SUN_RINGS = 6;
+/** Flèches du Ciel de flèches en même temps (en chute ou plantées) : 40 + 8 × 3 (Duplicateur) = 64, plus de la marge */
+export const MAX_RAIN_ARROWS = 96;

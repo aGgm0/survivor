@@ -569,3 +569,17 @@ export const JUDGEMENT_LOOK = {
     shadowAlpha: 0.18,
   },
 } as const;
+
+/**
+ * Ciel de flèches (super mutation de la Volée) : flèches du pack ×`scale` (en plus de leur
+ * échelle normale), ombre en chute, flèches plantées (`buried` px dans le sol, penchées de
+ * `tilt` rad par cran, sur 7 crans), fondu des `fadeOut` dernières s.
+ */
+export const RAIN_LOOK = {
+  scale: 1.5,
+  shadowRadius: 7,
+  shadowAlpha: 0.35,
+  buried: 5,
+  tilt: 0.07,
+  fadeOut: 0.25,
+} as const;

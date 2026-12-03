@@ -7,11 +7,14 @@ import {
   type SpriteFrame,
 } from '../core/SpriteAtlas';
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
-import { LANCE_LOOK, SPARK_LOOK } from '../data/feel';
+import { LANCE_LOOK, RAIN_LOOK, SPARK_LOOK } from '../data/feel';
 import { ARROW_FLIGHT_FX, ARROW_SPRITE, BOLT_SPRITE, ENEMY_ANIM_OFFSET } from '../data/sprites';
-import type { ProjectileWeaponDef } from '../data/weapons';
+import { MAX_RAIN_ARROWS, type ProjectileWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
+import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
+import { damageEnemy } from '../systems/damage';
+import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
 import { cooldownStat, scaledCooldown, weaponTint } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
@@ -216,6 +219,221 @@ function diamond(
   ctx.fill();
 }
 
+/** Valeurs par flèche du Ciel de flèches dans `Weapon.rainArrows` : x, y, temps d'impact, tombée */
+const RAIN_STRIDE = 4;
+
+/**
+ * Point visé par une flèche de la pluie : un ennemi au hasard dans la zone (à `aimJitter` px
+ * près), sinon un point au hasard dans le disque. Écrit dans `RAIN_AIM` (rien de créé).
+ */
+const RAIN_AIM = { x: 0, y: 0 };
+function aimRainArrow(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  radius: number,
+  jitter: number,
+): void {
+  const cx = weapon.rainX;
+  const cy = weapon.rainY;
+  const candidates = ctx.candidates;
+  const count = ctx.collisions.queryNeighbors(cx, cy, radius, candidates);
+  const rangeSq = radius * radius;
+  let n = 0;
+  for (let i = 0; i < count; i++) {
+    const e = candidates[i];
+    if (e?.active && !e.untouchable && (e.x - cx) ** 2 + (e.y - cy) ** 2 <= rangeSq) n++;
+  }
+  if (n > 0) {
+    let pick = ctx.rng.int(0, n - 1);
+    for (let i = 0; i < count; i++) {
+      const e = candidates[i];
+      if (!e?.active || e.untouchable || (e.x - cx) ** 2 + (e.y - cy) ** 2 > rangeSq) continue;
+      if (pick-- > 0) continue;
+      const a = ctx.rng.next() * Math.PI * 2;
+      const d = ctx.rng.next() * jitter;
+      RAIN_AIM.x = e.x + Math.cos(a) * d;
+      RAIN_AIM.y = e.y + Math.sin(a) * d;
+      return;
+    }
+  }
+  // Personne : un point au hasard, réparti sur toute la surface du disque.
+  const a = ctx.rng.next() * Math.PI * 2;
+  const d = Math.sqrt(ctx.rng.next()) * radius;
+  RAIN_AIM.x = cx + Math.cos(a) * d;
+  RAIN_AIM.y = cy + Math.sin(a) * d;
+}
+
+/**
+ * Ciel de flèches : lance une pluie toutes les `rainInterval` s (centrée là où est le joueur à
+ * ce moment), lâche ses flèches l'une après l'autre, et fait tomber celles qui arrivent au sol.
+ */
+function updateRain(weapon: Weapon, ctx: WeaponUpdateContext, sizeMult: number): void {
+  const rain = weapon.superMutation?.arrowRain;
+  if (!rain) return;
+  const arrows = weapon.rainArrows;
+  // Impacts : chaque flèche arrivée au sol touche une fois tout ce qui est à sa portée.
+  const impact = rain.impactRadius * sizeMult;
+  const damage = weapon.damage * rain.damageRatio;
+  const candidates = ctx.candidates;
+  for (let i = 0; i < MAX_RAIN_ARROWS; i++) {
+    const o = i * RAIN_STRIDE;
+    if ((arrows[o + 3] ?? 1) !== 0 || ctx.now < (arrows[o + 2] ?? 0)) continue;
+    arrows[o + 3] = 1;
+    const x = arrows[o] ?? 0;
+    const y = arrows[o + 1] ?? 0;
+    ctx.events.onEffect?.('arrowImpact', x, y, impact * 2, Math.PI / 2);
+    const count = ctx.collisions.queryNeighbors(
+      x,
+      y,
+      impact + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
+      candidates,
+    );
+    for (let k = 0; k < count; k++) {
+      const e = candidates[k];
+      if (!e?.active) continue;
+      const touch = impact + e.type.radius;
+      if ((e.x - x) ** 2 + (e.y - y) ** 2 > touch * touch) continue;
+      // Pas de recul : la pluie ne doit pas repousser la horde hors de la zone.
+      damageEnemy(weapon, e, damage, ctx.events, 0, 0, 'direct', 0);
+    }
+  }
+  // Nouvelle pluie
+  weapon.rainTimer -= ctx.dt;
+  if (weapon.rainTimer <= 0 && weapon.rainLeft === 0) {
+    weapon.rainTimer = weapon.rainInterval;
+    weapon.rainLeft = weapon.rainCount;
+    weapon.rainNextAt = ctx.now;
+    weapon.rainX = ctx.x;
+    weapon.rainY = ctx.y;
+    ctx.events.onArrowRain?.();
+  }
+  // Flèches lâchées l'une après l'autre sur la durée de la pluie.
+  const gap = rain.duration / Math.max(1, weapon.rainCount);
+  const radius = rain.radius * sizeMult;
+  while (weapon.rainLeft > 0 && ctx.now >= weapon.rainNextAt) {
+    const slot = freeRainSlot(arrows, ctx.now, rain.stuck);
+    if (slot < 0) break;
+    aimRainArrow(weapon, ctx, radius, rain.aimJitter);
+    const o = slot * RAIN_STRIDE;
+    arrows[o] = RAIN_AIM.x;
+    arrows[o + 1] = RAIN_AIM.y;
+    arrows[o + 2] = ctx.now + rain.fall;
+    arrows[o + 3] = 0;
+    weapon.rainLeft--;
+    weapon.rainNextAt += gap;
+  }
+}
+
+/** Emplacement libre : flèche tombée depuis plus de `stuck` s ; -1 si tout est pris. */
+function freeRainSlot(arrows: Float64Array, now: number, stuck: number): number {
+  for (let i = 0; i < MAX_RAIN_ARROWS; i++) {
+    const o = i * RAIN_STRIDE;
+    if ((arrows[o + 3] ?? 0) !== 0 && now >= (arrows[o + 2] ?? 0) + stuck) return i;
+  }
+  return -1;
+}
+
+/**
+ * Ciel de flèches au sol : ombre de chaque flèche en chute (qui grandit jusqu'à l'impact) et
+ * flèches plantées, un peu penchées, qui s'effacent à la fin.
+ */
+function renderRainGround(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+  fall: number,
+  stuck: number,
+): void {
+  const look = RAIN_LOOK;
+  const arrows = weapon.rainArrows;
+  const frame = rc.sprites?.animation(ARROW_SPRITE.frame)[0];
+  const scale = ARROW_SPRITE.scale * look.scale;
+  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < MAX_RAIN_ARROWS; i++) {
+    const o = i * RAIN_STRIDE;
+    const landAt = arrows[o + 2] ?? -Infinity;
+    const x = arrows[o] ?? 0;
+    const y = arrows[o + 1] ?? 0;
+    const age = rc.time - landAt;
+    if (age >= stuck || !rc.isOnScreen(x, y, 40)) continue;
+    if (age < 0) {
+      // En chute : l'ombre grandit et fonce à l'approche.
+      const p = Math.max(0, 1 + age / fall);
+      ctx.globalAlpha = alpha * look.shadowAlpha * p;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        y,
+        2 + p * look.shadowRadius,
+        (2 + p * look.shadowRadius) * 0.4,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+      continue;
+    }
+    // Plantée : pointe enfoncée de quelques px, penchée selon l'emplacement (fixe), fondu final.
+    ctx.globalAlpha = alpha * Math.min(1, (stuck - age) / look.fadeOut);
+    const tilt = (((i * 37) % 7) - 3) * look.tilt;
+    if (frame && rc.sprites) {
+      const half = (frame.h * scale) / 2;
+      rc.sprites.drawRotated(
+        ctx,
+        frame,
+        x + Math.sin(tilt) * half,
+        y + look.buried - half * Math.cos(tilt),
+        scale,
+        Math.PI + tilt,
+        frame.w / 2,
+      );
+    } else {
+      ctx.strokeStyle = weapon.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - Math.sin(tilt) * 18, y - Math.cos(tilt) * 18);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
+/** Ciel de flèches : flèches en chute, pointe en bas, qui accélèrent jusqu'au sol. */
+function renderRainFalling(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+  fall: number,
+  fallHeight: number,
+): void {
+  const arrows = weapon.rainArrows;
+  const frame = rc.sprites?.animation(ARROW_SPRITE.frame)[0];
+  const scale = ARROW_SPRITE.scale * RAIN_LOOK.scale;
+  for (let i = 0; i < MAX_RAIN_ARROWS; i++) {
+    const o = i * RAIN_STRIDE;
+    const age = rc.time - (arrows[o + 2] ?? -Infinity);
+    if (age >= 0 || age < -fall) continue;
+    const p = 1 + age / fall;
+    // Chute qui accélère : hauteur ∝ 1 - p².
+    const height = fallHeight * (1 - p * p);
+    const x = arrows[o] ?? 0;
+    const y = (arrows[o + 1] ?? 0) - height;
+    if (!rc.isOnScreen(x, y, 40)) continue;
+    if (frame && rc.sprites) {
+      rc.sprites.drawRotated(ctx, frame, x, y - (frame.h * scale) / 2, scale, Math.PI, frame.w / 2);
+    } else {
+      ctx.strokeStyle = weapon.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - 18);
+      ctx.stroke();
+    }
+  }
+}
+
 export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
   init(weapon, def) {
     weapon.cooldown = def.cooldown;
@@ -246,9 +464,16 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
     weapon.explosionRadius = (m?.explosion?.radius ?? 0) * size;
     weapon.pierce = lance?.pierce ?? m?.pierce ?? def.pierce ?? 1;
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
+    const rain = weapon.superMutation?.arrowRain;
+    if (rain) {
+      weapon.rainInterval = scaledCooldown(rain.interval, 0, null, mods);
+      weapon.rainCount = rain.arrows + rain.arrowsPerExtra * (mods.extraCount ?? 0);
+      weapon.rainSize = size;
+    }
   },
 
   update(weapon, def, ctx) {
+    updateRain(weapon, ctx, weapon.rainSize);
     weapon.cooldownTimer -= ctx.dt;
     if (weapon.cooldownTimer > 0) return;
     const target = ctx.findNearest(ctx.x, ctx.y, weapon.range);
@@ -263,8 +488,16 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
     }
   },
 
+  /** Ciel de flèches : ombres des flèches qui tombent et flèches plantées (sous les ennemis). */
+  renderGround(ctx, weapon, _def, rc) {
+    const rain = weapon.superMutation?.arrowRain;
+    if (rain) renderRainGround(ctx, weapon, rc, rain.fall, rain.stuck);
+  },
+
   /** Un halo rond, puis le cœur (sprite orienté, ou disque sans atlas). Un chemin par passe. */
   renderAbove(ctx, weapon, def, rc) {
+    const rain = weapon.superMutation?.arrowRain;
+    if (rain) renderRainFalling(ctx, weapon, rc, rain.fall, rain.fallHeight);
     // Flèches (Arc) : l'effet de vol du pack (en boucle, pointe sur le projectile) ; sans lui,
     // le sprite de flèche de l'atlas ; jamais de halo.
     const flight = def.look === 'arrow' ? rc.effects?.[ARROW_FLIGHT_FX.effect] : undefined;
@@ -322,6 +555,14 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       return [
         ['projectiles', formatNumber(weapon.count)],
         ['étincelles', formatNumber(fireworks.sparks)],
+        cooldownStat(weapon.cooldown),
+      ];
+    }
+    const rain = weapon.superMutation?.arrowRain;
+    if (rain) {
+      return [
+        ['projectiles', formatNumber(weapon.count)],
+        ['flèches / pluie', formatNumber(weapon.rainCount)],
         cooldownStat(weapon.cooldown),
       ];
     }
