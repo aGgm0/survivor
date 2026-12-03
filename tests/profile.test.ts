@@ -34,6 +34,8 @@ function report(overrides: Partial<RunReport> = {}): RunReport {
         mutation: 'frostAura',
         damageBeforeMutation: 0,
         killsBeforeMutation: 0,
+        enchantment: null,
+        superMutation: false,
         short: 'Gv',
         color: '',
         level: 5,
@@ -48,6 +50,8 @@ function report(overrides: Partial<RunReport> = {}): RunReport {
         mutation: null,
         damageBeforeMutation: 0,
         killsBeforeMutation: 0,
+        enchantment: null,
+        superMutation: false,
         short: 'Ta',
         color: '',
         level: 3,
@@ -98,6 +102,8 @@ describe('recordRun', () => {
             mutation,
             damageBeforeMutation: before,
             killsBeforeMutation: before / 100,
+            enchantment: null,
+            superMutation: false,
             short: '',
             color: '',
             level: 5,
@@ -260,6 +266,26 @@ describe('historique des parties', () => {
     expect(entry?.weapons[0]?.icon).toBe('arcaneBolt');
     expect(entry?.weapons[0]?.share).toBe(1);
     expect(entry?.passives).toEqual([{ id: 'power', level: 2 }]);
+  });
+
+  it('enchantement et super mutation gardés et relus ; partie d’avant le bloc F : sans', () => {
+    const profile = recordRun(
+      emptyProfile(),
+      report({
+        weapons: [
+          { ...report().weapons[0]!, enchantment: 'crit', superMutation: true },
+          { ...report().weapons[1]!, enchantment: null, superMutation: false },
+        ],
+      }),
+    );
+    const reread = parseProfile(JSON.parse(JSON.stringify(profile)));
+    const [first, second] = reread.history[0]?.weapons ?? [];
+    expect(first).toMatchObject({ enchantment: 'crit', superMutation: true });
+    expect(second).toMatchObject({ enchantment: null, superMutation: false });
+    const old = parseProfile({
+      history: [{ victory: true, weapons: [{ id: 'sword', enchantment: 'inventé' }] }],
+    });
+    expect(old.history[0]?.weapons[0]).toMatchObject({ enchantment: null, superMutation: false });
   });
 
   it('ancienne sauvegarde sans historique : historique vide', () => {

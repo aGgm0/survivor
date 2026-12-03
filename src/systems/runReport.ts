@@ -13,6 +13,8 @@ export function buildDamageReport(weapons: readonly Weapon[]): WeaponReport[] {
       name: w.mutation ? `★ ${w.displayName}` : w.displayName,
       icon: w.mutation?.id ?? w.def.id,
       mutation: w.mutation?.id ?? null,
+      enchantment: w.enchantment?.id ?? null,
+      superMutation: w.superMutation !== null,
       damageBeforeMutation: w.mutation ? Math.round(w.damageAtMutation) : 0,
       killsBeforeMutation: w.mutation ? w.killsAtMutation : 0,
       short: w.short,

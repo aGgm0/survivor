@@ -10,6 +10,10 @@ export interface WeaponReport {
   readonly icon: string;
   /** id de la mutation de l'arme, null si elle n'est pas mutée (détail du Profil) */
   readonly mutation: string | null;
+  /** id de l'enchantement de l'arme, null : aucun (historique du Profil) */
+  readonly enchantment: string | null;
+  /** Vrai si l'arme a pris sa super mutation (récompense du duel) */
+  readonly superMutation: boolean;
   /** Part de `damage` et `kills` faite avant la mutation (0 sans mutation) */
   readonly damageBeforeMutation: number;
   readonly killsBeforeMutation: number;

@@ -50,6 +50,8 @@ function weaponRun(id: string, kills: number): RunReport {
         mutation: null,
         damageBeforeMutation: 0,
         killsBeforeMutation: 0,
+        enchantment: null,
+        superMutation: false,
         short: 'Au',
         color: '',
         level: 5,

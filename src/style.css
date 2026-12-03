@@ -2617,7 +2617,8 @@ body {
 
 .history-row {
   display: grid;
-  grid-template-columns: 190px 110px 290px 200px 200px 1fr;
+  /* Armes et passifs : 5 + 5 cases (emplacements 5 / 5 depuis le 2026-12-02) */
+  grid-template-columns: 170px 96px 250px 230px 230px 1fr;
   align-items: center;
   gap: 12px;
   padding: 6px 12px;
@@ -2697,8 +2698,40 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 40px;
+  width: 44px;
   white-space: nowrap;
+}
+
+/* Icône d'une arme ou d'un passif de l'historique, avec ses marques (bloc F de la 0.4) */
+.history-icon {
+  position: relative;
+  display: flex;
+}
+
+/* Enchantement : la rune violette des cases du HUD, en haut à droite */
+.history-icon.is-enchanted::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  background: #c4a2ef;
+  transform: rotate(45deg);
+  box-shadow:
+    0 0 0 1px #5b3a86,
+    1px 1px 0 1px #000;
+}
+
+/* Super mutation : petite étoile rouge en haut à gauche */
+.history-icon.is-super::before {
+  content: '★';
+  position: absolute;
+  left: -5px;
+  top: -7px;
+  font: 12px var(--ui-font);
+  color: #ff5a4a;
+  text-shadow: 1px 1px 0 #000;
 }
 
 .history-when {

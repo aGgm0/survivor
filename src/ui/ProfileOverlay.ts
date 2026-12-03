@@ -1,3 +1,4 @@
+import { ENCHANTMENTS } from '../data/enchantments';
 import { CHARACTERS } from '../data/characters';
 import {
   NO_MUTATION,
@@ -298,15 +299,23 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
   // Armes : icône (de la mutation si l'arme est mutée), niveau, part des dégâts.
   const weapons = document.createElement('div');
   weapons.className = 'history-icons';
+  // Enchantement : rune violette sur l'icône ; super mutation : étoile rouge. Noms au survol.
   for (const w of entry.weapons) {
     const slot = document.createElement('div');
     slot.className = 'history-slot';
     const def = WEAPON_LIST.find((d) => d.id === w.id);
-    slot.title = def?.name ?? w.id;
-    slot.append(
-      iconElement(w.icon, w.short),
-      text('span', `${Math.round(w.share * 100)} %`, 'history-slot-value'),
-    );
+    const mutation = def?.mutations?.find((m) => m.id === w.icon);
+    const enchant = ENCHANTMENTS.find((e) => e.id === w.enchantment);
+    const name = w.superMutation
+      ? (mutation?.superMutation.name ?? def?.name)
+      : (mutation?.name ?? def?.name);
+    slot.title = [name ?? w.id, enchant?.name].filter(Boolean).join(' · ');
+    const icon = document.createElement('span');
+    icon.className = 'history-icon';
+    if (enchant) icon.classList.add('is-enchanted');
+    if (w.superMutation) icon.classList.add('is-super');
+    icon.append(iconElement(w.icon, w.short));
+    slot.append(icon, text('span', `${Math.round(w.share * 100)} %`, 'history-slot-value'));
     weapons.append(slot);
   }
 
@@ -316,11 +325,15 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
     const def = PASSIVES.find((d) => d.id === p.id);
     const slot = document.createElement('div');
     slot.className = 'history-slot';
-    slot.title = def?.name ?? p.id;
-    slot.append(
-      iconElement(p.id, def?.short ?? ''),
-      text('span', `niv ${p.level}`, 'history-slot-value'),
+    // Passif dont l'enchantement a été pris : même rune, et son nom au survol
+    const enchant = ENCHANTMENTS.find(
+      (e) => e.passiveId === p.id && entry.weapons.some((w) => w.enchantment === e.id),
     );
+    slot.title = [def?.name ?? p.id, enchant?.name].filter(Boolean).join(' · ');
+    const icon = document.createElement('span');
+    icon.className = enchant ? 'history-icon is-enchanted' : 'history-icon';
+    icon.append(iconElement(p.id, def?.short ?? ''));
+    slot.append(icon, text('span', `niv ${p.level}`, 'history-slot-value'));
     passives.append(slot);
   }
 

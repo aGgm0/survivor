@@ -1,6 +1,7 @@
 // Profil du joueur : statistiques cumulées sur toutes les parties, sauvegardées dans localStorage.
 // Même principe que les réglages (data/settings.ts) : format versionné, relu sans confiance.
 
+import { ENCHANTMENTS } from './enchantments';
 import type { RunReport } from '../types/RunReport';
 import { SHOP_ITEMS } from './shop';
 import { PASSIVES } from './upgrades';
@@ -44,6 +45,10 @@ export interface HistoryWeapon {
   level: number;
   /** Part des dégâts de la partie, de 0 à 1 */
   share: number;
+  /** id de l'enchantement, null : aucun (ou partie jouée avant les enchantements) */
+  enchantment: string | null;
+  /** Super mutation prise (duel gagné) */
+  superMutation: boolean;
 }
 
 /** Résumé d'une partie terminée, pour l'historique du Profil. */
@@ -152,6 +157,8 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
       short: w.short,
       level: w.level,
       share: w.share,
+      enchantment: w.enchantment,
+      superMutation: w.superMutation,
     })),
     passives: report.passives.map((p) => ({ id: p.id, level: p.level })),
   });
@@ -193,6 +200,7 @@ function count(value: unknown): number {
 }
 
 const KNOWN_WEAPON_IDS = new Set(WEAPON_LIST.map((w) => w.id));
+const ENCHANT_IDS = new Set(ENCHANTMENTS.map((e) => e.id));
 /** Icônes possibles d'une arme de l'historique : l'arme ou une de ses mutations */
 const KNOWN_ICON_IDS = new Set(
   WEAPON_LIST.flatMap((w) => [w.id, ...(w.mutations ?? []).map((m) => m.id)]),
@@ -221,6 +229,12 @@ function parseHistoryEntry(raw: unknown): HistoryEntry | null {
         short: typeof w.short === 'string' ? w.short.slice(0, 3) : '',
         level: Math.floor(count(w.level)),
         share: Math.min(1, count(w.share)),
+        // Absents dans une partie enregistrée avant le bloc F : ni enchantement, ni super mutation
+        enchantment:
+          typeof w.enchantment === 'string' && ENCHANT_IDS.has(w.enchantment)
+            ? w.enchantment
+            : null,
+        superMutation: w.superMutation === true,
       });
     }
   }
