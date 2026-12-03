@@ -7,6 +7,7 @@ import { Enemy } from '../src/entities/Enemy';
 import { Weapon } from '../src/entities/Weapon';
 import { damageEnemy, type HitEvents } from '../src/systems/damage';
 import { slowFactor } from '../src/systems/status';
+import { KillEnchantments } from '../src/systems/KillEnchantments';
 import { ENEMY_TYPES as REAL_TYPES, type EnemyType } from '../src/data/enemies';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import {
@@ -205,5 +206,41 @@ describe('effets des enchantements (étape 3)', () => {
     const seen: number[] = [];
     damageEnemy(bolt, e, 120, { onHit: (_e, d) => seen.push(d), onKill: () => {} }, 1, 0);
     expect(seen[0]).toBe(100); // 120 × (1 − 20 / 120)
+  });
+});
+
+describe('effets des enchantements (étape 4)', () => {
+  function weapon(id: string | null): Weapon {
+    const w = new Weapon(WEAPONS.arcaneBolt);
+    w.enchantment = id ? (ENCHANTMENTS.find((e) => e.id === id) ?? null) : null;
+    return w;
+  }
+
+  it("l'arme du coup fatal est notée sur l'ennemi", () => {
+    const w = weapon(null);
+    const e = new Enemy(0);
+    e.spawn(ENEMY_TYPES.fast, 0, 0);
+    damageEnemy(w, e, 1e6, { onHit: () => {}, onKill: () => {} }, 1, 0);
+    expect(e.killedBy).toBe(w);
+    e.spawn(ENEMY_TYPES.fast, 0, 0);
+    expect(e.killedBy).toBeNull();
+  });
+
+  it('Vampirisme : +0,5 PV par kill, 3 PV par seconde de partie au plus', () => {
+    const k = new KillEnchantments();
+    const vamp = weapon('lifesteal');
+    let healed = 0;
+    for (let i = 0; i < 10; i++) healed += k.lifesteal(vamp, 4.2);
+    expect(healed).toBe(3);
+    expect(k.lifesteal(vamp, 5.0)).toBe(0.5); // nouvelle seconde
+    expect(k.lifesteal(weapon(null), 6)).toBe(0);
+    expect(k.lifesteal(null, 6)).toBe(0); // tué sans arme (Bombe)
+  });
+
+  it('Moisson : XP ×1,15 sur les kills de son arme seulement', () => {
+    const k = new KillEnchantments();
+    expect(k.xpMult(weapon('harvest'))).toBe(1.15);
+    expect(k.xpMult(weapon('crit'))).toBe(1);
+    expect(k.xpMult(null)).toBe(1);
   });
 });

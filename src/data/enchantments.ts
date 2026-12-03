@@ -49,6 +49,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Vampirisme',
     description: 'Kill : +0,5 PV · 3 PV/s au plus',
     effect: { kind: 'lifesteal', perKill: 0.5, maxPerSecond: 3 },
+    coded: true,
   },
   {
     id: 'momentum',
@@ -64,6 +65,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Moisson',
     description: 'XP +15 % sur ses kills',
     effect: { kind: 'harvest', xpMult: 1.15 },
+    coded: true,
   },
   {
     id: 'crit',

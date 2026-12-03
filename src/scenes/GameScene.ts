@@ -63,6 +63,7 @@ import { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import { Projectile } from '../entities/Projectile';
 import { Weapon } from '../entities/Weapon';
+import { KillEnchantments } from '../systems/KillEnchantments';
 import { CollisionSystem } from '../systems/CollisionSystem';
 import { DamageNumberSystem } from '../systems/DamageNumberSystem';
 import { EffectsSystem } from '../systems/EffectsSystem';
@@ -207,6 +208,8 @@ export class GameScene implements Scene, Build {
   private readonly projectileSystem: ProjectileSystem;
   /** Zéro absolu : éclats des ennemis gelés tués */
   private readonly shatters: ShatterSystem;
+  /** Vampirisme et Moisson : kills des armes enchantées */
+  private readonly killEnchants = new KillEnchantments();
   private readonly statusSystem: StatusSystem;
   readonly damageNumbers: DamageNumberSystem;
   /** Éclats purement visuels (morts, caisses, level up) */
@@ -857,7 +860,15 @@ export class GameScene implements Scene, Build {
     // Gemme verte (basique) : tirée avec l'aléatoire de la partie, donc reproductible avec la seed.
     const bonusGem = 'bonusGem' in e.type ? e.type.bonusGem : undefined;
     const bonus = bonusGem !== undefined && this.rng.next() < bonusGem.chance;
-    const xp = e.type.xp * e.xpMult * (bonus && bonusGem ? bonusGem.xpMult : 1);
+    // Moisson : plus d'XP sur les kills de l'arme enchantée
+    const xp =
+      e.type.xp *
+      e.xpMult *
+      (bonus && bonusGem ? bonusGem.xpMult : 1) *
+      this.killEnchants.xpMult(e.killedBy);
+    // Vampirisme : quelques PV par kill de l'arme enchantée, plafonnés par seconde
+    const stolen = this.killEnchants.lifesteal(e.killedBy, this.elapsed);
+    if (stolen > 0) this.player.heal(stolen);
     // Pas de gemme vide (le Champion ne rapporte pas d'XP : sa récompense est la super mutation)
     if (xp > 0) this.gems.drop(e.x, e.y, xp, this.player.x, this.player.y, bonus);
     // Une pièce de temps en temps (même aimant que les gemmes). Aléatoire séparé.

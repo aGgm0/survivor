@@ -108,6 +108,8 @@ export function damageEnemy(
   if (executed) events.onExecute?.(enemy, source);
   if (enemy.hp <= 0) {
     if (!prop) source.kills++;
+    // Vampirisme, Moisson : la scène lit l'arme du coup fatal
+    enemy.killedBy = source;
     events.onKill(enemy);
     return;
   }

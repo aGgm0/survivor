@@ -127,6 +127,8 @@ export class Enemy implements Poolable {
   /** Forêt vivante : ronce posée qu'il touche (jusqu'à `forestUntil`) ; s'il meurt dedans, une ronce repousse */
   forestBy: Weapon | null = null;
   forestUntil = -Infinity;
+  /** Arme du coup qui l'a tué (null : pas encore mort, ou tué sans arme : Bombe, explosion…) */
+  killedBy: Weapon | null = null;
   /** Baliste : le carreau qui l'a embroché (null : libre) ; embroché, il est figé et traîné */
   skeweredBy: object | null = null;
   /** Instant (temps de partie, en s) jusqu'auquel il est affiché en blanc (vient d'être touché). */
@@ -330,6 +332,7 @@ export class Enemy implements Poolable {
     this.nextRootAt = 0;
     this.forestBy = null;
     this.forestUntil = -Infinity;
+    this.killedBy = null;
     this.skeweredBy = null;
     this.orbitHitAt.fill(0);
     this.nextAuraHitAt = 0;
