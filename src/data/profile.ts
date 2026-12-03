@@ -28,6 +28,14 @@ export interface VariantStats {
   kills: number;
 }
 
+/**
+ * Cumul d'un enchantement porté : ce que l'arme a fait pendant qu'elle l'avait (`kills`, ...), et
+ * tous ses kills dans ces mêmes parties (`weaponKills`), pour la part « % des kills ».
+ */
+export interface EnchantStats extends VariantStats {
+  weaponKills: number;
+}
+
 /** Cumul pour une arme (mutée ou non, comptée sous l'arme de base). */
 export interface WeaponStats {
   /** Parties terminées avec cette arme dans l'inventaire */
@@ -43,7 +51,7 @@ export interface WeaponStats {
    * Par enchantement porté (id) : ce que l'arme a fait une fois enchantée (bloc F de la 0.4).
    * Vide pour les parties d'avant.
    */
-  enchantments: Record<string, VariantStats>;
+  enchantments: Record<string, EnchantStats>;
 }
 
 /** Une arme dans l'historique : de quoi afficher son icône, son niveau et sa part des dégâts. */
@@ -169,8 +177,16 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
       addVariant(stats.variants, NO_MUTATION, w.damage, w.kills);
     }
     if (w.enchantment) {
-      const d = w.damage - w.damageBeforeEnchant;
-      addVariant(stats.enchantments, w.enchantment, d, w.kills - w.killsBeforeEnchant);
+      const e = (stats.enchantments[w.enchantment] ??= {
+        runs: 0,
+        damage: 0,
+        kills: 0,
+        weaponKills: 0,
+      });
+      e.runs++;
+      e.damage += Math.max(0, w.damage - w.damageBeforeEnchant);
+      e.kills += Math.max(0, w.kills - w.killsBeforeEnchant);
+      e.weaponKills += w.kills;
     }
   }
   profile.history.unshift({
@@ -333,7 +349,7 @@ export function parseProfile(raw: unknown): Profile {
         }
       }
       // Enchantements : seulement ceux qui existent ; absents dans une sauvegarde d'avant
-      const enchantments: Record<string, VariantStats> = {};
+      const enchantments: Record<string, EnchantStats> = {};
       if (isRecord(stats.enchantments)) {
         for (const [key, v] of Object.entries(stats.enchantments)) {
           if (!ENCHANT_IDS.has(key) || !isRecord(v)) continue;
@@ -341,6 +357,7 @@ export function parseProfile(raw: unknown): Profile {
             runs: count(v.runs),
             damage: count(v.damage),
             kills: count(v.kills),
+            weaponKills: count(v.weaponKills),
           };
         }
       }

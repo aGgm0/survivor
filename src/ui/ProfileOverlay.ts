@@ -108,26 +108,38 @@ export class ProfileOverlay {
     return tab;
   }
 
+  /**
+   * Cumuls en tuiles à gros chiffres, comme le bilan de l'écran de fin (variante G2 de
+   * tools/ui/profile-weapon-preview.html), puis l'arme favorite en large avec son icône.
+   */
   private renderSummary(profile: Readonly<Profile>): void {
     const winRate = profile.runs > 0 ? Math.round((profile.victories / profile.runs) * 100) : 0;
-    const favorite = favoriteWeapon(profile);
-    const favoriteName = WEAPON_LIST.find((w) => w.id === favorite)?.name ?? '—';
-    this.summaryEl.replaceChildren(
-      ...[
-        ['Parties', formatNumber(profile.runs)],
-        ['Victoires', `${formatNumber(profile.victories)} (${winRate} %)`],
-        ['Meilleur temps', formatTime(profile.bestTime)],
-        ['Temps total', formatTime(profile.totalTime)],
-        ['Kills totaux', formatNumber(profile.totalKills)],
-        ['Meilleur niveau', formatNumber(profile.bestLevel)],
-        ['Arme favorite', favoriteName],
-      ].map(([label, value]) => {
-        const row = document.createElement('div');
-        row.className = 'profile-row';
-        row.append(text('span', label ?? ''), text('span', value ?? '', 'profile-value'));
-        return row;
-      }),
-    );
+    const victories = `${formatNumber(profile.victories)} victoire${profile.victories > 1 ? 's' : ''}`;
+    const tiles: HTMLElement[] = [
+      summaryTile(formatNumber(profile.runs), 'Parties'),
+      summaryTile(`${winRate} %`, victories),
+      summaryTile(formatTime(profile.bestTime), 'Meilleur temps'),
+      summaryTile(formatNumber(profile.bestLevel), 'Meilleur niveau'),
+      summaryTile(formatNumber(profile.totalKills), 'Kills totaux'),
+      summaryTile(formatHours(profile.totalTime), 'Temps total'),
+    ];
+    const favorite = WEAPON_LIST.find((w) => w.id === favoriteWeapon(profile));
+    const fav = document.createElement('div');
+    fav.className = 'profile-tile is-wide';
+    const body = document.createElement('div');
+    body.className = 'profile-tile-body';
+    body.append(text('span', 'Arme favorite', 'profile-tile-label'));
+    if (favorite) {
+      const runs = profile.weapons[favorite.id]?.runs ?? 0;
+      fav.append(iconElement(favorite.id, favorite.short));
+      body.append(
+        text('span', favorite.name, 'profile-tile-value'),
+        text('span', `${formatNumber(runs)} partie${runs > 1 ? 's' : ''}`, 'profile-tile-label'),
+      );
+    } else body.append(text('span', '—', 'profile-tile-value'));
+    fav.append(body);
+    tiles.push(fav);
+    this.summaryEl.replaceChildren(...tiles);
   }
 
   /** Une carte par arme jouée (icône, nom, cumuls), de la plus jouée à la moins jouée. */
@@ -172,11 +184,14 @@ export class ProfileOverlay {
   }
 
   /**
-   * Détail d'une arme : une colonne par variante (sans mutation, puis chaque mutation) avec son
-   * icône, sa description et ses cumuls. Une variante jamais jouée est grisée.
+   * Détail d'une arme : un tableau en groupes, mêmes colonnes partout (variante B de
+   * tools/ui/profile-weapon-preview.html). Mutations et super mutations s'additionnent jusqu'au
+   * Total ; les enchantements regardent les mêmes kills autrement (pendant qu'elle les portait),
+   * avec leur part des kills de l'arme à la place des dégâts par partie.
    */
   private renderWeaponDetail(def: WeaponDef, profile: Readonly<Profile>): void {
-    const variants = profile.weapons[def.id]?.variants ?? {};
+    const weapon = profile.weapons[def.id];
+    const variants = weapon?.variants ?? {};
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'menu-button profile-detail-back';
@@ -191,34 +206,58 @@ export class ProfileOverlay {
       back,
     );
 
-    const columns = document.createElement('div');
-    columns.className = 'profile-detail-columns';
-    columns.append(
-      variantColumn(def.id, def.short, 'Sans mutation', def.description, variants[NO_MUTATION]),
-      ...(def.mutations ?? []).map((m) => {
-        const col = variantColumn(m.id, m.short, `★ ${m.name}`, m.description, variants[m.id]);
-        // Sa super mutation (récompense du duel), en bas de la colonne
-        col.append(superBlock(m.superMutation.name, variants[superKey(m.id)]));
-        return col;
-      }),
+    // Sans mutation, puis les mutations, les super mutations et le Total, chacun bien à part
+    const table = document.createElement('table');
+    table.className = 'profile-table';
+    table.append(headerRow('Dégâts / partie'));
+    table.append(groupRow('Sans mutation', 'is-base'));
+    table.append(variantRow(def.id, def.short, 'Sans mutation', 'is-base', variants[NO_MUTATION]));
+    table.append(groupRow('Mutations', 'is-mutation'));
+    for (const m of def.mutations ?? []) {
+      table.append(variantRow(m.id, m.short, m.name, 'is-mutation', variants[m.id]));
+    }
+    table.append(groupRow('Super mutations', 'is-super'));
+    for (const m of def.mutations ?? []) {
+      const name = `★★ ${m.superMutation.name}`;
+      table.append(variantRow(m.id, m.short, name, 'is-super', variants[superKey(m.id)]));
+    }
+    // Total de l'arme (toutes ses parties, même celles d'avant le détail)
+    table.append(spacerRow());
+    table.append(variantRow(def.id, def.short, 'Total', 'is-total', weapon));
+
+    // Enchantements : les 10 en vignettes (variante D de la planche), part des kills de l'arme
+    // pendant qu'elle les portait ; ceux jamais portés grisés, le détail au survol
+    const enchants = weapon?.enchantments ?? {};
+    const enchantTitle = document.createElement('div');
+    enchantTitle.className = 'profile-enchant-title';
+    enchantTitle.append(
+      text('span', 'ENCHANTEMENTS', 'profile-enchant-heading'),
+      text('span', '% des kills de l’arme pendant qu’elle les portait', 'profile-weapon-detail'),
     );
-    // Enchantements portés par cette arme : une ligne chacun (ceux jamais portés n'apparaissent pas)
-    const weaponEnchants = profile.weapons[def.id]?.enchantments ?? {};
-    const enchants = document.createElement('div');
-    enchants.className = 'profile-enchants';
-    enchants.append(text('span', 'Enchantements', 'profile-enchants-title'));
-    const taken = ENCHANTMENTS.filter((e) => (weaponEnchants[e.id]?.runs ?? 0) > 0);
-    if (taken.length === 0) {
-      enchants.append(text('span', 'Jamais enchantée', 'profile-weapon-detail'));
+    const chips = document.createElement('div');
+    chips.className = 'profile-enchant-grid';
+    for (const e of ENCHANTMENTS) {
+      const stats = enchants[e.id];
+      const passive = PASSIVES.find((p) => p.id === e.passiveId);
+      const worn = stats !== undefined && stats.runs > 0;
+      const chip = document.createElement('div');
+      chip.className = worn ? 'profile-enchant-chip' : 'profile-enchant-chip is-empty';
+      const from = `${e.name} (de ${passive?.name ?? ''})`;
+      chip.title = worn
+        ? `${from} · ${formatNumber(stats.runs)} partie${stats.runs > 1 ? 's' : ''} · ${formatNumber(stats.kills)} kills · ${formatNumber(Math.round(stats.damage))} dégâts`
+        : `${from} · jamais portée`;
+      const share =
+        worn && stats.weaponKills > 0
+          ? `${Math.round((stats.kills / stats.weaponKills) * 100)} %`
+          : '—';
+      chip.append(
+        iconElement(e.passiveId, passive?.short ?? ''),
+        text('span', e.name, 'profile-enchant-name'),
+        text('span', share, worn ? 'profile-enchant-share' : 'profile-weapon-detail'),
+      );
+      chips.append(chip);
     }
-    for (const e of taken) {
-      const stats = weaponEnchants[e.id];
-      if (!stats) continue;
-      const line = document.createElement('div');
-      line.className = 'profile-enchant';
-      line.append(text('span', `◆ ${e.name}`, 'profile-enchant-name'), statLine(stats));
-      enchants.append(line);
-    }
+
     const note = text(
       'p',
       'Détail compté depuis la 0.3.7, super mutations et enchantements depuis la 0.4 : les parties plus anciennes ne sont que dans le total.',
@@ -227,7 +266,7 @@ export class ProfileOverlay {
     const detail = document.createElement('div');
     detail.className = 'profile-detail';
     detail.style.borderLeftColor = def.color;
-    detail.append(head, columns, enchants, note);
+    detail.append(head, table, enchantTitle, chips, note);
     this.weaponsEl.replaceChildren(detail);
   }
 
@@ -255,58 +294,91 @@ function text(tag: string, content: string, className?: string): HTMLElement {
   return el;
 }
 
-function variantColumn(
+/** Une tuile des cumuls : gros chiffre doré, libellé dessous */
+function summaryTile(value: string, label: string): HTMLElement {
+  const tile = document.createElement('div');
+  tile.className = 'profile-tile';
+  tile.append(text('span', value, 'profile-tile-value'), text('span', label, 'profile-tile-label'));
+  return tile;
+}
+
+/** Temps total en heures : « 2 h 30 » (en minutes:secondes, 150:00 se lisait mal) */
+function formatHours(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
+const COLUMNS = ['Parties', 'Kills', 'Dégâts'];
+
+/** En-tête des colonnes ; `last` : la 4e (dégâts par partie, ou % des kills), `label` à gauche */
+function headerRow(last: string, label = ''): HTMLElement {
+  const tr = document.createElement('tr');
+  tr.className = 'profile-table-head';
+  tr.append(text('th', label, 'profile-table-note'));
+  for (const c of [...COLUMNS, last]) tr.append(text('th', c));
+  return tr;
+}
+
+/** Titre d'un groupe (couleur de sa sorte), sur toute la largeur */
+function groupRow(title: string, kind: string): HTMLElement {
+  const tr = document.createElement('tr');
+  tr.className = `profile-table-group ${kind}`;
+  const td = document.createElement('td');
+  td.textContent = title.toUpperCase();
+  td.colSpan = 5;
+  tr.append(td);
+  return tr;
+}
+
+/** Ligne vide qui sépare le Total des super mutations */
+function spacerRow(): HTMLElement {
+  const tr = document.createElement('tr');
+  tr.className = 'profile-table-spacer';
+  const td = document.createElement('td');
+  td.colSpan = 5;
+  tr.append(td);
+  return tr;
+}
+
+/** Ligne d'une variante : dégâts par partie en dernière colonne ; grisée si jamais jouée */
+function variantRow(
   icon: string,
   short: string,
   name: string,
-  description: string,
+  kind: string,
   stats: VariantStats | undefined,
 ): HTMLElement {
-  const col = document.createElement('div');
-  col.className = stats && stats.runs > 0 ? 'profile-variant' : 'profile-variant is-empty';
-  const title = document.createElement('div');
-  title.className = 'profile-variant-title';
-  title.append(iconElement(icon, short), text('span', name, 'profile-weapon-name'));
-  col.append(title, text('span', description, 'profile-weapon-detail profile-variant-desc'));
-  if (!stats || stats.runs === 0) {
-    col.append(text('span', 'Pas encore jouée', 'profile-weapon-detail'));
-    return col;
-  }
-  const lines: [string, string][] = [
-    ['Parties', formatNumber(stats.runs)],
-    ['Kills', formatNumber(stats.kills)],
-    ['Dégâts', formatNumber(Math.round(stats.damage))],
-    ['Dégâts / partie', formatNumber(Math.round(stats.damage / stats.runs))],
-  ];
-  for (const [label, value] of lines) {
-    const row = document.createElement('div');
-    row.className = 'profile-row';
-    row.append(text('span', label), text('span', value, 'profile-value'));
-    col.append(row);
-  }
-  return col;
+  const perRun = stats && stats.runs > 0 ? formatNumber(Math.round(stats.damage / stats.runs)) : '';
+  return statRow(icon, short, name, kind, stats, perRun);
 }
 
-/** Super mutation d'une mutation : son nom et ses cumuls sur une ligne (grisée si jamais prise). */
-function superBlock(name: string, stats: VariantStats | undefined): HTMLElement {
+function statRow(
+  icon: string,
+  short: string,
+  name: string,
+  kind: string,
+  stats: VariantStats | undefined,
+  last: string,
+): HTMLElement {
   const played = stats !== undefined && stats.runs > 0;
-  const block = document.createElement('div');
-  block.className = played ? 'profile-super' : 'profile-super is-empty';
-  block.append(text('span', `★★ ${name}`, 'profile-super-name'));
-  block.append(
-    played ? statLine(stats) : text('span', 'Pas encore prise', 'profile-weapon-detail'),
-  );
-  return block;
-}
-
-/** « 3 parties · 1 200 kills · 45 000 dégâts » */
-function statLine(stats: VariantStats): HTMLElement {
-  const runs = `${formatNumber(stats.runs)} partie${stats.runs > 1 ? 's' : ''}`;
-  return text(
-    'span',
-    `${runs} · ${formatNumber(stats.kills)} kills · ${formatNumber(Math.round(stats.damage))} dégâts`,
-    'profile-weapon-detail',
-  );
+  const tr = document.createElement('tr');
+  tr.className = played ? `profile-table-row ${kind}` : `profile-table-row ${kind} is-empty`;
+  const label = document.createElement('td');
+  const box = document.createElement('div');
+  box.className = 'profile-table-label';
+  box.append(iconElement(icon, short), text('span', name, 'profile-table-name'));
+  label.append(box);
+  tr.append(label);
+  const cells = played
+    ? [
+        formatNumber(stats.runs),
+        formatNumber(stats.kills),
+        formatNumber(Math.round(stats.damage)),
+        last,
+      ]
+    : ['—', '', '', ''];
+  for (const value of cells) tr.append(text('td', value, 'profile-table-num'));
+  return tr;
 }
 
 function historyRow(entry: HistoryEntry, now: number): HTMLElement {

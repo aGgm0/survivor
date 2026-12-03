@@ -336,7 +336,7 @@ describe('historique des parties', () => {
     expect(stats?.variants.base).toEqual({ runs: 1, damage: 200, kills: 20 });
     expect(stats?.variants.piercingBolt).toEqual({ runs: 1, damage: 400, kills: 40 });
     expect(stats?.variants['super:piercingBolt']).toEqual({ runs: 1, damage: 400, kills: 40 });
-    expect(stats?.enchantments.crit).toEqual({ runs: 1, damage: 600, kills: 60 });
+    expect(stats?.enchantments.crit).toEqual({ runs: 1, damage: 600, kills: 60, weaponKills: 100 });
     // Sauvegarde d'avant : pas d'enchantements ; un enchantement inconnu est ignoré
     const old = parseProfile({
       weapons: { sword: { runs: 2, enchantments: { inventé: { runs: 1 } } } },

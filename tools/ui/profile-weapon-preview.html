@@ -1,0 +1,334 @@
+<!doctype html>
+<!--
+  Planche du Profil (bloc F de la 0.4, 2026-12-03).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/profile-weapon-preview.html
+  Le vrai écran Profil (HTML de index.html, ProfileOverlay, style.css) avec un faux profil.
+  Détail d'une arme : variante D choisie (tableau + vignettes d'enchantements), elle est en jeu.
+  Ici : le panneau des cumuls à gauche, qui « sort un peu du truc » (retour du 2026-12-03).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Profil : détail d'une arme</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        background: #14121a;
+      }
+      .stage .overlay {
+        position: absolute;
+      }
+
+      /* ---------------------------------------------- panneau de gauche */
+      .stage #profile-summary.g-plain {
+        padding: 10px 12px;
+        border: none;
+        border-left: 4px solid var(--ui-gold-dark);
+        border-image: none;
+        background: rgba(0, 0, 0, 0.35);
+        gap: 4px;
+        width: 400px;
+      }
+      .g-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+        font-family: var(--ui-font);
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: var(--ui-gold);
+      }
+      .g-title:first-child {
+        margin-top: 0;
+      }
+      .g-title::after {
+        content: '';
+        flex: 1;
+        height: 2px;
+        background: currentColor;
+        opacity: 0.35;
+      }
+      .g-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 2px 8px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .g-row .g-value {
+        font-family: var(--ui-font);
+        font-size: 16px;
+        color: var(--ui-gold);
+      }
+      .g-sub {
+        color: var(--ui-tan);
+      }
+      .g-fav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border-left: 3px solid var(--fav, var(--ui-tan));
+      }
+      .g-fav .g-value {
+        font-family: var(--ui-font);
+        font-size: 12px;
+        color: var(--ui-gold);
+      }
+      .g-fav-body {
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Tuiles */
+      .g-tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .g-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4px 6px;
+        border-style: solid;
+        border-width: 8px;
+        border-color: var(--ui-charcoal);
+        border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
+        image-rendering: pixelated;
+      }
+      .g-tile.wide {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: center;
+        gap: 10px;
+      }
+      .g-tile .g-value {
+        font-family: var(--ui-font);
+        font-size: 22px;
+        color: var(--ui-gold);
+        text-shadow: 2px 2px 0 #000;
+      }
+      .g-tile.wide .g-value {
+        font-size: 16px;
+      }
+      .g-tile .g-label {
+        color: var(--ui-tan);
+      }
+      .stage #profile-summary.g-framed {
+        width: 420px;
+        padding: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Profil : le panneau des cumuls</h1>
+    <div id="screens"></div>
+    <script type="module">
+      import { ProfileOverlay } from '/src/ui/ProfileOverlay.ts';
+      import { emptyProfile, NO_MUTATION, superKey, favoriteWeapon } from '/src/data/profile.ts';
+      import { WEAPONS, WEAPON_LIST } from '/src/data/weapons.ts';
+      import { iconElement } from '/src/ui/icons.ts';
+      import { formatNumber as fmt } from '/src/ui/formatNumber.ts';
+
+      const DEF = WEAPONS.arcaneBolt;
+      const profile = emptyProfile();
+      Object.assign(profile, {
+        runs: 12,
+        victories: 4,
+        bestTime: 1342,
+        totalTime: 9000,
+        totalKills: 41000,
+        bestLevel: 71,
+      });
+      profile.weapons.arcaneBolt = {
+        runs: 9,
+        damage: 812000,
+        kills: 31000,
+        variants: {
+          [NO_MUTATION]: { runs: 9, damage: 210000, kills: 9000 },
+          piercingBolt: { runs: 5, damage: 400000, kills: 15000 },
+          burstBolt: { runs: 2, damage: 90000, kills: 4000 },
+          [superKey('piercingBolt')]: { runs: 2, damage: 112000, kills: 3000 },
+        },
+        enchantments: {
+          crit: { runs: 3, damage: 150000, kills: 5200, weaponKills: 9100 },
+          echo: { runs: 1, damage: 22000, kills: 900, weaponKills: 3400 },
+          frenzy: { runs: 2, damage: 61000, kills: 2400, weaponKills: 6300 },
+          momentum: { runs: 1, damage: 18000, kills: 700, weaponKills: 2900 },
+        },
+      };
+      profile.weapons.burningAura = {
+        runs: 3,
+        damage: 200000,
+        kills: 8000,
+        variants: {},
+        enchantments: {},
+      };
+
+      function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+      const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+      const hours = (t) =>
+        `${Math.floor(t / 3600)} h ${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}`;
+      const winRate = Math.round((profile.victories / profile.runs) * 100);
+      const fav = WEAPON_LIST.find((w) => w.id === favoriteWeapon(profile));
+      const favRuns = profile.weapons[fav.id].runs;
+
+      function favBlock(cls) {
+        const b = el('div', cls);
+        b.style.setProperty('--fav', fav.color);
+        const body = el('div', 'g-fav-body');
+        body.append(
+          el('span', 'g-sub', 'Arme favorite'),
+          el('span', 'g-value', fav.name),
+          el('span', 'g-sub', `${fmt(favRuns)} parties`),
+        );
+        b.append(iconElement(fav.id, fav.short), body);
+        return b;
+      }
+
+      // G1 : même style que la colonne de droite, en 2 groupes titrés
+      function g1(sum) {
+        sum.className = 'profile-list g-plain';
+        const row = (label, value, sub) => {
+          const r = el('div', 'g-row');
+          const left = el('span', '', label);
+          const right = el('span');
+          right.append(el('span', 'g-value', value));
+          if (sub) right.append(el('span', 'g-sub', `  ${sub}`));
+          r.append(left, right);
+          return r;
+        };
+        sum.replaceChildren(
+          el('div', 'g-title', 'PARTIES'),
+          row('Parties', fmt(profile.runs)),
+          row('Victoires', fmt(profile.victories), `(${winRate} %)`),
+          row('Temps total', hours(profile.totalTime)),
+          el('div', 'g-title', 'RECORDS'),
+          row('Meilleur temps', time(profile.bestTime)),
+          row('Meilleur niveau', fmt(profile.bestLevel)),
+          row('Kills totaux', fmt(profile.totalKills)),
+          favBlock('g-fav'),
+        );
+      }
+
+      function tiles() {
+        const t = el('div', 'g-tiles');
+        const tile = (value, label) => {
+          const d = el('div', 'g-tile');
+          d.append(el('span', 'g-value', value), el('span', 'g-label', label));
+          return d;
+        };
+        t.append(
+          tile(fmt(profile.runs), 'Parties'),
+          tile(`${winRate} %`, `${fmt(profile.victories)} victoires`),
+          tile(time(profile.bestTime), 'Meilleur temps'),
+          tile(fmt(profile.bestLevel), 'Meilleur niveau'),
+          tile(fmt(profile.totalKills), 'Kills totaux'),
+          tile(hours(profile.totalTime), 'Temps total'),
+        );
+        const wide = favBlock('g-tile wide');
+        t.append(wide);
+        return t;
+      }
+
+      // G2 : tuiles comme le bilan de l'écran de fin, sans le grand cadre
+      function g2(sum) {
+        sum.className = 'profile-list g-plain';
+        sum.replaceChildren(tiles());
+      }
+
+      // G3 : les mêmes tuiles dans le grand cadre doré (on garde le cadre des menus)
+      function g3(sum) {
+        sum.className = 'profile-list g-framed';
+        sum.replaceChildren(tiles());
+      }
+
+      const PAGE = await fetch('/index.html').then((r) => r.text());
+      const SOURCE = new DOMParser()
+        .parseFromString(PAGE, 'text/html')
+        .getElementById('profile-overlay').outerHTML;
+
+      function screen(parent, variant, detail) {
+        const frame = el('div', 'frame');
+        const st = el('div', 'stage');
+        st.innerHTML = SOURCE;
+        frame.append(st);
+        parent.append(frame);
+        const g = (id) => st.querySelector(`[id="${id}"]`);
+        const root = g('profile-overlay');
+        root.hidden = false;
+        const o = new ProfileOverlay(
+          root,
+          g('profile-summary'),
+          g('profile-weapons'),
+          g('profile-history'),
+          g('profile-stats'),
+          { stats: g('profile-tab-stats'), history: g('profile-tab-history') },
+          g('profile-back'),
+        );
+        o.show(profile, 'stats');
+        if (detail) o.renderWeaponDetail(DEF, profile);
+        if (variant) variant(g('profile-summary'));
+      }
+
+      function fit() {
+        const k = Math.min(0.75, (document.body.clientWidth - 12) / 1280);
+        document.documentElement.style.setProperty('--k', String(k));
+      }
+      fit();
+      addEventListener('resize', fit);
+
+      const VARIANTS = [
+        [null, 'En jeu maintenant : détail en D, cumuls en tuiles (G2), centrés à gauche'],
+      ];
+      const screens = document.getElementById('screens');
+      for (const [variant, label] of VARIANTS) {
+        screens.append(el('h2', '', label));
+        screen(screens, variant, true);
+        screen(screens, variant, false);
+      }
+    </script>
+  </body>
+</html>
