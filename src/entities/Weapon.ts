@@ -117,6 +117,20 @@ export class Weapon {
    */
   damageAtMutation = 0;
   killsAtMutation = 0;
+  /** Même chose au moment de la super mutation et de l'enchantement (stats du Profil) */
+  damageAtSuper = 0;
+  killsAtSuper = 0;
+  damageAtEnchant = 0;
+  killsAtEnchant = 0;
+
+  /** Donne l'enchantement, en notant où en étaient les dégâts et les kills. */
+  setEnchantment(enchantment: EnchantDef | null): void {
+    if (enchantment && !this.enchantment) {
+      this.damageAtEnchant = this.totalDamage;
+      this.killsAtEnchant = this.kills;
+    }
+    this.enchantment = enchantment;
+  }
 
   /** Donne (ou retire, null) la mutation, en notant où en étaient les dégâts et les kills. */
   setMutation(mutation: MutationDef | null): void {
@@ -134,6 +148,10 @@ export class Weapon {
    * ×2 dégâts provisoire à la place de son effet. Appeler `recompute` ensuite.
    */
   setSuperMutation(superMutation: SuperMutationDef | null): void {
+    if (superMutation && !this.superMutation) {
+      this.damageAtSuper = this.totalDamage;
+      this.killsAtSuper = this.kills;
+    }
     this.superMutation = superMutation;
     this.superDamageMult = superMutation && !superMutation.coded ? DUEL_REWARD.damageMult : 1;
   }

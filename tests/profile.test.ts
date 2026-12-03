@@ -36,6 +36,10 @@ function report(overrides: Partial<RunReport> = {}): RunReport {
         killsBeforeMutation: 0,
         enchantment: null,
         superMutation: false,
+        damageBeforeSuper: 0,
+        killsBeforeSuper: 0,
+        damageBeforeEnchant: 0,
+        killsBeforeEnchant: 0,
         short: 'Gv',
         color: '',
         level: 5,
@@ -52,6 +56,10 @@ function report(overrides: Partial<RunReport> = {}): RunReport {
         killsBeforeMutation: 0,
         enchantment: null,
         superMutation: false,
+        damageBeforeSuper: 0,
+        killsBeforeSuper: 0,
+        damageBeforeEnchant: 0,
+        killsBeforeEnchant: 0,
         short: 'Ta',
         color: '',
         level: 3,
@@ -86,6 +94,7 @@ describe('recordRun', () => {
       damage: 10000,
       kills: 1400,
       variants: { frostAura: { runs: 2, damage: 10000, kills: 1400 } },
+      enchantments: {},
     });
     expect(profile.weapons.arcaneBolt?.runs).toBe(2);
   });
@@ -104,6 +113,10 @@ describe('recordRun', () => {
             killsBeforeMutation: before / 100,
             enchantment: null,
             superMutation: false,
+            damageBeforeSuper: 0,
+            killsBeforeSuper: 0,
+            damageBeforeEnchant: 0,
+            killsBeforeEnchant: 0,
             short: '',
             color: '',
             level: 5,
@@ -179,7 +192,13 @@ describe('parseProfile', () => {
       weapons: { epeeInventee: { runs: 99 }, runicOrbs: { runs: 2 } },
     });
     expect(Object.keys(profile.weapons)).toEqual(['runicOrbs']);
-    expect(profile.weapons.runicOrbs).toEqual({ runs: 2, damage: 0, kills: 0, variants: {} });
+    expect(profile.weapons.runicOrbs).toEqual({
+      runs: 2,
+      damage: 0,
+      kills: 0,
+      variants: {},
+      enchantments: {},
+    });
   });
 
   it('détail par variante relu sans confiance : mutation d’une autre arme ou inventée ignorée', () => {
@@ -286,6 +305,43 @@ describe('historique des parties', () => {
       history: [{ victory: true, weapons: [{ id: 'sword', enchantment: 'inventé' }] }],
     });
     expect(old.history[0]?.weapons[0]).toMatchObject({ enchantment: null, superMutation: false });
+  });
+
+  it('super mutation et enchantement : seulement ce qui est fait après, relu sans confiance', () => {
+    const base = report().weapons[0]!;
+    const profile = recordRun(
+      emptyProfile(),
+      report({
+        weapons: [
+          {
+            ...base,
+            id: 'arcaneBolt',
+            mutation: 'piercingBolt',
+            damage: 1000,
+            kills: 100,
+            damageBeforeMutation: 200,
+            killsBeforeMutation: 20,
+            superMutation: true,
+            damageBeforeSuper: 600,
+            killsBeforeSuper: 60,
+            enchantment: 'crit',
+            damageBeforeEnchant: 400,
+            killsBeforeEnchant: 40,
+          },
+        ],
+      }),
+    );
+    const reread = parseProfile(JSON.parse(JSON.stringify(profile)));
+    const stats = reread.weapons.arcaneBolt;
+    expect(stats?.variants.base).toEqual({ runs: 1, damage: 200, kills: 20 });
+    expect(stats?.variants.piercingBolt).toEqual({ runs: 1, damage: 400, kills: 40 });
+    expect(stats?.variants['super:piercingBolt']).toEqual({ runs: 1, damage: 400, kills: 40 });
+    expect(stats?.enchantments.crit).toEqual({ runs: 1, damage: 600, kills: 60 });
+    // Sauvegarde d'avant : pas d'enchantements ; un enchantement inconnu est ignoré
+    const old = parseProfile({
+      weapons: { sword: { runs: 2, enchantments: { inventé: { runs: 1 } } } },
+    });
+    expect(old.weapons.sword?.enchantments).toEqual({});
   });
 
   it('ancienne sauvegarde sans historique : historique vide', () => {

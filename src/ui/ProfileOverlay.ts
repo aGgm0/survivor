@@ -3,6 +3,7 @@ import { CHARACTERS } from '../data/characters';
 import {
   NO_MUTATION,
   favoriteWeapon,
+  superKey,
   type HistoryEntry,
   type Profile,
   type VariantStats,
@@ -194,19 +195,39 @@ export class ProfileOverlay {
     columns.className = 'profile-detail-columns';
     columns.append(
       variantColumn(def.id, def.short, 'Sans mutation', def.description, variants[NO_MUTATION]),
-      ...(def.mutations ?? []).map((m) =>
-        variantColumn(m.id, m.short, `★ ${m.name}`, m.description, variants[m.id]),
-      ),
+      ...(def.mutations ?? []).map((m) => {
+        const col = variantColumn(m.id, m.short, `★ ${m.name}`, m.description, variants[m.id]);
+        // Sa super mutation (récompense du duel), en bas de la colonne
+        col.append(superBlock(m.superMutation.name, variants[superKey(m.id)]));
+        return col;
+      }),
     );
+    // Enchantements portés par cette arme : une ligne chacun (ceux jamais portés n'apparaissent pas)
+    const weaponEnchants = profile.weapons[def.id]?.enchantments ?? {};
+    const enchants = document.createElement('div');
+    enchants.className = 'profile-enchants';
+    enchants.append(text('span', 'Enchantements', 'profile-enchants-title'));
+    const taken = ENCHANTMENTS.filter((e) => (weaponEnchants[e.id]?.runs ?? 0) > 0);
+    if (taken.length === 0) {
+      enchants.append(text('span', 'Jamais enchantée', 'profile-weapon-detail'));
+    }
+    for (const e of taken) {
+      const stats = weaponEnchants[e.id];
+      if (!stats) continue;
+      const line = document.createElement('div');
+      line.className = 'profile-enchant';
+      line.append(text('span', `◆ ${e.name}`, 'profile-enchant-name'), statLine(stats));
+      enchants.append(line);
+    }
     const note = text(
       'p',
-      'Détail compté depuis la 0.3.7 : les parties plus anciennes ne sont que dans le total.',
+      'Détail compté depuis la 0.3.7, super mutations et enchantements depuis la 0.4 : les parties plus anciennes ne sont que dans le total.',
       'overlay-hint',
     );
     const detail = document.createElement('div');
     detail.className = 'profile-detail';
     detail.style.borderLeftColor = def.color;
-    detail.append(head, columns, note);
+    detail.append(head, columns, enchants, note);
     this.weaponsEl.replaceChildren(detail);
   }
 
@@ -264,6 +285,28 @@ function variantColumn(
     col.append(row);
   }
   return col;
+}
+
+/** Super mutation d'une mutation : son nom et ses cumuls sur une ligne (grisée si jamais prise). */
+function superBlock(name: string, stats: VariantStats | undefined): HTMLElement {
+  const played = stats !== undefined && stats.runs > 0;
+  const block = document.createElement('div');
+  block.className = played ? 'profile-super' : 'profile-super is-empty';
+  block.append(text('span', `★★ ${name}`, 'profile-super-name'));
+  block.append(
+    played ? statLine(stats) : text('span', 'Pas encore prise', 'profile-weapon-detail'),
+  );
+  return block;
+}
+
+/** « 3 parties · 1 200 kills · 45 000 dégâts » */
+function statLine(stats: VariantStats): HTMLElement {
+  const runs = `${formatNumber(stats.runs)} partie${stats.runs > 1 ? 's' : ''}`;
+  return text(
+    'span',
+    `${runs} · ${formatNumber(stats.kills)} kills · ${formatNumber(Math.round(stats.damage))} dégâts`,
+    'profile-weapon-detail',
+  );
 }
 
 function historyRow(entry: HistoryEntry, now: number): HTMLElement {

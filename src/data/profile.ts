@@ -16,6 +16,11 @@ export const HISTORY_SIZE = 5;
 /** Clé de la variante « sans mutation » dans `WeaponStats.variants` */
 export const NO_MUTATION = 'base';
 
+/** Clé de la super mutation d'une mutation dans `WeaponStats.variants` */
+export function superKey(mutationId: string): string {
+  return `super:${mutationId}`;
+}
+
 /** Cumul d'une variante d'arme (sans mutation, ou avec une de ses mutations). */
 export interface VariantStats {
   runs: number;
@@ -34,6 +39,11 @@ export interface WeaponStats {
    * jouées avant la 0.3.7 : elles ne comptent que dans les totaux ci-dessus.
    */
   variants: Record<string, VariantStats>;
+  /**
+   * Par enchantement porté (id) : ce que l'arme a fait une fois enchantée (bloc F de la 0.4).
+   * Vide pour les parties d'avant.
+   */
+  enchantments: Record<string, VariantStats>;
 }
 
 /** Une arme dans l'historique : de quoi afficher son icône, son niveau et sa part des dégâts. */
@@ -125,7 +135,13 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
     if (!profile.challenges.includes(id)) profile.challenges.push(id);
   }
   for (const w of report.weapons) {
-    const stats = (profile.weapons[w.id] ??= { runs: 0, damage: 0, kills: 0, variants: {} });
+    const stats = (profile.weapons[w.id] ??= {
+      runs: 0,
+      damage: 0,
+      kills: 0,
+      variants: {},
+      enchantments: {},
+    });
     stats.runs++;
     stats.damage += w.damage;
     stats.kills += w.kills;
@@ -134,11 +150,27 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
     if (w.mutation) {
       const before = { damage: w.damageBeforeMutation, kills: w.killsBeforeMutation };
       if (before.damage > 0 || before.kills > 0) {
-        addVariant(stats, NO_MUTATION, before.damage, before.kills);
+        addVariant(stats.variants, NO_MUTATION, before.damage, before.kills);
       }
-      addVariant(stats, w.mutation, w.damage - before.damage, w.kills - before.kills);
+      // Super mutation : ce qui suit le duel compte pour elle, plus pour la mutation
+      const end = w.superMutation
+        ? { damage: w.damageBeforeSuper, kills: w.killsBeforeSuper }
+        : { damage: w.damage, kills: w.kills };
+      addVariant(stats.variants, w.mutation, end.damage - before.damage, end.kills - before.kills);
+      if (w.superMutation) {
+        addVariant(
+          stats.variants,
+          superKey(w.mutation),
+          w.damage - end.damage,
+          w.kills - end.kills,
+        );
+      }
     } else {
-      addVariant(stats, NO_MUTATION, w.damage, w.kills);
+      addVariant(stats.variants, NO_MUTATION, w.damage, w.kills);
+    }
+    if (w.enchantment) {
+      const d = w.damage - w.damageBeforeEnchant;
+      addVariant(stats.enchantments, w.enchantment, d, w.kills - w.killsBeforeEnchant);
     }
   }
   profile.history.unshift({
@@ -166,8 +198,14 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
   return profile;
 }
 
-function addVariant(stats: WeaponStats, key: string, damage: number, kills: number): void {
-  const variant = (stats.variants[key] ??= { runs: 0, damage: 0, kills: 0 });
+/** Ajoute une partie à une ligne de détail (variante ou enchantement). */
+function addVariant(
+  into: Record<string, VariantStats>,
+  key: string,
+  damage: number,
+  kills: number,
+): void {
+  const variant = (into[key] ??= { runs: 0, damage: 0, kills: 0 });
   variant.runs++;
   variant.damage += Math.max(0, damage);
   variant.kills += Math.max(0, kills);
@@ -287,10 +325,23 @@ export function parseProfile(raw: unknown): Profile {
       const variants: Record<string, VariantStats> = {};
       if (isRecord(stats.variants)) {
         // Seulement « sans mutation » et les mutations de cette arme (une mutation retirée est ignorée).
-        const known = new Set([NO_MUTATION, ...mutationIds(id)]);
+        const mutations = mutationIds(id);
+        const known = new Set([NO_MUTATION, ...mutations, ...mutations.map(superKey)]);
         for (const [key, v] of Object.entries(stats.variants)) {
           if (!known.has(key) || !isRecord(v)) continue;
           variants[key] = { runs: count(v.runs), damage: count(v.damage), kills: count(v.kills) };
+        }
+      }
+      // Enchantements : seulement ceux qui existent ; absents dans une sauvegarde d'avant
+      const enchantments: Record<string, VariantStats> = {};
+      if (isRecord(stats.enchantments)) {
+        for (const [key, v] of Object.entries(stats.enchantments)) {
+          if (!ENCHANT_IDS.has(key) || !isRecord(v)) continue;
+          enchantments[key] = {
+            runs: count(v.runs),
+            damage: count(v.damage),
+            kills: count(v.kills),
+          };
         }
       }
       profile.weapons[id] = {
@@ -298,6 +349,7 @@ export function parseProfile(raw: unknown): Profile {
         damage: count(stats.damage),
         kills: count(stats.kills),
         variants,
+        enchantments,
       };
     }
   }

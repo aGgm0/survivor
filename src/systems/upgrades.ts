@@ -385,7 +385,7 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
     case 'enchant':
       return; // rien encore : l'arme se choisit sur le 2e écran (GameScene)
     case 'enchantWeapon':
-      choice.weapon.enchantment = choice.enchant;
+      choice.weapon.setEnchantment(choice.enchant);
       return;
     case 'heal':
       build.player.heal(HEAL_UPGRADE.amount);

@@ -17,6 +17,11 @@ export interface WeaponReport {
   /** Part de `damage` et `kills` faite avant la mutation (0 sans mutation) */
   readonly damageBeforeMutation: number;
   readonly killsBeforeMutation: number;
+  /** Même chose avant la super mutation et avant l'enchantement (0 sans eux) */
+  readonly damageBeforeSuper: number;
+  readonly killsBeforeSuper: number;
+  readonly damageBeforeEnchant: number;
+  readonly killsBeforeEnchant: number;
   /** 2 lettres affichées à la place de l'icône si elle manque (pack Raven absent) */
   readonly short: string;
   readonly color: string;

@@ -2845,7 +2845,7 @@ button.profile-weapon:focus-visible {
 
 .profile-detail-columns {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -2875,6 +2875,54 @@ button.profile-weapon:focus-visible {
 .profile-variant-desc {
   white-space: normal;
   min-height: 3.2em;
+}
+
+/* Super mutation, en bas de la colonne de sa mutation (bloc F de la 0.4) */
+.profile-super {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 2px solid #d0303a;
+}
+
+.profile-super.is-empty {
+  opacity: 0.6;
+}
+
+.profile-super-name {
+  font-size: 12px;
+  color: #ff6a55;
+}
+
+/* Ses cumuls passent à la ligne : sinon sa colonne s'élargit et écrase les autres */
+.profile-super .profile-weapon-detail {
+  white-space: normal;
+}
+
+/* Enchantements portés par l'arme, sous les colonnes */
+.profile-enchants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+.profile-enchants-title {
+  font-size: 12px;
+  color: #c4a2ef;
+}
+
+.profile-enchant {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.profile-enchant-name {
+  font-size: 12px;
+  color: #e2c8ff;
 }
 
 .profile-variant .profile-row {
