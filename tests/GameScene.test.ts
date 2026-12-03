@@ -1,3 +1,4 @@
+import { ENCHANTMENTS } from '../src/data/enchantments';
 import { describe, expect, it } from 'vitest';
 import { FURNITURE } from '../src/data/furniture';
 import { makeHeadlessDeps } from '../sim/headlessDeps';
@@ -352,6 +353,7 @@ describe('GameScene — level up', () => {
     const { scene, press } = newScene({ armed: false });
     const aura = new Weapon(WEAPONS.burningAura);
     aura.level = weaponMaxLevel(WEAPONS.burningAura);
+    aura.enchantment = ENCHANTMENTS[0] ?? null; // sinon les passifs au max proposent leur enchantement
     scene.weapons.push(aura);
     // Les autres armes déjà mutées (emplacements pleins) et les passifs au max :
     // il ne reste que les 2 mutations de l'aura dans le tirage.
@@ -360,6 +362,7 @@ describe('GameScene — level up', () => {
       const w = new Weapon(def);
       w.level = weaponFinalLevel(def); // mutée et au niveau 8
       w.mutation = def.mutations?.[0] ?? null;
+      w.enchantment = ENCHANTMENTS[0] ?? null;
       scene.weapons.push(w);
     }
     for (const p of PASSIVES.slice(0, MAX_PASSIVES)) scene.passiveLevels.set(p.id, p.maxLevel);
@@ -381,11 +384,12 @@ describe('GameScene — level up', () => {
 
   it('tout au maximum : les niveaux suivants demandent ×4 d’XP', () => {
     const { scene, press } = newScene({ armed: false });
-    // Tout au max sauf un passif à 4/5, toutes les armes mutées (emplacements pleins).
+    // Tout au max sauf un passif à 4/5, toutes les armes mutées et enchantées (emplacements pleins).
     for (const def of WEAPON_LIST.slice(0, MAX_WEAPONS)) {
       const w = new Weapon(def);
       w.level = weaponFinalLevel(def);
       w.mutation = def.mutations?.[0] ?? null;
+      w.enchantment = ENCHANTMENTS[0] ?? null;
       scene.weapons.push(w);
     }
     // Emplacements de passifs pleins : tous au max sauf Impact à 4/5.

@@ -38,6 +38,9 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
   mutation: { tag: 'Mutation', css: 'choice-mutation' },
   // Niveaux 7 et 8 d'une arme mutée : le cadre de sa mutation
   mutationLevel: { tag: 'Mutation', css: 'choice-mutation' },
+  // Enchantement (passif au niveau max), puis le choix de l'arme qui le reçoit
+  enchant: { tag: 'Enchantement', css: 'choice-enchant' },
+  enchantWeapon: { tag: 'Enchanter', css: 'choice-enchant' },
   heal: { tag: 'Soin', css: 'choice-heal' },
   gold: { tag: 'Or', css: 'choice-gold' },
   // Récompense du donjon du duel : la mise en page des mutations, avec son propre cadre et fond
@@ -70,15 +73,18 @@ export class LevelUpOverlay {
     titleEl.after(this.subtitleEl);
   }
 
-  /** `title` remplace "NIVEAU N" (écran de récompense du duel), `subtitle` s'affiche dessous. */
+  /** `title` remplace "NIVEAU N" (duel, enchantement), `subtitle` s'affiche dessous. */
   show(level: number, choices: readonly ChoiceView[], title?: string, subtitle?: string): void {
     this.clicked = null;
     this.rerollClicked = false;
     this.titleEl.textContent = title ?? `NIVEAU ${level}`;
     this.subtitleEl.textContent = subtitle ?? '';
     this.subtitleEl.hidden = subtitle === undefined;
-    this.el.classList.toggle('overlay-mutation', title !== undefined);
-    if (title !== undefined) {
+    // Mise en scène du duel (titre qui tombe, lueur rouge) : seulement pour les super mutations,
+    // pas pour l'écran de choix de l'arme d'un enchantement (qui a aussi son titre)
+    const duel = choices.some(isSuperCard);
+    this.el.classList.toggle('overlay-mutation', duel);
+    if (duel) {
       // Le titre tombe juste avant la première carte (mêmes durées que les cartes, lues par le CSS)
       const { start, duration, titleLead } = SUPER_CARD_ARRIVAL;
       this.el.style.setProperty('--title-delay', `${start - titleLead}s`);

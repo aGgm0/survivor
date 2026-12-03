@@ -1,0 +1,327 @@
+<!doctype html>
+<!--
+  Planche des cartes d'enchantement (bloc E de la 0.4, 2026-12-03).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/enchant-card-preview.html
+  Les cartes sont construites par le vrai code du jeu (src/ui/LevelUpOverlay.ts) avec le vrai CSS
+  (src/style.css) : seule la classe de variante (ench-a, ench-b, ench-c) est ajoutée ici.
+  Pour chaque variante : le level up (2 cartes Enchantement à côté d'une carte normale), puis le
+  2e écran (choix de l'arme). Une fois la variante choisie, son CSS passe dans style.css.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cartes d'enchantement</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .pair {
+        display: flex;
+        gap: 8px;
+      }
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        background:
+          repeating-linear-gradient(0deg, transparent 0 31px, #1c1a20 31px 32px),
+          repeating-linear-gradient(90deg, transparent 0 31px, #1c1a20 31px 32px), #25222a;
+      }
+      .stage .overlay {
+        position: absolute;
+      }
+
+      /* ------------------------------------------------ communs */
+      .ench-a,
+      .ench-b,
+      .ench-c {
+        position: relative;
+        isolation: isolate;
+        box-shadow: none; /* pas de halo flou (règle du projet) */
+      }
+      .ench-a .choice-title,
+      .ench-b .choice-title,
+      .ench-c .choice-title {
+        color: #e2c8ff;
+        text-shadow: 2px 2px 0 #000;
+      }
+      .ench-a .choice-badge,
+      .ench-b .choice-badge,
+      .ench-c .choice-badge {
+        background: #7a4fc0;
+        color: #f4ecff;
+      }
+      .ench-a .choice-icon,
+      .ench-b .choice-icon,
+      .ench-c .choice-icon {
+        border-color: #c4a2ef;
+        background: #241838;
+      }
+
+      /* ------------------------------------------------ A : grimoire, runes aux coins */
+      .ench-a {
+        background: linear-gradient(180deg, #2e1e48 0%, #1a1328 55%, #120e1a 100%) border-box
+          no-repeat;
+        /* 2e cadre net : trait sombre puis trait lavande */
+        box-shadow:
+          0 0 0 2px #0b0a0e,
+          0 0 0 4px #8a5cc4,
+          0 0 0 6px #0b0a0e;
+      }
+      /* Une rune en losange de pixels à chaque coin */
+      .ench-a::before {
+        content: '';
+        position: absolute;
+        inset: -20px;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(#f4ecff, #f4ecff) 3px 3px / 2px 2px no-repeat,
+          linear-gradient(#a77bdb, #a77bdb) 0 0 / 8px 8px no-repeat,
+          linear-gradient(#f4ecff, #f4ecff) calc(100% - 3px) 3px / 2px 2px no-repeat,
+          linear-gradient(#a77bdb, #a77bdb) 100% 0 / 8px 8px no-repeat,
+          linear-gradient(#f4ecff, #f4ecff) 3px calc(100% - 3px) / 2px 2px no-repeat,
+          linear-gradient(#a77bdb, #a77bdb) 0 100% / 8px 8px no-repeat,
+          linear-gradient(#f4ecff, #f4ecff) calc(100% - 3px) calc(100% - 3px) / 2px 2px no-repeat,
+          linear-gradient(#a77bdb, #a77bdb) 100% 100% / 8px 8px no-repeat;
+      }
+
+      /* ------------------------------------------------ B : grand cadre orné repeint en violet */
+      .ench-b {
+        border-width: 24px;
+        border-image: var(--frame-violet, url('/assets/ui/darkages/panel.png')) 24 / 24px stretch;
+        background: linear-gradient(180deg, #261a3c 0%, #16111f 60%, #0f0c15 100%) border-box
+          no-repeat;
+        padding: 8px 6px;
+      }
+
+      /* ------------------------------------------------ C : runes qui montent doucement */
+      .ench-c {
+        overflow: hidden;
+        background: linear-gradient(180deg, #221833 0%, #14101c 70%) border-box no-repeat;
+      }
+      .ench-c::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -20px;
+        width: 2px;
+        height: 2px;
+        z-index: -1;
+        pointer-events: none;
+        background: #c4a2ef;
+        box-shadow:
+          40px -30px 0 #8a5cc4,
+          40px -32px 0 #8a5cc4,
+          42px -32px 0 #c4a2ef,
+          110px -120px 0 #c4a2ef,
+          112px -122px 0 #8a5cc4,
+          190px -60px 0 #8a5cc4,
+          190px -62px 0 #c4a2ef,
+          70px -210px 0 #c4a2ef,
+          72px -208px 0 #8a5cc4,
+          230px -180px 0 #c4a2ef,
+          150px -290px 0 #8a5cc4,
+          152px -290px 0 #c4a2ef,
+          20px -340px 0 #c4a2ef,
+          250px -320px 0 #8a5cc4,
+          100px -400px 0 #c4a2ef,
+          200px -440px 0 #8a5cc4;
+        animation: runes 6s steps(60, end) infinite;
+      }
+      @keyframes runes {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-120px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ench-c::after {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cartes d'enchantement</h1>
+    <div id="screens"></div>
+    <script type="module">
+      import { LevelUpOverlay } from '/src/ui/LevelUpOverlay.ts';
+
+      const LEVEL_UP = [
+        {
+          kind: 'enchant',
+          title: 'Critique',
+          iconId: 'power',
+          description: '15 % de chances · dégâts ×2,5',
+          levelText: 'de Puissance',
+          changes: [],
+          scope: 'Une arme au choix · ne se change plus',
+        },
+        {
+          kind: 'enchant',
+          title: 'Frénésie',
+          iconId: 'haste',
+          description: 'Délai −15 %',
+          levelText: 'de Hâte',
+          changes: [],
+          scope: 'Une arme au choix · ne se change plus',
+        },
+        {
+          kind: 'weaponLevel',
+          title: 'Épée',
+          iconId: 'sword',
+          description: '',
+          levelText: '',
+          level: 3,
+          maxLevel: 8,
+          changes: [{ label: 'arc', before: '200°', after: '240°' }],
+          scope: 'Physique · Mêlée · direction de marche',
+        },
+      ];
+      const PICK = [
+        ['Trait arcanique', 'arcaneBolt', 'Magique · Projectile · vise le plus proche'],
+        ['Épée', 'sword', 'Physique · Mêlée · direction de marche'],
+        ['Orbes runiques', 'runicOrbs', 'Magique · Orbite · autour de toi'],
+      ].map(([title, iconId, scope]) => ({
+        kind: 'enchantWeapon',
+        title,
+        iconId,
+        description: '15 % de chances · dégâts ×2,5',
+        levelText: 'Critique',
+        changes: [],
+        scope,
+      }));
+
+      const VARIANTS = [
+        ['', 'En jeu : B + C (choisi le 2026-12-03), classe du jeu seule'],
+        ['ench-a', 'A · Grimoire : fond violet profond, 2e cadre lavande, une rune à chaque coin'],
+        ['ench-b', 'B · Grand cadre orné des menus repeint en violet (entre la mutation et le duel)'],
+        ['ench-c', 'C · Runes : cadre Kenney violet, fond sombre, runes qui montent doucement'],
+      ];
+
+      // Grand cadre orné : chaque couleur du pack → violet ; intérieur rendu transparent
+      const TO_VIOLET = {
+        fbd693: 'f0e2ff',
+        c99c61: 'c4a2ef',
+        a37e37: '9468d0',
+        '9b6526': '7448ae',
+        '6c451f': '4c2a7c',
+        '56210c': '2a1442',
+        '15202f': '1a1226',
+        '406c91': 'd8c8f0',
+        '454c67': '8a7aa8',
+        '00032d': '0c0614',
+      };
+      async function violetFrame() {
+        const img = new Image();
+        img.src = '/assets/ui/darkages/panel.png';
+        await img.decode();
+        const c = document.createElement('canvas');
+        const w = (c.width = img.width);
+        const h = (c.height = img.height);
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, w, h);
+        const d = data.data;
+        const start = ((h >> 1) * w + (w >> 1)) * 4;
+        const key = [d[start], d[start + 1], d[start + 2]];
+        const same = (i) =>
+          d[i + 3] > 0 && d[i] === key[0] && d[i + 1] === key[1] && d[i + 2] === key[2];
+        const stack = [(h >> 1) * w + (w >> 1)];
+        while (stack.length) {
+          const p = stack.pop();
+          if (!same(p * 4)) continue;
+          d[p * 4 + 3] = 0;
+          const x = p % w;
+          if (x > 0) stack.push(p - 1);
+          if (x < w - 1) stack.push(p + 1);
+          if (p >= w) stack.push(p - w);
+          if (p < w * (h - 1)) stack.push(p + w);
+        }
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const hex = [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+          const to = TO_VIOLET[hex];
+          if (!to) continue;
+          d[i] = parseInt(to.slice(0, 2), 16);
+          d[i + 1] = parseInt(to.slice(2, 4), 16);
+          d[i + 2] = parseInt(to.slice(4, 6), 16);
+        }
+        g.putImageData(data, 0, 0);
+        document.documentElement.style.setProperty('--frame-violet', `url(${c.toDataURL()})`);
+      }
+
+      function screen(parent, variant, cards, title, subtitle) {
+        const frame = document.createElement('div');
+        frame.className = 'frame';
+        frame.innerHTML = `<div class="stage"><div id="levelup-overlay" class="overlay overlay-levelup">
+            <p id="levelup-title" class="overlay-title"></p>
+            <div id="levelup-choices" class="choices"></div>
+            <button type="button" class="menu-button levelup-reroll" hidden></button>
+          </div></div>`;
+        parent.append(frame);
+        const root = frame.querySelector('.overlay');
+        const overlay = new LevelUpOverlay(
+          root,
+          root.querySelector('.overlay-title'),
+          root.querySelector('.choices'),
+          root.querySelector('button.levelup-reroll'),
+        );
+        overlay.show(42, cards, title, subtitle);
+        overlay.hideReroll();
+        if (!variant) return;
+        for (const card of root.querySelectorAll('.choice-enchant')) card.classList.add(variant);
+      }
+
+      function fit() {
+        const k = Math.min(0.5, (document.body.clientWidth - 12) / 2 / 1280);
+        document.documentElement.style.setProperty('--k', String(k));
+      }
+      fit();
+      addEventListener('resize', fit);
+      await violetFrame().catch(() => {});
+      const screens = document.getElementById('screens');
+      for (const [variant, label] of VARIANTS) {
+        const h2 = document.createElement('h2');
+        h2.textContent = label;
+        const pair = document.createElement('div');
+        pair.className = 'pair';
+        screens.append(h2, pair);
+        screen(pair, variant, LEVEL_UP);
+        screen(pair, variant, PICK, 'ENCHANTEMENT', 'Choisis l’arme : Critique');
+      }
+    </script>
+  </body>
+</html>

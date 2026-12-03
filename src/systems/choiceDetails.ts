@@ -132,6 +132,17 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
         scope: `${choice.passive.scope}${slot}`,
       };
     }
+    case 'enchant':
+      return {
+        changes: [],
+        scope: 'Une arme au choix · ne se change plus',
+      };
+    // Pas de crans : enchanter ne change pas le niveau de l'arme (le nom de l'enchantement à la place)
+    case 'enchantWeapon':
+      return {
+        changes: [],
+        scope: weaponScope(choice.weapon.def),
+      };
     case 'heal': {
       const { hp, maxHp } = build.player;
       return {

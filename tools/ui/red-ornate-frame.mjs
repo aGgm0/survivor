@@ -1,7 +1,7 @@
 /* global console, process */
-// Cadre des cartes de super mutation (variante D2 choisie le 2026-12-02 sur la planche
-// tools/ui/super-card-preview.html) : le grand cadre orné du pack Dark Ages UI repeint en rouge,
-// chaîne en or, intérieur transparent. `node tools/ui/red-ornate-frame.mjs` (après
+// Cadres ornés repeints, intérieur transparent : super mutation (variante D2 choisie le 2026-12-02
+// sur tools/ui/super-card-preview.html : rouge, chaîne en or) et enchantement (B + C choisis le
+// 2026-12-03 sur tools/ui/enchant-card-preview.html : violet, chaîne argentée). `node tools/ui/red-ornate-frame.mjs` (après
 // slice-darkages.mjs, qui écrit panel.png).
 // Licence du pack : fichiers à ne pas redistribuer. Le résultat reste donc dans
 // public/assets/ui/darkages/, ignoré par git ; seul le zip itch l'emporte.
@@ -13,14 +13,13 @@ import { readPng, writePng } from './png.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = join(ROOT, 'public', 'assets', 'ui', 'darkages');
 const SOURCE = join(DIR, 'panel.png');
-const OUT = join(DIR, 'panel-red.png');
 
 /**
  * Chaque couleur du cadre (relevées une à une dans panel.png : 13 couleurs en tout) → sa
  * nouvelle couleur. Repeindre couleur par couleur garde le dessin au pixel près ; seules les
  * teintes changent. Les couleurs absentes de la table (noir, ombres) restent telles quelles.
  */
-const RECOLOR = {
+const RED = {
   // ornements or → rouge, du reflet à l'ombre
   fbd693: 'ff9a7a',
   c99c61: 'e0443a',
@@ -35,32 +34,53 @@ const RECOLOR = {
   '00032d': '2a1806',
 };
 
+/** Enchantement : ornements or → violet runique, chaîne bleue → argent lavande */
+const VIOLET = {
+  fbd693: 'f0e2ff',
+  c99c61: 'c4a2ef',
+  a37e37: '9468d0',
+  '9b6526': '7448ae',
+  '6c451f': '4c2a7c',
+  '56210c': '2a1442',
+  '15202f': '1a1226',
+  '406c91': 'd8c8f0',
+  '454c67': '8a7aa8',
+  '00032d': '0c0614',
+};
+
 if (!existsSync(SOURCE)) {
   console.error(`${SOURCE} introuvable : lancer d'abord node tools/ui/slice-darkages.mjs`);
   process.exit(1);
 }
 
-const image = readPng(SOURCE);
-const { width: w, height: h, data: d } = image;
-clearInterior();
-for (let i = 0; i < d.length; i += 4) {
-  if (d[i + 3] === 0) continue;
-  const hex = [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
-  const to = RECOLOR[hex];
-  if (!to) continue;
-  d[i] = parseInt(to.slice(0, 2), 16);
-  d[i + 1] = parseInt(to.slice(2, 4), 16);
-  d[i + 2] = parseInt(to.slice(4, 6), 16);
+for (const [name, table] of [
+  ['panel-red.png', RED],
+  ['panel-violet.png', VIOLET],
+]) {
+  const image = readPng(SOURCE);
+  const { width, height, data } = image;
+  clearInterior(data, width, height);
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
+    const hex = [data[i], data[i + 1], data[i + 2]]
+      .map((v) => v.toString(16).padStart(2, '0'))
+      .join('');
+    const to = table[hex];
+    if (!to) continue;
+    data[i] = parseInt(to.slice(0, 2), 16);
+    data[i + 1] = parseInt(to.slice(2, 4), 16);
+    data[i + 2] = parseInt(to.slice(4, 6), 16);
+  }
+  writePng(join(DIR, name), image);
+  console.log(`${name} : ${width} × ${height} px`);
 }
-writePng(OUT, image);
-console.log(`panel-red.png : ${w} × ${h} px`);
 
 /**
  * L'intérieur gris-vert du pack devient transparent, pour laisser voir le fond de la carte :
  * remplissage depuis le centre, seulement les pixels de la couleur exacte du centre et reliés à
  * lui (les pixels de cette couleur dans le cadre lui-même ne sont pas touchés).
  */
-function clearInterior() {
+function clearInterior(d, w, h) {
   const center = (h >> 1) * w + (w >> 1);
   const key = d.slice(center * 4, center * 4 + 3);
   const stack = [center];

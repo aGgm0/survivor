@@ -118,6 +118,11 @@ export class Hud {
           const lvl = box.querySelector('.slot-level');
           if (lvl) lvl.textContent = w.level > 6 ? `★${w.level}` : '★';
         }
+        // Arme enchantée : rune violette, et le nom de l'enchantement au survol
+        if (w.enchantment) {
+          box.classList.add('slot-enchanted');
+          box.title += ` · ${w.enchantment.name}`;
+        }
         return box;
       }),
     );

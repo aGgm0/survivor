@@ -1,0 +1,121 @@
+// Enchantements (0.4, bloc E ; fiche validée le 2026-12-03, « ok reco » + Écho pour le
+// Duplicateur) : un passif au niveau max enchante UNE arme au choix. L'effet dépend du passif
+// seul et passe par des stats communes à toutes les armes. Un seul enchantement par arme.
+
+/** Ce que fait un enchantement (un seul effet chacun) */
+export type EnchantEffect =
+  /** Chaque kill de l'arme soigne `perKill` PV, au plus `maxPerSecond` PV/s */
+  | { readonly kind: 'lifesteal'; readonly perKill: number; readonly maxPerSecond: number }
+  /** Dégâts ×`damageMult` quand le joueur bouge */
+  | { readonly kind: 'momentum'; readonly damageMult: number }
+  /** XP ×`xpMult` sur les ennemis que l'arme tue */
+  | { readonly kind: 'harvest'; readonly xpMult: number }
+  /** `chance` de faire ×`mult` */
+  | { readonly kind: 'crit'; readonly chance: number; readonly mult: number }
+  /** Délai de l'arme ×`cooldownMult` */
+  | { readonly kind: 'frenzy'; readonly cooldownMult: number }
+  /** Fige `duration` s, au plus une fois toutes les `cooldown` s par ennemi (ni élites ni boss) */
+  | { readonly kind: 'stun'; readonly duration: number; readonly cooldown: number }
+  /** Taille de l'arme ×`sizeMult` */
+  | { readonly kind: 'giant'; readonly sizeMult: number }
+  /** Ralentit de `amount` pendant `duration` s */
+  | { readonly kind: 'snare'; readonly amount: number; readonly duration: number }
+  /** `chance` qu'un coup frappe une 2e fois, ×`damageMult`, sans recul (jamais en chaîne) */
+  | { readonly kind: 'echo'; readonly chance: number; readonly damageMult: number }
+  /** Chaque coup retire `amount` aux résistances, jusqu'à `max`, pendant `duration` s */
+  | {
+      readonly kind: 'armorBreak';
+      readonly amount: number;
+      readonly max: number;
+      readonly duration: number;
+    };
+
+export interface EnchantDef {
+  readonly id: string;
+  /** Le passif (au niveau max) qui donne cet enchantement */
+  readonly passiveId: string;
+  readonly name: string;
+  /** Stats seulement, séparées par « · » (comme les autres cartes) */
+  readonly description: string;
+  readonly effect: EnchantEffect;
+  /** Effet branché dans le jeu ; absent : la carte existe, l'effet pas encore */
+  readonly coded?: true;
+}
+
+export const ENCHANTMENTS: readonly EnchantDef[] = [
+  {
+    id: 'lifesteal',
+    passiveId: 'vitality',
+    name: 'Vampirisme',
+    description: 'Kill : +0,5 PV · 3 PV/s au plus',
+    effect: { kind: 'lifesteal', perKill: 0.5, maxPerSecond: 3 },
+  },
+  {
+    id: 'momentum',
+    passiveId: 'swiftness',
+    name: 'Élan',
+    description: 'Dégâts +20 % en mouvement',
+    effect: { kind: 'momentum', damageMult: 1.2 },
+  },
+  {
+    id: 'harvest',
+    passiveId: 'attraction',
+    name: 'Moisson',
+    description: 'XP +15 % sur ses kills',
+    effect: { kind: 'harvest', xpMult: 1.15 },
+  },
+  {
+    id: 'crit',
+    passiveId: 'power',
+    name: 'Critique',
+    description: '15 % de chances · dégâts ×2,5',
+    effect: { kind: 'crit', chance: 0.15, mult: 2.5 },
+  },
+  {
+    id: 'frenzy',
+    passiveId: 'haste',
+    name: 'Frénésie',
+    description: 'Délai −15 %',
+    effect: { kind: 'frenzy', cooldownMult: 0.85 },
+  },
+  {
+    id: 'stun',
+    passiveId: 'impact',
+    name: 'Étourdissement',
+    description: 'Fige 0,3 s · 1 fois / 2 s par ennemi',
+    effect: { kind: 'stun', duration: 0.3, cooldown: 2 },
+  },
+  {
+    id: 'giant',
+    passiveId: 'size',
+    name: 'Gigantisme',
+    description: 'Taille +25 %',
+    effect: { kind: 'giant', sizeMult: 1.25 },
+  },
+  {
+    id: 'snare',
+    passiveId: 'velocity',
+    name: 'Entrave',
+    description: 'Ralentit 20 % · 1 s',
+    effect: { kind: 'snare', amount: 0.2, duration: 1 },
+  },
+  {
+    id: 'echo',
+    passiveId: 'duplicator',
+    name: 'Écho',
+    description: '25 % de chances · 2e coup ×0,6',
+    effect: { kind: 'echo', chance: 0.25, damageMult: 0.6 },
+  },
+  {
+    id: 'armorBreak',
+    passiveId: 'penetration',
+    name: 'Brise-armure',
+    description: 'Résistances −10 par coup · −30 au plus · 3 s',
+    effect: { kind: 'armorBreak', amount: 10, max: 30, duration: 3 },
+  },
+];
+
+/** L'enchantement d'un passif (par l'id du passif) */
+export const ENCHANT_BY_PASSIVE: ReadonlyMap<string, EnchantDef> = new Map(
+  ENCHANTMENTS.map((e) => [e.passiveId, e]),
+);

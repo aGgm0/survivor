@@ -403,6 +403,21 @@ body {
   background: var(--dmg-magical);
 }
 
+/* Arme enchantée : petite rune violette en losange de pixels, en haut à droite de sa case */
+.slot-enchanted::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  width: 6px;
+  height: 6px;
+  background: #c4a2ef;
+  transform: rotate(45deg);
+  box-shadow:
+    0 0 0 1px #5b3a86,
+    1px 1px 0 1px #000;
+}
+
 .slot-mutated {
   filter: drop-shadow(0 0 4px var(--ui-gold));
 }
@@ -1114,6 +1129,159 @@ body {
   box-shadow: 0 0 18px rgba(220, 196, 124, 0.35);
 }
 
+/*
+ * Enchantement (0.4, B + C choisis le 2026-12-03 sur tools/ui/enchant-card-preview.html) : grand
+ * cadre orné repeint en violet (node tools/ui/red-ornate-frame.mjs), fond violet sombre et petites
+ * runes en carrés de 2 px qui montent doucement. Même boucle sans raccord que les braises des
+ * super mutations : motif de 240 px répété 3 fois, qui monte d'exactement 240 px par tour.
+ */
+.choice-enchant {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-width: 24px;
+  border-color: #7448ae;
+  border-image: url('/assets/ui/darkages/panel-violet.png') 24 / 24px stretch;
+  background: linear-gradient(180deg, #261a3c 0%, #16111f 60%, #0f0c15 100%) border-box no-repeat;
+  box-shadow: none;
+  padding: 8px 6px;
+}
+
+.choice-enchant .choice-badge {
+  padding: 4px 8px;
+  background: #7a4fc0;
+  color: #f4ecff;
+}
+
+.choice-enchant .choice-icon {
+  border-color: #c4a2ef;
+  background: #241838;
+}
+
+.choice-enchant .choice-title {
+  color: #e2c8ff;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.choice-enchant::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -248px;
+  width: 2px;
+  height: 2px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.7;
+  box-shadow:
+    24px -14px 0 #c4a2ef,
+    28px -14px 0 #c4a2ef,
+    26px -16px 0 #c4a2ef,
+    26px -18px 0 #c4a2ef,
+    196px -30px 0 #8a5cc4,
+    196px -32px 0 #8a5cc4,
+    196px -34px 0 #8a5cc4,
+    120px -62px 0 #f0e2ff,
+    118px -64px 0 #f0e2ff,
+    122px -64px 0 #f0e2ff,
+    120px -66px 0 #f0e2ff,
+    244px -96px 0 #c4a2ef,
+    246px -96px 0 #c4a2ef,
+    246px -98px 0 #c4a2ef,
+    246px -100px 0 #c4a2ef,
+    62px -118px 0 #8a5cc4,
+    60px -122px 0 #8a5cc4,
+    62px -122px 0 #8a5cc4,
+    64px -122px 0 #8a5cc4,
+    170px -150px 0 #c4a2ef,
+    174px -150px 0 #c4a2ef,
+    172px -152px 0 #c4a2ef,
+    172px -154px 0 #c4a2ef,
+    12px -186px 0 #f0e2ff,
+    14px -186px 0 #f0e2ff,
+    14px -188px 0 #f0e2ff,
+    14px -190px 0 #f0e2ff,
+    132px -212px 0 #c4a2ef,
+    132px -214px 0 #c4a2ef,
+    132px -216px 0 #c4a2ef,
+    24px -254px 0 #c4a2ef,
+    28px -254px 0 #c4a2ef,
+    26px -256px 0 #c4a2ef,
+    26px -258px 0 #c4a2ef,
+    196px -270px 0 #8a5cc4,
+    196px -272px 0 #8a5cc4,
+    196px -274px 0 #8a5cc4,
+    120px -302px 0 #f0e2ff,
+    118px -304px 0 #f0e2ff,
+    122px -304px 0 #f0e2ff,
+    120px -306px 0 #f0e2ff,
+    244px -336px 0 #c4a2ef,
+    246px -336px 0 #c4a2ef,
+    246px -338px 0 #c4a2ef,
+    246px -340px 0 #c4a2ef,
+    62px -358px 0 #8a5cc4,
+    60px -362px 0 #8a5cc4,
+    62px -362px 0 #8a5cc4,
+    64px -362px 0 #8a5cc4,
+    170px -390px 0 #c4a2ef,
+    174px -390px 0 #c4a2ef,
+    172px -392px 0 #c4a2ef,
+    172px -394px 0 #c4a2ef,
+    12px -426px 0 #f0e2ff,
+    14px -426px 0 #f0e2ff,
+    14px -428px 0 #f0e2ff,
+    14px -430px 0 #f0e2ff,
+    132px -452px 0 #c4a2ef,
+    132px -454px 0 #c4a2ef,
+    132px -456px 0 #c4a2ef,
+    24px -494px 0 #c4a2ef,
+    28px -494px 0 #c4a2ef,
+    26px -496px 0 #c4a2ef,
+    26px -498px 0 #c4a2ef,
+    196px -510px 0 #8a5cc4,
+    196px -512px 0 #8a5cc4,
+    196px -514px 0 #8a5cc4,
+    120px -542px 0 #f0e2ff,
+    118px -544px 0 #f0e2ff,
+    122px -544px 0 #f0e2ff,
+    120px -546px 0 #f0e2ff,
+    244px -576px 0 #c4a2ef,
+    246px -576px 0 #c4a2ef,
+    246px -578px 0 #c4a2ef,
+    246px -580px 0 #c4a2ef,
+    62px -598px 0 #8a5cc4,
+    60px -602px 0 #8a5cc4,
+    62px -602px 0 #8a5cc4,
+    64px -602px 0 #8a5cc4,
+    170px -630px 0 #c4a2ef,
+    174px -630px 0 #c4a2ef,
+    172px -632px 0 #c4a2ef,
+    172px -634px 0 #c4a2ef,
+    12px -666px 0 #f0e2ff,
+    14px -666px 0 #f0e2ff,
+    14px -668px 0 #f0e2ff,
+    14px -670px 0 #f0e2ff,
+    132px -692px 0 #c4a2ef,
+    132px -694px 0 #c4a2ef,
+    132px -696px 0 #c4a2ef;
+  animation: enchant-runes 12s steps(240, end) infinite;
+}
+
+@keyframes enchant-runes {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-240px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice-enchant::after {
+    animation: none;
+  }
+}
+
 /* L'étiquette prend la couleur de la carte */
 .choice-weapon .choice-key {
   color: var(--ui-blue);
@@ -1125,6 +1293,10 @@ body {
 
 .choice-heal .choice-key {
   color: var(--ui-red);
+}
+
+.choice-enchant .choice-key {
+  color: #c4a2ef;
 }
 
 /* Carte « +10 or » (tout est au maximum) : cadre doré, comme les mutations, sans leur lueur */
@@ -1942,6 +2114,10 @@ body {
 .choice-gold,
 .choice-mutation {
   --kind: var(--ui-gold);
+}
+
+.choice-enchant {
+  --kind: #c4a2ef;
 }
 
 /* Les cartes arrivent une par une, par à-coups (comme un sprite, pas un fondu de site web) */

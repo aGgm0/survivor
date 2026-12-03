@@ -1,5 +1,6 @@
 import type { DamageType } from '../data/combat';
 import type { Rng } from '../core/math';
+import { ENCHANT_BY_PASSIVE, type EnchantDef } from '../data/enchantments';
 import { PLAYER_BASE } from '../data/player';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
 import {
@@ -30,6 +31,10 @@ export type UpgradeChoice = {
   | { readonly kind: 'newWeapon'; readonly def: WeaponDef }
   | { readonly kind: 'mutation'; readonly weapon: Weapon; readonly mutation: MutationDef }
   | { readonly kind: 'passive'; readonly passive: PassiveDef }
+  /** Passif au niveau max : son enchantement (l'arme se choisit sur un 2e écran) */
+  | { readonly kind: 'enchant'; readonly passive: PassiveDef; readonly enchant: EnchantDef }
+  /** 2e écran d'un enchantement : l'arme qui le reçoit */
+  | { readonly kind: 'enchantWeapon'; readonly weapon: Weapon; readonly enchant: EnchantDef }
   | { readonly kind: 'heal' }
   | { readonly kind: 'gold' }
 );
@@ -45,7 +50,10 @@ export function choiceIconId(choice: UpgradeChoice): string | undefined {
     case 'mutation':
       return choice.mutation.id;
     case 'passive':
+    case 'enchant':
       return choice.passive.id;
+    case 'enchantWeapon':
+      return choice.weapon.mutation?.id ?? choice.weapon.def.id;
     case 'heal':
     case 'gold':
       return choice.kind;
@@ -136,7 +144,48 @@ export function availableUpgrades(build: Build): UpgradeChoice[] {
       levelText: level === 0 ? 'Nouveau' : `Niv ${level + 1}`,
     });
   }
+  options.push(...enchantChoices(build));
   return options;
+}
+
+/**
+ * Enchantements possibles : un passif au niveau max dont l'enchantement n'est sur aucune arme,
+ * tant qu'une arme n'en a pas (un seul par arme, et chaque passif n'en donne qu'un).
+ */
+function enchantChoices(build: Build): UpgradeChoice[] {
+  if (!build.weapons.some((w) => w.enchantment === null)) return [];
+  const choices: UpgradeChoice[] = [];
+  for (const passive of PASSIVES) {
+    if ((build.passiveLevels.get(passive.id) ?? 0) < passive.maxLevel) continue;
+    const enchant = ENCHANT_BY_PASSIVE.get(passive.id);
+    if (!enchant || build.weapons.some((w) => w.enchantment === enchant)) continue;
+    choices.push({
+      kind: 'enchant',
+      passive,
+      enchant,
+      title: enchant.name,
+      description: enchant.description,
+      levelText: `de ${passive.name}`,
+    });
+  }
+  return choices;
+}
+
+/** 2e écran d'un enchantement : une carte par arme qui n'en a pas encore. */
+export function enchantWeaponChoices(
+  weapons: readonly Weapon[],
+  enchant: EnchantDef,
+): UpgradeChoice[] {
+  return weapons
+    .filter((w) => w.enchantment === null)
+    .map((weapon) => ({
+      kind: 'enchantWeapon' as const,
+      weapon,
+      enchant,
+      title: weapon.displayName,
+      description: enchant.description,
+      levelText: enchant.name,
+    }));
 }
 
 /**
@@ -333,6 +382,11 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
       applyPassive(build.player, choice.passive, level + 1);
       return;
     }
+    case 'enchant':
+      return; // rien encore : l'arme se choisit sur le 2e écran (GameScene)
+    case 'enchantWeapon':
+      choice.weapon.enchantment = choice.enchant;
+      return;
     case 'heal':
       build.player.heal(HEAL_UPGRADE.amount);
       return;

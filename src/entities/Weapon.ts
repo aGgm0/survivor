@@ -1,5 +1,6 @@
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
+import type { EnchantDef } from '../data/enchantments';
 import {
   MAX_RAIN_ARROWS,
   MAX_REBOUNDS,
@@ -56,6 +57,8 @@ export class Weapon {
    * 1 = pas de récompense.
    */
   superDamageMult = 1;
+  /** Enchantement (passif au niveau max), un seul par arme ; null : aucun */
+  enchantment: EnchantDef | null = null;
   /** Super mutation gagnée au donjon du duel (null : aucune) */
   superMutation: SuperMutationDef | null = null;
   /** s avant de pouvoir tirer / frapper ; ≤ 0 = prête (projectile) */

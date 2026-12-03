@@ -80,6 +80,7 @@ import {
   applyUpgrade,
   availableUpgrades,
   choiceIconId,
+  enchantWeaponChoices,
   missingDamageType,
   rollUpgradeChoices,
   type Build,
@@ -692,10 +693,19 @@ export class GameScene implements Scene, Build {
       // Build d'un seul type de dégâts : une nouvelle arme de l'autre type est proposée.
       missingDamageType(this.weapons),
     );
-    // Créer ces petits objets est sans risque : seulement au level up.
+    this.showChoices(level);
+    this.deps.levelUpOverlay.setRerolls(this.rerollsLeft, this.canReroll);
+  }
+
+  /**
+   * Affiche `this.choices`. `title` / `subtitle` : 2e écran d'un enchantement (choix de l'arme).
+   * Créer ces petits objets est sans risque : seulement au level up.
+   */
+  private showChoices(level: number, title?: string, subtitle?: string): void {
+    const choices = this.choices ?? [];
     this.deps.levelUpOverlay.show(
       level,
-      this.choices.map((c) => {
+      choices.map((c) => {
         // Niveaux 7 et 8 d'une arme mutée : la carte de sa mutation (cadre, nom, couleur), pas
         // celle de l'arme d'avant (retour du 2026-12-02)
         const mutation =
@@ -712,12 +722,15 @@ export class GameScene implements Scene, Build {
           accent: mutation?.color,
         };
       }),
+      title,
+      subtitle,
     );
-    this.deps.levelUpOverlay.setRerolls(this.rerollsLeft, this.canReroll);
   }
 
   /** Relance possible : il en reste, et il y a de vraies cartes (pas seulement le soin). */
   get canReroll(): boolean {
+    // 2e écran d'un enchantement : on choisit l'arme, pas de relance
+    if (this.choices?.[0]?.kind === 'enchantWeapon') return false;
     return this.rerollsLeft > 0 && availableUpgrades(this).length > 0;
   }
 
@@ -741,6 +754,9 @@ export class GameScene implements Scene, Build {
     if (input.wasPressed(CONTROLS.choice1)) index = 0;
     else if (input.wasPressed(CONTROLS.choice2)) index = 1;
     else if (input.wasPressed(CONTROLS.choice3)) index = 2;
+    // Choix de l'arme d'un enchantement : jusqu'à 5 armes
+    else if (input.wasPressed(CONTROLS.choice4)) index = 3;
+    else if (input.wasPressed(CONTROLS.choice5)) index = 4;
     // Moins de 3 choix possible (fin de partie) : la touche 3 ne doit rien faire.
     if (index === null || !this.choices || index >= this.choices.length) return null;
     return index;
@@ -751,6 +767,13 @@ export class GameScene implements Scene, Build {
     if (!choice) return;
     // Ici plutôt que sur le clic : le choix au clavier (1-2-3) sonne aussi.
     this.feedback.uiClick();
+    if (choice.kind === 'enchant') {
+      // Enchantement : 2e écran, une carte par arme sans enchantement (même level up)
+      this.choices = enchantWeaponChoices(this.weapons, choice.enchant);
+      this.showChoices(0, 'ENCHANTEMENT', `Choisis l’arme : ${choice.enchant.name}`);
+      this.deps.levelUpOverlay.hideReroll();
+      return;
+    }
     applyUpgrade(choice, this);
     this.recomputeWeapons();
     this.buildVersion++;

@@ -1,3 +1,4 @@
+import { ENCHANTMENTS } from '../src/data/enchantments';
 import { describe, expect, it } from 'vitest';
 import { WEAPON_DAMAGE_MULT } from '../src/data/combat';
 import { Rng } from '../src/core/math';
@@ -197,7 +198,11 @@ describe('upgrades — options et tirage', () => {
       if (build.weapons.length >= MAX_WEAPONS) break;
       if (!build.weapons.some((w) => w.def === def)) build.weapons.push(new Weapon(def));
     }
-    for (const w of build.weapons) w.level = weaponMaxLevel(w.def);
+    // Toutes enchantées : les passifs au max n'ont plus d'enchantement à proposer
+    for (const w of build.weapons) {
+      w.level = weaponMaxLevel(w.def);
+      w.enchantment = ENCHANTMENTS[0] ?? null;
+    }
     for (const p of PASSIVES) build.passiveLevels.set(p.id, p.maxLevel);
     // Armes au niveau 5 : il reste leurs mutations (le niveau 6), 2 par arme.
     expect(availableUpgrades(build).every((o) => o.kind === 'mutation')).toBe(true);
