@@ -423,6 +423,7 @@ export const EFFECT_DIRS = {
   immolate: `${SPELLS}immolate/`, // Inferno/Fire/Immolate : anneau du Cœur de soleil (2026-12-02)
   frostburst: `${SPELLS}frostburst/`, // Frost/Ice/Frostburst : éclat du Zéro absolu (2026-12-03)
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
+  tornado: `${PVFX}tornado/`, // tornades de l'Ouragan d'acier (2026-12-03)
   // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
   flamethrower: `${PVFX}flamethrower/`,
   fireBreath: `${PVFX}fire-breath/`,
@@ -716,3 +717,17 @@ export function enemySprite(typeId: string): SpriteDef | undefined {
 export const ENEMY_IDLE_SPEED = 5;
 /** s : décalage d'animation entre deux ennemis voisins dans le pool, pour que la horde ne marche pas au pas */
 export const ENEMY_ANIM_OFFSET = 0.137;
+
+/**
+ * Ouragan d'acier : tornade du pack (vent, en boucle), pieds posés sous le centre de la zone
+ * (`footOffset` × rayon) ; sa largeur visible couvre `cover` × le diamètre de la zone.
+ * Lisibilité (retour de jeu : « pas très lisible » avec Taille et Hâte au max) : dessinée sous les
+ * ennemis, à moitié transparente, plus étroite que la zone, et sa taille suit la Taille à moitié.
+ */
+export const TORNADO_FX = {
+  effect: 'tornado',
+  footOffset: 0.5,
+  cover: 0.8,
+  alpha: 0.5,
+  sizeShare: 0.5,
+} as const;

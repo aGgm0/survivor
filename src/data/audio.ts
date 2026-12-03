@@ -93,6 +93,7 @@ export const SFX = {
   'bramble-grow': { volume: 0.3, minGap: 0.15, maxVoices: 2, pitchJitter: 0.15 },
   'ogive-boom': { volume: 0.6, minGap: 0.5, maxVoices: 1, pitchJitter: 0.04 },
   'ballista-shot': { volume: 0.5, minGap: 0.15, maxVoices: 2, pitchJitter: 0.05 },
+  'tornado-gust': { volume: 0.35, minGap: 0.2, maxVoices: 2, pitchJitter: 0.08 },
   'iron-ricochet': { volume: 0.3, minGap: 0.04, maxVoices: 3, pitchJitter: 0.12 },
   'ballista-burst': { volume: 0.55, minGap: 0.15, maxVoices: 2, pitchJitter: 0.06 },
   'arrow-rain': { volume: 0.4, minGap: 1, maxVoices: 1, pitchJitter: 0.05 },

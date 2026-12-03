@@ -3,6 +3,7 @@ import { DUEL_REWARD } from '../data/duel';
 import {
   MAX_RAIN_ARROWS,
   MAX_REBOUNDS,
+  MAX_TORNADOES,
   MAX_SUN_RINGS,
   POST_MUTATION_LEVELS,
   weaponMaxLevel,
@@ -198,6 +199,13 @@ export class Weapon {
   reboundAt = 0;
   /** Percée céleste : ricochets qu'il reste le droit de lancer pour l'attaque en cours */
   reboundsLeft = 0;
+  /**
+   * Ouragan d'acier : tornades (x, y, x et y à l'update d'avant, direction x et y, naissance ;
+   * naissance -Infinity = place libre)
+   */
+  readonly tornadoes = new Float64Array(MAX_TORNADOES * 7).fill(-Infinity);
+  /** Ouragan d'acier : pas de nouvelle tornade avant cet instant (écart minimum) */
+  tornadoReadyAt = 0;
   /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */
   ogivePoses = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */

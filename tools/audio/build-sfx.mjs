@@ -860,6 +860,12 @@ const SOUNDS = {
     { wave: 'square', duty: 0.2, freq: 1900, to: 1700, dur: 0.12, curve: 2, vol: 0.18 },
     { wave: 'sine', freq: 2850, dur: 0.2, delay: 0.01, curve: 1.8, vol: 0.15 },
   ],
+  // Ouragan d'acier : une tornade part, souffle qui monte et tourbillonne
+  'tornado-gust': [
+    { wave: 'noise', freq: 400, to: 2200, dur: 0.45, curve: 0.8, vol: 0.7 },
+    { wave: 'noise', freq: 1500, to: 600, dur: 0.35, delay: 0.25, curve: 1.2, vol: 0.4 },
+    { wave: 'sine', freq: 120, to: 240, dur: 0.5, curve: 1, vol: 0.2 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

@@ -36,6 +36,8 @@ export interface HitEvents {
   onSunReturn?(): void;
   /** Percée céleste : le coup principal part (tout l'écran) */
   onCelestial?(): void;
+  /** Ouragan d'acier : une tornade part (son) */
+  onTornado?(): void;
   /** Tempête de fer : une hache ricoche (son) */
   onRicochet?(): void;
   /** Baliste : le carreau explose en (x, y) */

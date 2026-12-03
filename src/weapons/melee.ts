@@ -1,15 +1,18 @@
 // Mêlée (Épée) : coup en arc dans la direction de marche. Mutations : Tourbillon (360°) et
 // Estoc (long, étroit, vers l'ennemi le plus proche). Le dessin du coup passe par les effets.
 
-import { CELESTIAL_LOOK } from '../data/feel';
-import { MAX_REBOUNDS, type MeleeWeaponDef } from '../data/weapons';
+import { clipFrameIndex } from '../core/EffectSheet';
+import { CELESTIAL_LOOK, TORNADO_LOOK } from '../data/feel';
+import { TORNADO_FX } from '../data/sprites';
+import { MAX_REBOUNDS, MAX_TORNADOES, type MeleeWeaponDef } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
-import { damageEnemy } from '../systems/damage';
+import { applyKnockback, damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
+import { lerp } from '../core/math';
 import { cooldownStat, FLOAT_EPSILON, scaledCooldown } from './shared';
-import type { WeaponBehavior, WeaponUpdateContext } from './WeaponBehavior';
+import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
 /**
  * Un coup : chaque ennemi dans l'arc (portée + son rayon, ouverture autour du regard) est
@@ -36,6 +39,146 @@ function strike(weapon: Weapon, ctx: WeaponUpdateContext): void {
     ctx.events.onCelestial?.();
   }
   hitArc(weapon, ctx, x, y, facingX, facingY, range, 1, 1, weapon.color);
+  const hurricane = weapon.superMutation?.hurricane;
+  if (hurricane && ctx.now >= weapon.tornadoReadyAt) {
+    weapon.tornadoReadyAt = ctx.now + hurricane.minGap;
+    launchTornado(weapon, ctx, x, y, facingX, facingY);
+  }
+}
+
+// Rangement d'une tornade dans `Weapon.tornadoes` : un bloc de T_STRIDE valeurs.
+const T_X = 0;
+const T_Y = 1;
+const T_PREV_X = 2;
+const T_PREV_Y = 3;
+const T_DIR_X = 4;
+const T_DIR_Y = 5;
+const T_BORN = 6;
+const T_STRIDE = 7;
+
+/** Ouragan d'acier : lance une tornade (place libre, sinon la plus vieille est remplacée). */
+function launchTornado(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+): void {
+  const t = weapon.tornadoes;
+  let slot = 0;
+  let oldest = Infinity;
+  for (let i = 0; i < MAX_TORNADOES; i++) {
+    const born = t[i * T_STRIDE + T_BORN] ?? -Infinity;
+    if (born < oldest) {
+      oldest = born;
+      slot = i;
+    }
+  }
+  const o = slot * T_STRIDE;
+  t[o + T_X] = x;
+  t[o + T_Y] = y;
+  t[o + T_PREV_X] = x;
+  t[o + T_PREV_Y] = y;
+  t[o + T_DIR_X] = dirX;
+  t[o + T_DIR_Y] = dirY;
+  t[o + T_BORN] = ctx.now;
+  ctx.events.onTornado?.();
+}
+
+/**
+ * Ouragan d'acier : les tornades avancent, frappent les ennemis dedans (une horloge par ennemi
+ * pour toutes : plusieurs tornades ne frappent pas plus vite) et les aspirent vers leur centre.
+ */
+function updateTornadoes(weapon: Weapon, ctx: WeaponUpdateContext): void {
+  const hurricane = weapon.superMutation?.hurricane;
+  const t = weapon.tornadoes;
+  for (let i = 0; i < MAX_TORNADOES; i++) {
+    const o = i * T_STRIDE;
+    const born = t[o + T_BORN] ?? -Infinity;
+    if (born === -Infinity) continue;
+    if (!hurricane || ctx.now - born >= hurricane.duration) {
+      t[o + T_BORN] = -Infinity;
+      continue;
+    }
+    const x0 = t[o + T_X] ?? 0;
+    const y0 = t[o + T_Y] ?? 0;
+    t[o + T_PREV_X] = x0;
+    t[o + T_PREV_Y] = y0;
+    const x = x0 + (t[o + T_DIR_X] ?? 0) * hurricane.speed * ctx.dt;
+    const y = y0 + (t[o + T_DIR_Y] ?? 0) * hurricane.speed * ctx.dt;
+    t[o + T_X] = x;
+    t[o + T_Y] = y;
+    const radius = weapon.radius;
+    const candidates = ctx.candidates;
+    const count = ctx.collisions.queryNeighbors(
+      x,
+      y,
+      radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
+      candidates,
+    );
+    for (let k = 0; k < count; k++) {
+      const e = candidates[k];
+      if (!e?.active || e.untouchable || ctx.now < e.nextTornadoHitAt) continue;
+      const dx = x - e.x;
+      const dy = y - e.y;
+      const touch = radius + e.type.radius;
+      const distSq = dx * dx + dy * dy;
+      if (distSq > touch * touch) continue;
+      e.nextTornadoHitAt = ctx.now + hurricane.tickInterval;
+      const dist = Math.sqrt(distSq) || 1;
+      // Vers le centre : la tornade aspire au lieu de repousser
+      damageEnemy(weapon, e, weapon.damage * hurricane.damageRatio, ctx.events, 0, 0, 'direct', 0);
+      if (e.active) applyKnockback(e, hurricane.pull, dx / dist, dy / dist);
+    }
+  }
+}
+
+/** Ouragan d'acier : tornades du pack en boucle (cercles qui tournent sans lui), effacées à la fin. */
+function renderTornadoes(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+): void {
+  const hurricane = weapon.superMutation?.hurricane;
+  if (!hurricane) return;
+  const t = weapon.tornadoes;
+  const sheet = rc.effects?.[TORNADO_FX.effect];
+  const radius = weapon.radius;
+  for (let i = 0; i < MAX_TORNADOES; i++) {
+    const o = i * T_STRIDE;
+    const born = t[o + T_BORN] ?? -Infinity;
+    if (born === -Infinity) continue;
+    const age = rc.time - born;
+    if (age < 0 || age >= hurricane.duration) continue;
+    const x = lerp(t[o + T_PREV_X] ?? 0, t[o + T_X] ?? 0, rc.alpha);
+    const y = lerp(t[o + T_PREV_Y] ?? 0, t[o + T_Y] ?? 0, rc.alpha);
+    if (!rc.isOnScreen(x, y, radius * 3)) continue;
+    const left = hurricane.duration - age;
+    const fade = left < hurricane.fadeOut ? left / hurricane.fadeOut : 1;
+    if (sheet) {
+      const [bx0, , bx1] = sheet.clip.bounds;
+      // La Taille grossit la zone ; le dessin ne la suit qu'à moitié (lisibilité)
+      const base = hurricane.radius;
+      const drawn = base + (radius - base) * TORNADO_FX.sizeShare;
+      const scale = (drawn * 2 * TORNADO_FX.cover) / (bx1 - bx0 || 1);
+      const index = clipFrameIndex(sheet.clip, (age + i * 0.13) * 1000);
+      ctx.globalAlpha = TORNADO_FX.alpha * fade;
+      sheet.draw(ctx, index, x, y + radius * TORNADO_FX.footOffset, scale);
+      continue;
+    }
+    // Sans le pack : 3 arcs qui tournent
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = TORNADO_LOOK.color;
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 3; k++) {
+      const a = age * TORNADO_LOOK.spin + (k * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(x, y, radius * (0.4 + k * 0.25), a, a + Math.PI * 0.9);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 /**
@@ -168,6 +311,9 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
     // Percée céleste : le coup porte jusqu'au coin de l'écran.
     const celestial = weapon.superMutation?.celestial;
     if (celestial) weapon.range = celestial.range;
+    // Ouragan d'acier : la Taille grossit aussi les tornades
+    const hurricane = weapon.superMutation?.hurricane;
+    if (hurricane) weapon.radius = hurricane.radius * (mods.sizeMult ?? 1);
     weapon.arc = (Math.min(360, m?.arcDeg ?? t.arcDeg) * Math.PI) / 180;
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
   },
@@ -179,6 +325,7 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
   update(weapon, def, ctx) {
     const now = ctx.now;
     updateRebounds(weapon, ctx);
+    updateTornadoes(weapon, ctx);
     weapon.cooldownTimer -= ctx.dt;
     if (weapon.cooldownTimer <= 0 && weapon.strikesLeft === 0) {
       // Estoc : sans ennemi à portée, l'arme reste prête (pas de coup dans le vide).
@@ -194,7 +341,20 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
     }
   },
 
+  /** Ouragan d'acier : les tornades, sous la horde (les ennemis restent visibles) */
+  renderGround(ctx, weapon, _def, rc) {
+    renderTornadoes(ctx, weapon, rc);
+  },
+
   cardStats(weapon) {
+    const hurricane = weapon.superMutation?.hurricane;
+    if (hurricane) {
+      return [
+        ['tornade', `${formatNumber(hurricane.duration)} s`],
+        ['taille', `${formatNumber(weapon.radius * 2)} px`],
+        cooldownStat(weapon.cooldown),
+      ];
+    }
     return [
       ['ouverture', `${formatNumber((weapon.arc * 180) / Math.PI)}°`],
       ['portée', `${formatNumber(weapon.range)} px`],

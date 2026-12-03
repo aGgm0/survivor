@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Pool } from '../src/core/Pool';
-import { DUEL_ARENA, DUEL_PORTAL, DUEL_REWARD } from '../src/data/duel';
+import { DUEL_ARENA, DUEL_PORTAL } from '../src/data/duel';
 import { ENEMY_TYPES } from '../src/data/enemies';
 import { SUPER_CARD_ARRIVAL, superCardsArrivalEnd } from '../src/data/feel';
 import { Enemy } from '../src/entities/Enemy';
@@ -225,11 +225,7 @@ describe('Champion du duel (0.4, bloc C)', () => {
   });
 });
 
-/**
- * Seule arme : l'Épée en Tourbillon, dont la super mutation (Ouragan d'acier) n'est pas encore
- * codée
- * (elle donne le ×2 provisoire)
- */
+/** Seule arme : l'Épée en Tourbillon (super mutation : l'Ouragan d'acier) */
 function mutateSword(scene: GameScene): void {
   scene.applyDevAction({ kind: 'weaponToggle', id: 'arcaneBolt' });
   scene.applyDevAction({ kind: 'weaponToggle', id: 'sword' });
@@ -252,11 +248,10 @@ function sceneInArena(mutated: boolean) {
 }
 
 describe('Fin du duel (0.4, bloc C)', () => {
-  it('Champion tué : une carte par arme mutée ; le choix donne ×2 dégâts et ramène dans le monde', () => {
+  it('Champion tué : une carte par arme mutée ; le choix donne la super mutation et ramène dans le monde', () => {
     const { scene, champion } = sceneInArena(true);
     const weapon = scene.weapons[0];
     if (!weapon) throw new Error();
-    const damage = weapon.damage;
     const portal = { x: scene.duel.portalX, y: scene.duel.portalY };
     champion.hp = 1;
     // L'Épée ne porte qu'à 125 px : le Champion vient au contact
@@ -269,8 +264,8 @@ describe('Fin du duel (0.4, bloc C)', () => {
     scene.update(DT);
     expect(scene.stageTime).toBe(time);
     scene.chooseDuelReward(0);
-    expect(weapon.superDamageMult).toBe(DUEL_REWARD.damageMult);
-    expect(weapon.damage).toBeCloseTo(damage * DUEL_REWARD.damageMult);
+    expect(weapon.superMutation?.name).toBe("Ouragan d'acier");
+    expect(weapon.displayName).toBe("Ouragan d'acier");
     expect(scene.duel.state).toBe('done');
     expect(Math.hypot(scene.player.x - portal.x, scene.player.y - portal.y)).toBeLessThan(100);
   });
@@ -303,7 +298,7 @@ describe('Fin du duel (0.4, bloc C)', () => {
     expect(scene.isChoosingDuelReward).toBe(true);
     for (let t = 0; t <= SUPER_CARD_ARRIVAL.outro + DT; t += DT) scene.update(DT);
     expect(scene.isChoosingDuelReward).toBe(false);
-    expect(scene.weapons[0]?.superDamageMult).toBe(DUEL_REWARD.damageMult);
+    expect(scene.weapons[0]?.superMutation?.name).toBe("Ouragan d'acier");
   });
 
   it('sans arme mutée (menu de test) : retour direct, sans écran', () => {

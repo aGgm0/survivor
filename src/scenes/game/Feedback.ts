@@ -258,6 +258,11 @@ export class Feedback implements RunEvents {
     this.sound('ogive-boom');
   }
 
+  /** Ouragan d'acier : une tornade part (souffle qui monte) */
+  tornado(): void {
+    this.sound('tornado-gust');
+  }
+
   /** Tempête de fer : une hache ricoche (tintement métallique, quelques voix au plus) */
   ricochet(): void {
     this.sound('iron-ricochet');

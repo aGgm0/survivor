@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DUEL_REWARD } from '../src/data/duel';
 import { ENEMY_TYPES, type EnemyType } from '../src/data/enemies';
-import { WEAPONS, type MutationDef } from '../src/data/weapons';
+import { WEAPONS, type MutationDef, type SuperMutationDef } from '../src/data/weapons';
 import { Enemy } from '../src/entities/Enemy';
 import { Weapon } from '../src/entities/Weapon';
 import { damageEnemy, type HitEvents } from '../src/systems/damage';
@@ -70,14 +70,21 @@ describe('Guillotine (super mutation de la Hache du bourreau)', () => {
     expect(w.kills).toBe(1);
   });
 
+  it('les 16 super mutations sont codées', () => {
+    const all = Object.values(WEAPONS).flatMap((def) => def.mutations.map((m) => m.superMutation));
+    expect(all).toHaveLength(16);
+    expect(all.every((sm) => sm.coded === true)).toBe(true);
+  });
+
   it('une super mutation codée remplace le ×2 provisoire', () => {
     const w = axe(true);
     expect(w.superDamageMult).toBe(1);
     expect(w.displayName).toBe('Guillotine');
-    // Les autres (pas encore codées) gardent le ×2
+    // Une super mutation pas codée (il n'en reste plus) garderait le ×2
     const bolt = new Weapon(WEAPONS.sword);
     bolt.setMutation(WEAPONS.sword.mutations?.[0] as MutationDef);
-    bolt.setSuperMutation(bolt.mutation?.superMutation ?? null);
+    const uncoded: SuperMutationDef = { name: 'Essai', description: 'pas codée' };
+    bolt.setSuperMutation(uncoded);
     expect(bolt.superDamageMult).toBe(DUEL_REWARD.damageMult);
   });
 });

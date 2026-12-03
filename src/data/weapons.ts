@@ -223,6 +223,23 @@ export interface SuperMutationDef {
     readonly reboundGap: number;
   };
   /**
+   * Ouragan d'acier (Tourbillon) : chaque coup lance une tornade dans la direction de marche
+   * (`speed` px/s pendant `duration` s, rayon `radius` × Taille) ; elle frappe ×`damageRatio`
+   * toutes les `tickInterval` s (une horloge par ennemi pour toutes) et aspire vers son centre
+   * (`pull`, réduit comme le recul) ; `MAX_TORNADOES` au plus, la plus vieille remplacée.
+   */
+  readonly hurricane?: {
+    readonly speed: number;
+    readonly duration: number;
+    readonly radius: number;
+    readonly damageRatio: number;
+    readonly tickInterval: number;
+    readonly pull: number;
+    readonly fadeOut: number;
+    /** s au moins entre deux tornades, quelle que soit la Hâte (sinon elles font un mur) */
+    readonly minGap: number;
+  };
+  /**
    * Tempête de fer (Haches jumelles) : `count` haches tout autour (+ Duplicateur) ; à l'aller,
    * une hache qui touche repart vers l'ennemi le plus proche pas encore touché (`range` px),
    * `bounces` fois, plus vite (`speedMult`) et en poussant moins (`knockbackMult`), puis revient.
@@ -1224,7 +1241,21 @@ export const WEAPONS = {
         name: 'Tourbillon',
         short: 'Tb',
         description: 'Arc 360° · dégâts ×0,85 · recul ×1,3',
-        superMutation: { name: "Ouragan d'acier", description: '1 tornade par coup · 3 s' },
+        superMutation: {
+          name: "Ouragan d'acier",
+          description: '1 tornade par coup · 3 s · aspire',
+          coded: true,
+          hurricane: {
+            speed: 160,
+            duration: 3,
+            radius: 55,
+            damageRatio: 0.5,
+            tickInterval: 0.4,
+            pull: 150,
+            fadeOut: 0.3,
+            minGap: 0.8,
+          },
+        },
         color: '#b0e0ff',
         arcDeg: 360,
         // 0,75 → 0,85 et recul ×1,3 (2026-11-21) : « vite inutile quand tout meurt avant, mais il
@@ -1327,3 +1358,6 @@ export const MAX_SUN_RINGS = 6;
 export const MAX_RAIN_ARROWS = 96;
 /** Ricochets de la Percée céleste en attente (file fixe ; 16 par attaque, deux attaques qui se chevauchent) */
 export const MAX_REBOUNDS = 32;
+
+/** Ouragan d'acier : tornades au plus en même temps (tableau fixe de l'arme) */
+export const MAX_TORNADOES = 4; // 6 → 4 (2026-12-03, lisibilité avec la Hâte)

@@ -630,3 +630,9 @@ export const CELESTIAL_LOOK = {
 export const BALLISTA_LOOK = {
   shockColor: '#e8d2a8',
 };
+
+/** Ouragan d'acier : tornade dessinée par le code sans le pack (arcs qui tournent, rad/s) */
+export const TORNADO_LOOK = {
+  color: '#d8ecff',
+  spin: 9,
+};

@@ -143,6 +143,8 @@ export class Enemy implements Poolable {
   nextZoneHitAt = 0;
   /** Zones électriques de l'Orage : temps de partie du prochain coup possible (horloge à part) */
   nextFieldHitAt = 0;
+  /** Tornades de l'Ouragan d'acier : prochain coup possible (une horloge pour toutes) */
+  nextTornadoHitAt = 0;
   /** Anneaux de flammes du Cœur de soleil : prochain coup possible (une horloge pour tous) */
   nextSunRingHitAt = 0;
   /** Résistances propres à ce boss (BossSpawn), à la place de celles du type ; undefined sinon */
@@ -320,6 +322,7 @@ export class Enemy implements Poolable {
     this.nextAuraHitAt = 0;
     this.nextZoneHitAt = 0;
     this.nextFieldHitAt = 0;
+    this.nextTornadoHitAt = 0;
     this.nextSunRingHitAt = 0;
     this.slowAmount = 0;
     this.slowUntil = 0;
