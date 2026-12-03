@@ -1,4 +1,4 @@
-import { DAMAGE_TYPE_NAMES, DAMAGE_TYPES, RESIST_ICONS } from '../data/combat';
+import { DAMAGE_TYPE_NAMES, DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from '../data/combat';
 import type { Resistances } from '../data/enemies';
 import { PASSIVES } from '../data/upgrades';
 import type { Weapon } from '../entities/Weapon';
@@ -60,6 +60,7 @@ export class Hud {
   private shownWeapons: readonly Weapon[] | null = null;
   /** Résistances affichées à côté de la barre du boss (null : rien encore) */
   private shownBossResist: Resistances | undefined | null = null;
+  private shownBossBroken = 0;
 
   constructor(private readonly el: HudElements) {}
 
@@ -181,14 +182,16 @@ export class Hud {
    * Grande barre du boss (`hpRatio` null : aucun boss en vie, barre masquée). Elle reste lisible
    * quand le boss est hors de l'écran, pendant une charge par exemple.
    */
-  setBoss(hpRatio: number | null, trailRatio: number, resistances?: Resistances): void {
+  setBoss(hpRatio: number | null, trailRatio: number, resistances?: Resistances, broken = 0): void {
     const visible = hpRatio !== null;
     if (this.el.boss.hidden === visible) this.el.boss.hidden = !visible;
     if (!visible) return;
-    // Les boucliers ne changent qu'avec le type du boss : reconstruits seulement dans ce cas.
-    if (resistances !== this.shownBossResist) {
+    // Les boucliers ne changent qu'avec le type du boss ou Brise-armure : reconstruits seulement
+    // dans ce cas.
+    if (resistances !== this.shownBossResist || broken !== this.shownBossBroken) {
       this.shownBossResist = resistances;
-      this.el.bossResist.replaceChildren(...resistBadges(resistances));
+      this.shownBossBroken = broken;
+      this.el.bossResist.replaceChildren(...resistBadges(resistances, broken));
     }
     const fill = toTenthsOfPercent(hpRatio);
     if (fill !== this.shownBossFill) {
@@ -250,17 +253,20 @@ function slot(
  * Un bouclier par type de dégâts auquel l'ennemi résiste, avec sa valeur (gris : armure
  * physique, bleu : résistance magique). Rien pour un type à 0.
  */
-function resistBadges(resistances: Resistances | undefined): HTMLElement[] {
+function resistBadges(resistances: Resistances | undefined, broken: number): HTMLElement[] {
   const badges: HTMLElement[] = [];
   for (const type of DAMAGE_TYPES) {
-    const value = resistances?.[type] ?? 0;
-    if (value <= 0) continue;
+    const base = resistances?.[type] ?? 0;
+    if (base <= 0) continue;
+    // Brise-armure : bouclier à flèche rouge et valeur baissée
+    const value = Math.max(0, base - broken);
     const badge = document.createElement('span');
-    badge.className = `resist-badge resist-${type}`;
+    badge.className = `resist-badge resist-${type}${broken > 0 ? ' resist-broken' : ''}`;
     badge.title = `${type === 'physical' ? 'Armure physique' : 'Résistance magique'} ${value}`;
     const text = document.createElement('span');
     text.textContent = String(value);
-    badge.append(iconElement(RESIST_ICONS[type], type === 'physical' ? 'AP' : 'RM'), text);
+    const icon = broken > 0 ? RESIST_DOWN_ICONS[type] : RESIST_ICONS[type];
+    badge.append(iconElement(icon, type === 'physical' ? 'AP' : 'RM'), text);
     badges.push(badge);
   }
   return badges;

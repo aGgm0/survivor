@@ -6,6 +6,8 @@ import { Player } from '../src/entities/Player';
 import { Enemy } from '../src/entities/Enemy';
 import { Weapon } from '../src/entities/Weapon';
 import { damageEnemy, type HitEvents } from '../src/systems/damage';
+import { slowFactor } from '../src/systems/status';
+import { ENEMY_TYPES as REAL_TYPES, type EnemyType } from '../src/data/enemies';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import {
   applyUpgrade,
@@ -144,5 +146,64 @@ describe('effets des enchantements (étape 2)', () => {
     w2.ownerMoving = true;
     expect(hits(w2, 100, 50).every((d) => d === 100)).toBe(true);
     expect(w2.procRng.next()).toBe(before);
+  });
+});
+
+describe('effets des enchantements (étape 3)', () => {
+  const NO_MODS = { damageMult: 1, cooldownMult: 1, knockbackMult: 1 };
+  const events: HitEvents = { onHit: () => {}, onKill: () => {} };
+
+  function weapon(id: string, now: number): Weapon {
+    const w = new Weapon(WEAPONS.sword);
+    w.enchantment = ENCHANTMENTS.find((e) => e.id === id) ?? null;
+    w.recompute(NO_MODS);
+    w.now = now;
+    return w;
+  }
+
+  function enemy(type: EnemyType = ENEMY_TYPES.fast): Enemy {
+    const e = new Enemy(0);
+    e.spawn(type, 0, 0);
+    e.hp = e.maxHp = 1e9;
+    return e;
+  }
+
+  it('Étourdissement : fige 0,3 s, puis plus avant 2 s ; jamais les élites', () => {
+    const e = enemy();
+    damageEnemy(weapon('stun', 10), e, 1, events, 1, 0);
+    expect(e.isFrozen(10.2)).toBe(true);
+    expect(e.isFrozen(10.31)).toBe(false);
+    damageEnemy(weapon('stun', 11), e, 1, events, 1, 0); // trop tôt
+    expect(e.isFrozen(11.1)).toBe(false);
+    damageEnemy(weapon('stun', 12), e, 1, events, 1, 0);
+    expect(e.isFrozen(12.1)).toBe(true);
+    const elite = enemy(REAL_TYPES.basicElite);
+    damageEnemy(weapon('stun', 10), elite, 1, events, 1, 0);
+    expect(elite.isFrozen(10.1)).toBe(false);
+  });
+
+  it('Entrave : ralentit de 20 % pendant 1 s ; pas les élites', () => {
+    const e = enemy();
+    damageEnemy(weapon('snare', 5), e, 1, events, 1, 0);
+    expect(slowFactor(e, 5.5)).toBeCloseTo(0.8);
+    expect(slowFactor(e, 6.1)).toBe(1);
+    const elite = enemy(REAL_TYPES.basicElite);
+    damageEnemy(weapon('snare', 5), elite, 1, events, 1, 0);
+    expect(slowFactor(elite, 5.5)).toBe(1);
+  });
+
+  it('Brise-armure : −10 par coup, −30 au plus, 3 s ; compte pour toutes les armes', () => {
+    const e = enemy(REAL_TYPES.tank); // 0 / 50
+    const breaker = weapon('armorBreak', 0);
+    for (let i = 0; i < 5; i++) damageEnemy(breaker, e, 1, events, 1, 0);
+    expect(e.armorBroken(0)).toBe(30);
+    expect(e.armorBroken(3.1)).toBe(0);
+    // Une autre arme magique profite de la résistance baissée (50 → 20)
+    const bolt = new Weapon(WEAPONS.arcaneBolt);
+    bolt.recompute(NO_MODS);
+    bolt.now = 1;
+    const seen: number[] = [];
+    damageEnemy(bolt, e, 120, { onHit: (_e, d) => seen.push(d), onKill: () => {} }, 1, 0);
+    expect(seen[0]).toBe(100); // 120 × (1 − 20 / 120)
   });
 });

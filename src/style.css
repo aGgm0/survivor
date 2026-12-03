@@ -304,6 +304,11 @@ body {
   color: var(--dmg-magical);
 }
 
+/* Brise-armure : la valeur baissée en rouge */
+.resist-broken {
+  color: var(--ui-red-light);
+}
+
 /*
  * PV bas : contour rouge en 3 bandes nettes (pas de halo flou, voir le Journal du 2026-11-18),
  * qui pulse ; plus vite sous 10 %. Fixe si les effets sont réduits.

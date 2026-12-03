@@ -25,6 +25,12 @@ export const RESIST_ICONS: Readonly<Record<DamageType, string>> = {
   magical: 'armor-magical',
 };
 
+/** Icône d'une résistance baissée par Brise-armure (même bouclier, flèche rouge) */
+export const RESIST_DOWN_ICONS: Readonly<Record<DamageType, string>> = {
+  physical: 'armor-physical-down',
+  magical: 'armor-magical-down',
+};
+
 /** Noms affichés des types de dégâts */
 export const DAMAGE_TYPE_NAMES: Readonly<Record<DamageType, string>> = {
   physical: 'Physique',

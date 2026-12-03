@@ -65,6 +65,8 @@ export class Weapon {
   readonly procRng: Rng;
   /** Le joueur bouge pendant cette update (Élan) ; noté par la scène avant les armes */
   ownerMoving = false;
+  /** Temps de partie de cette update (étourdissement, ralentissement, brise-armure au coup) */
+  now = 0;
   /** Orbes : délai de re-touche par orbe et par ennemi (celui de l'arme ; Frénésie le réduit) */
   rehitDelay = 0;
   /** Enchantement (passif au niveau max), un seul par arme ; null : aucun */

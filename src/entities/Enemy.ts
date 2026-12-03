@@ -212,6 +212,16 @@ export class Enemy implements Poolable {
 
   /** Palier de résistances (data/enemies.ts : RESIST_TIERS), fixé à son apparition */
   resistTier = 0;
+  /** Étourdissement (enchantement) : pas de nouvel étourdissement avant cette date */
+  nextStunAt = 0;
+  /** Brise-armure (enchantement) : résistances retirées (aux deux types) jusqu'à `armorBreakUntil` */
+  armorBreak = 0;
+  armorBreakUntil = 0;
+
+  /** Résistances retirées par Brise-armure à cet instant (0 : rien ou c'est fini) */
+  armorBroken(now: number): number {
+    return now < this.armorBreakUntil ? this.armorBreak : 0;
+  }
 
   /** Résistances de cet ennemi : celles de son type à son palier, sauf un boss qui a les siennes */
   get resistances(): Resistances | undefined {
@@ -262,6 +272,9 @@ export class Enemy implements Poolable {
     this.type = type;
     this.resistancesOverride = undefined;
     this.resistTier = 0;
+    this.nextStunAt = 0;
+    this.armorBreak = 0;
+    this.armorBreakUntil = 0;
     this.bossIndex = -1;
     this.chargeState = 'none';
     this.chargeUntil = 0;

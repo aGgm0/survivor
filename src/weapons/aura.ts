@@ -14,7 +14,7 @@ import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
 import { drawEmberRing } from '../scenes/game/embers';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
-import { damageEnemy } from '../systems/damage';
+import { canFreeze, damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { applyPoison, applySlow } from '../systems/status';
 import { formatNumber } from '../ui/formatNumber';
@@ -190,11 +190,6 @@ function chill(
   e.chillHits = 0;
   e.freeze(now, zero.freezeDuration);
   e.shatterBy = weapon;
-}
-
-/** Ni les élites, ni les boss, ni le mobilier : ils résistent déjà au ralentissement. */
-export function canFreeze(e: Enemy): boolean {
-  return !e.type.elite && !e.type.boss && !e.type.prop;
 }
 
 /**

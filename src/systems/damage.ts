@@ -1,7 +1,9 @@
 import { KNOCKBACK, MIN_DAMAGE, resistReduction } from '../data/combat';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
+import type { EnchantEffect } from '../data/enchantments';
 import type { OneShotName } from '../data/sprites';
+import { applySlow } from './status';
 
 /** `direct` : coup d'arme ; `poison` : dégâts d'un effet d'état (affichés en vert, sans recul). */
 export type HitKind = 'direct' | 'poison';
@@ -84,7 +86,11 @@ export function damageEnemy(
   if (effect?.kind === 'crit' && source.procRng.next() < effect.chance) amount *= effect.mult;
   const raw = amount;
   // Résistance de l'ennemi au type de l'arme, moins la pénétration de l'arme.
-  const resistance = enemy.resistances?.[source.damageType] ?? 0;
+  // Brise-armure : ce que les coups enchantés ont retiré compte pour toutes les armes.
+  const resistance = Math.max(
+    0,
+    (enemy.resistances?.[source.damageType] ?? 0) - enemy.armorBroken(source.now),
+  );
   const reduction = resistance > 0 ? resistReduction(resistance, source.penetration) : 0;
   amount *= 1 - reduction;
   // Arrondi à l'entier supérieur : un petit bonus en % (Puissance, boutique) compte toujours.
@@ -106,11 +112,44 @@ export function damageEnemy(
     return;
   }
   applyKnockback(enemy, source.knockback * knockbackMult, dirX, dirY);
+  if (effect) applyOnHit(effect, enemy, source.now);
   // Écho : le coup frappe une 2e fois, plus faible, sans recul ; un écho n'en lance jamais un autre
   if (effect?.kind === 'echo' && source.procRng.next() < effect.chance) {
     echoing = true;
     damageEnemy(source, enemy, raw * effect.damageMult, events, dirX, dirY, kind, 0);
     echoing = false;
+  }
+}
+
+/**
+ * Peut être figé (Zéro absolu, Étourdissement) : ni les élites, ni les boss, ni le mobilier (ils
+ * résistent déjà au ralentissement).
+ */
+export function canFreeze(e: Enemy): boolean {
+  return !e.type.elite && !e.type.boss && !e.type.prop;
+}
+
+/**
+ * Enchantements qui laissent un état sur l'ennemi touché (s'il survit) : Étourdissement (ni
+ * élites, ni boss, ni mobilier ; une fois par `cooldown` par ennemi), Entrave (ralentissement :
+ * élites et boss y sont insensibles), Brise-armure (cumul jusqu'au plafond, durée renouvelée).
+ */
+function applyOnHit(effect: EnchantEffect, enemy: Enemy, now: number): void {
+  switch (effect.kind) {
+    case 'stun':
+      if (!canFreeze(enemy) || now < enemy.nextStunAt) return;
+      enemy.freeze(now, effect.duration);
+      enemy.nextStunAt = now + effect.cooldown;
+      return;
+    case 'snare':
+      applySlow(enemy, effect.amount, effect.duration, now);
+      return;
+    case 'armorBreak':
+      enemy.armorBreak = Math.min(effect.max, enemy.armorBroken(now) + effect.amount);
+      enemy.armorBreakUntil = now + effect.duration;
+      return;
+    default:
+      return;
   }
 }
 

@@ -638,7 +638,10 @@ export class GameScene implements Scene, Build {
 
     // Élan (enchantement) : les coups de cette update comptent comme « en mouvement »
     const moving = this.player.vx !== 0 || this.player.vy !== 0;
-    for (const weapon of this.weapons) weapon.ownerMoving = moving;
+    for (const weapon of this.weapons) {
+      weapon.ownerMoving = moving;
+      weapon.now = this.elapsed;
+    }
     this.weaponSystem.update(
       dt,
       this.weapons,
@@ -1322,7 +1325,12 @@ export class GameScene implements Scene, Build {
   private renderBossHud(): void {
     for (const e of this.enemies.items) {
       if (e.active && e.type.boss) {
-        this.deps.hud.setBoss(e.hp / e.maxHp, e.hpTrail / e.maxHp, e.resistances);
+        this.deps.hud.setBoss(
+          e.hp / e.maxHp,
+          e.hpTrail / e.maxHp,
+          e.resistances,
+          e.armorBroken(this.elapsed),
+        );
         return;
       }
     }

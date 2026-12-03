@@ -87,6 +87,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Étourdissement',
     description: 'Fige 0,3 s · 1 fois / 2 s par ennemi',
     effect: { kind: 'stun', duration: 0.3, cooldown: 2 },
+    coded: true,
   },
   {
     id: 'giant',
@@ -102,6 +103,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Entrave',
     description: 'Ralentit 20 % · 1 s',
     effect: { kind: 'snare', amount: 0.2, duration: 1 },
+    coded: true,
   },
   {
     id: 'echo',
@@ -117,6 +119,7 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Brise-armure',
     description: 'Résistances −10 par coup · −30 au plus · 3 s',
     effect: { kind: 'armorBreak', amount: 10, max: 30, duration: 3 },
+    coded: true,
   },
 ];
 

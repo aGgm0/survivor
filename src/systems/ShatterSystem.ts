@@ -5,7 +5,7 @@
 
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
-import { canFreeze } from '../weapons/aura';
+import { canFreeze } from './damage';
 import { MAX_ENEMY_RADIUS, type CollisionSystem } from './CollisionSystem';
 import { damageEnemy, type HitEvents } from './damage';
 import { GRID_STALENESS_MARGIN } from './ProjectileSystem';

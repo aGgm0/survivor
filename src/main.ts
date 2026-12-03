@@ -34,7 +34,7 @@ import {
   ravenIconUrl,
   type EffectName,
 } from './data/sprites';
-import { DAMAGE_TYPES, RESIST_ICONS } from './data/combat';
+import { DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from './data/combat';
 import type { ResistIcons } from './scenes/game/WorldRenderer';
 import { loadImage } from './core/loadImage';
 import type { HpBarSkin } from './scenes/game/hpBar';
@@ -260,10 +260,15 @@ const hpBarsLoading = Promise.all([loadImage(HP_BAR_URLS.frame), loadImage(HP_BA
 // Boucliers des résistances (pack Raven, ignoré par git) au-dessus des élites. Absents : rien.
 let resistIcons: ResistIcons | null = null;
 const resistIconsLoading = Promise.all(
-  DAMAGE_TYPES.map((t) => loadImage(ravenIconUrl(RESIST_ICONS[t]))),
+  [RESIST_ICONS, RESIST_DOWN_ICONS].flatMap((names) =>
+    DAMAGE_TYPES.map((t) => loadImage(ravenIconUrl(names[t]))),
+  ),
 )
-  .then(([physical, magical]) => {
-    if (physical && magical) resistIcons = { physical, magical };
+  .then(([physical, magical, physicalDown, magicalDown]) => {
+    if (!physical || !magical) return;
+    const down =
+      physicalDown && magicalDown ? { physical: physicalDown, magical: magicalDown } : undefined;
+    resistIcons = { physical, magical, down };
   })
   .catch((error: unknown) => {
     console.warn('Icônes de résistance non chargées :', error);

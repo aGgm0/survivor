@@ -112,7 +112,10 @@ export interface WorldView {
 }
 
 /** Icône de résistance de chaque type de dégâts (bouclier gris, bouclier bleu) */
-export type ResistIcons = Readonly<Record<DamageType, CanvasImageSource>>;
+export type ResistIcons = Readonly<Record<DamageType, CanvasImageSource>> & {
+  /** Boucliers à flèche rouge : résistance baissée par Brise-armure (absents : boucliers normaux) */
+  readonly down?: Readonly<Record<DamageType, CanvasImageSource>>;
+};
 
 /** Ressources graphiques (absentes dans les tests ou avant chargement : formes simples). */
 export interface WorldRendererDeps {
@@ -249,7 +252,9 @@ export class WorldRenderer {
     for (let i = DAMAGE_TYPES.length - 1; i >= 0; i--) {
       const type = DAMAGE_TYPES[i];
       if (!type || (resistances[type] ?? 0) <= 0) continue;
-      ctx.drawImage(icons[type], Math.round(x), Math.round(barMidY - size / 2), size, size);
+      const broken = e.armorBroken(this.world.runTime) > 0;
+      const icon = broken && icons.down ? icons.down[type] : icons[type];
+      ctx.drawImage(icon, Math.round(x), Math.round(barMidY - size / 2), size, size);
       x -= size + gap;
     }
   }
