@@ -5,8 +5,12 @@ import type { EnchantEffect } from '../data/enchantments';
 import type { OneShotName } from '../data/sprites';
 import { applySlow } from './status';
 
-/** `direct` : coup d'arme ; `poison` : dégâts d'un effet d'état (affichés en vert, sans recul). */
-export type HitKind = 'direct' | 'poison';
+/**
+ * `direct` : coup d'arme ; `poison` : dégâts d'un effet d'état (affichés en vert, sans recul) ;
+ * `crit` : coup critique (enchantement Critique) ; `echo` : 2e coup de l'enchantement Écho.
+ * Les deux derniers ne servent qu'à l'affichage : les armes frappent toujours en `direct`.
+ */
+export type HitKind = 'direct' | 'poison' | 'crit' | 'echo';
 
 /** Ce que la scène veut savoir des coups portés aux ennemis (retour visuel, kills, gemmes...). */
 export interface HitEvents {
@@ -83,7 +87,10 @@ export function damageEnemy(
   // Un écho est déjà le coup modifié : il ne retire rien.
   const effect = echoing ? undefined : source.enchantment?.effect;
   if (effect?.kind === 'momentum' && source.ownerMoving) amount *= effect.damageMult;
-  if (effect?.kind === 'crit' && source.procRng.next() < effect.chance) amount *= effect.mult;
+  if (effect?.kind === 'crit' && source.procRng.next() < effect.chance) {
+    amount *= effect.mult;
+    kind = 'crit';
+  }
   const raw = amount;
   // Résistance de l'ennemi au type de l'arme, moins la pénétration de l'arme.
   // Brise-armure : ce que les coups enchantés ont retiré compte pour toutes les armes.
@@ -118,7 +125,7 @@ export function damageEnemy(
   // Écho : le coup frappe une 2e fois, plus faible, sans recul ; un écho n'en lance jamais un autre
   if (effect?.kind === 'echo' && source.procRng.next() < effect.chance) {
     echoing = true;
-    damageEnemy(source, enemy, raw * effect.damageMult, events, dirX, dirY, kind, 0);
+    damageEnemy(source, enemy, raw * effect.damageMult, events, dirX, dirY, 'echo', 0);
     echoing = false;
   }
 }

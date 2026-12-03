@@ -77,7 +77,10 @@ export class Feedback implements RunEvents {
   enemyHit(e: Enemy, damage: number, kind: HitKind, source: Weapon, reduction: number): void {
     // Bruitage selon l'arme (le poison n'en a pas : il tique sans arrêt). Une caisse ne fait
     // pas de bruit d'impact, seulement celui de sa casse.
-    if (kind === 'direct' && !e.type.prop) this.sound(HIT_SOUNDS[source.def.kind]);
+    // (L'écho ne rejoue pas le bruit : il double déjà le coup qui l'a lancé.)
+    if ((kind === 'direct' || kind === 'crit') && !e.type.prop) {
+      this.sound(HIT_SOUNDS[source.def.kind]);
+    }
     const { damageNumbers } = this.deps;
     const showNumbers = this.deps.settings().damageNumbers; // réglage Options
     if (kind === 'poison') {
@@ -88,7 +91,17 @@ export class Feedback implements RunEvents {
     // Pas de nouveau flash juste après le précédent : sous un gros DPS, l'ennemi resterait blanc.
     const now = this.deps.now();
     if (now - e.flashUntil >= ENEMY_FLASH_GAP) e.flashUntil = now + ENEMY_HIT_FLASH;
+    // Critique : petite gerbe dorée, visible même sans les nombres de dégâts
+    if (kind === 'crit') this.deps.particles.burst(e.x, e.y, PARTICLES.crit, PARTICLES.critColor);
     if (!showNumbers) return;
+    if (kind === 'crit') {
+      damageNumbers.spawnCrit(e.x, e.y - e.type.radius, damage);
+      return;
+    }
+    if (kind === 'echo') {
+      damageNumbers.spawnEcho(e.x, e.y - e.type.radius, damage);
+      return;
+    }
     // Coup bien réduit par la résistance : nombre gris (« cet ennemi encaisse ce type »).
     if (reduction >= RESISTED_NUMBERS.minReduction) {
       damageNumbers.spawn(e.x, e.y - e.type.radius, damage, RESISTED_NUMBERS.color);

@@ -45,6 +45,9 @@ export const PARTICLES = {
   /** Éclat d'un gelé (Zéro absolu) : éclats de glace */
   shatter: { count: 8, speedMin: 90, speedMax: 240, size: 4, life: 0.35 },
   shatterColor: '#bfeaff',
+  /** Coup critique (enchantement Critique) : petite gerbe rouge sur l'ennemi */
+  crit: { count: 5, speedMin: 100, speedMax: 240, size: 4, life: 0.3 },
+  critColor: '#ff8a70',
 } as const;
 
 /**
@@ -199,6 +202,23 @@ export const PLAYER_DEATH = { hold: 0.15, shrink: 0.6, duration: 0.9 } as const;
  * tous les nombres seraient gris et le repère ne voudrait plus rien dire).
  */
 export const RESISTED_NUMBERS = { minReduction: 0.15, color: '#9a9a9a' } as const;
+
+/**
+ * Nombres des enchantements. Critique : plus gros, rouges, qui grossissent d'un coup
+ * (×`pop`) puis reviennent à leur taille en `popTime` s, et restent `lifetimeMult` fois plus
+ * longtemps. Écho : petits, violets (la couleur des enchantements), juste à côté du coup.
+ */
+export const PROC_NUMBERS = {
+  crit: {
+    color: '#ff6a55',
+    font: '24px DungeonMode, monospace',
+    suffix: '',
+    pop: 1.5,
+    popTime: 0.12,
+    lifetimeMult: 1.4,
+  },
+  echo: { color: '#c4a2ef', font: '12px DungeonMode, monospace', offsetX: 10, offsetY: 8 },
+} as const;
 
 /** Trauma ajouté par événement ; `cap` : ce choc seul ne monte pas au-dessus. */
 /**

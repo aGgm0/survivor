@@ -3,7 +3,7 @@ import { Camera } from '../src/core/Camera';
 import { Rng } from '../src/core/math';
 import type { SfxName } from '../src/data/audio';
 import { ENEMY_TYPES } from '../src/data/enemies';
-import { PARTICLES, RESISTED_NUMBERS } from '../src/data/feel';
+import { PARTICLES, PROC_NUMBERS, RESISTED_NUMBERS } from '../src/data/feel';
 import { DEFAULT_SETTINGS } from '../src/data/settings';
 import { WEAPONS } from '../src/data/weapons';
 import { Enemy } from '../src/entities/Enemy';
@@ -64,6 +64,24 @@ describe('Feedback (son, tremblement, particules)', () => {
     feedback.enemyHit(e, 12, 'direct', bolt, 0.09);
     const colors = damageNumbers.numbers.items.filter((n) => n.active).map((n) => n.color);
     expect(colors).toEqual([RESISTED_NUMBERS.color, '#ffffff']);
+  });
+
+  it('critique : gros nombre rouge, son et gerbe ; écho : petit nombre violet, sans son', () => {
+    const { feedback, played, damageNumbers, particles } = setup();
+    const e = new Enemy();
+    e.type = ENEMY_TYPES.basic;
+    const orbs = new Weapon(WEAPONS.runicOrbs);
+    feedback.enemyHit(e, 48, 'crit', orbs, 0);
+    feedback.enemyHit(e, 12, 'echo', orbs, 0);
+    expect(played).toEqual(['orb-hit']);
+    expect(particles.activeCount).toBeGreaterThan(0);
+    const shown = damageNumbers.numbers.items
+      .filter((n) => n.active)
+      .map((n) => [n.text, n.color, n.style]);
+    expect(shown).toEqual([
+      ['48', PROC_NUMBERS.crit.color, 'crit'],
+      ['12', PROC_NUMBERS.echo.color, 'echo'],
+    ]);
   });
 
   it('la mort du boss : son du boss, gros tremblement, gerbe d’éclats', () => {

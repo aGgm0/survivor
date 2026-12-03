@@ -123,6 +123,24 @@ describe('effets des enchantements (étape 2)', () => {
     expect(crits / seen.length).toBeLessThan(0.18);
   });
 
+  it('les critiques et les échos arrivent marqués à l’affichage', () => {
+    const kindsOf = (id: string) => {
+      const w = weapon(WEAPONS.sword, id);
+      const e = new Enemy(0);
+      e.spawn(ENEMY_TYPES.fast, 0, 0);
+      e.hp = e.maxHp = 1e9;
+      const seen = new Map<string, number>();
+      const events: HitEvents = {
+        onHit: (_e, d, kind) => seen.set(`${kind}:${d}`, 1),
+        onKill: () => {},
+      };
+      for (let i = 0; i < 400; i++) damageEnemy(w, e, 100, events, 1, 0);
+      return [...seen.keys()].sort();
+    };
+    expect(kindsOf('crit')).toEqual(['crit:250', 'direct:100']);
+    expect(kindsOf('echo')).toEqual(['direct:100', 'echo:60']);
+  });
+
   it('Élan : +20 % seulement quand le joueur bouge', () => {
     const w = weapon(WEAPONS.sword, 'momentum');
     expect(hits(w, 100, 1)).toEqual([100]);

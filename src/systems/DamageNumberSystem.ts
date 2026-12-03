@@ -1,7 +1,8 @@
 import type { Camera } from '../core/Camera';
 import { lerp, type Rng } from '../core/math';
 import { Pool } from '../core/Pool';
-import { DamageNumber } from '../entities/DamageNumber';
+import { PROC_NUMBERS } from '../data/feel';
+import { DamageNumber, type DamageNumberStyle } from '../entities/DamageNumber';
 import { formatNumber } from '../ui/formatNumber';
 
 // Réglages purement visuels (aucun effet sur le jeu).
@@ -26,6 +27,17 @@ function damageText(value: number): string {
   const n = Math.round(value);
   return (textCache[n] ??= formatNumber(n));
 }
+/** Même cache pour les critiques (avec leur suffixe, vide aujourd'hui) */
+const critCache: string[] = [];
+function critText(value: number): string {
+  const n = Math.round(value);
+  return (critCache[n] ??= formatNumber(n) + PROC_NUMBERS.crit.suffix);
+}
+
+/** Durée de vie d'un nombre selon son style */
+function lifetimeOf(style: DamageNumberStyle): number {
+  return style === 'crit' ? LIFETIME * PROC_NUMBERS.crit.lifetimeMult : LIFETIME;
+}
 
 /** Nombres de dégâts flottants : apparition, montée, fondu, rendu. */
 export class DamageNumberSystem {
@@ -44,6 +56,28 @@ export class DamageNumberSystem {
     n.show(x + this.rng.range(-JITTER_X, JITTER_X), y, damageText(value), color);
   }
 
+  /** Coup critique : gros nombre rouge */
+  spawnCrit(x: number, y: number, value: number): void {
+    const n = this.numbers.acquire();
+    if (!n) return;
+    const { color } = PROC_NUMBERS.crit;
+    n.show(x + this.rng.range(-JITTER_X, JITTER_X), y, critText(value), color, 'crit');
+  }
+
+  /** Écho : petit nombre violet, décalé à côté du coup qu'il répète */
+  spawnEcho(x: number, y: number, value: number): void {
+    const n = this.numbers.acquire();
+    if (!n) return;
+    const { color, offsetX, offsetY } = PROC_NUMBERS.echo;
+    n.show(
+      x + offsetX + this.rng.range(0, JITTER_X),
+      y + offsetY,
+      damageText(value),
+      color,
+      'echo',
+    );
+  }
+
   update(dt: number): void {
     const items = this.numbers.items;
     for (let i = 0; i < items.length; i++) {
@@ -52,7 +86,7 @@ export class DamageNumberSystem {
       n.prevY = n.y;
       n.y -= RISE_SPEED * dt;
       n.age += dt;
-      if (n.age >= LIFETIME) this.numbers.release(n);
+      if (n.age >= lifetimeOf(n.style)) this.numbers.release(n);
     }
   }
 
@@ -76,11 +110,30 @@ export class DamageNumberSystem {
       const y = lerp(n.prevY, n.y, alpha);
       if (n.x < camera.left || n.x > camera.right || y < camera.top || y > camera.bottom) continue;
       // Fondu sur la seconde moitié de la vie.
-      ctx.globalAlpha = Math.min(1, 2 * (1 - n.age / LIFETIME));
-      // Contour noir d'abord : le nombre reste lisible sur n'importe quelle couleur d'ennemi.
-      ctx.strokeText(n.text, n.x, y);
+      ctx.globalAlpha = Math.min(1, 2 * (1 - n.age / lifetimeOf(n.style)));
       ctx.fillStyle = n.color;
-      ctx.fillText(n.text, n.x, y);
+      if (n.style === 'normal') {
+        // Contour noir d'abord : le nombre reste lisible sur n'importe quelle couleur d'ennemi.
+        ctx.strokeText(n.text, n.x, y);
+        ctx.fillText(n.text, n.x, y);
+        continue;
+      }
+      // Critique et écho : leur propre police ; le critique grossit d'un coup puis revient
+      ctx.font = PROC_NUMBERS[n.style].font;
+      const { pop, popTime } = PROC_NUMBERS.crit;
+      const scale = n.style === 'crit' && n.age < popTime ? lerp(pop, 1, n.age / popTime) : 1;
+      if (scale !== 1) {
+        ctx.save();
+        ctx.translate(n.x, y);
+        ctx.scale(scale, scale);
+        ctx.strokeText(n.text, 0, 0);
+        ctx.fillText(n.text, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.strokeText(n.text, n.x, y);
+        ctx.fillText(n.text, n.x, y);
+      }
+      ctx.font = FONT;
     }
     ctx.globalAlpha = 1;
   }
