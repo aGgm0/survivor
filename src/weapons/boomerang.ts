@@ -14,7 +14,7 @@ import { cooldownStat, scaledCooldown, weaponTint } from './shared';
 import type { WeaponBehavior, WeaponUpdateContext } from './WeaponBehavior';
 
 /** Haches en vol au plus pour une arme (au-delà, un lancer attend qu'une revienne) */
-const MAX_FLIGHTS = 16;
+const MAX_FLIGHTS = 32; // Tempête de fer : 12 haches + Duplicateur, et celles encore en vol
 /** Ennemis retenus par hache et par trajet (au-delà, ils peuvent être retouchés) */
 const MAX_FLIGHT_HITS = 48;
 /** px : la hache est rattrapée quand elle arrive à cette distance du joueur */
@@ -30,7 +30,8 @@ const DIR_X = 5;
 const DIR_Y = 6;
 const TRAVELED = 7;
 const HIT_COUNT = 8;
-const STRIDE = 9;
+const BOUNCES = 9; // Tempête de fer : ricochets déjà faits
+const STRIDE = 10;
 /** Valeurs par hache dans `Weapon.flights` (lu par Weapon.syncPrevious) */
 export const FLIGHT_STRIDE = STRIDE;
 
@@ -54,6 +55,7 @@ function launch(weapon: Weapon, x: number, y: number, angle: number): boolean {
     f[o + DIR_Y] = Math.sin(angle);
     f[o + TRAVELED] = 0;
     f[o + HIT_COUNT] = 0;
+    f[o + BOUNCES] = 0;
     return true;
   }
   return false;
@@ -76,14 +78,19 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
   const hits = weapon.flightHits;
   if (!f || !hits) return;
   const o = i * STRIDE;
-  const step = weapon.projectileSpeed * ctx.dt;
+  const storm = weapon.superMutation?.ironStorm;
+  const bounced = f[o + BOUNCES] ?? 0;
+  // Tempête de fer : plus vite une fois qu'elle ricoche (et au retour qui suit)
+  const step = weapon.projectileSpeed * ctx.dt * (storm && bounced > 0 ? storm.speedMult : 1);
   f[o + PREV_X] = f[o + X] ?? 0;
   f[o + PREV_Y] = f[o + Y] ?? 0;
   if (f[o + STATE] === OUT) {
     f[o + X] = (f[o + X] ?? 0) + (f[o + DIR_X] ?? 0) * step;
     f[o + Y] = (f[o + Y] ?? 0) + (f[o + DIR_Y] ?? 0) * step;
     f[o + TRAVELED] = (f[o + TRAVELED] ?? 0) + step;
-    if ((f[o + TRAVELED] ?? 0) >= weapon.range) {
+    // Un ricochet va au plus à `storm.range` px ; sinon la portée de l'arme
+    const reach = storm && bounced > 0 ? storm.range : weapon.range;
+    if ((f[o + TRAVELED] ?? 0) >= reach) {
       // Demi-tour : les ennemis de l'aller pourront être retouchés au retour.
       f[o + STATE] = BACK;
       f[o + HIT_COUNT] = 0;
@@ -104,6 +111,8 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
   const y = f[o + Y] ?? 0;
   const radius = weapon.radius;
   const candidates = ctx.candidates;
+  const outbound = f[o + STATE] === OUT;
+  let struck = false;
   const count = ctx.collisions.queryNeighbors(
     x,
     y,
@@ -125,8 +134,63 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
     const ex = e.x - ctx.x;
     const ey = e.y - ctx.y;
     const d = Math.hypot(ex, ey) || 1;
-    damageEnemy(weapon, e, weapon.damage, ctx.events, ex / d, ey / d);
+    const push = storm && bounced > 0 ? storm.knockbackMult : 1;
+    damageEnemy(weapon, e, weapon.damage, ctx.events, ex / d, ey / d, 'direct', push);
+    struck = true;
   }
+  // Tempête de fer : à l'aller, un coup la fait ricocher (après la boucle : la recherche du
+  // prochain ennemi réutilise la même liste de candidats)
+  if (storm && outbound && struck) ricochet(weapon, i, ctx, storm.bounces, storm.range);
+}
+
+/**
+ * Tempête de fer : la hache `i` repart vers l'ennemi le plus proche qu'elle n'a pas encore
+ * touché sur ce trajet ; plus de ricochet ou personne à portée : elle revient au joueur.
+ */
+function ricochet(
+  weapon: Weapon,
+  i: number,
+  ctx: WeaponUpdateContext,
+  bounces: number,
+  range: number,
+): void {
+  const f = weapon.flights;
+  if (!f) return;
+  const o = i * STRIDE;
+  const bounced = f[o + BOUNCES] ?? 0;
+  const x = f[o + X] ?? 0;
+  const y = f[o + Y] ?? 0;
+  let best = -1;
+  let bestX = 0;
+  let bestY = 0;
+  if (bounced < bounces) {
+    const candidates = ctx.candidates;
+    const count = ctx.collisions.queryNeighbors(x, y, range + MAX_ENEMY_RADIUS, candidates);
+    let bestSq = (range + MAX_ENEMY_RADIUS) ** 2;
+    for (let k = 0; k < count; k++) {
+      const e = candidates[k];
+      if (!e?.active || e.untouchable || alreadyHit(weapon, i, e.id)) continue;
+      const dSq = (e.x - x) ** 2 + (e.y - y) ** 2;
+      if (dSq >= bestSq) continue;
+      bestSq = dSq;
+      best = k;
+      bestX = e.x;
+      bestY = e.y;
+    }
+  }
+  if (best < 0) {
+    // Retour : les ennemis de l'aller pourront être retouchés
+    f[o + STATE] = BACK;
+    f[o + HIT_COUNT] = 0;
+    return;
+  }
+  const d = Math.hypot(bestX - x, bestY - y) || 1;
+  f[o + DIR_X] = (bestX - x) / d;
+  f[o + DIR_Y] = (bestY - y) / d;
+  f[o + TRAVELED] = 0;
+  f[o + BOUNCES] = bounced + 1;
+  ctx.events.onEffect?.('clang', x, y, weapon.radius * 3);
+  ctx.events.onRicochet?.();
 }
 
 export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
@@ -148,7 +212,8 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
     // Une mutation peut imposer un nombre (Haches jumelles) ; le Duplicateur s'ajoute après.
-    weapon.count = (m?.count ?? t.count) + (mods.extraCount ?? 0);
+    const storm = weapon.superMutation?.ironStorm;
+    weapon.count = (storm?.count ?? m?.count ?? t.count) + (mods.extraCount ?? 0);
     // Super mutation (Guillotine) : son rayon remplace celui de la mutation
     const radiusMult = weapon.superMutation?.radiusMult ?? m?.radiusMult ?? 1;
     weapon.radius = t.radius * radiusMult * (mods.sizeMult ?? 1);
@@ -198,7 +263,13 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     const frame = rc.sprites?.animation(own ?? THROWING_AXE_SPRITE.frame)[0];
     // La hauteur du sprite couvre le diamètre de la zone qui frappe.
     const scale = frame ? (weapon.radius * 2) / frame.h : 1;
-    const tint = weapon.mutation && !own ? weaponTint(weapon.color) : undefined;
+    // Super mutation : sa teinte légère d'abord (Tempête de fer : acier bleuté)
+    const superTint = weapon.superMutation?.spriteTint;
+    const tint = superTint
+      ? weaponTint(superTint)
+      : weapon.mutation && !own
+        ? weaponTint(weapon.color)
+        : undefined;
     for (let i = 0; i < MAX_FLIGHTS; i++) {
       const o = i * STRIDE;
       if (f[o + STATE] === FREE) continue;
@@ -218,6 +289,14 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
   },
 
   cardStats(weapon) {
+    const storm = weapon.superMutation?.ironStorm;
+    if (storm) {
+      return [
+        ['haches', formatNumber(weapon.count)],
+        ['ricochets', formatNumber(storm.bounces)],
+        cooldownStat(weapon.cooldown),
+      ];
+    }
     return [
       ['haches', formatNumber(weapon.count)],
       ['taille', `${formatNumber(weapon.radius * 2)} px`],

@@ -258,6 +258,11 @@ export class Feedback implements RunEvents {
     this.sound('ogive-boom');
   }
 
+  /** Tempête de fer : une hache ricoche (tintement métallique, quelques voix au plus) */
+  ricochet(): void {
+    this.sound('iron-ricochet');
+  }
+
   /** Baliste : le carreau éclate (explosion des Mines à sa taille, poussière, choc sourd) */
   ballista(x: number, y: number, radius: number): void {
     this.deps.effects.play('blast', x, y, radius * 2, 0);

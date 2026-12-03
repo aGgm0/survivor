@@ -54,7 +54,7 @@ describe('Hache de lancer', () => {
     // Aller (300 px à 420 px/s ≈ 0,71 s) et retour : ~1,45 s, avant le lancer suivant (1,6 s).
     run(1.55);
     expect(hits).toHaveLength(2);
-    expect(axe.flights?.some((v, i) => i % 9 === 0 && v !== 0)).toBe(false);
+    expect(axe.flights?.some((v, i) => i % FLIGHT_STRIDE === 0 && v !== 0)).toBe(false);
   });
 
   it('personne à portée : pas de lancer', () => {

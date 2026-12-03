@@ -854,6 +854,12 @@ const SOUNDS = {
     { wave: 'noise', freq: 1400, to: 500, dur: 0.06, delay: 0.04, curve: 2.5, vol: 0.4 },
     { wave: 'noise', freq: 1800, to: 600, dur: 0.05, delay: 0.1, curve: 2.5, vol: 0.3 },
   ],
+  // Tempête de fer : une hache ricoche, « ting » métallique aigu et court
+  'iron-ricochet': [
+    { wave: 'noise', freq: 7000, to: 3000, dur: 0.03, curve: 2.5, vol: 0.4 },
+    { wave: 'square', duty: 0.2, freq: 1900, to: 1700, dur: 0.12, curve: 2, vol: 0.18 },
+    { wave: 'sine', freq: 2850, dur: 0.2, delay: 0.01, curve: 1.8, vol: 0.15 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

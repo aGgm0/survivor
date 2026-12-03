@@ -55,6 +55,8 @@ export interface SuperMutationDef {
   readonly radiusMult?: number;
   /** Sprite du pack à la place de celui de la mutation */
   readonly sprite?: string;
+  /** Teinte légère (multipliée) du sprite de l'arme, à la place de ses couleurs d'origine */
+  readonly spriteTint?: string;
   /**
    * Surcharge (Arc continu) : la chaîne saute jusqu'à `maxJumps` fois, sans perte ; le coup n° n
    * fait (1 + `gainPerJump` × n) fois les dégâts. À partir du saut `sparksFrom` : étincelles sur
@@ -219,6 +221,18 @@ export interface SuperMutationDef {
     readonly reboundDamage: number;
     readonly maxRebounds: number;
     readonly reboundGap: number;
+  };
+  /**
+   * Tempête de fer (Haches jumelles) : `count` haches tout autour (+ Duplicateur) ; à l'aller,
+   * une hache qui touche repart vers l'ennemi le plus proche pas encore touché (`range` px),
+   * `bounces` fois, plus vite (`speedMult`) et en poussant moins (`knockbackMult`), puis revient.
+   */
+  readonly ironStorm?: {
+    readonly count: number;
+    readonly bounces: number;
+    readonly range: number;
+    readonly speedMult: number;
+    readonly knockbackMult: number;
   };
   /**
    * Baliste (Flèche lourde) : un carreau géant (`count` + Duplicateur) qui embroche les ennemis
@@ -886,6 +900,10 @@ export const WEAPONS = {
         superMutation: {
           name: 'Tempête de fer',
           description: '12 haches tout autour · 5 ricochets',
+          coded: true,
+          ironStorm: { count: 12, bounces: 5, range: 200, speedMult: 1.5, knockbackMult: 0.5 },
+          // Acier bleuté (demandé : « modifier légèrement la couleur de la hache »)
+          spriteTint: '#b9d3ff',
         },
         color: '#e8e8f0',
         // Retours de la 0.3.7 (2026-11-27) : tout autour au lieu d'un éventail, 4 → 6 haches,
