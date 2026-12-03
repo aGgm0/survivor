@@ -5,6 +5,7 @@
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
 import type { SpriteTint } from '../core/SpriteAtlas';
 import { BRAMBLE_FX, CALTROPS_SPRITE, MINE_FIRE_FX, ZONE_FX } from '../data/sprites';
+import { OGIVE_LOOK } from '../data/feel';
 import type { ZoneWeaponDef } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
@@ -35,7 +36,9 @@ const Y = 2;
 const BORN = 3;
 const EXPIRES = 4;
 const SPIKED = 5; // 1 : grand pic final déjà frappé
-const STRIDE = 6;
+const KIND = 6; // 0 : zone ou mine normale, OGIVE : l'Ogive (et ses flammes)
+const STRIDE = 7;
+const OGIVE = 1;
 const POSED = 1;
 const BURNING = 2;
 
@@ -44,9 +47,9 @@ const BURNING = 2;
  * seulement s'il n'y en a aucune, des flammes : sinon une nouvelle mine effaçait des flammes
  * encore en train de brûler (bug « les flammes disparaissent d'un coup »).
  */
-function place(weapon: Weapon, x: number, y: number, now: number): void {
+function place(weapon: Weapon, x: number, y: number, now: number): number {
   const z = weapon.zones;
-  if (!z) return;
+  if (!z) return -1;
   let slot = -1;
   let soonest = Infinity;
   let soonestFire = -1;
@@ -77,6 +80,17 @@ function place(weapon: Weapon, x: number, y: number, now: number): void {
   z[o + BORN] = now;
   z[o + EXPIRES] = now + weapon.duration;
   z[o + SPIKED] = 0;
+  z[o + KIND] = 0;
+  return slot;
+}
+
+/** Une Ogive est-elle déjà posée (pas encore explosée) ? */
+function hasOgive(z: Float64Array): boolean {
+  for (let i = 0; i < MAX_ZONES; i++) {
+    const o = i * STRIDE;
+    if (z[o + ACTIVE] === POSED && z[o + KIND] === OGIVE) return true;
+  }
+  return false;
 }
 
 /** Grand pic final (sans mutation) : un coup fort, une fois, à chaque ennemi dans la zone. */
@@ -121,12 +135,18 @@ function explode(weapon: Weapon, o: number, ctx: WeaponUpdateContext): void {
   if (!z || !mine) return;
   const x = z[o + X] ?? 0;
   const y = z[o + Y] ?? 0;
-  const radius = mine.radius * weapon.explosionRadius; // explosionRadius = Taille du joueur
+  const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
+  // explosionRadius = Taille du joueur
+  const radius = (ogive?.radius ?? mine.radius) * weapon.explosionRadius;
+  const damage = weapon.damage * (ogive?.damageMult ?? mine.damageMult);
+  const knockback = ogive?.knockbackMult ?? 1;
   z[o + ACTIVE] = BURNING;
   z[o + BORN] = ctx.now;
-  z[o + EXPIRES] = ctx.now + mine.fire.duration;
-  // Boule de feu du pack Inferno, large comme la zone qui frappe.
-  ctx.events.onEffect?.('blast', x, y, radius * 2);
+  z[o + EXPIRES] = ctx.now + (ogive?.fire.duration ?? mine.fire.duration);
+  // Boule de feu du pack Inferno, large comme la zone qui frappe (Ogive : en plus grand, avec
+  // son anneau de choc, son tremblement et sa détonation).
+  if (ogive) ctx.events.onOgive?.(x, y, radius);
+  else ctx.events.onEffect?.('blast', x, y, radius * 2);
   const candidates = ctx.candidates;
   const count = ctx.collisions.queryNeighbors(x, y, radius + MAX_ENEMY_RADIUS, candidates);
   for (let k = 0; k < count; k++) {
@@ -137,8 +157,14 @@ function explode(weapon: Weapon, o: number, ctx: WeaponUpdateContext): void {
     const touch = radius + e.type.radius;
     if (dx * dx + dy * dy > touch * touch) continue;
     const d = Math.hypot(dx, dy) || 1;
-    damageEnemy(weapon, e, weapon.damage * mine.damageMult, ctx.events, dx / d, dy / d);
+    damageEnemy(weapon, e, damage, ctx.events, dx / d, dy / d, 'direct', knockback);
   }
+}
+
+/** Rayon des flammes d'une zone qui brûle : tapis de l'Ogive, ou flammes d'une mine (× Taille). */
+function fireRadius(weapon: Weapon, o: number, mineFireRadius: number): number {
+  const ogive = weapon.zones?.[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
+  return (ogive?.fire.radius ?? mineFireRadius) * weapon.explosionRadius;
 }
 
 /**
@@ -155,7 +181,7 @@ function updateFire(weapon: Weapon, o: number, ctx: WeaponUpdateContext): void {
   }
   const x = z[o + X] ?? 0;
   const y = z[o + Y] ?? 0;
-  const radius = fire.radius * weapon.explosionRadius; // explosionRadius = Taille du joueur
+  const radius = fireRadius(weapon, o, fire.radius);
   const candidates = ctx.candidates;
   const count = ctx.collisions.queryNeighbors(
     x,
@@ -182,8 +208,11 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
   if (!z) return;
   const o = i * STRIDE;
   const expires = z[o + EXPIRES] ?? 0;
+  const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
   if (ctx.now >= expires) {
-    z[o + ACTIVE] = 0;
+    // L'Ogive n'est jamais perdue : personne ne l'a touchée, elle saute toute seule.
+    if (ogive) explode(weapon, o, ctx);
+    else z[o + ACTIVE] = 0;
     return;
   }
   const spike = weapon.mutation ? undefined : def.finalSpike;
@@ -192,10 +221,11 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
   }
   const x = z[o + X] ?? 0;
   const y = z[o + Y] ?? 0;
-  const radius = weapon.radius;
+  // L'Ogive, dessinée plus grosse, se déclenche aussi sur une zone plus grande.
+  const radius = weapon.radius * (ogive?.scale ?? 1);
   const mine = weapon.mutation?.mine;
   // Pas encore armée : aucun ennemi ne peut la déclencher.
-  if (mine && ctx.now < (z[o + BORN] ?? 0) + mine.armTime) return;
+  if (mine && ctx.now < (z[o + BORN] ?? 0) + (ogive?.armTime ?? mine.armTime)) return;
   const slow = weapon.mutation?.slow;
   const candidates = ctx.candidates;
   const count = ctx.collisions.queryNeighbors(
@@ -449,6 +479,74 @@ function renderMine(
   }
 }
 
+/**
+ * Tapis de flammes de l'Ogive : des patchs de flammes de mine (un au centre, puis des couronnes),
+ * plutôt qu'un seul grand dessin : les flammes gardent la taille de celles des Mines.
+ */
+function renderCarpet(
+  ctx: CanvasRenderingContext2D,
+  rc: WeaponRenderContext,
+  x: number,
+  y: number,
+  r: number,
+  age: number,
+  left: number,
+  zoneIndex: number,
+): void {
+  const look = OGIVE_LOOK;
+  renderFire(ctx, rc, x, y, r * look.centerPatch, age, left, zoneIndex);
+  let n = 1;
+  for (const ring of look.rings) {
+    for (let k = 0; k < ring.count; k++) {
+      // Décalé d'une couronne à l'autre : les patchs ne s'alignent pas en rayons.
+      const a = ((k + (n % 2) * 0.5) / ring.count) * Math.PI * 2;
+      const px = x + Math.cos(a) * r * ring.distance;
+      const py = y + Math.sin(a) * r * ring.distance;
+      renderFire(ctx, rc, px, py, r * ring.patch, age, left, zoneIndex + n * 7 + k);
+    }
+    n++;
+  }
+}
+
+/**
+ * Ogive : anneau de danger rouge à sa vraie portée (il grandit pendant l'armement), bombe du
+ * pack en grand, lumière qui clignote de plus en plus vite jusqu'à l'explosion automatique.
+ */
+function renderOgive(
+  ctx: CanvasRenderingContext2D,
+  rc: WeaponRenderContext,
+  x: number,
+  y: number,
+  ogive: NonNullable<NonNullable<Weapon['superMutation']>['ogive']>,
+  size: number,
+  age: number,
+  left: number,
+  color: string,
+): void {
+  const look = OGIVE_LOOK;
+  const armed = Math.min(1, age / ogive.armTime);
+  dashedRing(ctx, x, y, ogive.radius * size * armed, look.ringColor, look.ringAlpha);
+  const bomb = rc.sprites?.animation(CALTROPS_SPRITE.bomb)[0];
+  const scale = CALTROPS_SPRITE.scale * ogive.scale;
+  if (bomb && rc.sprites) {
+    rc.sprites.draw(ctx, bomb, x, y + (bomb.h * scale) / 2, scale, false);
+  } else {
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  // Clignote de plus en plus vite à mesure que l'explosion automatique approche.
+  const progress = 1 - Math.max(0, left) / ogive.autoDetonate;
+  const [slow, fast] = look.blinkHz;
+  const hz = slow + (fast - slow) * progress * progress;
+  if (Math.sin(age * Math.PI * 2 * hz) > 0) {
+    const s = MINE_LOOK.lightSize * ogive.scale;
+    ctx.fillStyle = MINE_LOOK.light;
+    ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+  }
+}
+
 /** Secours sans les effets du pack : tuiles de pointes de l'atlas en grille dans la zone. */
 function renderTiles(
   ctx: CanvasRenderingContext2D,
@@ -499,8 +597,10 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
     const size = mods.sizeMult ?? 1;
-    // Duplicateur : une zone (ou une mine) de plus par pose, mutations comprises.
-    weapon.count = (m?.count ?? t.count) + (mods.extraCount ?? 0);
+    // Duplicateur : une zone de plus par pose, mutations comprises (Mines : la moitié).
+    const extra = mods.extraCount ?? 0;
+    weapon.count =
+      (m?.count ?? t.count) + (m?.extraCountMult ? Math.ceil(extra * m.extraCountMult) : extra);
     weapon.radius = t.radius * (m?.radiusMult ?? 1) * size;
     weapon.duration = t.duration * (m?.durationMult ?? 1);
     // Taille du joueur, gardée pour le rayon des Mines.
@@ -517,7 +617,16 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
     if (weapon.cooldownTimer <= 0) {
       weapon.cooldownTimer = weapon.cooldown;
       // La 1re zone sous le joueur, les autres autour de lui (angle tiré au hasard).
-      place(weapon, ctx.x, ctx.y, ctx.now);
+      const first = place(weapon, ctx.x, ctx.y, ctx.now);
+      // Ogive : une pose sur `every`, la 1re mine de la pose (une seule Ogive à la fois).
+      const ogive = weapon.superMutation?.ogive;
+      if (ogive && first >= 0) {
+        weapon.ogivePoses++;
+        if (weapon.ogivePoses % ogive.every === 0 && !hasOgive(z)) {
+          z[first * STRIDE + KIND] = OGIVE;
+          z[first * STRIDE + EXPIRES] = ctx.now + ogive.autoDetonate;
+        }
+      }
       for (let k = 1; k < weapon.count; k++) {
         const a = ctx.rng.range(0, Math.PI * 2);
         const d = weapon.radius * EXTRA_ZONE_DISTANCE;
@@ -552,19 +661,12 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
       const y = z[o + Y] ?? 0;
       if (state === BURNING) {
         const fire = mutation?.mine?.fire;
-        const fireRadius = (fire?.radius ?? 0) * weapon.explosionRadius;
-        if (fire && rc.isOnScreen(x, y, fireRadius)) {
-          renderFire(
-            ctx,
-            rc,
-            x,
-            y,
-            fireRadius,
-            rc.time - (z[o + BORN] ?? 0),
-            (z[o + EXPIRES] ?? 0) - rc.time,
-            i,
-          );
-        }
+        const r = fireRadius(weapon, o, fire?.radius ?? 0);
+        if (!fire || !rc.isOnScreen(x, y, r)) continue;
+        const age = rc.time - (z[o + BORN] ?? 0);
+        const left = (z[o + EXPIRES] ?? 0) - rc.time;
+        if (z[o + KIND] === OGIVE) renderCarpet(ctx, rc, x, y, r, age, left, i);
+        else renderFire(ctx, rc, x, y, r, age, left, i);
         continue;
       }
       const r = weapon.radius;
@@ -572,6 +674,11 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
       if (!rc.isOnScreen(x, y, Math.max(r, mineRadius))) continue;
       const age = rc.time - (z[o + BORN] ?? 0);
       const left = (z[o + EXPIRES] ?? 0) - rc.time;
+      const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
+      if (ogive) {
+        renderOgive(ctx, rc, x, y, ogive, weapon.explosionRadius, age, left, weapon.color);
+        continue;
+      }
       if (mutation?.mine) {
         const armed = Math.min(1, age / mutation.mine.armTime);
         renderMine(ctx, rc, x, y, mineRadius, i, weapon.color, armed);

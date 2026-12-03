@@ -223,6 +223,8 @@ export const SHAKE_EVENTS = {
   explosion: { amount: 0.04, cap: 0.2 },
   /** Mine : plus fort qu'une explosion du Trait, plafonné pour une réaction en chaîne */
   mineBlast: { amount: 0.12, cap: 0.35 },
+  /** Ogive : une toutes les ~10 s au plus, elle doit secouer */
+  ogive: { amount: 0.6, cap: 1 },
 } as const;
 
 /**
@@ -582,4 +584,23 @@ export const RAIN_LOOK = {
   buried: 5,
   tilt: 0.07,
   fadeOut: 0.25,
+} as const;
+
+/**
+ * Ogive (super mutation des Mines) : anneau de danger rouge en pointillés à sa vraie portée (il
+ * grandit pendant l'armement), lumière qui clignote de plus en plus vite jusqu'à l'explosion
+ * automatique, anneau de choc ; tapis de flammes : un patch au centre, `rings` couronnes de
+ * patchs (× rayon du tapis : distance, taille de chaque patch, nombre).
+ */
+export const OGIVE_LOOK = {
+  ringColor: '#ff3b30',
+  ringAlpha: 0.55,
+  /** Hz du clignotement : du début à la fin de l'attente */
+  blinkHz: [3, 14],
+  shockColor: '#ff7a3a',
+  centerPatch: 0.34,
+  rings: [
+    { distance: 0.45, patch: 0.3, count: 6 },
+    { distance: 0.78, patch: 0.26, count: 9 },
+  ],
 } as const;

@@ -190,6 +190,8 @@ export class Weapon {
   rainNextAt = 0;
   rainX = 0;
   rainY = 0;
+  /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */
+  ogivePoses = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */
   cloudTimer = 0;
   /** Jugement : temps de partie de la dernière foudre du nuage (éclair dans le nuage) */

@@ -172,6 +172,23 @@ export interface SuperMutationDef {
     readonly damageRatio: number;
     readonly stuck: number;
   };
+  /**
+   * Ogive (Mines) : une pose sur `every`, la 1re mine est une Ogive (une seule à la fois) :
+   * armement `armTime` s, explose au premier ennemi ou toute seule `autoDetonate` s après la
+   * pose ; `radius` px (× Taille), × `damageMult` les dégâts de l'arme, recul × `knockbackMult` ;
+   * laisse un tapis de flammes de `fire.radius` px pendant `fire.duration` s (brûlure des
+   * flammes des Mines, même horloge par ennemi). Bombe dessinée × `scale`.
+   */
+  readonly ogive?: {
+    readonly every: number;
+    readonly armTime: number;
+    readonly autoDetonate: number;
+    readonly radius: number;
+    readonly damageMult: number;
+    readonly knockbackMult: number;
+    readonly fire: { readonly radius: number; readonly duration: number };
+    readonly scale: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -265,6 +282,11 @@ export interface MutationDef {
   readonly around?: boolean;
   /** Zone : multiplicateur de la durée des zones */
   readonly durationMult?: number;
+  /**
+   * Part du Duplicateur gardée (arrondi au-dessus) : Mines 0,5 = +1 mine aux niveaux 1-2, +2 aux
+   * niveaux 3-4. Absent = tout le Duplicateur.
+   */
+  readonly extraCountMult?: number;
   /**
    * Zone : chaque zone devient une mine, qui explose au premier ennemi qui la touche (rayon
    * `radius` px, dégâts × `damageMult`) puis disparaît ; elle ne blesse plus en continu.
@@ -704,7 +726,20 @@ export const WEAPONS = {
         description: 'Explosion 90 px · dégâts ×5 · armement 0,5 s · flammes 3 s',
         superMutation: {
           name: 'Ogive',
-          description: '1 pose sur 5 · explosion 350 px · dégâts ×20 · tapis de flammes',
+          description: '1 pose sur 6 · explosion 350 px · dégâts ×12 · tapis de flammes',
+          coded: true,
+          // ×20 prévu dans la liste ; ×12 proposé et validé après le nerf du Ciel de flèches.
+          ogive: {
+            // 5 → 6 (2026-12-03, demandé)
+            every: 6,
+            armTime: 1,
+            autoDetonate: 3,
+            radius: 350,
+            damageMult: 12,
+            knockbackMult: 0.5,
+            fire: { radius: 200, duration: 5 },
+            scale: 2,
+          },
         },
         color: '#ff9f43',
         // Rework du 2026-11-27 (« pas ouf ») : 80 → 90 px, ×4 → ×5, armement (elle saute derrière
@@ -718,6 +753,9 @@ export const WEAPONS = {
           fire: { radius: 60, duration: 3, damageMult: 0.6, tick: 0.5 },
         },
         durationMult: 2,
+        // 2026-12-03 (retour de jeu : « pas trop lisible ») : 12 s de vie et +1 mine par niveau
+        // de Duplicateur remplissaient le sol ; il n'en ajoute plus que la moitié.
+        extraCountMult: 0.5,
       },
       {
         id: 'brambles',

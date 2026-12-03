@@ -133,8 +133,8 @@ describe('Chausse-trapes', () => {
     expect(hits.get(list[2]!)).toBeUndefined();
   });
 
-  it('Duplicateur : une zone de plus par pose, avec ou sans mutation', () => {
-    for (const mutation of [undefined, 0, 1] as const) {
+  it('Duplicateur : une zone de plus par pose, avec ou sans mutation (Mines : voir ogive.test)', () => {
+    for (const mutation of [undefined, 1] as const) {
       const w = new Weapon(WEAPONS.caltrops);
       if (mutation !== undefined) w.mutation = WEAPONS.caltrops.mutations[mutation];
       w.recompute(NO_MODS);

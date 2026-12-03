@@ -818,6 +818,14 @@ const SOUNDS = {
     { wave: 'sine', freq: 2200, to: 1500, dur: 0.12, delay: 0.62, curve: 2, vol: 0.07 },
     { wave: 'sine', freq: 1700, to: 1200, dur: 0.12, delay: 0.8, curve: 2, vol: 0.06 },
   ],
+  // Ogive : détonation énorme, grave et longue, souffle qui retombe, puis un écho plus sourd
+  'ogive-boom': [
+    { wave: 'square', duty: 0.5, freq: 90, to: 22, dur: 0.7, curve: 1.6, vol: 0.8 },
+    { wave: 'noise', freq: 2500, to: 90, dur: 1.3, curve: 1.3, vol: 1 },
+    { wave: 'noise', freq: 9000, to: 1500, dur: 0.08, curve: 2.5, vol: 0.5 },
+    { wave: 'sine', freq: 48, to: 28, dur: 1.4, curve: 1, vol: 0.6 },
+    { wave: 'noise', freq: 600, to: 120, dur: 0.6, delay: 0.55, curve: 1.5, vol: 0.35 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

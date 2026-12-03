@@ -13,7 +13,14 @@ import {
   HIT_SOUNDS,
   type SfxName,
 } from '../../data/audio';
-import { AURA_LOOKS, AURA_PULSE, PARTICLES, RESISTED_NUMBERS, SHAKE_EVENTS } from '../../data/feel';
+import {
+  AURA_LOOKS,
+  AURA_PULSE,
+  OGIVE_LOOK,
+  PARTICLES,
+  RESISTED_NUMBERS,
+  SHAKE_EVENTS,
+} from '../../data/feel';
 import type { Settings } from '../../data/settings';
 import { STATUS } from '../../data/status';
 import type { Enemy } from '../../entities/Enemy';
@@ -239,6 +246,15 @@ export class Feedback implements RunEvents {
 
   sunReturn(): void {
     this.sound('solar-return');
+  }
+
+  /** Ogive : boule de feu géante, anneau de choc, gros tremblement, détonation grave */
+  ogive(x: number, y: number, radius: number): void {
+    // Pas `effect('blast')` : il jouerait aussi le son et le tremblement d'une mine normale.
+    this.deps.effects.play('blast', x, y, radius * 2, 0);
+    this.deps.effects.explosion(x, y, radius, OGIVE_LOOK.shockColor);
+    this.shake('ogive');
+    this.sound('ogive-boom');
   }
 
   /** Ciel de flèches : une pluie commence (nuée de flèches qui sifflent) */

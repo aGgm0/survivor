@@ -34,6 +34,8 @@ export interface HitEvents {
   onOverload?(): void;
   /** Optionnel : l'onde du Cœur de soleil commence son retour (son) */
   onSunReturn?(): void;
+  /** Ogive : elle explose en (x, y) */
+  onOgive?(x: number, y: number, radius: number): void;
   /** Ciel de flèches : une pluie commence */
   onArrowRain?(): void;
   /** Jugement : le nuage apparaît */
