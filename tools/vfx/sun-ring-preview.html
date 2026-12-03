@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Anneau du Cœur de soleil — comparaison</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #15111a;
+        color: #e8dcc8;
+        font: 16px/1.4 system-ui, sans-serif;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: #a89a88;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      figure {
+        margin: 0;
+      }
+      canvas {
+        display: block;
+        background: #2a2420;
+        image-rendering: pixelated;
+        border: 1px solid #3a3028;
+      }
+      figcaption {
+        padding: 6px 2px;
+        max-width: 420px;
+      }
+      figcaption b {
+        color: #ffd35a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Anneau de flammes du Cœur de soleil</h1>
+    <p>
+      Choix fait le 2026-12-02 : <b>C</b> (A et B retirés du jeu, plus affichables). Taille réelle du jeu (rayon 190 px, bande de 30 px). Boucle : l'anneau se pose, brûle 3 s,
+      s'éteint. Le carré blanc = le joueur, le trait pointillé = la zone qui brûle.
+    </p>
+    <div class="grid" id="grid"></div>
+    <script type="module">
+      import { EffectSheet, clipFrameIndex } from '/src/core/EffectSheet.ts';
+
+      const R = 190;
+      const BAND = 30;
+      const LIFE = 3;
+      const GAP = 0.8;
+      const FADE = 0.5;
+      const SIZE = 460;
+      const base = '/assets/sprites/';
+
+      const [ring, wall, immolate, nova, ground] = await Promise.all(
+        [
+          'pvfx/flame-ring/',
+          'pvfx/fire-wall/',
+          'pixel-spells/immolate/',
+          'pixel-spells/flame-nova/',
+          'pvfx/ground-flames/',
+        ].map((d) => EffectSheet.load(base + d).catch(() => null)),
+      );
+
+      /** Bandes orangée légère + pointillés de la zone qui brûle (repère commun). */
+      function guide(ctx, cx, cy) {
+        ctx.save();
+        ctx.setLineDash([2, 6]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 1;
+        for (const r of [R - BAND / 2, R + BAND / 2]) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(cx - 6, cy - 6, 12, 12);
+      }
+
+      /** Ellipse du pack calée sur un cercle : largeur = diamètre, hauteur à moitié arrondie. */
+      function ringScale(sheet, frame, roundness) {
+        const b = sheet.clip.frames[frame].bounds;
+        const sx = (R * 2) / (b[2] - b[0]);
+        const circle = (R * 2) / (b[3] - b[1]);
+        return [sx, sx + (circle - sx) * roundness];
+      }
+
+      const VARIANTS = [
+        {
+          name: 'A — Cercle de flammes (PVFX flame-ring)',
+          text: 'Un seul effet : il naît, on tient les images pleines en boucle, puis il s’éteint. Limite : le pack le dessine en perspective (ellipse aplatie), il ne suit pas le cercle qui brûle.',
+          draw(ctx, cx, cy, age, left) {
+            if (!ring) return;
+            const last = ring.clip.frames.length - 1;
+            let i;
+            if (left < FADE) i = 7 + Math.floor((1 - left / FADE) * (last - 7));
+            else if (age < 0.3) i = Math.floor((age / 0.3) * 4);
+            else i = 3 + (Math.floor(age * 10) % 4);
+            // Pivot du pack = centre du cercle au sol ; l'ellipse du pack (≈ 90 × 26 px d'art)
+            // ne peut pas devenir un cercle sans étirer les flammes : hauteur ×1,6 seulement
+            const sx = (R * 2) / 90;
+            ring.drawAtPivot(ctx, Math.min(i, last), cx, cy, sx, sx * 1.6);
+          },
+        },
+        {
+          name: 'B — Mur de feu en couronne (PVFX fire-wall)',
+          text: '16 morceaux de mur posés autour du cercle, flammes tournées vers l’extérieur.',
+          draw(ctx, cx, cy, age, left) {
+            if (!wall) return;
+            const n = 16;
+            const chord = 2 * R * Math.sin(Math.PI / n) * 1.15;
+            const b = wall.clip.bounds;
+            const sx = chord / (b[2] - b[0]);
+            const grow = Math.min(1, age / 0.3) * Math.min(1, left / FADE);
+            ctx.globalAlpha = Math.min(1, left / FADE);
+            for (let k = 0; k < n; k++) {
+              const a = (k / n) * Math.PI * 2;
+              ctx.save();
+              ctx.translate(cx + Math.cos(a) * (R + BAND / 2), cy + Math.sin(a) * (R + BAND / 2));
+              ctx.rotate(a + Math.PI / 2);
+              const idx = clipFrameIndex(wall.clip, age * 1000 + k * 113);
+              wall.drawAtPivot(ctx, idx, 0, 0, sx, sx * 0.55 * grow);
+              ctx.restore();
+            }
+            ctx.globalAlpha = 1;
+          },
+        },
+        {
+          name: 'C — Flammes Immolate le long du cercle (Inferno)',
+          text: 'Flammes droites, plus hautes et plus denses que celles d’avant, décalées une à une.',
+          draw(ctx, cx, cy, age, left) {
+            const flame = 46;
+            const b = immolate.clip.bounds;
+            const sx = flame / (b[2] - b[0]);
+            const count = Math.round((Math.PI * 2 * R) / (flame * 0.6));
+            const grow = Math.min(1, age / 0.3);
+            ctx.globalAlpha = Math.min(1, left / FADE);
+            for (let pass = 0; pass < 2; pass++)
+              for (let c = 0; c < count; c++) {
+                const a = (c / count) * Math.PI * 2;
+                const s = Math.sin(a);
+                if ((pass === 0) !== (s < 0)) continue;
+                const idx = clipFrameIndex(immolate.clip, age * 1000 + c * 7 * 97);
+                immolate.drawAtPivot(
+                  ctx,
+                  idx,
+                  cx + Math.cos(a) * R,
+                  cy + s * R + 12,
+                  c % 2 ? -sx : sx,
+                  sx * grow,
+                );
+              }
+            ctx.globalAlpha = 1;
+          },
+        },
+        {
+          name: 'D — L’onde figée (Flame Nova, image pleine tenue)',
+          text: 'La même image que l’onde de la Fournaise au bout de sa course, qui reste et vacille (images 7 à 9).',
+          draw(ctx, cx, cy, age, left) {
+            const i = left < FADE ? 9 + Math.floor((1 - left / FADE) * 4) : 7 + (Math.floor(age * 8) % 3);
+            const [sx, sy] = ringScale(nova, 8, 0.5);
+            ctx.globalAlpha = Math.min(1, left / FADE + 0.3);
+            nova.drawAroundCenter(ctx, Math.min(i, nova.clip.frames.length - 1), cx, cy, sx, sy);
+            ctx.globalAlpha = 1;
+          },
+        },
+        {
+          name: 'Actuel — flammes ground-flames (refusé)',
+          text: 'Pour comparer.',
+          draw(ctx, cx, cy, age, left) {
+            const flame = 72;
+            const b = ground.clip.bounds;
+            const sx = flame / (b[2] - b[0]);
+            const count = Math.round((Math.PI * 2 * R) / (flame * 0.45));
+            ctx.globalAlpha = 0.9 * Math.min(1, left / FADE);
+            for (let c = 0; c < count; c++) {
+              const a = (c / count) * Math.PI * 2;
+              const idx = clipFrameIndex(ground.clip, age * 1000 + c * 7 * 97);
+              ground.drawAtPivot(ctx, idx, cx + Math.cos(a) * R, cy + Math.sin(a) * R + 14, sx, sx * 1.1 * Math.min(1, age / 0.3));
+            }
+            ctx.globalAlpha = 1;
+          },
+        },
+      ];
+
+      const grid = document.getElementById('grid');
+      const panels = VARIANTS.map((v) => {
+        const fig = document.createElement('figure');
+        const canvas = document.createElement('canvas');
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        const cap = document.createElement('figcaption');
+        cap.innerHTML = `<b>${v.name}</b><br>${v.text}`;
+        fig.append(canvas, cap);
+        grid.append(fig);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        return { v, ctx };
+      });
+
+      const start = performance.now();
+      function frame(now) {
+        const t = ((now - start) / 1000) % (LIFE + GAP);
+        for (const { v, ctx } of panels) {
+          ctx.clearRect(0, 0, SIZE, SIZE);
+          const cx = SIZE / 2;
+          const cy = SIZE / 2;
+          if (t < LIFE) v.draw(ctx, cx, cy, t, LIFE - t);
+          guide(ctx, cx, cy);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

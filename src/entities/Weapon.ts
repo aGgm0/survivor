@@ -1,6 +1,7 @@
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
 import {
+  MAX_SUN_RINGS,
   POST_MUTATION_LEVELS,
   weaponMaxLevel,
   type MutationDef,
@@ -62,6 +63,13 @@ export class Weapon {
   lastPulseAt = -Infinity;
   /** N° de l'onde en cours (compare à `Enemy.waveHit`) */
   pulseIndex = 0;
+  /** Cœur de soleil : n° de la dernière onde qui a posé son anneau de flammes */
+  ringPulse = 0;
+  /** Cœur de soleil : anneaux de flammes posés (centre, rayon, fin), tableaux fixes */
+  readonly sunRingX = new Float64Array(MAX_SUN_RINGS);
+  readonly sunRingY = new Float64Array(MAX_SUN_RINGS);
+  readonly sunRingRadius = new Float64Array(MAX_SUN_RINGS);
+  readonly sunRingUntil = new Float64Array(MAX_SUN_RINGS);
   angle = 0;
   prevAngle = 0;
   /** Système solaire : angle des lunes (autour de leur orbe), rayon et distance (px, × Taille) */

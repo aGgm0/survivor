@@ -141,6 +141,27 @@ export const AURA_PULSE = {
   flameSize: 6,
 } as const;
 
+/**
+ * Anneau de flammes du Cœur de soleil : 2 rangs de braises (bord intérieur et extérieur de la
+ * bande qui brûle), qui tournent lentement ; il s'éteint pendant ses `fade` dernières secondes.
+ */
+export const SUN_RING_LOOK: AuraLook & { readonly fade: number; readonly bandAlpha: number } = {
+  colors: ['#fff0a8', '#ff8a2a', '#b8321a'],
+  fillAlpha: 0,
+  emberSpacing: 10,
+  emberSize: 4,
+  emberInset: 0,
+  spin: 0.5,
+  sparksPerSecond: 0,
+  sparkColor: '#ffb347',
+  sparkRise: 0,
+  sparkLife: 0,
+  sparkSize: 0,
+  fade: 0.5,
+  /** Opacité de la bande orangée entre les 2 rangs */
+  bandAlpha: 0.14,
+};
+
 /** Anneau de braises du souffle : plus gros et plus vif que l'anneau de l'aura. */
 export const AURA_PULSE_RING: AuraLook = {
   colors: ['#fff6c8', '#ffb347', '#ff5a1f'],

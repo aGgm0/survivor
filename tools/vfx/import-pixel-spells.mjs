@@ -23,6 +23,7 @@ const EFFECTS = [
   { pack: 'Storm', from: 'Azure/LightningStrike', to: 'storm-strike' }, // foudre de l'Orage
   { pack: 'Unholy', from: 'Gold/BoneSpikes', to: 'bone-spikes' }, // Chausse-trapes
   { pack: 'Inferno', from: 'Fire/FireballBlast', to: 'fireball-blast' }, // explosion des Mines
+  { pack: 'Inferno', from: 'Fire/Immolate', to: 'immolate' }, // anneau de flammes du Cœur de soleil
 ];
 
 /** Dossier d'un pack décompressé. */

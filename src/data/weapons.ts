@@ -108,6 +108,24 @@ export interface SuperMutationDef {
     readonly knockbackMult: number;
     readonly generations: readonly FireworkGeneration[];
   };
+  /**
+   * Cœur de soleil (Fournaise) : l'onde revient vers le joueur (2e coup, recul vers lui), puis
+   * laisse un anneau de flammes fixe au bout de sa course
+   */
+  readonly sunCore?: {
+    /** s pour revenir au joueur (raccourci si la Hâte rend le délai trop court) */
+    readonly returnTravel: number;
+    /** Part du recul de l'arme au retour, vers le joueur */
+    readonly returnKnockbackMult: number;
+    /** s de vie d'un anneau */
+    readonly ringDuration: number;
+    /** px d'épaisseur de l'anneau */
+    readonly ringWidth: number;
+    /** Part des dégâts de l'arme par brûlure */
+    readonly ringDamageRatio: number;
+    /** s entre deux brûlures d'un même ennemi (une horloge pour tous les anneaux) */
+    readonly ringInterval: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -847,7 +865,16 @@ export const WEAPONS = {
           'Onde toutes les 1,2 s · rayon ×1,6 · gros ×7,8 · autres ×2,8 · pénétration +30',
         superMutation: {
           name: 'Cœur de soleil',
-          description: 'Onde aller-retour · anneau de flammes 3 s',
+          description: 'Onde aller-retour · anneau de flammes 3 s · ×0,3 toutes les 0,5 s',
+          coded: true,
+          sunCore: {
+            returnTravel: 0.4,
+            returnKnockbackMult: 0.5,
+            ringDuration: 3,
+            ringWidth: 30,
+            ringDamageRatio: 0.3,
+            ringInterval: 0.5,
+          },
         },
         color: '#ff5a1f',
         penetration: 30, // 0.3 : anti-gros, et retour « Fournaise trop faible » (tank : −33 % → −17 %)
@@ -1077,3 +1104,6 @@ export function postMutationLevel(
 
 /** Taille de la réserve de projectiles (toutes armes confondues). */
 export const PROJECTILE_POOL_SIZE = 500;
+
+/** Anneaux de flammes du Cœur de soleil en même temps (3 s de vie, une onde toutes les ~1 s) */
+export const MAX_SUN_RINGS = 6;

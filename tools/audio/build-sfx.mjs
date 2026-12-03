@@ -789,6 +789,12 @@ const SOUNDS = {
     { wave: 'noise', freq: 6000, dur: 0.04, delay: 0.39, curve: 2.5, vol: 0.22 },
     { wave: 'noise', freq: 4500, dur: 0.04, delay: 0.46, curve: 3, vol: 0.18 },
   ],
+  // Cœur de soleil : l'onde revient, aspiration grave qui monte puis se referme d'un coup sourd
+  'solar-return': [
+    { wave: 'noise', freq: 2500, to: 400, dur: 0.38, curve: 0.6, vol: 0.32 },
+    { wave: 'sine', freq: 55, to: 110, dur: 0.38, curve: 0.8, vol: 0.4 },
+    { wave: 'sine', freq: 120, to: 50, dur: 0.18, delay: 0.36, curve: 2, vol: 0.45 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

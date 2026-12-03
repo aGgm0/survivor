@@ -87,6 +87,7 @@ export const SFX = {
   // Ceinture runique : une fois par sortie (toutes les 3 s)
   'rune-belt': { volume: 0.45, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
   firework: { volume: 0.4, minGap: 0.15, maxVoices: 2, pitchJitter: 0.08 },
+  'solar-return': { volume: 0.4, minGap: 0.3, maxVoices: 1, pitchJitter: 0.04 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**

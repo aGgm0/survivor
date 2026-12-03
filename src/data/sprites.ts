@@ -418,6 +418,7 @@ export const EFFECT_DIRS = {
   nova: `${SPELLS}flame-nova/`, // Inferno/Fire/FlameNova ; absent : anneau de braises
   thornWall: `${PVFX}thorn-wall/`, // Champ de ronces
   groundFlames: `${PVFX}ground-flames/`, // flammes laissées par une mine (2026-11-27)
+  immolate: `${SPELLS}immolate/`, // Inferno/Fire/Immolate : anneau du Cœur de soleil (2026-12-02)
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
   // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
   flamethrower: `${PVFX}flamethrower/`,
@@ -520,6 +521,24 @@ export const MINE_FIRE_FX = {
   alpha: 0.9,
   fadeOut: 0.5,
 } as const satisfies { effect: EffectName; rows: readonly number[]; [key: string]: unknown };
+
+/**
+ * Anneau de flammes du Cœur de soleil : flammes Immolate du pack Inferno (boucle) posées tout le
+ * long du cercle, pieds sur la bande qui brûle (choisi sur `tools/vfx/sun-ring-preview.html`).
+ * `width` : largeur d'une flamme (× épaisseur de l'anneau) ; `spacing` : pas entre deux flammes
+ * (× leur largeur) ; `rise` : s pour sortir du sol à la pose ; `fadeOut` : s pour s'éteindre à la
+ * fin ; `drop` : px sous le cercle où sont posés leurs pieds.
+ */
+export const SUN_RING_FX = {
+  effect: 'immolate',
+  width: 1.53,
+  spacing: 0.6,
+  squash: 1,
+  alpha: 1,
+  rise: 0.3,
+  fadeOut: 0.5,
+  drop: 12,
+} as const satisfies { effect: EffectName; [key: string]: unknown };
 
 /**
  * Souffle de la Bête de feu : `jet` (`flamethrower`, en boucle) dessiné en éventail, un jet tous

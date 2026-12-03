@@ -35,6 +35,8 @@ export class Enemy implements Poolable {
   summoned = false;
   /** N° de la dernière onde de Fournaise qui l'a touché : une seule brûlure par onde */
   waveHit = -1;
+  /** Cœur de soleil : n° de la dernière onde dont le retour l'a touché */
+  waveReturnHit = -1;
   type: EnemyType = ENEMY_TYPES.basic;
   /** Index dans `stage.bosses` pour un boss prévu (0 = 5:00, 1 = 9:00) ; -1 sinon (défis des persos) */
   bossIndex = -1;
@@ -124,6 +126,8 @@ export class Enemy implements Poolable {
   nextZoneHitAt = 0;
   /** Zones électriques de l'Orage : temps de partie du prochain coup possible (horloge à part) */
   nextFieldHitAt = 0;
+  /** Anneaux de flammes du Cœur de soleil : prochain coup possible (une horloge pour tous) */
+  nextSunRingHitAt = 0;
   /** Résistances propres à ce boss (BossSpawn), à la place de celles du type ; undefined sinon */
   resistancesOverride: Resistances | undefined = undefined;
 
@@ -226,6 +230,7 @@ export class Enemy implements Poolable {
     this.chargeWindup = 0;
     this.dashSpeedMult = 0;
     this.waveHit = -1;
+    this.waveReturnHit = -1;
     this.type = type;
     this.resistancesOverride = undefined;
     this.resistTier = 0;
@@ -282,6 +287,7 @@ export class Enemy implements Poolable {
     this.nextAuraHitAt = 0;
     this.nextZoneHitAt = 0;
     this.nextFieldHitAt = 0;
+    this.nextSunRingHitAt = 0;
     this.slowAmount = 0;
     this.slowUntil = 0;
     this.poisonDps = 0;

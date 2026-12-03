@@ -237,6 +237,10 @@ export class Feedback implements RunEvents {
     this.sound('firework');
   }
 
+  sunReturn(): void {
+    this.sound('solar-return');
+  }
+
   /** Une carte de super mutation se révèle */
   superCardRevealed(): void {
     this.sound('card-reveal');
