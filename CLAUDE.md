@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.3.7 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.4.0 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -520,7 +520,7 @@ Demandée le 2026-11-24 : revoir les effets qui en ont besoin, pour qu'on lise l
 - [x] Version 0.3.7 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.3.7-itch.zip` testé sur itch, tag `v0.3.7` poussé (2026-11-27)
 
 ### Retours de la 0.3.7 — équilibrage `[petite]`
-Retours de jeu de l'utilisateur sur la 0.3.7 (2026-11-27), faits sur `main` pendant la 0.4 ; version de sortie à décider (0.3.8 seule, ou avec la 0.4).
+Retours de jeu de l'utilisateur sur la 0.3.7 (2026-11-27), faits sur `main` pendant la 0.4 ; sortis avec la 0.4.0.
 - [x] **Orbes géants** (petit buff) : pénétration magique 60 (tank et boss de 9:00 sans réduction), dégâts ×1,4 (×1,8 → ×2,52), recul ×1,25 (×1 → ×1,25)
 - [x] **Recul des élites « pas ressenti »** (2026-11-27) : mesuré, le recul des armes marche (même coup de 200 : basique 30 px, élite rouge 1,5 px, élite orange 3,8 px ; le ×1,2 s'applique aussi aux élites). Cause trouvée : quand le joueur **marche dans** un ennemi, il lui donne son élan (jusqu'à 200 px/s) **sans tenir compte de son poids** (`CollisionSystem.pushOutOfPlayer`) : une élite bousculée part comme un basique (~20 px). **Corrigé** : l'élan donné au contact suit le même facteur que le recul (élite rouge 25 %, orange 37,5 %, boss 0) ; la vitesse qui rentre dans le joueur reste annulée en entier (pas de saccades, vérifié en simulation)
 - [x] **Orbes runiques +75 % de dégâts** (2026-12-02, demandé) : 10 → 17,5 par coup de base, toutes leurs mutations et super mutations suivent. Empreinte mise à jour
@@ -654,6 +654,10 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 - [x] **Historique des parties** (2026-12-03) : rune violette sur l'icône d'une arme enchantée et du passif dont l'enchantement a été pris, étoile rouge sur une arme à super mutation, noms au survol (« Lance du néant · Critique ») ; `enchantment` et `superMutation` dans le bilan (`WeaponReport`) et l'historique (`HistoryWeapon`), relus sans confiance (une partie d'avant, sans ces champs, s'affiche sans). Ligne refaite pour 5 + 5 cases (les libellés se chevauchaient depuis les emplacements 5 / 5)
 - [x] **Statistiques du Profil** (2026-12-03, « ta reco ») : dans le détail d'une arme (clic dans le Profil), un **tableau en groupes** (variante D de la planche `tools/ui/profile-weapon-preview.html`, retour : « plus structuré ») : Sans mutation, Mutations, Super mutations (« — » si jamais prise), puis, bien à part, une ligne **Total** de l'arme ; dessous, les **10 enchantements en vignettes** (jamais portés grisés, détail au survol) avec la **part des kills de l'arme** pendant qu'elle les portait (`EnchantStats.weaponKills`). Panneau des cumuls à gauche refait (« sort un peu du truc ») : **tuiles à gros chiffres** comme le bilan de l'écran de fin (G2, choisie parmi 3), sans le grand cadre doré, temps total en heures, arme favorite en large avec son icône ; **toujours centré en hauteur** à gauche, que la droite soit la liste des armes ou le détail d'une arme Seul ce qui est fait **après** la super mutation ou l'enchantement compte pour eux (`Weapon.damageAtSuper` / `damageAtEnchant`, notés par `setSuperMutation` / `setEnchantment`, comme pour les mutations) ; variante `super:<mutation>` et `WeaponStats.enchantments` dans le profil, relus sans confiance (vides pour une sauvegarde d'avant). Rien dans les cumuls de gauche. **Le bloc F est fini**
 - ↪ remplace « infos en partie » de la passe UX de la 0.7
+
+**Sortie**
+- [x] Version 0.4.0 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.4.0-itch.zip` (2026-12-04, demandé : sortie avant la fin de l'équilibrage). Reste ouvert : PV du Champion, courbe d'XP revue au bot, mutation personnalisée (piste)
+- [ ] Zip testé sur itch, tag `v0.4.0` poussé
 
 **Ce qu'apporte la 0.4 (côté joueur) :** une partie de 20 min (les 10 premières inchangées), de nouveaux boss, un donjon du duel facultatif à 15:00 qui donne une super mutation, un bestiaire 3 fois plus grand, des objets rares dans les caisses, les enchantements (et peut-être les mutations personnalisées).
 - **Finie quand :** une partie de 20 min se joue de bout en bout, sans temps mort ni build complet trop tôt.

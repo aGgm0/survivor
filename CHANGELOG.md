@@ -2,6 +2,39 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.4.0] — 2026-12-04
+
+La partie dure maintenant **20 minutes** (les 10 premières ne changent pas) : nouveaux ennemis, 2 nouveaux boss, un duel facultatif à 15:00 qui donne une **super mutation**, les **enchantements**, des objets rares dans les coffres, et le build visible dans le menu pause.
+
+### Ajouté
+
+- **Partie de 20 min** : de nouvelles vagues de 10:00 à 20:00, des rushs et 4 nouvelles élites. La victoire demande de tuer le boss de 20:00 ; le sans fin commence après.
+- **6 nouveaux ennemis** : le **Blindé** (golem, il faut de la magie), le **Chargeur** (charge annoncée par des chevrons), le **Kamikaze** (allume sa mèche près de toi puis explose : écarte-toi), l'**Essaim** (paquets de petits démons très rapides), le **Diviseur** (se coupe en deux à sa mort) et le **Chaman** (garde ses distances et lance des boules à esquiver).
+- **4 nouvelles élites** avec leurs propres attaques : Chaman, Chargeur, Kamikaze (laisse des flammes au sol) et Diviseur élites.
+- **2 nouveaux boss** : la **Bête de feu** à 12:30 (traînée de flammes, bond, souffle de feu qui te suit) et l'**Œil** à 20:00 (charge et rayon qui te vise puis se fige).
+- **Duel à 15:00** : un portail s'ouvre pendant 60 s. Dedans, un 1 contre 1 contre le **Champion**, sans horde (dehors, tout est figé). Perdu, la partie s'arrête ; gagné, une de tes armes mutées reçoit sa **super mutation**.
+- **16 super mutations**, une par mutation, chacune avec son effet démesuré (Lance du néant, Feu d'artifice, Baliste, Ciel de flèches, Ogive, Forêt vivante, Tempête de fer, Guillotine, Jugement, Surcharge, Zéro absolu, Cœur de soleil, Système solaire, Ceinture runique, Ouragan d'acier, Percée céleste).
+- **Enchantements** : un passif au niveau max donne une carte « Enchantement » qui ajoute un effet à l'arme de ton choix (Critique, Écho, Vampirisme, Étourdissement, Brise-armure…). Un par arme.
+- **Objets rares** dans les coffres (après 1:00) : Sablier (fige les ennemis), Bourse (+20 or), Bombe (vide l'écran) et Aimant (toutes les gemmes viennent à toi).
+- **Niveaux 7 et 8** des armes mutées (disponibles après 10:00) et passifs jusqu'au niveau 8.
+- **Ton build dans le menu pause** : chaque arme avec ses stats, sa mutation, son enchantement et sa part des dégâts, et chaque passif.
+- Profil : enchantements et super mutations dans l'historique des parties et dans les stats de chaque arme.
+
+### Modifié
+
+- **5 armes et 5 passifs** au maximum (4 avant).
+- Cartes de level up en **stats seulement**, une par ligne.
+- **Profil** refait : cumuls en grosses tuiles, détail de chaque arme en tableau.
+- **Gemmes d'XP** toutes de la même petite taille (on les distingue à la couleur) ; seule celle d'un boss reste grosse.
+- Les coffres sont visés par les armes qui visent (Trait, Arc, Estoc, Éclair…).
+- Courbe d'XP adoucie après le niveau 10.
+- **Orbes runiques** +75 % de dégâts ; **Orbes géants** plus forts (pénétration 60) ; **Estoc** plus large et plus rapide ; **Haches jumelles** : 6 haches tout autour ; **Mines** : moins de mines par pose avec le Duplicateur, pour rester lisible.
+- Les élites ne sont plus bousculées comme un ennemi normal quand tu marches dedans.
+
+### Corrigé
+
+- Les haches en vol restaient loin derrière après le duel.
+
 ## [0.3.7] — 2026-11-27
 
 Retours de jeu sur la 0.3.6 : Profil plus complet (détail des mutations), Boutique avec icônes, nombres lisibles, boss de 9:00 plus résistant et correction des flammes des Mines.
