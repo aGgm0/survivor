@@ -44,8 +44,9 @@ describe('Kamikaze (0.4, bloc B)', () => {
       knockbackFactor: 0.5,
       shoves: true,
     });
-    // Explose à 100 px, avant de toucher le joueur (retour du 2026-11-29)
-    expect(BLAST).toEqual({ triggerRange: 100, fuse: 0.7, radius: 120, damage: 25 });
+    // Explose à 100 px, avant de toucher le joueur (retour du 2026-11-29) ; mèche 1 s (2026-12-04)
+    expect(BLAST).toEqual({ triggerRange: 100, fuse: 1, radius: 120, damage: 25 });
+    expect(KAMIKAZE.maxSpeedMult).toBe(1.2);
     expect(resistReduction(KAMIKAZE.resistances.physical, 0)).toBeCloseTo(0.2);
     expect(resistReduction(KAMIKAZE.resistances.magical, 0)).toBeCloseTo(0.2);
   });
@@ -149,5 +150,15 @@ describe('Kamikaze (0.4, bloc B)', () => {
     run(scene, BLAST.fuse + 0.05);
     expect(e.active).toBe(false);
     expect(scene.player.hp).toBeLessThan(hp);
+  });
+});
+
+describe('Kamikaze — vitesse plafonnée (2026-12-04)', () => {
+  it('la vitesse des vagues ne dépasse pas ×1,2 (≈ 205 px/s à 18:30)', () => {
+    const e = new Enemy();
+    e.spawn(ENEMY_TYPES.kamikaze, 0, 0, 1, 1.65);
+    expect(e.speedMult).toBe(1.2);
+    e.spawn(ENEMY_TYPES.basic, 0, 0, 1, 1.65);
+    expect(e.speedMult).toBe(1.65);
   });
 });

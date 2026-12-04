@@ -570,7 +570,8 @@ export class GameScene implements Scene, Build {
     if (this.deps.settings.screenShake) this.camera.updateShake(dt, this.elapsed, SHAKE);
     else this.camera.resetShake();
     // Victoire (timer atteint, plus de boss) : tout se fige, écran de victoire. Jamais dans l'arène.
-    if (!this.duel.inArena && this.flow.reachedVictory(this.stageTime, this.isBossAlive())) {
+    const bossLeft = this.isBossAlive() || this.spawner.bossPending(this.stageTime);
+    if (!this.duel.inArena && this.flow.reachedVictory(this.stageTime, bossLeft)) {
       // Victoire pile au timer : on affiche 10:00, pas l'arrondi du dernier pas fixe.
       if (this.stageTime - dt < this.flow.duration)
         this.elapsed = this.flow.duration + this.duel.time;
@@ -693,7 +694,7 @@ export class GameScene implements Scene, Build {
     const level = this.progression.level - this.pendingLevelUps + 1;
 
     this.choices = rollUpgradeChoices(
-      availableUpgrades(this),
+      availableUpgrades(this, this.stageTime),
       this.rng,
       UPGRADE_CHOICE_COUNT,
       this.weapons.length < NEW_WEAPON_GUARANTEE_BELOW,
@@ -741,7 +742,7 @@ export class GameScene implements Scene, Build {
   get canReroll(): boolean {
     // 2e écran d'un enchantement : on choisit l'arme, pas de relance
     if (this.choices?.[0]?.kind === 'enchantWeapon') return false;
-    return this.rerollsLeft > 0 && availableUpgrades(this).length > 0;
+    return this.rerollsLeft > 0 && availableUpgrades(this, this.stageTime).length > 0;
   }
 
   private readRerollInput(): boolean {
@@ -871,7 +872,9 @@ export class GameScene implements Scene, Build {
     const stolen = this.killEnchants.lifesteal(e.killedBy, this.elapsed);
     if (stolen > 0) this.player.heal(stolen);
     // Pas de gemme vide (le Champion ne rapporte pas d'XP : sa récompense est la super mutation)
-    if (xp > 0) this.gems.drop(e.x, e.y, xp, this.player.x, this.player.y, bonus);
+    if (xp > 0) {
+      this.gems.drop(e.x, e.y, xp, this.player.x, this.player.y, bonus, e.type.boss === true);
+    }
     // Une pièce de temps en temps (même aimant que les gemmes). Aléatoire séparé.
     const goldChance = e.type.goldChance ?? 0;
     if (goldChance > 0 && this.goldRng.next() < goldChance) {
@@ -1243,6 +1246,9 @@ export class GameScene implements Scene, Build {
     this.player.syncPrevious(); // pas de traînée entre les deux endroits au rendu
     this.camera.resetShake();
     for (const p of this.projectiles.items) if (p.active) this.projectiles.release(p);
+    // Les haches en vol reviennent vers le joueur : restées de l'autre côté (arène à 1 000 000 px),
+    // elles mettaient des dizaines de secondes à revenir. Elles sont rattrapées tout de suite.
+    for (const w of this.weapons) w.catchFlights();
     this.feedback.duelTeleport();
   }
 

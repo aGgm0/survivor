@@ -32,13 +32,18 @@ export interface GemTier {
 }
 
 export const GEM_TIERS: readonly GemTier[] = [
-  { minValue: 1, size: 7, color: '#4fc3f7' }, // bleu : basique, rapide
-  { minValue: 5, size: 9, color: '#b388ff' }, // violet : tank
-  { minValue: 20, size: 12, color: '#ffd54f' }, // or : grosses gemmes fusionnées
+  // Toutes de la même petite taille depuis le 2026-12-04 : on les distingue à la couleur
+  { minValue: 1, size: 5, color: '#4fc3f7' }, // bleu : basique, rapide
+  { minValue: 5, size: 5, color: '#b388ff' }, // violet : tank
+  { minValue: 20, size: 5, color: '#ffd54f' }, // or : grosses gemmes fusionnées
 ];
+
+/** Gemme d'un boss : la seule qui reste grosse (dorée). */
+export const BOSS_GEM = { size: 12, color: '#ffd54f' } as const;
+
 
 /**
  * Gemme verte « boostée » (`bonusGem` d'un type d'ennemi) : sa couleur ne dépend pas de sa
  * valeur. Fusionnée (réserve pleine), elle redevient une gemme normale.
  */
-export const BONUS_GEM = { size: 8, color: '#5ee07a' } as const;
+export const BONUS_GEM = { size: 5, color: '#5ee07a' } as const;

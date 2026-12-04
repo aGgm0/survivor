@@ -262,7 +262,7 @@ export class Enemy implements Poolable {
     knockbackResist = 0,
     slowResist = 0,
   ): void {
-    this.speedMult = speedMult;
+    this.speedMult = Math.min(speedMult, type.maxSpeedMult ?? Infinity);
     this.damageMult = damageMult;
     this.knockbackResist = knockbackResist;
     this.slowResist = slowResist;

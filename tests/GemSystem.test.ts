@@ -89,3 +89,14 @@ describe('GemSystem — réserve pleine', () => {
     expect(attracted?.x).not.toBe(100);
   });
 });
+
+describe('GemSystem — gemme de boss (2026-12-04)', () => {
+  it('garde sa valeur et sa grande taille', () => {
+    const gems = new GemSystem();
+    gems.drop(500, 500, 150, 0, 0, false, true);
+    gems.drop(500, 500, 1, 0, 0);
+    expect(gems.gems.activeCount).toBe(2);
+    expect(gems.gems.items.find((g) => g.big)?.value).toBe(150);
+    expect(gems.gems.items.filter((g) => g.active && !g.big)).toHaveLength(1);
+  });
+});

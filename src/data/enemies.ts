@@ -216,6 +216,11 @@ export interface EnemyType {
    */
   readonly shoves?: boolean;
   /**
+   * Plafond du multiplicateur de vitesse des vagues et du sans fin (absent : pas de plafond).
+   * Kamikaze : à ×1,65 il courait à 280 px/s, impossible à voir venir (retour du 2026-12-04).
+   */
+  readonly maxSpeedMult?: number;
+  /**
    * Kamikaze : à `triggerRange` px du joueur (de centre à centre), il s'arrête et allume sa mèche ;
    * `fuse` s plus tard, il explose et meurt (sans XP ni kill). Le joueur est touché si son corps
    * chevauche le cercle de `radius` px (annoncé pendant la mèche). Mèche allumée, il est
@@ -424,7 +429,10 @@ export const ENEMY_TYPES = {
     // Retour de jeu (2026-11-29) : mèche à 100 px (il explose avant de toucher le joueur), et
     // intouchable une fois la mèche allumée (Enemy.untouchable) : il explose forcément. Portée
     // 80 → 120 : un joueur immobile (100 < 120 + 16) est toujours touché ; il faut faire ~36 px.
-    explodes: { triggerRange: 100, fuse: 0.7, radius: 120, damage: 25 },
+    // Retour du 2026-12-04 (« indodgeable » en fin de partie) : mèche 0,7 → 1 s, et vitesse des
+    // vagues plafonnée à ×1,2 (≈ 205 px/s, à peine plus que le joueur).
+    explodes: { triggerRange: 100, fuse: 1, radius: 120, damage: 25 },
+    maxSpeedMult: 1.2,
     preview: true,
   },
   /**
@@ -616,6 +624,7 @@ export const ENEMY_TYPES = {
       damage: 45,
       fire: { radius: 160, duration: 3, tick: 0.5, damage: 5 },
     },
+    maxSpeedMult: 1.2, // comme le Kamikaze (2026-12-04)
     preview: true,
   },
   /** Diviseur élite : se coupe en 6 Diviseurs normaux (12 petits en tout) */

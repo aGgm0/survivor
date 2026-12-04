@@ -277,6 +277,14 @@ export class Weapon {
     }
   }
 
+  /** Toutes les haches en vol sont rattrapées (téléportation du duel). */
+  catchFlights(): void {
+    const f = this.flights;
+    if (!f) return;
+    // État de chaque hache à l'index 0 de son bloc : 0 = libre (voir boomerang.ts).
+    for (let o = 0; o < f.length; o += FLIGHT_STRIDE) f[o] = 0;
+  }
+
   /** Nom affiché : celui de la super mutation, sinon de la mutation, sinon de l'arme. */
   get displayName(): string {
     return this.superMutation?.name ?? this.mutation?.name ?? this.def.name;

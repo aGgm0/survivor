@@ -1,8 +1,9 @@
-gem_1 0 0 9 11
-gem_2 10 0 11 14
-gem_3 22 0 14 18
-gem_bonus 37 0 10 12
-bolt_anim_f0 48 0 16 8
-bolt_anim_f1 65 0 16 8
-orb_anim_f0 82 0 15 15
-orb_anim_f1 98 0 15 15
+gem_1 0 0 7 9
+gem_2 8 0 7 9
+gem_3 16 0 7 9
+gem_bonus 24 0 7 9
+gem_boss 32 0 14 18
+bolt_anim_f0 47 0 16 8
+bolt_anim_f1 64 0 16 8
+orb_anim_f0 81 0 15 15
+orb_anim_f1 97 0 15 15

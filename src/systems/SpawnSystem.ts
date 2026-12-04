@@ -188,6 +188,15 @@ export class SpawnSystem {
     while ((this.stage.elites[this.nextElite]?.time ?? Infinity) < now) this.nextElite++;
   }
 
+  /**
+   * Vrai si un boss prévu à `now` ou avant n'est pas encore apparu. La victoire l'attend : le
+   * boss de fin arrive pile au timer (l'Œil à 20:00), sinon la partie était gagnée juste avant
+   * qu'il apparaisse, et il arrivait après la victoire.
+   */
+  bossPending(now: number): boolean {
+    return (this.stage.bosses[this.nextBoss]?.time ?? Infinity) <= now;
+  }
+
   /** Menu de test : un boss tout de suite, comme le dernier boss prévu (charge + invocation). */
   spawnBoss(playerX: number, playerY: number, now: number): void {
     const last = this.lastBoss();

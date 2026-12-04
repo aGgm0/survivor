@@ -165,7 +165,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [shaman, 5], // 10 → 5
       [kamikaze, 2], // 5 → 2
     ],
-    hpMult: 5,
+    hpMult: 7, // ×1,4 le 2026-12-04 (était 5 : « broken » après 13:00)
     speedMult: 1.45,
   },
   // 14:00 – 15:00 : Diviseur, Essaim (≈ 1 paquet / 20 s)
@@ -183,7 +183,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [kamikaze, 3], // 5 → 3
       [swarm, 0.6], // 0,9 → 0,6
     ],
-    hpMult: 5.5,
+    hpMult: 7.7, // ×1,4 le 2026-12-04 (était 5,5 : « broken » après 13:00)
     speedMult: 1.5,
   },
   // 15:00 – 17:00 : portail du duel (60 s) ; Essaim ≈ 1 paquet / 15 s
@@ -201,7 +201,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [kamikaze, 3], // 5 → 3
       [swarm, 0.7], // 1,05 → 0,7
     ],
-    hpMult: 6,
+    hpMult: 8.4, // ×1,4 le 2026-12-04 (était 6 : « broken » après 13:00)
     speedMult: 1.55,
   },
   // 17:00 – 18:30 : la marée monte ; Essaim ≈ 1 paquet / 12 s
@@ -219,7 +219,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [kamikaze, 3], // 5 → 3
       [swarm, 0.7], // 1,05 → 0,7
     ],
-    hpMult: 7,
+    hpMult: 9.8, // ×1,4 le 2026-12-04 (était 7 : « broken » après 13:00)
     speedMult: 1.6,
   },
   // 18:30 – 20:00 et après (base du sans fin) : rush final de petits avant l'Œil ;
@@ -238,7 +238,7 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
       [shaman, 2],
       [swarm, 0.7], // 1 → 0,7
     ],
-    hpMult: 8,
+    hpMult: 11.2, // ×1,4 le 2026-12-04 (était 8 : « broken » après 13:00)
     speedMult: 1.65,
   },
 ];

@@ -530,12 +530,16 @@ function writeAtlas(dir, name, entries) {
 }
 
 writeAtlas(join(OUT_DIR, 'fx'), 'fx', [
-  // Largeurs = diamètre affiché / 2 (sprites dessinés ×2) : 14, 18 et 24 px dans le jeu.
-  ['gem_1', buildGem(7, ['#1f6f9a', '#4fc3f7', '#c8f0ff'])],
-  ['gem_2', buildGem(9, ['#5e3d9e', '#b388ff', '#e6d9ff'])],
-  ['gem_3', buildGem(12, ['#9a7414', '#ffd54f', '#fff3c4'])],
-  // Gemme verte boostée (basique) : un peu plus grosse que la bleue, couleur à part.
-  ['gem_bonus', buildGem(8, ['#1f7a3a', '#5ee07a', '#d4ffd9'])],
+  // Largeurs = diamètre affiché / 2 (sprites dessinés ×2). Depuis le 2026-12-04, toutes de la
+  // même petite taille (10 px dans le jeu) : on les distingue à la couleur ; seule la gemme d'un
+  // boss reste grosse (24 px). Avant : 14, 18 et 24 px selon la valeur (« de l'XP de partout »).
+  ['gem_1', buildGem(5, ['#1f6f9a', '#4fc3f7', '#c8f0ff'])],
+  ['gem_2', buildGem(5, ['#5e3d9e', '#b388ff', '#e6d9ff'])],
+  ['gem_3', buildGem(5, ['#9a7414', '#ffd54f', '#fff3c4'])],
+  // Gemme verte boostée (basique) : même taille, couleur à part.
+  ['gem_bonus', buildGem(5, ['#1f7a3a', '#5ee07a', '#d4ffd9'])],
+  // Gemme d'un boss : grosse et dorée
+  ['gem_boss', buildGem(12, ['#9a7414', '#ffd54f', '#fff3c4'])],
   ['bolt_anim_f0', buildBolt(0)],
   ['bolt_anim_f1', buildBolt(1)],
   ['orb_anim_f0', buildOrb(0)],

@@ -3,6 +3,7 @@ import { PLAYER_BASE } from '../src/data/player';
 import { PASSIVES, passiveAmountTotal } from '../src/data/upgrades';
 import {
   POST_MUTATION_LEVELS,
+  POST_MUTATION_UNLOCK_TIME,
   WEAPONS,
   weaponFinalLevel,
   weaponMaxLevel,
@@ -33,6 +34,15 @@ describe('Niveaux 7 et 8 des armes (après la mutation)', () => {
       expect(bolt.level).toBe(level);
     }
     expect(availableUpgrades(build).some((o) => o.kind === 'weaponLevel')).toBe(false);
+  });
+
+  it('pas de niveau 7 avant 10:00 (le build n’est pas compté complet pour autant)', () => {
+    const { build } = mutatedBolt();
+    const late = (t?: number): boolean =>
+      availableUpgrades(build, t).some((o) => o.kind === 'weaponLevel');
+    expect(late(POST_MUTATION_UNLOCK_TIME - 1)).toBe(false);
+    expect(late(POST_MUTATION_UNLOCK_TIME)).toBe(true);
+    expect(late()).toBe(true);
   });
 
   it('niv 7 : dégâts +20 % ; niv 8 : +40 % en tout et taille +10 %', () => {

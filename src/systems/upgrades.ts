@@ -12,6 +12,7 @@ import {
 } from '../data/upgrades';
 import {
   postMutationLevel,
+  POST_MUTATION_UNLOCK_TIME,
   WEAPON_LIST,
   weaponMaxLevel,
   type MutationDef,
@@ -83,7 +84,7 @@ export interface Build {
  * Toutes les améliorations possibles en ce moment (rien de ce qui est déjà au maximum).
  * Appelé seulement au level up : créer des objets ici n'est pas un problème de perf.
  */
-export function availableUpgrades(build: Build): UpgradeChoice[] {
+export function availableUpgrades(build: Build, stageTime = Infinity): UpgradeChoice[] {
   const options: UpgradeChoice[] = [];
   for (const weapon of build.weapons) {
     // Arme au niveau 5 : son niveau 6, c'est la mutation. Ses 2 variantes entrent dans le tirage
@@ -94,6 +95,8 @@ export function availableUpgrades(build: Build): UpgradeChoice[] {
     }
     // Arme mutée : ses niveaux 7 et 8
     if (weapon.mutation) {
+      // Pas avant 10:00 (`stageTime` absent : tout compte, pour savoir si le build est complet)
+      if (stageTime < POST_MUTATION_UNLOCK_TIME) continue;
       const post = postMutationLevel(weapon.def, weapon.level + 1);
       if (post) {
         options.push({

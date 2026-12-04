@@ -341,6 +341,8 @@ export const FX_ATLAS_URLS = {
 export const GEM_SPRITES = ['gem_1', 'gem_2', 'gem_3'] as const;
 /** Gemme verte boostée (voir BONUS_GEM dans data/xp.ts) */
 export const BONUS_GEM_SPRITE = 'gem_bonus';
+/** Gemme d'un boss (voir BOSS_GEM dans data/xp.ts) */
+export const BOSS_GEM_SPRITE = 'gem_boss';
 export const GEM_SCALE = 2;
 
 /**

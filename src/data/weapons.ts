@@ -1334,6 +1334,13 @@ export const POST_MUTATION_LEVELS: readonly {
   { description: 'Dégâts +20 % · taille +10 %', damagePct: 0.2, sizePct: 0.1 },
 ];
 
+/**
+ * Temps de partie (s) à partir duquel les niveaux 7 et 8 entrent dans le tirage (retour de jeu du
+ * 2026-12-04 : build complet trop tôt, puissance démesurée dès 13:00). Avant, une arme mutée
+ * est « finie » pour le tirage ; le build n'est pas compté complet pour autant.
+ */
+export const POST_MUTATION_UNLOCK_TIME = 600;
+
 /** Niveau le plus haut d'une arme : mutation (niv 6) puis niveaux d'après (7 et 8). */
 export function weaponFinalLevel(def: WeaponDef): number {
   return def.mutations

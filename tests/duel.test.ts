@@ -331,3 +331,41 @@ describe('Portail à 15:00 (0.4, bloc D)', () => {
     expect(scene.duel.state).toBe('portal');
   });
 });
+
+describe('Bugs de la 0.4 (retours du 2026-12-04)', () => {
+  it('le boss de 20:00 apparaît avant la victoire, qui attend sa mort', () => {
+    const scene = new GameScene(makeHeadlessDeps().deps, 99, {});
+    scene['god'] = true;
+    scene.enter();
+    scene.applyDevAction({ kind: 'time', seconds: scene['flow'].duration - 0.5 });
+    for (let i = 0; i < 60; i++) scene.update(DT);
+    expect(scene.isOver).toBe(false);
+    const boss = scene.enemies.items.find((e) => e.active && e.type === ENEMY_TYPES.eyeBoss);
+    expect(boss).toBeDefined();
+  });
+
+  it('entrer dans l’arène rattrape les haches en vol (elles ne restent pas dehors)', () => {
+    const scene = new GameScene(makeHeadlessDeps().deps, 7, {});
+    scene['god'] = true;
+    scene.enter();
+    scene.applyDevAction({ kind: 'weaponToggle', id: 'throwingAxe' });
+    const target = scene.enemies.acquire();
+    if (!target) throw new Error();
+    target.spawn(ENEMY_TYPES.tank, scene.player.x + 120, scene.player.y);
+    const axe = scene.weapons.find((w) => w.def.id === 'throwingAxe');
+    if (!axe?.flights) throw new Error();
+    const flying = () => {
+      let n = 0;
+      for (let o = 0; o < (axe.flights?.length ?? 0); o += 10) if (axe.flights?.[o]) n++;
+      return n;
+    };
+    for (let i = 0; i < 120 && flying() === 0; i++) scene.update(DT);
+    expect(flying()).toBeGreaterThan(0);
+    scene.applyDevAction({ kind: 'portal' });
+    scene.player.x = scene.duel.portalX;
+    scene.player.y = scene.duel.portalY;
+    scene.update(DT);
+    expect(scene.duel.inArena).toBe(true);
+    expect(flying()).toBe(0);
+  });
+});

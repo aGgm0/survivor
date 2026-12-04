@@ -16,14 +16,17 @@ export class Gem implements Poolable {
   speed = 0;
   /** Gemme verte boostée (dessinée à part, quelle que soit sa valeur) */
   bonus = false;
+  /** Gemme d'un boss : grosse, ne fusionne pas */
+  big = false;
 
-  drop(x: number, y: number, value: number, bonus = false): void {
+  drop(x: number, y: number, value: number, bonus = false, big = false): void {
     this.x = x;
     this.y = y;
     this.prevX = x;
     this.prevY = y;
     this.value = value;
     this.bonus = bonus;
+    this.big = big;
     this.attracted = false;
     this.speed = 0;
   }

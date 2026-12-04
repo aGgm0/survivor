@@ -2,6 +2,7 @@ import type { Camera } from '../core/Camera';
 import { Pool } from '../core/Pool';
 import {
   BONUS_GEM,
+  BOSS_GEM,
   GEM_MAGNET,
   GEM_POOL_SIZE,
   GEM_TIERS,
@@ -9,7 +10,7 @@ import {
 } from '../data/xp';
 import { Gem } from '../entities/Gem';
 import type { SpriteAtlas } from '../core/SpriteAtlas';
-import { BONUS_GEM_SPRITE, GEM_SCALE, GEM_SPRITES } from '../data/sprites';
+import { BONUS_GEM_SPRITE, BOSS_GEM_SPRITE, GEM_SCALE, GEM_SPRITES } from '../data/sprites';
 
 /** Ce dont les gemmes ont besoin côté joueur. */
 export interface Collector {
@@ -30,15 +31,24 @@ export class GemSystem {
    * la nouvelle valeur. Sa propre valeur est réduite (RELOCATED_GEM_XP_FACTOR) : l'XP se
    * rapproche du joueur, mais ce raccourci a un prix.
    */
-  drop(x: number, y: number, value: number, playerX: number, playerY: number, bonus = false): void {
-    const gem = this.gems.acquire();
+  drop(
+    x: number,
+    y: number,
+    value: number,
+    playerX: number,
+    playerY: number,
+    bonus = false,
+    big = false,
+  ): void {
+    let gem = this.gems.acquire();
     if (gem) {
-      gem.drop(x, y, value, bonus);
-      return;
+      gem.drop(x, y, value, bonus, big);
+    } else {
+      // Réserve pleine : la gemme obtenue est une gemme normale (couleur selon sa valeur).
+      gem = this.findFarthest(playerX, playerY);
+      if (!gem) return;
+      gem.drop(x, y, gem.value * RELOCATED_GEM_XP_FACTOR + value, false, gem.big);
     }
-    // Fusion : la gemme obtenue est une gemme normale (couleur selon sa valeur).
-    const farthest = this.findFarthest(playerX, playerY);
-    if (farthest) farthest.drop(x, y, farthest.value * RELOCATED_GEM_XP_FACTOR + value);
   }
 
   /** Déplace les gemmes attirées et renvoie l'XP ramassée pendant cette update. */
@@ -115,7 +125,7 @@ export class GemSystem {
       ctx.beginPath();
       for (let i = 0; i < items.length; i++) {
         const g = items[i];
-        if (!g?.active || g.bonus || g.value < tier.minValue) continue;
+        if (!g?.active || g.bonus || g.big || g.value < tier.minValue) continue;
         if (next && g.value >= next.minValue) continue; // appartient au palier suivant
         this.addDiamond(ctx, g, alpha, camera, tier.size);
       }
@@ -129,6 +139,14 @@ export class GemSystem {
       if (g?.active && g.bonus) this.addDiamond(ctx, g, alpha, camera, BONUS_GEM.size);
     }
     ctx.fillStyle = BONUS_GEM.color;
+    ctx.fill();
+    // Gemmes des boss : grosses
+    ctx.beginPath();
+    for (let i = 0; i < items.length; i++) {
+      const g = items[i];
+      if (g?.active && g.big) this.addDiamond(ctx, g, alpha, camera, BOSS_GEM.size);
+    }
+    ctx.fillStyle = BOSS_GEM.color;
     ctx.fill();
   }
 
@@ -165,7 +183,11 @@ export class GemSystem {
       // Palier = le plus haut dont la valeur minimale est atteinte.
       let t = 0;
       while (t + 1 < GEM_TIERS.length && g.value >= (GEM_TIERS[t + 1]?.minValue ?? Infinity)) t++;
-      const name = g.bonus ? BONUS_GEM_SPRITE : (GEM_SPRITES[t] ?? GEM_SPRITES[0]);
+      const name = g.big
+        ? BOSS_GEM_SPRITE
+        : g.bonus
+          ? BONUS_GEM_SPRITE
+          : (GEM_SPRITES[t] ?? GEM_SPRITES[0]);
       const frame = fx.animation(name)[0];
       if (!frame) return false;
       const x = g.renderX(alpha);
