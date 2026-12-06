@@ -661,7 +661,7 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 
 **Sortie**
 - [x] Version 0.4.0 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.4.0-itch.zip` (2026-12-04, demandé : sortie avant la fin de l'équilibrage). Reste ouvert : PV du Champion, courbe d'XP revue au bot, mutation personnalisée (piste)
-- [ ] Zip testé sur itch, tag `v0.4.0` poussé
+- [x] Zip testé sur itch, tag `v0.4.0` poussé (2026-12-06, zip refait avec l'Œil renforcé, les nouvelles vagues et les icônes)
 
 **Ce qu'apporte la 0.4 (côté joueur) :** une partie de 20 min (les 10 premières inchangées), de nouveaux boss, un donjon du duel facultatif à 15:00 qui donne une super mutation, un bestiaire 3 fois plus grand, des objets rares dans les caisses, les enchantements (et peut-être les mutations personnalisées).
 - **Finie quand :** une partie de 20 min se joue de bout en bout, sans temps mort ni build complet trop tôt.
