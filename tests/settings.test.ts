@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveStore, type KeyValueStorage } from '../src/core/SaveStore';
-import {
-  DEFAULT_SETTINGS,
-  SETTINGS_VERSION,
-  parseSettings,
-  serializeSettings,
-} from '../src/data/settings';
+import { DEFAULT_SETTINGS } from '../src/data/settings';
+import { SETTINGS_VERSION, parseSettings, serializeSettings } from '../src/save/settingsSave';
 
 /** Faux localStorage en mémoire. */
 function memoryStorage(): KeyValueStorage & { data: Map<string, string> } {

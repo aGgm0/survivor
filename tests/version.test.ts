@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_VERSION } from '../src/data/version';
-import { DEFAULT_SETTINGS, parseSettings, serializeSettings } from '../src/data/settings';
-import { emptyProfile, parseProfile, serializeProfile } from '../src/data/profile';
+import { DEFAULT_SETTINGS } from '../src/data/settings';
+import { emptyProfile } from '../src/data/profile';
+import { parseProfile, serializeProfile } from '../src/save/profileSave';
+import { parseSettings, serializeSettings } from '../src/save/settingsSave';
 import pkg from '../package.json';
 
 describe('version du jeu', () => {

@@ -1,15 +1,4 @@
-// Réglages du joueur (écran Options), sauvegardés dans localStorage.
-
-import { GAME_VERSION } from './version';
-
-/** Clé de sauvegarde. Le préfixe évite les collisions avec d'autres jeux sur le même domaine. */
-export const SETTINGS_KEY = 'survivor.settings';
-
-/**
- * Version du format sauvegardé. À augmenter quand le format change, et ajouter dans
- * `parseSettings` la conversion depuis l'ancienne version : on ne casse pas les sauvegardes.
- */
-export const SETTINGS_VERSION = 1;
+// Réglages du joueur (écran Options). Leur lecture et leur écriture sont dans src/save/.
 
 export interface Settings {
   /** Afficher les nombres de dégâts au-dessus des ennemis */
@@ -62,36 +51,3 @@ export const VOLUME_LABELS: readonly (readonly [VolumeKey, string])[] = [
 
 /** Pas des curseurs : 10 %. */
 export const VOLUME_STEP = 0.1;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/**
- * Lit une sauvegarde sans lui faire confiance : chaque champ absent ou du mauvais type prend
- * sa valeur par défaut. Renvoie toujours des réglages complets et valides.
- */
-export function parseSettings(raw: unknown): Settings {
-  const settings: Settings = { ...DEFAULT_SETTINGS };
-  if (!isRecord(raw)) return settings;
-  // Version inconnue (plus récente que le jeu) : on ne devine pas, valeurs par défaut.
-  if (typeof raw.version === 'number' && raw.version > SETTINGS_VERSION) return settings;
-  for (const [key] of SETTING_LABELS) {
-    const value = raw[key];
-    if (typeof value === 'boolean') settings[key] = value;
-  }
-  // Volumes : nombre ramené entre 0 et 1 (une sauvegarde trafiquée ne doit pas assourdir).
-  for (const [key] of VOLUME_LABELS) {
-    const value = raw[key];
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      settings[key] = Math.min(1, Math.max(0, value));
-    }
-  }
-  return settings;
-}
-
-/** Ce qui est écrit dans localStorage (avec le numéro de version). */
-export function serializeSettings(settings: Readonly<Settings>): Record<string, unknown> {
-  // savedWith : version du jeu qui a écrit la sauvegarde (ignorée à la lecture, utile aux migrations).
-  return { version: SETTINGS_VERSION, savedWith: GAME_VERSION, ...settings };
-}

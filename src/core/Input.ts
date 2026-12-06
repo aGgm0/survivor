@@ -12,6 +12,9 @@ export class Input {
 
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => {
+      // Une lettre tapée dans un champ de texte (sauvegarde collée dans le Profil) n'est pas une
+      // touche du jeu : sinon Q / D changeraient d'onglet. Échap garde son rôle (retour).
+      if (isTextField(e.target) && e.code !== 'Escape') return;
       // `repeat` = événement auto-répété quand on garde la touche enfoncée : ce n'est pas un nouvel appui.
       if (!e.repeat) this.pressed.add(e.code);
       this.held.add(e.code);
@@ -46,4 +49,14 @@ export class Input {
   endUpdate(): void {
     this.pressed.clear();
   }
+}
+
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'password', 'number']);
+
+/** Vrai si l'événement vient d'un champ où l'on tape du texte. */
+export function isTextField(target: EventTarget | null): boolean {
+  if (typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) return false;
+  if (target instanceof HTMLTextAreaElement || target.isContentEditable) return true;
+  // Un curseur (volume des Options) ou une case à cocher n'est pas un champ de texte.
+  return target instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(target.type);
 }

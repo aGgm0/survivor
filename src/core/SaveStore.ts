@@ -33,9 +33,23 @@ export class SaveStore {
 
   /** Vrai si la valeur a bien été écrite. */
   save(key: string, value: unknown): boolean {
+    return this.saveText(key, JSON.stringify(value));
+  }
+
+  /** Le texte brut rangé sous `key`, ou null : sert aux copies de secours, même d'un JSON abîmé. */
+  loadText(key: string): string | null {
+    try {
+      return this.storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Range un texte brut. Vrai s'il a bien été écrit. */
+  saveText(key: string, text: string): boolean {
     if (!this.storage) return false;
     try {
-      this.storage.setItem(key, JSON.stringify(value));
+      this.storage.setItem(key, text);
       return true;
     } catch {
       return false;

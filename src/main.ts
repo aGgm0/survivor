@@ -4,7 +4,7 @@ import { CONTROLS, RESUME_FULLSCREEN_KEY } from './data/controls';
 import { GAME_VERSION } from './data/version';
 import { Renderer } from './core/Renderer';
 import { DebugOverlay } from './core/DebugOverlay';
-import { Input } from './core/Input';
+import { Input, isTextField } from './core/Input';
 import { GameScene } from './scenes/GameScene';
 import { PauseOverlay } from './ui/PauseOverlay';
 import { EndOverlay } from './ui/EndOverlay';
@@ -14,8 +14,10 @@ import { MenuOverlay } from './ui/MenuOverlay';
 import { MenuScene } from './scenes/MenuScene';
 import { OptionsOverlay } from './ui/OptionsOverlay';
 import { SaveStore } from './core/SaveStore';
-import { SETTINGS_KEY, parseSettings, serializeSettings } from './data/settings';
-import { PROFILE_KEY, parseProfile, recordRun, serializeProfile } from './data/profile';
+import { recordRun } from './data/profile';
+import { GameSave } from './save/GameSave';
+import { exportProfile, importProfile } from './save/transfer';
+import { SavePanel } from './ui/SavePanel';
 import { ProfileOverlay } from './ui/ProfileOverlay';
 import { DevPanel } from './ui/DevPanel';
 import { CharacterOverlay } from './ui/CharacterOverlay';
@@ -64,9 +66,9 @@ function getElement<T extends HTMLElement>(id: string, type: new () => T): T {
 }
 
 // Réglages : lus une fois au lancement (sauvegarde validée champ par champ), puis partagés.
-const store = SaveStore.fromBrowser();
-const settings = parseSettings(store.load(SETTINGS_KEY));
-const profile = parseProfile(store.load(PROFILE_KEY));
+const save = new GameSave(SaveStore.fromBrowser());
+const settings = save.loadSettings();
+const profile = save.loadProfile();
 
 const renderer = new Renderer(
   getElement('game', HTMLCanvasElement),
@@ -133,9 +135,22 @@ const profileOverlay = new ProfileOverlay(
   {
     stats: getElement('profile-tab-stats', HTMLButtonElement),
     history: getElement('profile-tab-history', HTMLButtonElement),
+    save: getElement('profile-tab-save', HTMLButtonElement),
   },
   getElement('profile-back', HTMLButtonElement),
+  getElement('profile-save', HTMLDivElement),
 );
+const savePanel = new SavePanel({
+  text: getElement('save-text', HTMLTextAreaElement),
+  status: getElement('save-status', HTMLParagraphElement),
+  actions: getElement('save-actions', HTMLDivElement),
+  confirm: getElement('save-confirm', HTMLDivElement),
+  exportButton: getElement('save-export', HTMLButtonElement),
+  importButton: getElement('save-import', HTMLButtonElement),
+  restoreButton: getElement('save-restore', HTMLButtonElement),
+  yesButton: getElement('save-confirm-yes', HTMLButtonElement),
+  noButton: getElement('save-confirm-no', HTMLButtonElement),
+});
 // Version affichée dans le menu et sur l'écran de fin (fixe pour tout le build).
 for (const el of document.querySelectorAll('.game-version')) el.textContent = `v${GAME_VERSION}`;
 
@@ -169,7 +184,7 @@ const game = new Game(renderer, debug, input);
 // Plein écran (touche F) : demandé pendant l'appui lui-même, sinon le navigateur refuse
 // (voir core/Fullscreen.ts). Hors de la game loop, mais ça ne touche à aucun état de jeu.
 window.addEventListener('keydown', (e) => {
-  if (e.repeat) return;
+  if (e.repeat || isTextField(e.target)) return;
   if ((CONTROLS.fullscreen as readonly string[]).includes(e.code)) fullscreen.toggle();
   // Reprendre avec P après une sortie du plein écran : on le remet pendant l'appui (Échap ne
   // le peut pas, le navigateur ne le compte pas comme une activation utilisateur).
@@ -390,6 +405,13 @@ function showMenu(): void {
       menuOverlay,
       optionsOverlay,
       profileOverlay,
+      savePanel,
+      saveTransfer: {
+        exportText: () => exportProfile(profile),
+        importText: importProfile,
+        previous: () => save.previousProfile(),
+        replace: (next) => save.replaceProfile(profile, next),
+      },
       characterOverlay,
       shopOverlay,
       hud,
@@ -414,7 +436,7 @@ function applySettings(): void {
 /** Un réglage vient de changer (écran Options) : on l'applique et on le sauvegarde. */
 function onSettingsChanged(): void {
   applySettings();
-  store.save(SETTINGS_KEY, serializeSettings(settings));
+  save.saveSettings(settings);
 }
 
 /** Partie terminée (mort ou victoire) : on l'ajoute au profil et on sauvegarde aussitôt. */
@@ -424,7 +446,7 @@ function onRunEnd(report: RunReport): void {
 }
 
 function saveProfile(): void {
-  store.save(PROFILE_KEY, serializeProfile(profile));
+  save.saveProfile(profile);
 }
 
 applySettings();

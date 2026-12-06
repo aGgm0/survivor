@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS, type CharacterDef } from '../src/data/characters';
 import { emptyProfile, type Profile } from '../src/data/profile';
+import { exportProfile, importProfile } from '../src/save/transfer';
+import type { ProfileTab } from '../src/ui/ProfileOverlay';
+import type { SavePanelAction } from '../src/ui/SavePanel';
 import { DEFAULT_SETTINGS, type Settings } from '../src/data/settings';
 import { MenuScene } from '../src/scenes/MenuScene';
 import type { MenuAction } from '../src/ui/MenuOverlay';
@@ -29,6 +32,12 @@ function newMenu(profile: Profile = emptyProfile()) {
     shopVisible: false,
     shopRefreshes: 0,
     profileSaves: 0,
+    saveClick: null as SavePanelAction | null,
+    /** Dernier message de l'onglet Sauvegarde (texte exporté, confirmation ou message) */
+    saveShown: '',
+    saveConfirming: false,
+    /** Profil copié avant la dernière écriture (faux GameSave) */
+    previousProfile: null as Profile | null,
     shopClick: null as ShopAction | null,
     saves: 0,
     menuClick: null as MenuAction | null,
@@ -78,11 +87,44 @@ function newMenu(profile: Profile = emptyProfile()) {
       get weaponOpen() {
         return ui.profileWeapon !== null;
       },
-      showTab: (tab: string) => (ui.profileTab = tab),
+      showTab: (tab: ProfileTab) => (ui.profileTab = tab),
+      get currentTab(): ProfileTab {
+        return (ui.profileTab || 'stats') as ProfileTab;
+      },
       takeBack: () => {
         const b = ui.profileBack;
         ui.profileBack = false;
         return b;
+      },
+    },
+    savePanel: {
+      reset: () => {
+        ui.saveShown = '';
+        ui.saveConfirming = false;
+      },
+      takeAction: () => {
+        const a = ui.saveClick;
+        ui.saveClick = null;
+        return a;
+      },
+      showExport: (text) => (ui.saveShown = text),
+      askConfirm: (intro) => {
+        ui.saveShown = intro;
+        ui.saveConfirming = true;
+      },
+      showMessage: (message) => {
+        ui.saveShown = message;
+        ui.saveConfirming = false;
+      },
+    },
+    saveTransfer: {
+      exportText: () => exportProfile(profile),
+      importText: importProfile,
+      previous: () => ui.previousProfile,
+      replace: (next) => {
+        ui.previousProfile = structuredClone(profile);
+        Object.assign(profile, structuredClone(next));
+        ui.profileSaves++;
       },
     },
     characterOverlay: {
@@ -302,12 +344,17 @@ describe('MenuScene — Profil', () => {
     expect(ui.plays).toBe(0);
   });
 
-  it('flèche droite : onglet Dernières parties ; flèche gauche : Statistiques', () => {
+  it('flèches : Statistiques, Dernières parties, Sauvegarde, sans boucler', () => {
     const { scene, ui, press } = newMenu();
     ui.menuClick = 'profile';
     scene.update();
     press('ArrowRight');
     expect(ui.profileTab).toBe('history');
+    press('ArrowRight');
+    expect(ui.profileTab).toBe('save');
+    press('ArrowRight');
+    expect(ui.profileTab).toBe('save');
+    press('ArrowLeft');
     press('ArrowLeft');
     expect(ui.profileTab).toBe('stats');
     expect(scene.currentScreen).toBe('profile');
@@ -357,5 +404,80 @@ describe('MenuScene — boutique', () => {
     scene.update();
     press('Escape');
     expect(scene.currentScreen).toBe('main');
+  });
+});
+
+describe('MenuScene — onglet Sauvegarde', () => {
+  function inProfile(profile: Profile = emptyProfile()) {
+    const ctx = newMenu(profile);
+    ctx.ui.menuClick = 'profile';
+    ctx.scene.update();
+    return ctx;
+  }
+
+  it('Copier : montre le texte exporté du profil', () => {
+    const profile = emptyProfile();
+    profile.gold = 77;
+    const { scene, ui } = inProfile(profile);
+    ui.saveClick = { kind: 'export' };
+    scene.update();
+    expect(importProfile(ui.saveShown)).toEqual(profile);
+  });
+
+  it('un texte importé ne remplace le profil qu’après confirmation', () => {
+    const other = emptyProfile();
+    other.runs = 12;
+    const profile = emptyProfile();
+    const { scene, ui } = inProfile(profile);
+    ui.saveClick = { kind: 'import', text: exportProfile(other) };
+    scene.update();
+    expect(ui.saveConfirming).toBe(true);
+    expect(profile.runs).toBe(0);
+    ui.saveClick = { kind: 'confirm' };
+    scene.update();
+    expect(profile.runs).toBe(12);
+    expect(ui.profileSaves).toBe(1);
+    expect(ui.saveShown).toBe('Sauvegarde chargée.');
+  });
+
+  it('Annuler ou Échap : rien n’est remplacé, on reste dans le Profil', () => {
+    const other = emptyProfile();
+    other.runs = 12;
+    const profile = emptyProfile();
+    const { scene, ui, press } = inProfile(profile);
+    ui.saveClick = { kind: 'import', text: exportProfile(other) };
+    scene.update();
+    press('Escape');
+    expect(scene.currentScreen).toBe('profile');
+    expect(ui.saveConfirming).toBe(false);
+    ui.saveClick = { kind: 'confirm' };
+    scene.update();
+    expect(profile.runs).toBe(0);
+    expect(ui.profileSaves).toBe(0);
+  });
+
+  it('un texte qui n’est pas une sauvegarde est refusé avec un message', () => {
+    const { scene, ui } = inProfile();
+    ui.saveClick = { kind: 'import', text: 'bonjour' };
+    scene.update();
+    expect(ui.saveConfirming).toBe(false);
+    expect(ui.saveShown).toContain('pas une sauvegarde');
+  });
+
+  it('Restaurer la précédente : confirmée aussi ; sans copie, un message', () => {
+    const profile = emptyProfile();
+    const { scene, ui } = inProfile(profile);
+    ui.saveClick = { kind: 'restore' };
+    scene.update();
+    expect(ui.saveShown).toBe('Pas encore de copie précédente.');
+    const previous = emptyProfile();
+    previous.victories = 3;
+    ui.previousProfile = previous;
+    ui.saveClick = { kind: 'restore' };
+    scene.update();
+    expect(ui.saveConfirming).toBe(true);
+    ui.saveClick = { kind: 'confirm' };
+    scene.update();
+    expect(profile.victories).toBe(3);
   });
 });

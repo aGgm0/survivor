@@ -80,12 +80,42 @@
               <button id="profile-tab-history" type="button" class="menu-button profile-tab">
                 Dernières parties
               </button>
+              <button id="profile-tab-save" type="button" class="menu-button profile-tab">
+                Sauvegarde
+              </button>
             </div>
             <div id="profile-stats" class="profile-stats">
               <div id="profile-summary" class="profile-list"></div>
               <div id="profile-weapons" class="profile-weapons"></div>
             </div>
             <div id="profile-history" class="profile-history" hidden></div>
+            <div id="profile-save" class="profile-save" hidden>
+              <p class="profile-save-help">
+                Copie ta sauvegarde pour la garder ou la reprendre sur un autre navigateur, ou colle
+                ici une sauvegarde copiée pour la charger.
+              </p>
+              <textarea
+                id="save-text"
+                class="profile-save-text"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="Colle ici une sauvegarde copiée"
+              ></textarea>
+              <p id="save-status" class="profile-save-status"></p>
+              <div id="save-actions" class="menu-buttons profile-save-actions">
+                <button id="save-export" type="button" class="menu-button">
+                  Copier ma sauvegarde
+                </button>
+                <button id="save-import" type="button" class="menu-button">Charger le texte</button>
+                <button id="save-restore" type="button" class="menu-button">
+                  Restaurer la précédente
+                </button>
+              </div>
+              <div id="save-confirm" class="menu-buttons profile-save-actions" hidden>
+                <button id="save-confirm-yes" type="button" class="menu-button">Remplacer</button>
+                <button id="save-confirm-no" type="button" class="menu-button">Annuler</button>
+              </div>
+            </div>
             <div class="menu-buttons">
               <button id="profile-back" type="button" class="menu-button">Retour</button>
             </div>

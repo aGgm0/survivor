@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_BASE } from '../src/data/player';
-import { emptyProfile, parseProfile, serializeProfile } from '../src/data/profile';
+import { emptyProfile } from '../src/data/profile';
+import { parseProfile, serializeProfile } from '../src/save/profileSave';
 import { SHOP_ITEMS, applyShopBonuses, buyShopItem, nextPrice } from '../src/data/shop';
 
 describe('boutique — données', () => {

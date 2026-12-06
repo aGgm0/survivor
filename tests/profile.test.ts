@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   HISTORY_SIZE,
   NO_MUTATION,
-  PROFILE_VERSION,
   emptyProfile,
   favoriteWeapon,
-  parseProfile,
   recordRun,
-  serializeProfile,
 } from '../src/data/profile';
+import { PROFILE_VERSION, parseProfile, serializeProfile } from '../src/save/profileSave';
 import { WEAPONS } from '../src/data/weapons';
 import { Weapon } from '../src/entities/Weapon';
 import { buildDamageReport } from '../src/systems/runReport';

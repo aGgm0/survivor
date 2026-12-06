@@ -15,13 +15,15 @@ import { formatNumber } from './formatNumber';
 import { formatTime } from './formatTime';
 import { enchantBadge, iconElement } from './icons';
 
-export type ProfileTab = 'stats' | 'history';
+export type ProfileTab = 'stats' | 'history' | 'save';
+/** Ordre des onglets (flèches gauche / droite) */
+export const PROFILE_TABS: readonly ProfileTab[] = ['stats', 'history', 'save'];
 /** Clic dans la grille des armes : une arme (son détail), ou retour à toutes les armes */
 export type WeaponClick = { readonly weapon: string } | { readonly weapon: null };
 
 /**
- * Écran Profil, en 2 onglets : Statistiques (cumuls + une carte par arme jouée) et Dernières
- * parties (historique). Lecture seule. Comme les autres menus, les clics sont seulement mémorisés
+ * Écran Profil, en 3 onglets : Statistiques (cumuls + une carte par arme jouée), Dernières
+ * parties (historique) et Sauvegarde (export / import, ui/SavePanel.ts). Comme les autres menus, les clics sont seulement mémorisés
  * et la scène les lit pendant son update.
  */
 export class ProfileOverlay {
@@ -32,6 +34,7 @@ export class ProfileOverlay {
   private profile: Readonly<Profile> | null = null;
   /** Arme dont le détail est ouvert, ou null : grille de toutes les armes */
   private openWeapon: string | null = null;
+  private tab: ProfileTab = 'stats';
 
   constructor(
     private readonly el: HTMLElement,
@@ -41,10 +44,11 @@ export class ProfileOverlay {
     private readonly statsPanel: HTMLElement,
     private readonly tabs: Readonly<Record<ProfileTab, HTMLButtonElement>>,
     backButton: HTMLButtonElement,
+    private readonly saveEl: HTMLElement,
   ) {
     backButton.addEventListener('click', () => (this.backClicked = true));
-    tabs.stats.addEventListener('click', () => (this.tabClicked = 'stats'));
-    tabs.history.addEventListener('click', () => (this.tabClicked = 'history'));
+    for (const tab of PROFILE_TABS)
+      tabs[tab].addEventListener('click', () => (this.tabClicked = tab));
   }
 
   /** Créer des éléments ici est sans risque : seulement à l'ouverture de l'écran, hors partie. */
@@ -63,10 +67,16 @@ export class ProfileOverlay {
 
   /** Affiche un onglet (clic ou flèches, lu par la scène). */
   showTab(tab: ProfileTab): void {
+    this.tab = tab;
     this.statsPanel.hidden = tab !== 'stats';
     this.historyEl.hidden = tab !== 'history';
-    this.tabs.stats.classList.toggle('is-active', tab === 'stats');
-    this.tabs.history.classList.toggle('is-active', tab === 'history');
+    this.saveEl.hidden = tab !== 'save';
+    for (const t of PROFILE_TABS) this.tabs[t].classList.toggle('is-active', t === tab);
+  }
+
+  /** Onglet affiché */
+  get currentTab(): ProfileTab {
+    return this.tab;
   }
 
   hide(): void {

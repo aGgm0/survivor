@@ -12,7 +12,9 @@ import type { MenuOverlay } from '../ui/MenuOverlay';
 import type { OptionsOverlay } from '../ui/OptionsOverlay';
 import type { MusicControl } from '../core/MusicPlayer';
 import type { MusicName } from '../data/audio';
-import type { ProfileOverlay } from '../ui/ProfileOverlay';
+import { PROFILE_TABS, type ProfileOverlay } from '../ui/ProfileOverlay';
+import type { SavePanel } from '../ui/SavePanel';
+import type { ImportError } from '../save/transfer';
 import { Rng } from '../core/math';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
 import { frameAt, type SpriteAtlas } from '../core/SpriteAtlas';
@@ -40,7 +42,12 @@ export interface MenuSceneDeps {
     | 'takeWeaponClick'
     | 'showWeapon'
     | 'weaponOpen'
+    | 'currentTab'
   >;
+  /** Onglet Sauvegarde du Profil */
+  savePanel: Pick<SavePanel, 'reset' | 'takeAction' | 'showExport' | 'askConfirm' | 'showMessage'>;
+  /** Export, import et copie précédente du profil (main.ts : src/save/) */
+  saveTransfer: SaveTransfer;
   characterOverlay: Pick<CharacterOverlay, 'show' | 'hide' | 'takeChoice' | 'takeBack'>;
   shopOverlay: Pick<ShopOverlay, 'show' | 'hide' | 'refresh' | 'takeAction'>;
   hud: Pick<Hud, 'setVisible'>;
@@ -64,6 +71,23 @@ export interface MenuSceneDeps {
    */
   assetsReady?: () => boolean;
 }
+
+/** Ce que l'onglet Sauvegarde peut faire du profil (main.ts le branche sur GameSave et transfer.ts). */
+export interface SaveTransfer {
+  exportText(): string;
+  /** Le profil lu dans un texte collé, ou pourquoi il est refusé */
+  importText(text: string): Profile | ImportError;
+  /** La copie précédente du profil, ou null s'il n'y en a pas */
+  previous(): Profile | null;
+  /** Remplace le profil du jeu (sur place) et l'écrit */
+  replace(next: Profile): void;
+}
+
+const IMPORT_ERRORS: Readonly<Record<ImportError, string>> = {
+  empty: 'Colle d’abord une sauvegarde dans la zone de texte.',
+  invalid: 'Ce texte n’est pas une sauvegarde de Survivor.',
+  newer: 'Cette sauvegarde vient d’une version plus récente du jeu.',
+};
 
 /** Les écrans du menu. Un seul visible à la fois. */
 /** Touches 1 à 8 de l'écran de choix du perso, dans l'ordre de CHARACTERS. */
@@ -89,6 +113,8 @@ export class MenuScene implements Scene {
   private floor: HTMLCanvasElement | null = null;
   private floorPattern: CanvasPattern | null = null;
   private vignette: CanvasGradient | null = null;
+  /** Profil lu (import ou copie précédente) qui attend la confirmation du joueur */
+  private pendingProfile: Profile | null = null;
 
   constructor(private readonly deps: MenuSceneDeps) {}
 
@@ -230,6 +256,12 @@ export class MenuScene implements Scene {
     const { profileOverlay, input } = this.deps;
     const back = profileOverlay.takeBack();
     const escape = input.wasPressed(CONTROLS.back);
+    // Échap annule d'abord un remplacement de la sauvegarde en attente.
+    if (escape && !back && this.pendingProfile) {
+      this.pendingProfile = null;
+      this.deps.savePanel.showMessage('', 'info');
+      return;
+    }
     // Échap ferme d'abord le détail d'une arme, puis quitte l'écran.
     if (escape && !back && profileOverlay.weaponOpen) {
       profileOverlay.showWeapon(null);
@@ -242,14 +274,58 @@ export class MenuScene implements Scene {
     const click = profileOverlay.takeWeaponClick();
     if (click) profileOverlay.showWeapon(click.weapon);
     // Onglets : clic, ou flèches gauche / droite (Q / D, A / D aussi : ce sont les touches de marche).
+    const step = input.wasPressed(CONTROLS.left) ? -1 : input.wasPressed(CONTROLS.right) ? 1 : 0;
+    const index = PROFILE_TABS.indexOf(profileOverlay.currentTab);
     const tab =
       profileOverlay.takeTab() ??
-      (input.wasPressed(CONTROLS.left)
-        ? 'stats'
-        : input.wasPressed(CONTROLS.right)
-          ? 'history'
-          : null);
+      (step !== 0
+        ? PROFILE_TABS[Math.min(PROFILE_TABS.length - 1, Math.max(0, index + step))]
+        : null);
     if (tab) profileOverlay.showTab(tab);
+    this.updateSave();
+  }
+
+  /** Onglet Sauvegarde : export, import, copie précédente ; tout remplacement est confirmé. */
+  private updateSave(): void {
+    const { savePanel, saveTransfer, profileOverlay } = this.deps;
+    const action = savePanel.takeAction();
+    if (!action) return;
+    switch (action.kind) {
+      case 'export':
+        this.pendingProfile = null;
+        savePanel.showExport(saveTransfer.exportText());
+        return;
+      case 'import': {
+        const result = saveTransfer.importText(action.text);
+        if (typeof result === 'string') {
+          this.pendingProfile = null;
+          savePanel.showMessage(IMPORT_ERRORS[result], 'error');
+          return;
+        }
+        this.pendingProfile = result;
+        savePanel.askConfirm('Sauvegarde lue :', result);
+        return;
+      }
+      case 'restore': {
+        const previous = saveTransfer.previous();
+        this.pendingProfile = previous;
+        if (previous) savePanel.askConfirm('Copie précédente :', previous);
+        else savePanel.showMessage('Pas encore de copie précédente.', 'error');
+        return;
+      }
+      case 'confirm':
+        if (!this.pendingProfile) return;
+        saveTransfer.replace(this.pendingProfile);
+        this.pendingProfile = null;
+        // Les statistiques affichées sont celles du nouveau profil.
+        profileOverlay.show(this.deps.profile, 'save');
+        savePanel.showMessage('Sauvegarde chargée.', 'ok');
+        return;
+      case 'cancel':
+        this.pendingProfile = null;
+        savePanel.showMessage('', 'info');
+        return;
+    }
   }
 
   /** Affiche un écran et masque les autres. */
@@ -266,7 +342,11 @@ export class MenuScene implements Scene {
     else if (screen === 'shop') shopOverlay.show(this.deps.profile);
     else if (screen === 'characters') characterOverlay.show(CHARACTERS, this.deps.profile);
     else if (screen === 'options') optionsOverlay.show(this.deps.settings);
-    else profileOverlay.show(this.deps.profile);
+    else {
+      this.pendingProfile = null;
+      this.deps.savePanel.reset();
+      profileOverlay.show(this.deps.profile);
+    }
   }
 }
 

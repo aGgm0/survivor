@@ -2,7 +2,7 @@
 // Les persos verrouillés se débloquent par un défi fait avec leur arme, ramassée en partie.
 
 import type { RunReport } from '../types/RunReport';
-import { parseProfile, recordRun, serializeProfile, type Profile } from './profile';
+import { recordRun, type Profile } from './profile';
 import { WEAPONS, type WeaponDef } from './weapons';
 
 /** Comment se débloque un perso. */
@@ -141,6 +141,6 @@ export const BOSS_CHALLENGES = CHARACTERS.flatMap((c) =>
  * l'écran (victoire, voir le mode sans fin).
  */
 export function newUnlocks(profile: Readonly<Profile>, report: RunReport): CharacterDef[] {
-  const copy = recordRun(parseProfile(serializeProfile(profile)), report);
+  const copy = recordRun(structuredClone(profile) as Profile, report);
   return CHARACTERS.filter((c) => !isUnlocked(c, profile) && isUnlocked(c, copy));
 }

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "savedWith": "0.4.0",
+  "runs": 37,
+  "victories": 9,
+  "bestTime": 1416.5,
+  "totalTime": 21034.25,
+  "totalKills": 184211,
+  "bestLevel": 82,
+  "weapons": {
+    "arcaneBolt": {
+      "runs": 30,
+      "damage": 1250340.5,
+      "kills": 61022,
+      "variants": {
+        "base": { "runs": 30, "damage": 401200, "kills": 22010 },
+        "piercingBolt": { "runs": 12, "damage": 512000, "kills": 21011 },
+        "super:piercingBolt": { "runs": 2, "damage": 130000, "kills": 4001 },
+        "burstBolt": { "runs": 9, "damage": 207140.5, "kills": 14000 }
+      },
+      "enchantments": {
+        "crit": { "runs": 4, "damage": 90000, "kills": 3000, "weaponKills": 9000 },
+        "echo": { "runs": 1, "damage": 12000, "kills": 400, "weaponKills": 2100 }
+      }
+    },
+    "burningAura": {
+      "runs": 14,
+      "damage": 520000,
+      "kills": 30500,
+      "variants": {
+        "base": { "runs": 14, "damage": 220000, "kills": 15500 },
+        "frostAura": { "runs": 5, "damage": 100000, "kills": 5000 },
+        "furnace": { "runs": 6, "damage": 200000, "kills": 10000 }
+      },
+      "enchantments": {}
+    },
+    "sword": {
+      "runs": 20,
+      "damage": 610000,
+      "kills": 41000,
+      "variants": { "thrust": { "runs": 8, "damage": 300000, "kills": 20000 } },
+      "enchantments": {
+        "momentum": { "runs": 3, "damage": 51000, "kills": 2200, "weaponKills": 6000 }
+      }
+    },
+    "chainLightning": { "runs": 3, "damage": 41000, "kills": 2500 }
+  },
+  "challenges": ["runistBoss", "berserkerBoss"],
+  "gold": 1532,
+  "shop": { "startVitality": 5, "startPower": 3, "wisdom": 1 },
+  "history": [
+    {
+      "character": "arcanist",
+      "victory": true,
+      "endless": true,
+      "time": 1416.5,
+      "kills": 9021,
+      "gold": 140,
+      "level": 82,
+      "maxedAt": 1296,
+      "at": 1765000000000,
+      "weapons": [
+        {
+          "id": "arcaneBolt",
+          "icon": "piercingBolt",
+          "short": "Tp",
+          "level": 8,
+          "share": 0.41,
+          "enchantment": "crit",
+          "superMutation": true
+        },
+        {
+          "id": "sword",
+          "icon": "thrust",
+          "short": "Es",
+          "level": 8,
+          "share": 0.33,
+          "enchantment": "momentum",
+          "superMutation": false
+        },
+        {
+          "id": "burningAura",
+          "icon": "furnace",
+          "short": "Fo",
+          "level": 6,
+          "share": 0.26,
+          "enchantment": null,
+          "superMutation": false
+        }
+      ],
+      "passives": [
+        { "id": "power", "level": 8 },
+        { "id": "haste", "level": 8 },
+        { "id": "duplicator", "level": 4 }
+      ]
+    },
+    {
+      "character": "bladeMage",
+      "victory": false,
+      "endless": false,
+      "time": 412,
+      "kills": 1200,
+      "gold": 12,
+      "level": 18,
+      "maxedAt": null,
+      "at": 1764900000000,
+      "weapons": [{ "id": "sword", "icon": "sword", "short": "Ép", "level": 5, "share": 1 }],
+      "passives": []
+    }
+  ]
+}
