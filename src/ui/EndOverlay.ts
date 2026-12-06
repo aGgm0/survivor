@@ -1,3 +1,4 @@
+import { weaponIconId } from '../data/sprites';
 import type { RunReport } from '../types/RunReport';
 import { formatTime } from './formatTime';
 import { iconElement } from './icons';
@@ -82,7 +83,7 @@ export class EndOverlay {
         label.className = 'meter-label';
         const name = document.createElement('span');
         name.textContent = `${w.name} (niv ${w.level})`;
-        label.append(iconElement(w.icon, w.short), name);
+        label.append(iconElement(weaponIconId(w.icon, w.superMutation), w.short), name);
 
         const bar = document.createElement('span');
         bar.className = 'meter-bar';

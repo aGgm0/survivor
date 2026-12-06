@@ -13,6 +13,7 @@ import {
   type SuperMutationDef,
   type WeaponDef,
 } from '../data/weapons';
+import { weaponIconId } from '../data/sprites';
 import { FLIGHT_STRIDE } from '../weapons/boomerang';
 import { behaviorOf } from '../weapons/registry';
 import type { LevelTotals } from '../weapons/WeaponBehavior';
@@ -283,6 +284,11 @@ export class Weapon {
     if (!f) return;
     // État de chaque hache à l'index 0 de son bloc : 0 = libre (voir boomerang.ts).
     for (let o = 0; o < f.length; o += FLIGHT_STRIDE) f[o] = 0;
+  }
+
+  /** Icône : celle de la super mutation, sinon de la mutation, sinon de l'arme. */
+  get iconId(): string {
+    return weaponIconId(this.mutation?.id ?? this.def.id, this.superMutation !== null);
   }
 
   /** Nom affiché : celui de la super mutation, sinon de la mutation, sinon de l'arme. */

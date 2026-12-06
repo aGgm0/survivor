@@ -6,7 +6,7 @@ import { Pool } from '../core/Pool';
 import type { Scene } from '../core/Scene';
 import type { SpriteAtlas } from '../core/SpriteAtlas';
 import type { EffectSheet } from '../core/EffectSheet';
-import type { EffectName, SpriteDef } from '../data/sprites';
+import { weaponIconId, type EffectName, type SpriteDef } from '../data/sprites';
 import { CONTACT_HIT_COOLDOWN } from '../data/combat';
 import {
   LOW_HP,
@@ -168,6 +168,8 @@ export interface GameSceneDeps {
   hpBars?: HpBarSkin | null;
   /** Boucliers des résistances au-dessus des élites (pack Raven). Absents : rien. */
   resistIcons?: ResistIcons | null;
+  /** Icônes dessinées comme sprites d'armes (Guillotine). Absentes : sprites du pack. */
+  weaponIcons?: ReadonlyMap<string, CanvasImageSource> | null;
   /** Bruitages. Absent (tests) : partie muette. */
   sfx?: SoundPlayer<SfxName>;
   /** Musique. Absente (tests) : partie muette. */
@@ -381,6 +383,7 @@ export class GameScene implements Scene, Build {
         effects: deps.effects ?? null,
         hpBars: deps.hpBars ?? null,
         resistIcons: deps.resistIcons ?? null,
+        weaponIcons: deps.weaponIcons ?? null,
         showHitboxes: () => deps.debug.showHitboxes,
         floor: this.stage.floor,
       },
@@ -1191,8 +1194,7 @@ export class GameScene implements Scene, Build {
         title: w.mutation?.superMutation.name ?? w.def.name,
         weaponName: w.def.name,
         accent: w.mutation?.color,
-        // Icône de la mutation en attendant la sienne (choisie avec son effet)
-        iconId: w.mutation?.id ?? w.def.id,
+        iconId: w.mutation ? weaponIconId(w.mutation.id, true) : w.def.id,
         description: w.mutation?.superMutation.description ?? '',
         levelText: '',
         // Effet pas encore codé : ce que la carte donne vraiment pour l'instant (×2). Codé : ses

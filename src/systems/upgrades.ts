@@ -3,6 +3,7 @@ import type { Rng } from '../core/math';
 import { ENCHANT_BY_PASSIVE, type EnchantDef } from '../data/enchantments';
 import { PLAYER_BASE } from '../data/player';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
+import { enchantIconId } from '../data/sprites';
 import {
   GOLD_UPGRADE,
   HEAL_UPGRADE,
@@ -45,16 +46,17 @@ export function choiceIconId(choice: UpgradeChoice): string | undefined {
   switch (choice.kind) {
     case 'weaponLevel':
       // Arme mutée (niveaux 7 et 8) : l'icône de sa mutation, comme dans le HUD
-      return choice.weapon.mutation?.id ?? choice.weapon.def.id;
+      return choice.weapon.iconId;
     case 'newWeapon':
       return choice.def.id;
     case 'mutation':
       return choice.mutation.id;
     case 'passive':
-    case 'enchant':
       return choice.passive.id;
+    case 'enchant':
+      return enchantIconId(choice.enchant.id);
     case 'enchantWeapon':
-      return choice.weapon.mutation?.id ?? choice.weapon.def.id;
+      return choice.weapon.iconId;
     case 'heal':
     case 'gold':
       return choice.kind;

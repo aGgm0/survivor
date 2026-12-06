@@ -76,6 +76,8 @@ export interface WeaponRenderContext {
   /** Effets PVFX (zones au sol qui vivent avec leur effet) ; null : formes simples */
   readonly effects: Readonly<Partial<Record<EffectName, EffectSheet>>> | null;
   readonly projectiles: Pool<Projectile>;
+  /** Icônes dessinées comme sprites d'armes (`iconSprite`), par id d'icône ; absent : aucune */
+  readonly weaponIcons?: ReadonlyMap<string, CanvasImageSource> | null;
   isOnScreen(x: number, y: number, r: number): boolean;
 }
 

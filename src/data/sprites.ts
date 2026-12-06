@@ -16,6 +16,19 @@ export function ravenIconUrl(id: string): string {
   return `${import.meta.env.BASE_URL}assets/ui/raven/${id}.png`;
 }
 
+/**
+ * Icône d'une arme : celle de sa super mutation (`super-<mutation>`), sinon de sa mutation, sinon
+ * de l'arme. `iconId` : l'id de la mutation si l'arme a muté, sinon celui de l'arme.
+ */
+export function weaponIconId(iconId: string, superMutation: boolean): string {
+  return superMutation ? `super-${iconId}` : iconId;
+}
+
+/** Icône d'un enchantement (« enchant-<id> », tools/ui/raven-icons.mjs) */
+export function enchantIconId(enchantId: string): string {
+  return `enchant-${enchantId}`;
+}
+
 export const ATLAS_URLS = {
   image: `${BASE}0x72_DungeonTilesetII_v1.7.png`,
   list: `${BASE}tile_list_v1.7`,

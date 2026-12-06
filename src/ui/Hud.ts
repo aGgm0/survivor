@@ -3,7 +3,7 @@ import type { Resistances } from '../data/enemies';
 import { PASSIVES } from '../data/upgrades';
 import type { Weapon } from '../entities/Weapon';
 import { formatTime } from './formatTime';
-import { iconElement } from './icons';
+import { enchantBadge, iconElement } from './icons';
 import { formatNumber } from './formatNumber';
 
 /** Éléments du HUD (HTML par-dessus le canvas). */
@@ -102,7 +102,7 @@ export class Hud {
 
     this.el.weapons.replaceChildren(
       ...weapons.map((w) => {
-        const icon = w.mutation?.id ?? w.def.id;
+        const icon = w.iconId;
         const type = DAMAGE_TYPE_NAMES[w.damageType];
         const box = slot(
           icon,
@@ -119,9 +119,9 @@ export class Hud {
           const lvl = box.querySelector('.slot-level');
           if (lvl) lvl.textContent = w.level > 6 ? `★${w.level}` : '★';
         }
-        // Arme enchantée : rune violette, et le nom de l'enchantement au survol
+        // Arme enchantée : icône de l'enchantement dans le coin, et son nom au survol
         if (w.enchantment) {
-          box.classList.add('slot-enchanted');
+          box.append(enchantBadge(w.enchantment.id));
           box.title += ` · ${w.enchantment.name}`;
         }
         return box;

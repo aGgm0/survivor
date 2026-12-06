@@ -1,0 +1,329 @@
+<!doctype html>
+<!--
+  Planche de choix des icônes des enchantements et des super mutations (0.4).
+  http://localhost:5173/tools/ui/enchant-super-icons-preview.html
+  Candidats du pack Raven (tools/ui/raven-pack/, ignoré par git) + quelques icônes dessinées en
+  pixels par le code (« maison »), comme les objets rares (RARE_PIXEL_ART, data/sprites.ts).
+  Cliquer une icône la choisit ; le récapitulatif en bas se copie d'un clic.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Icônes : enchantements et super mutations</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 24px;
+        font-family: 'DungeonMode', monospace;
+        -webkit-font-smoothing: none;
+      }
+      h1 {
+        font-size: 24px;
+        color: #e8c25a;
+        margin-bottom: 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: #e8c25a;
+        margin: 28px 0 12px;
+      }
+      .hint {
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        color: #a89f8c;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 260px 96px 1fr;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid #2a2633;
+      }
+      .name {
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .name small {
+        display: block;
+        font-family: 'Monogram', monospace;
+        font-size: 20px;
+        color: #a89f8c;
+      }
+      .current {
+        text-align: center;
+        font-family: 'Monogram', monospace;
+        font-size: 18px;
+        color: #7d7588;
+      }
+      .cands {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .cand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        font-family: 'Monogram', monospace;
+        font-size: 18px;
+        color: #a89f8c;
+      }
+      .cand:hover {
+        border-color: #5a5068;
+      }
+      .cand.chosen {
+        border-color: #e8c25a;
+        color: #e8c25a;
+      }
+      .cand.custom span {
+        color: #b08cff;
+      }
+      /* Une case du HUD : fond sombre, icône ×3 (48 px) */
+      .slot {
+        width: 56px;
+        height: 56px;
+        display: grid;
+        place-items: center;
+        background: #1e1a26;
+        border: 2px solid #3a3346;
+      }
+      .slot img,
+      .slot canvas {
+        width: 48px;
+        height: 48px;
+        image-rendering: pixelated;
+      }
+      .rune {
+        width: 18px;
+        height: 18px;
+        background: #b08cff;
+        transform: rotate(45deg);
+        border: 2px solid #3d2670;
+      }
+      #recap {
+        margin-top: 28px;
+        padding: 12px;
+        background: #1e1a26;
+        font-family: 'Monogram', monospace;
+        font-size: 20px;
+        white-space: pre;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Icônes : enchantements et super mutations</h1>
+    <p class="hint">
+      Clique l'icône que tu préfères sur chaque ligne (n° = pack Raven, violet = dessinée maison). Tu
+      peux aussi me donner un autre n° du pack (planche complète : icons-preview.html).
+    </p>
+    <h2>Enchantements</h2>
+    <div id="enchant"></div>
+    <h2>Super mutations</h2>
+    <div id="super"></div>
+    <div id="recap" title="Cliquer pour copier"></div>
+
+    <script type="module">
+      const PACK = 'raven-pack/Separated Files/16x16/fa';
+
+      // Icônes maison, 16 × 16 (même format que RARE_PIXEL_ART)
+      const CUSTOM = {
+        guillotine: {
+          palette: { k: '#1a1220', w: '#8d5a2b', W: '#c48a4a', s: '#dde6ef', S: '#7f8fa3', r: '#d8323c' },
+          rows: [
+            '................',
+            '.kkkkkkkkkkkkkk.',
+            '.kWWWWWWWWWWWWk.',
+            '.kwkkkkkkkkkkwk.',
+            '.kwkkkkkkkkkkwk.',
+            '.kwkSSSSSSSSkwk.',
+            '.kwksssssssskkwk',
+            '.kwksssssssSkwk.',
+            '.kwkssssssSkkwk.',
+            '.kwkssssSkk.kwk.',
+            '.kwkssSkk...kwk.',
+            '.kwkkkk.....kwk.',
+            '.kwk...r....kwk.',
+            'kkkkkkrrrkkkkkkk',
+            'kWWWWWWWWWWWWWWk',
+            'kkkkkkkkkkkkkkkk',
+          ],
+        },
+        solarSystem: {
+          palette: { k: '#1a1220', v: '#8a4fd8', V: '#d2b0ff', l: '#4e2590', y: '#ffd54f', Y: '#fff6c2', o: '#5e5878' },
+          rows: [
+            '..........kkk...',
+            '.........kYyyk..',
+            '....oooo.kyyyk..',
+            '..oo.....okkk...',
+            '.o....kkkk..o...',
+            '.o..kkVVvvkk.o..',
+            'o..kVVvvvvlk..o.',
+            'o..kVvvvvvlk..o.',
+            'o..kvvvvvllk..o.',
+            '.o.kvvvvlllk.o..',
+            '.o..kkllllkk.o..',
+            '..kkk.kkkk..o...',
+            '.kYyyk....oo....',
+            '.kyyyk.ooo......',
+            '.kyyyk..........',
+            '..kkk...........',
+          ],
+        },
+        echo: {
+          palette: { k: '#1a1220', a: '#f2ecff', b: '#b08cff', c: '#5a3d8f' },
+          rows: [
+            '.............cc.',
+            '............cbc.',
+            '...........cbc..',
+            '..........cbc.kk',
+            '.........cbc.kak',
+            '........cbc.kabk',
+            '.......cbc.kabk.',
+            '......cbc.kabk..',
+            '.....cbc.kabk...',
+            '....cbc.kabk....',
+            '...ccc.kabk.....',
+            '......kabk......',
+            '.....kabk.......',
+            '....kabk........',
+            '...kaak.........',
+            '...kkk..........',
+          ],
+        },
+      };
+
+      // Enchantements : id → [nom, effet, candidats (n° du pack ou id maison)]
+      const ENCHANTS = [
+        ['lifesteal', 'Vampirisme', 'kill : +0,5 PV', [742, 1064, 1093]],
+        ['momentum', 'Élan', '+20 % en mouvement', [885, 888, 894]],
+        ['harvest', 'Moisson', "+15 % d'XP", [939, 941, 1027]],
+        ['crit', 'Critique', '15 % de ×2,5', [1197, 1005, 986]],
+        ['frenzy', 'Frénésie', 'délai −15 %', [1201, 1029, 688]],
+        ['stun', 'Étourdissement', 'fige 0,3 s', [1243, 1317, 1074]],
+        ['giant', 'Gigantisme', 'taille +25 %', [868, 1175, 1307]],
+        ['snare', 'Entrave', 'ralentit 20 %', [127, 705, 1066]],
+        ['echo', 'Écho', '2e coup à ×0,6', [987, 971, 'echo']],
+        ['armorBreak', 'Brise-armure', '−10 résistances', [861, 873, 621]],
+      ];
+
+      // Super mutations : id → [nom, mutation (icône actuelle), candidats]
+      const SUPERS = [
+        ['voidLance', 'Lance du néant', 'piercingBolt', [843, 738, 1131]],
+        ['fireworks', "Feu d'artifice", 'burstBolt', [1338, 1264, 1046]],
+        ['ballista', 'Baliste', 'heavyArrow', [1642, 1685, 1482]],
+        ['arrowRain', 'Ciel de flèches', 'volley', [814, 821, 1379]],
+        ['ogive', 'Ogive', 'mines', [816, 762, 999]],
+        ['livingForest', 'Forêt vivante', 'brambles', [1115, 1112, 46]],
+        ['ironStorm', 'Tempête de fer', 'twinAxes', [1626, 1627, 1702]],
+        ['guillotine', 'Guillotine', 'executionerAxe', [1466, 1701, 'guillotine']],
+        ['judgement', 'Jugement', 'thunderstorm', [1030, 1015, 1036]],
+        ['overload', 'Surcharge', 'unbrokenArc', [832, 1032, 1050]],
+        ['absoluteZero', 'Zéro absolu', 'frostAura', [1014, 1009, 789]],
+        ['sunCore', 'Cœur de soleil', 'furnace', [990, 1040, 769]],
+        ['solarSystem', 'Système solaire', 'giantOrbs', [1278, 1352, 'solarSystem']],
+        ['runicBelt', 'Ceinture runique', 'orbStorm', [1145, 1211, 1277]],
+        ['steelHurricane', "Ouragan d'acier", 'whirlwind', [792, 772, 733]],
+        ['celestialPierce', 'Percée céleste', 'thrust', [731, 1135, 1341]],
+      ];
+
+      const chosen = new Map();
+
+      function drawCustom(art) {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 16;
+        const g = c.getContext('2d');
+        art.rows.forEach((row, y) => {
+          if (row.length !== 16) console.warn('ligne de', row.length, 'pixels :', row);
+          [...row].forEach((ch, x) => {
+            const color = art.palette[ch];
+            if (!color) return;
+            g.fillStyle = color;
+            g.fillRect(x, y, 1, 1);
+          });
+        });
+        return c;
+      }
+
+      function slot(content) {
+        const s = document.createElement('div');
+        s.className = 'slot';
+        s.append(content);
+        return s;
+      }
+
+      function img(src) {
+        const i = document.createElement('img');
+        i.src = src;
+        i.alt = '';
+        return i;
+      }
+
+      function renderRecap() {
+        const lines = [...chosen].map(([id, c]) => `${id}: ${c}`);
+        document.getElementById('recap').textContent =
+          lines.length > 0 ? lines.join('\n') : 'Rien de choisi pour l’instant.';
+      }
+
+      function addRows(target, list, currentOf) {
+        const root = document.getElementById(target);
+        for (const [id, name, sub, cands] of list) {
+          const row = document.createElement('div');
+          row.className = 'row';
+          const label = document.createElement('div');
+          label.className = 'name';
+          label.innerHTML = `${name}<small>${currentOf ? `de ${sub}` : sub}</small>`;
+          const current = document.createElement('div');
+          current.className = 'current';
+          current.append(currentOf ? slot(img(currentOf(sub))) : slot(Object.assign(document.createElement('div'), { className: 'rune' })));
+          current.append('actuelle');
+          const box = document.createElement('div');
+          box.className = 'cands';
+          for (const c of cands) {
+            const cell = document.createElement('div');
+            const custom = typeof c === 'string';
+            cell.className = 'cand' + (custom ? ' custom' : '');
+            cell.append(slot(custom ? drawCustom(CUSTOM[c]) : img(`${PACK}${c}.png`)));
+            const tag = document.createElement('span');
+            tag.textContent = custom ? 'maison' : `n° ${c}`;
+            cell.append(tag);
+            cell.onclick = () => {
+              box.querySelectorAll('.cand').forEach((o) => o.classList.remove('chosen'));
+              cell.classList.add('chosen');
+              chosen.set(id, custom ? `maison:${c}` : c);
+              renderRecap();
+            };
+            box.append(cell);
+          }
+          row.append(label, current, box);
+          root.append(row);
+        }
+      }
+
+      addRows('enchant', ENCHANTS, null);
+      addRows('super', SUPERS, (mutation) => `/assets/ui/raven/${mutation}.png`);
+      renderRecap();
+      document.getElementById('recap').onclick = (e) =>
+        navigator.clipboard?.writeText(e.currentTarget.textContent);
+    </script>
+  </body>

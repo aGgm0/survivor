@@ -1,4 +1,4 @@
-import { ravenIconUrl } from '../data/sprites';
+import { enchantIconId, ravenIconUrl } from '../data/sprites';
 
 /**
  * Icônes des armes, mutations et passifs (pack Raven Fantasy Icons, copiées par
@@ -18,4 +18,15 @@ export function iconElement(id: string, fallback: string): HTMLElement {
     img.replaceWith(text);
   });
   return img;
+}
+
+/**
+ * Pastille d'un enchantement, en haut à droite de la case d'une arme (HUD, pause, historique) :
+ * l'icône de l'enchantement (rune violette si l'icône manque).
+ */
+export function enchantBadge(enchantId: string): HTMLElement {
+  const badge = document.createElement('span');
+  badge.className = 'enchant-badge';
+  badge.append(iconElement(enchantIconId(enchantId), '◆'));
+  return badge;
 }

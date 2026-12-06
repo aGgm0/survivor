@@ -32,8 +32,10 @@ import {
   GOLEM_ATLAS_URLS,
   HP_BAR_URLS,
   ravenIconUrl,
+  weaponIconId,
   type EffectName,
 } from './data/sprites';
+import { WEAPON_LIST } from './data/weapons';
 import { DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from './data/combat';
 import type { ResistIcons } from './scenes/game/WorldRenderer';
 import { loadImage } from './core/loadImage';
@@ -274,6 +276,19 @@ const resistIconsLoading = Promise.all(
   .catch((error: unknown) => {
     console.warn('Icônes de résistance non chargées :', error);
   });
+// Icônes dessinées comme sprites d'armes (`iconSprite` : la hache de la Guillotine). Absentes :
+// le sprite du pack de la super mutation.
+const weaponIcons = new Map<string, CanvasImageSource>();
+const weaponIconsLoading = Promise.all(
+  WEAPON_LIST.flatMap((w) => w.mutations ?? [])
+    .filter((m) => m.superMutation.iconSprite)
+    .map(async (m) => {
+      const id = weaponIconId(m.id, true);
+      weaponIcons.set(id, await loadImage(ravenIconUrl(id)));
+    }),
+).catch((error: unknown) => {
+  console.warn("Icônes d'armes non chargées, sprites du pack à la place :", error);
+});
 // « Jouer » reste grisé jusqu'ici. Chaque chargement attrape déjà son erreur : un fichier manquant
 // débloque quand même le bouton (partie en formes simples) au lieu de le griser pour toujours.
 let assetsReady = false;
@@ -283,6 +298,7 @@ void Promise.allSettled([
   effectsLoading,
   hpBarsLoading,
   resistIconsLoading,
+  weaponIconsLoading,
 ]).then(() => {
   assetsReady = true;
 });
@@ -345,6 +361,7 @@ function startRun(chosen: CharacterDef = character): void {
       effects,
       hpBars,
       resistIcons,
+      weaponIcons,
       sfx,
       music,
     },

@@ -8,7 +8,7 @@ import type { Weapon } from '../entities/Weapon';
 import { passiveTotal, weaponStats } from './choiceDetails';
 
 export interface WeaponView {
-  /** Icône : celle de la mutation si l'arme a muté */
+  /** Icône : celle de la super mutation, sinon de la mutation, sinon de l'arme */
   readonly iconId: string;
   readonly short: string;
   /** Nom affiché (super mutation, sinon mutation, sinon arme) */
@@ -24,6 +24,8 @@ export interface WeaponView {
   readonly mutation: 'none' | 'mutation' | 'super';
   /** Nom de l'enchantement, null : aucun */
   readonly enchantment: string | null;
+  /** Id de l'enchantement (son icône), null : aucun */
+  readonly enchantmentId: string | null;
   /** Stats de la carte de level up, passifs compris (dégâts d'abord) */
   readonly stats: readonly (readonly [string, string])[];
   /** Part des dégâts de la partie (0 à 1) et kills */
@@ -41,6 +43,8 @@ export interface PassiveView {
   readonly total: string;
   /** Enchantement pris (nom), null : pas encore */
   readonly enchantment: string | null;
+  /** Id de l'enchantement pris (son icône), null : pas encore */
+  readonly enchantmentId: string | null;
   /** Au niveau max sans enchantement pris : sa carte peut sortir */
   readonly enchantReady: boolean;
 }
@@ -58,7 +62,7 @@ export function buildView(
   for (const w of weapons) total += w.totalDamage;
   return {
     weapons: weapons.map((w) => ({
-      iconId: w.mutation?.id ?? w.def.id,
+      iconId: w.iconId,
       short: w.short,
       name: w.displayName,
       from: w.mutation ? `de ${w.def.name}` : DAMAGE_TYPE_NAMES[w.damageType],
@@ -69,6 +73,7 @@ export function buildView(
       mutationAt: weaponMaxLevel(w.def),
       mutation: w.superMutation ? 'super' : w.mutation ? 'mutation' : 'none',
       enchantment: w.enchantment?.name ?? null,
+      enchantmentId: w.enchantment?.id ?? null,
       stats: weaponStats(w),
       share: total > 0 ? w.totalDamage / total : 0,
       kills: w.kills,
@@ -87,6 +92,7 @@ export function buildView(
           maxLevel: p.maxLevel,
           total: passiveTotal(p, level),
           enchantment: enchanted?.enchantment?.name ?? null,
+          enchantmentId: enchanted?.enchantment?.id ?? null,
           enchantReady: !enchanted && level >= p.maxLevel,
         },
       ];

@@ -8,12 +8,12 @@ import {
   type Profile,
   type VariantStats,
 } from '../data/profile';
-import { CHARACTER_SPRITES } from '../data/sprites';
+import { CHARACTER_SPRITES, enchantIconId, weaponIconId } from '../data/sprites';
 import { PASSIVES } from '../data/upgrades';
 import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
 import { formatNumber } from './formatNumber';
 import { formatTime } from './formatTime';
-import { iconElement } from './icons';
+import { enchantBadge, iconElement } from './icons';
 
 export type ProfileTab = 'stats' | 'history';
 /** Clic dans la grille des armes : une arme (son détail), ou retour à toutes les armes */
@@ -219,7 +219,9 @@ export class ProfileOverlay {
     table.append(groupRow('Super mutations', 'is-super'));
     for (const m of def.mutations ?? []) {
       const name = `★★ ${m.superMutation.name}`;
-      table.append(variantRow(m.id, m.short, name, 'is-super', variants[superKey(m.id)]));
+      table.append(
+        variantRow(weaponIconId(m.id, true), m.short, name, 'is-super', variants[superKey(m.id)]),
+      );
     }
     // Total de l'arme (toutes ses parties, même celles d'avant le détail)
     table.append(spacerRow());
@@ -251,7 +253,7 @@ export class ProfileOverlay {
           ? `${Math.round((stats.kills / stats.weaponKills) * 100)} %`
           : '—';
       chip.append(
-        iconElement(e.passiveId, passive?.short ?? ''),
+        iconElement(enchantIconId(e.id), passive?.short ?? ''),
         text('span', e.name, 'profile-enchant-name'),
         text('span', share, worn ? 'profile-enchant-share' : 'profile-weapon-detail'),
       );
@@ -414,7 +416,8 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
   // Armes : icône (de la mutation si l'arme est mutée), niveau, part des dégâts.
   const weapons = document.createElement('div');
   weapons.className = 'history-icons';
-  // Enchantement : rune violette sur l'icône ; super mutation : étoile rouge. Noms au survol.
+  // Enchantement : son icône dans le coin ; super mutation : son icône et une étoile rouge.
+  // Noms au survol.
   for (const w of entry.weapons) {
     const slot = document.createElement('div');
     slot.className = 'history-slot';
@@ -426,10 +429,9 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
       : (mutation?.name ?? def?.name);
     slot.title = [name ?? w.id, enchant?.name].filter(Boolean).join(' · ');
     const icon = document.createElement('span');
-    icon.className = 'history-icon';
-    if (enchant) icon.classList.add('is-enchanted');
-    if (w.superMutation) icon.classList.add('is-super');
-    icon.append(iconElement(w.icon, w.short));
+    icon.className = w.superMutation ? 'history-icon is-super' : 'history-icon';
+    icon.append(iconElement(weaponIconId(w.icon, w.superMutation), w.short));
+    if (enchant) icon.append(enchantBadge(enchant.id));
     slot.append(icon, text('span', `${Math.round(w.share * 100)} %`, 'history-slot-value'));
     weapons.append(slot);
   }
@@ -440,14 +442,15 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
     const def = PASSIVES.find((d) => d.id === p.id);
     const slot = document.createElement('div');
     slot.className = 'history-slot';
-    // Passif dont l'enchantement a été pris : même rune, et son nom au survol
+    // Passif dont l'enchantement a été pris : l'icône de l'enchantement, et son nom au survol
     const enchant = ENCHANTMENTS.find(
       (e) => e.passiveId === p.id && entry.weapons.some((w) => w.enchantment === e.id),
     );
     slot.title = [def?.name ?? p.id, enchant?.name].filter(Boolean).join(' · ');
     const icon = document.createElement('span');
-    icon.className = enchant ? 'history-icon is-enchanted' : 'history-icon';
+    icon.className = 'history-icon';
     icon.append(iconElement(p.id, def?.short ?? ''));
+    if (enchant) icon.append(enchantBadge(enchant.id));
     slot.append(icon, text('span', `niv ${p.level}`, 'history-slot-value'));
     passives.append(slot);
   }

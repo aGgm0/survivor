@@ -1,6 +1,6 @@
 import type { BuildView, PassiveView, WeaponView } from '../systems/buildView';
 import { formatNumber } from './formatNumber';
-import { iconElement } from './icons';
+import { enchantBadge, iconElement } from './icons';
 
 const RESUME_LABEL = 'Reprendre';
 // Pas d'Échap ici : le navigateur ne laisse pas Échap remettre le plein écran.
@@ -78,7 +78,7 @@ function weaponCard(w: WeaponView): HTMLElement {
   const name = el('span', 'pause-name', w.name);
   name.style.color = w.color;
   names.append(name, el('span', 'pause-from', w.from), pips(w));
-  head.append(slotOf(w.iconId, w.short, `slot-${w.damageType}`, w.enchantment !== null), names);
+  head.append(slotOf(w.iconId, w.short, `slot-${w.damageType}`, w.enchantmentId), names);
 
   const tags = el('div', 'pause-tags');
   if (w.mutation === 'super') tags.append(el('span', 'pause-tag tag-super', '★★ Super mutation'));
@@ -133,15 +133,20 @@ function passiveCard(p: PassiveView): HTMLElement {
   if (p.enchantment) tag = el('span', 'pause-tag tag-enchant', `◆ ${p.enchantment}`);
   else if (p.enchantReady) tag = el('span', 'pause-tag tag-mutation', 'Enchantement à prendre');
   else tag = el('span', 'pause-tag tag-none', '◇ enchantement au niv max');
-  card.append(slotOf(p.id, p.short, '', p.enchantment !== null), names, tag);
+  card.append(slotOf(p.id, p.short, '', p.enchantmentId), names, tag);
   return card;
 }
 
-/** Case sombre du HUD avec l'icône (rune violette si enchanté). */
-function slotOf(iconId: string, short: string, extra: string, enchanted: boolean): HTMLElement {
+/** Case sombre du HUD avec l'icône, et celle de l'enchantement dans le coin s'il y en a un. */
+function slotOf(
+  iconId: string,
+  short: string,
+  extra: string,
+  enchantmentId: string | null,
+): HTMLElement {
   const box = el('span', `slot pause-slot ${extra}`);
-  if (enchanted) box.classList.add('slot-enchanted');
   box.append(iconElement(iconId, short));
+  if (enchantmentId) box.append(enchantBadge(enchantmentId));
   return box;
 }
 

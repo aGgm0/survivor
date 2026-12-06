@@ -59,11 +59,51 @@ export const ICON_GROUPS = {
     startAttraction: 118, // aimant (Attraction)
     wisdom: 101, // livre bleu fermé (la Hâte a le grimoire rouge ouvert)
   },
+  // Enchantements (2026-12-06, choisis sur tools/ui/enchant-super-icons-preview.html) :
+  // « enchant-<id de l'enchantement> » (data/enchantments.ts). Écho : icône maison (custom-icons.mjs).
+  Enchantements: {
+    'enchant-lifesteal': 742, // goutte de sang
+    'enchant-momentum': 894, // coureur violet
+    'enchant-harvest': 939, // épis de blé
+    'enchant-crit': 1197, // éclat rouge
+    'enchant-frenzy': 1202, // entailles rouges en rafale
+    'enchant-stun': 1243, // étoiles autour de la tête
+    'enchant-giant': 868, // grande flèche orange vers le haut
+    'enchant-snare': 127, // chaîne
+    'enchant-armorBreak': 873, // armure orange qui se fend
+  },
+  // Super mutations (2026-12-06) : « super-<id de la mutation> ». Système solaire : icône maison ;
+  // Ceinture runique repeinte en violet par copy-raven.mjs (RECOLORS).
+  'Super mutations': {
+    'super-piercingBolt': 843, // Lance du néant : trait violet qui perce
+    'super-burstBolt': 1338, // Feu d'artifice : gerbe d'étincelles
+    'super-heavyArrow': 1642, // Baliste : arbalète lourde
+    'super-volley': 814, // Ciel de flèches : éventail doré
+    'super-mines': 816, // Ogive : nuage de feu
+    'super-brambles': 1115, // Forêt vivante : feuillage
+    'super-twinAxes': 1626, // Tempête de fer : hache d'acier bleue
+    'super-executionerAxe': 1701, // Guillotine : hache double rouge (aussi le sprite de la hache en vol)
+    'super-thunderstorm': 1030, // Jugement : foudre dorée
+    'super-unbrokenArc': 832, // Surcharge : décharge blanche
+    'super-frostAura': 789, // Zéro absolu : rune de glace
+    'super-furnace': 990, // Cœur de soleil : soleil
+    'super-orbStorm': 1145, // Ceinture runique : galaxie (repeinte en violet)
+    'super-whirlwind': 792, // Ouragan d'acier : tornade
+    'super-thrust': 731, // Percée céleste : épée de glace qui scintille
+  },
   // Cartes de fin de build (tout est au maximum)
   'Fin de build': {
     heal: 281, // potion rouge (comme la nourriture au sol)
     gold: 158, // bourse
   },
+};
+
+/**
+ * Icônes du pack repeintes par copy-raven.mjs : teinte (en degrés) donnée à chaque pixel coloré,
+ * saturation et luminosité gardées (le dessin reste celui du pack, au pixel près).
+ */
+export const RECOLORS = {
+  'super-orbStorm': { hue: 275 }, // violet, comme les Orbes runiques
 };
 
 /** Toutes les icônes : id dans le jeu → numéro dans le pack. */

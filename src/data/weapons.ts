@@ -55,6 +55,11 @@ export interface SuperMutationDef {
   readonly radiusMult?: number;
   /** Sprite du pack à la place de celui de la mutation */
   readonly sprite?: string;
+  /**
+   * Dessinée avec l'icône de la super mutation (pack Raven, « super-<mutation> ») : la même arme
+   * sur la carte, dans le HUD et en jeu. `sprite` reste en secours si l'icône manque.
+   */
+  readonly iconSprite?: true;
   /** Teinte légère (multipliée) du sprite de l'arme, à la place de ses couleurs d'origine */
   readonly spriteTint?: string;
   /**
@@ -944,7 +949,9 @@ export const WEAPONS = {
           // Élites : 15 % (pas écrit sur la carte : pour le wiki)
           execute: { threshold: 0.25, eliteThreshold: 0.15 },
           radiusMult: 2.5,
-          // Couperet du pack : une grande lame plate, comme celle d'une guillotine
+          // La hache double rouge de son icône (demandé le 2026-12-06 : « la même hache ») ; le
+          // couperet du pack en secours si l'icône manque
+          iconSprite: true,
           sprite: 'weapon_cleaver',
         },
         color: '#ff7a5c',

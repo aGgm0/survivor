@@ -408,19 +408,38 @@ body {
   background: var(--dmg-magical);
 }
 
-/* Arme enchantée : petite rune violette en losange de pixels, en haut à droite de sa case */
-.slot-enchanted::after {
-  content: '';
+/*
+ * Arme enchantée : l'icône de l'enchantement (16 px, pixels nets) dans une pastille violette, en
+ * haut à droite de sa case (HUD, menu pause, historique)
+ */
+.enchant-badge {
   position: absolute;
-  right: -5px;
-  top: -5px;
-  width: 6px;
-  height: 6px;
-  background: #c4a2ef;
-  transform: rotate(45deg);
-  box-shadow:
-    0 0 0 1px #5b3a86,
-    1px 1px 0 1px #000;
+  right: -12px;
+  top: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: #1c1426;
+  border: 2px solid #8a62c8;
+  box-shadow: 1px 1px 0 #000;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* img.icon : doit passer devant les tailles d'icône des cases (.pause-passive .pause-slot .icon) */
+.slot .enchant-badge img.icon,
+.enchant-badge img.icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+/* Icône absente : la rune violette d'avant */
+.enchant-badge .icon-fallback {
+  font-size: 10px;
+  color: #c4a2ef;
 }
 
 .slot-mutated {
@@ -2762,19 +2781,10 @@ body {
   display: flex;
 }
 
-/* Enchantement : la rune violette des cases du HUD, en haut à droite */
-.history-icon.is-enchanted::after {
-  content: '';
-  position: absolute;
-  right: -3px;
-  top: -3px;
-  width: 6px;
-  height: 6px;
-  background: #c4a2ef;
-  transform: rotate(45deg);
-  box-shadow:
-    0 0 0 1px #5b3a86,
-    1px 1px 0 1px #000;
+/* Enchantement : la pastille des cases du HUD, un peu plus près de la petite icône */
+.history-icon .enchant-badge {
+  right: -8px;
+  top: -8px;
 }
 
 /* Super mutation : petite étoile rouge en haut à gauche */

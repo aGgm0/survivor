@@ -32,15 +32,18 @@ describe('vue du build (menu pause)', () => {
     const [b, s] = view.weapons;
     expect(b?.name).toBe(m.superMutation.name);
     expect(b?.from).toBe('de Trait arcanique');
-    expect(b?.iconId).toBe(m.id);
+    // Icône de la super mutation (« super-<mutation> », tools/ui/raven-icons.mjs)
+    expect(b?.iconId).toBe(`super-${m.id}`);
     expect(b?.mutation).toBe('super');
     expect(b?.enchantment).toBe('Critique');
+    expect(b?.enchantmentId).toBe('crit');
     expect(b?.share).toBeCloseTo(0.75);
     expect(b?.kills).toBe(12);
     expect(b?.stats[0]?.[0]).toBe('dégâts');
     expect(s?.from).toBe('Physique');
     expect(s?.mutation).toBe('none');
     expect(s?.enchantment).toBeNull();
+    expect(s?.enchantmentId).toBeNull();
     expect(s?.share).toBeCloseTo(0.25);
   });
 

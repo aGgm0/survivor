@@ -11,7 +11,7 @@ import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
 import { cooldownStat, scaledCooldown, weaponTint } from './shared';
-import type { WeaponBehavior, WeaponUpdateContext } from './WeaponBehavior';
+import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
 /** Haches en vol au plus pour une arme (au-delà, un lancer attend qu'une revienne) */
 const MAX_FLIGHTS = 32; // Tempête de fer : 12 haches + Duplicateur, et celles encore en vol
@@ -259,6 +259,12 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     if (!f) return;
     // Une mutation peut avoir son propre sprite (Hache du bourreau), dessiné à ses couleurs ;
     // sinon la hache de lancer, teinte à la couleur de la mutation s'il y en a une.
+    // Super mutation dessinée avec son icône (Guillotine) : la même hache que sur sa carte
+    const icon = weapon.superMutation?.iconSprite ? rc.weaponIcons?.get(weapon.iconId) : undefined;
+    if (icon) {
+      renderIconFlights(ctx, weapon, icon, rc);
+      return;
+    }
     const own = weapon.superMutation?.sprite ?? weapon.mutation?.sprite;
     const frame = rc.sprites?.animation(own ?? THROWING_AXE_SPRITE.frame)[0];
     // La hauteur du sprite couvre le diamètre de la zone qui frappe.
@@ -304,3 +310,30 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     ];
   },
 };
+
+/**
+ * Haches dessinées avec une icône 16 × 16 (Guillotine) : elle tourne comme le sprite du pack, et
+ * sa diagonale (la hache y est en biais) couvre le diamètre de la zone qui frappe.
+ */
+function renderIconFlights(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  icon: CanvasImageSource,
+  rc: WeaponRenderContext,
+): void {
+  const f = weapon.flights;
+  if (!f) return;
+  const size = (weapon.radius * 2) / Math.SQRT2;
+  for (let i = 0; i < MAX_FLIGHTS; i++) {
+    const o = i * STRIDE;
+    if (f[o + STATE] === FREE) continue;
+    const x = lerp(f[o + PREV_X] ?? 0, f[o + X] ?? 0, rc.alpha);
+    const y = lerp(f[o + PREV_Y] ?? 0, f[o + Y] ?? 0, rc.alpha);
+    if (!rc.isOnScreen(x, y, weapon.radius * 2)) continue;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rc.time * THROWING_AXE_SPRITE.spin + i);
+    ctx.drawImage(icon, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+}

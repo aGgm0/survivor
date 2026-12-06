@@ -127,6 +127,8 @@ export interface WorldRendererDeps {
   readonly hpBars: HpBarSkin | null;
   /** Boucliers des résistances au-dessus des élites ; null : rien */
   readonly resistIcons: ResistIcons | null;
+  /** Icônes dessinées comme sprites d'armes (Guillotine) ; null : sprites du pack */
+  readonly weaponIcons?: ReadonlyMap<string, CanvasImageSource> | null;
   /** Lu à chaque frame : l'overlay F3 peut l'allumer en cours de partie */
   readonly showHitboxes: () => boolean;
   /** Sol du niveau joué */
@@ -158,6 +160,7 @@ export class WorldRenderer {
       sprites: deps.sprites,
       effects: deps.effects,
       projectiles: world.projectiles,
+      weaponIcons: deps.weaponIcons ?? null,
       isOnScreen: (x, y, r) => this.isOnScreen(x, y, r),
     };
   }
