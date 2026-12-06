@@ -1,6 +1,6 @@
 import type { Pool } from '../core/Pool';
 import { BOSS_ABILITIES } from '../data/waves';
-import type { GazeDef } from '../data/enemies';
+import type { GazeDef, SlamDef } from '../data/enemies';
 import type { Enemy } from '../entities/Enemy';
 import type { SpawnSystem } from './SpawnSystem';
 
@@ -55,6 +55,15 @@ export class BossAbilitySystem {
   gazeShots = 0;
   /** Dégâts des regards reçus par le joueur pendant la dernière update (appliqués par la scène) */
   gazeDamage = 0;
+  /** Écrasements : annonces commencées et coups partis pendant la dernière update (sons) */
+  slamWarnings = 0;
+  slamImpacts = 0;
+  /** Dernier coup : centre et rayon (secousse, onde au sol) */
+  slamX = 0;
+  slamY = 0;
+  slamRadius = 0;
+  /** Dégâts des écrasements reçus par le joueur pendant la dernière update */
+  slamDamage = 0;
 
   update(
     enemies: Pool<Enemy>,
@@ -70,8 +79,12 @@ export class BossAbilitySystem {
     this.gazeWarnings = 0;
     this.gazeShots = 0;
     this.gazeDamage = 0;
+    this.slamWarnings = 0;
+    this.slamImpacts = 0;
+    this.slamDamage = 0;
     for (const e of enemies.items) {
       if (!e.active || e.isFrozen(now)) continue;
+      if (e.type.slam) this.updateSlam(e, e.type.slam, now, playerX, playerY, playerRadius);
       if (e.type.gaze) this.updateGaze(e, e.type.gaze, now, playerX, playerY, playerRadius);
       // Charge à ses propres réglages (Chargeurs, boss à l'œil) ; les boss font trembler l'écran
       if (e.type.charges) {
@@ -95,7 +108,7 @@ export class BossAbilitySystem {
     switch (e.chargeState) {
       case 'none': {
         if (now < e.nextChargeAt) return false;
-        if (e.gazeState !== 'none') return false; // jamais pendant un regard
+        if (e.gazeState !== 'none' || e.slamState !== 'none') return false; // jamais pendant un regard
         if (e.castAt > 0 || e.burstLeft > 0 || e.rainLeft > 0) return false; // une attaque à la fois
         const range = e.type.charges?.triggerRange;
         if (range !== undefined && Math.hypot(playerX - e.x, playerY - e.y) > range) return false;
@@ -149,9 +162,11 @@ export class BossAbilitySystem {
     if (Number.isNaN(e.nextGazeAt)) e.nextGazeAt = now + g.firstDelay;
     switch (e.gazeState) {
       case 'none':
-        if (now < e.nextGazeAt || e.chargeState !== 'none') return;
+        if (now < e.nextGazeAt || e.chargeState !== 'none' || e.slamState !== 'none') return;
         e.gazeState = 'aim';
         e.gazeUntil = now + g.aim;
+        // Rage fixée au début : le nombre de rayons ne change pas en cours de regard
+        e.gazeBeams = g.rage && e.hp < e.maxHp * g.rage.below ? g.rage.beams : 1;
         this.aimGaze(e, g, playerX, playerY);
         this.gazeWarnings++;
         return;
@@ -177,6 +192,50 @@ export class BossAbilitySystem {
         e.gazeState = 'none';
         e.nextGazeAt = now + g.interval * e.abilityRate;
     }
+  }
+
+  /**
+   * Écrasement : none → windup (immobile, cercle annoncé autour de lui) → coup → none. En rage,
+   * un 2e coup suit, annoncé `rage.delay` s sur un cercle plus grand. Jamais pendant une charge
+   * ni un regard : une attaque à la fois.
+   */
+  private updateSlam(
+    e: Enemy,
+    slam: SlamDef,
+    now: number,
+    playerX: number,
+    playerY: number,
+    playerRadius: number,
+  ): void {
+    if (Number.isNaN(e.nextSlamAt)) e.nextSlamAt = now + slam.firstDelay;
+    if (e.slamState === 'none') {
+      if (now < e.nextSlamAt || e.chargeState !== 'none' || e.gazeState !== 'none') return;
+      if (Math.hypot(playerX - e.x, playerY - e.y) > slam.triggerRange) return;
+      e.slamState = 'windup';
+      e.slamStart = now;
+      e.slamUntil = now + slam.windup;
+      e.slamRadius = slam.radius;
+      // Rage fixée au début : le 2e coup est décidé avant le premier
+      e.slamLeft = slam.rage && e.hp < e.maxHp * slam.rage.below ? 1 : 0;
+      this.slamWarnings++;
+      return;
+    }
+    if (now < e.slamUntil) return;
+    this.slamImpacts++;
+    this.slamX = e.x;
+    this.slamY = e.y;
+    this.slamRadius = e.slamRadius;
+    if (Math.hypot(playerX - e.x, playerY - e.y) < e.slamRadius + playerRadius)
+      this.slamDamage += slam.damage * e.damageMult;
+    if (e.slamLeft > 0 && slam.rage) {
+      e.slamLeft--;
+      e.slamStart = now;
+      e.slamUntil = now + slam.rage.delay;
+      e.slamRadius = slam.rage.radius;
+      return;
+    }
+    e.slamState = 'none';
+    e.nextSlamAt = now + slam.interval * e.abilityRate;
   }
 
   /** Le regard part de l'œil vers le joueur. */
@@ -227,11 +286,23 @@ export function gazeHits(
 ): boolean {
   const ox = e.x + g.origin.x;
   const oy = e.y + g.origin.y;
-  const along = Math.max(
-    0,
-    Math.min(g.length, (playerX - ox) * e.gazeDirX + (playerY - oy) * e.gazeDirY),
-  );
-  const cx = ox + e.gazeDirX * along;
-  const cy = oy + e.gazeDirY * along;
-  return Math.hypot(playerX - cx, playerY - cy) < g.width / 2 + playerRadius;
+  for (let i = 0; i < e.gazeBeams; i++) {
+    // Direction du rayon i : celle du regard tournée de son décalage dans l'éventail
+    const a = gazeBeamOffset(e, g, i);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const dx = e.gazeDirX * c - e.gazeDirY * s;
+    const dy = e.gazeDirX * s + e.gazeDirY * c;
+    const along = Math.max(0, Math.min(g.length, (playerX - ox) * dx + (playerY - oy) * dy));
+    const cx = ox + dx * along;
+    const cy = oy + dy * along;
+    if (Math.hypot(playerX - cx, playerY - cy) < g.width / 2 + playerRadius) return true;
+  }
+  return false;
+}
+
+/** Décalage (rad) du rayon `i` dans l'éventail de la rage ; 0 pour un regard à un seul rayon. */
+export function gazeBeamOffset(e: Enemy, g: GazeDef, i: number): number {
+  if (e.gazeBeams <= 1 || !g.rage) return 0;
+  return ((i - (e.gazeBeams - 1) / 2) * g.rage.spreadDeg * Math.PI) / 180;
 }

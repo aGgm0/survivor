@@ -54,8 +54,13 @@ describe('Chaman (0.4, bloc B)', () => {
     expect(SHOT).toMatchObject({ speed: 180, radius: 8, damage: 12, life: 3 });
   });
 
-  it('dans les vagues dès 11:00 ; orc chaman au bâton, orc_shaman du pack en secours', () => {
-    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === SHAMAN))).toBe(true);
+  it('par fenêtres d’une minute dès 4:00 ; orc chaman au bâton, orc_shaman du pack en secours', () => {
+    // Fenêtres d'une minute (2026-12-06), jamais dans les vagues
+    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === SHAMAN))).toBe(false);
+    const windows = DUNGEON.bonusWaves.filter((b) => b.type === SHAMAN);
+    expect(windows.length).toBeGreaterThanOrEqual(3);
+    for (const b of windows) expect(b.end - b.start).toBe(60);
+    expect(windows[0]?.start).toBe(240);
     expect(ENEMY_SPRITES.shaman?.idle).toBe('shaman_demon_idle_anim');
     expect(ENEMY_SPRITES.shaman?.fallback?.idle).toBe('orc_shaman_idle_anim');
   });

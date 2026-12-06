@@ -622,6 +622,15 @@ export class GameScene implements Scene, Build {
       this.player.takeHit(gaze);
       this.feedback.playerHit();
     }
+    // Écrasement du boss à l'œil
+    const abilities = this.bossAbilities;
+    if (abilities.slamWarnings > 0) this.feedback.slamWarning();
+    if (abilities.slamImpacts > 0)
+      this.feedback.slamImpact(abilities.slamX, abilities.slamY, abilities.slamRadius);
+    if (abilities.slamDamage > 0 && !this.god && !this.player.isDead) {
+      this.player.takeHit(abilities.slamDamage);
+      this.feedback.playerHit();
+    }
     this.updateFireAbilities();
     this.updateDuelAbilities();
     this.enemyShots.updateCasters(this.enemies, this.elapsed, this.player);

@@ -22,22 +22,33 @@ function setup() {
   if (!e) throw new Error();
   e.spawn(EYE, 0, 0);
   e.nextChargeAt = Infinity;
+  e.nextSlamAt = Infinity;
   return { pool, e, abilities: new BossAbilitySystem() };
 }
 
 describe('Boss à l’œil (0.4, bloc C)', () => {
-  it('boss de fin à 20:00 : 20 000 PV, 30 / 30, charge ≈ 280 px, regard long et large', () => {
+  it('boss de fin à 20:00 : 45 000 PV, 60 / 60, charge ≈ 280 px, regard long et large', () => {
     expect(EYE).toMatchObject({
       boss: true,
-      hp: 20000,
-      speed: 100,
+      hp: 45000,
+      contactDamage: 30,
+      resistances: { physical: 60, magical: 60 },
+      speed: 130,
       radius: 40,
       knockbackImmune: true,
       slowResist: 1,
       preview: true,
     });
     expect(EYE.charges.speed * EYE.charges.duration).toBeCloseTo(280);
-    expect(GAZE).toMatchObject({ aim: 1, lock: 0.4, fire: 1.2, width: 40, damage: 20 });
+    expect(GAZE).toMatchObject({
+      aim: 1,
+      lock: 0.4,
+      fire: 1.2,
+      width: 40,
+      damage: 30,
+      interval: 6,
+    });
+    expect(EYE.charges).toMatchObject({ windup: 0.6, interval: 5, damage: 30 });
     const last = DUNGEON.bosses[DUNGEON.bosses.length - 1];
     expect(last?.type).toBe(EYE);
     expect(last?.time).toBe(DUNGEON.duration);
@@ -99,6 +110,30 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
     expect(damage).toBe(GAZE.damage);
   });
 
+  it('rage sous 50 % des PV : 3 rayons en éventail (±25°)', () => {
+    const { pool, e, abilities } = setup();
+    const oy = GAZE.origin.y;
+    // Au-dessus de 50 % : un seul rayon
+    e.nextGazeAt = 0;
+    abilities.update(pool, 0, 300, oy, noSummon, 16);
+    expect(e.gazeBeams).toBe(1);
+    // Sous 50 % : 3 rayons, décidés au début de la visée
+    e.gazeState = 'none';
+    e.hp = e.maxHp * 0.49;
+    e.nextGazeAt = 0;
+    abilities.update(pool, 1, 300, oy, noSummon, 16);
+    expect(e.gazeBeams).toBe(3);
+    e.gazeDirX = 1;
+    e.gazeDirY = 0;
+    const a = (25 * Math.PI) / 180;
+    const d = 400;
+    // Joueur sur le rayon de gauche ou de droite : touché ; entre deux rayons : épargné
+    expect(gazeHits(e, GAZE, d * Math.cos(a), oy + d * Math.sin(a), 16)).toBe(true);
+    expect(gazeHits(e, GAZE, d * Math.cos(a), oy - d * Math.sin(a), 16)).toBe(true);
+    const half = a / 2;
+    expect(gazeHits(e, GAZE, d * Math.cos(half), oy + d * Math.sin(half), 16)).toBe(false);
+  });
+
   it('immobile pendant le regard ; jamais de charge pendant un regard', () => {
     const { pool, e, abilities } = setup();
     e.nextGazeAt = 0;
@@ -112,7 +147,7 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
     expect(e.x).toBe(0);
   });
 
-  it('en partie : le regard blesse le joueur immobile (20)', () => {
+  it('en partie : le regard blesse le joueur immobile (30)', () => {
     const scene = new GameScene(makeHeadlessDeps().deps, 1234, {});
     scene.weapons.length = 0;
     scene.enter();
@@ -124,5 +159,76 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
     const hp = scene.player.hp;
     for (let t = 0; t < GAZE.aim + GAZE.lock + 0.2; t += DT) scene.update(DT);
     expect(hp - scene.player.hp).toBeGreaterThanOrEqual(GAZE.damage - 1);
+  });
+
+  it('écrasement : annoncé 0,6 s autour de lui, 35 si le joueur touche le cercle', () => {
+    const { pool, e, abilities } = setup();
+    const slam = EYE.slam;
+    if (!slam) throw new Error();
+    expect(slam).toMatchObject({ triggerRange: 140, radius: 160, windup: 0.6, damage: 35 });
+    e.nextGazeAt = Infinity;
+    e.nextSlamAt = 0;
+    // Joueur trop loin : rien
+    abilities.update(pool, 0, 300, 0, noSummon, 16);
+    expect(e.slamState).toBe('none');
+    // À 100 px : annonce, immobile
+    abilities.update(pool, 0.1, 100, 0, noSummon, 16);
+    expect(e.slamState).toBe('windup');
+    expect(abilities.slamWarnings).toBe(1);
+    // Pas de charge ni de regard pendant l'annonce
+    e.nextChargeAt = 0;
+    e.nextGazeAt = 0;
+    abilities.update(pool, 0.3, 100, 0, noSummon, 16);
+    expect(e.chargeState).toBe('none');
+    expect(e.gazeState).toBe('none');
+    e.nextChargeAt = Infinity;
+    e.nextGazeAt = Infinity;
+    // Coup : touché dans le cercle (160 + 16)
+    abilities.update(pool, 0.1 + slam.windup, 170, 0, noSummon, 16);
+    expect(abilities.slamImpacts).toBe(1);
+    expect(abilities.slamDamage).toBe(slam.damage);
+    expect(e.slamState).toBe('none');
+    expect(e.nextSlamAt).toBeCloseTo(0.1 + slam.windup + slam.interval);
+  });
+
+  it('écrasement : esquivé hors du cercle ; en rage, un 2e coup plus large', () => {
+    const { pool, e, abilities } = setup();
+    const slam = EYE.slam;
+    if (!slam?.rage) throw new Error();
+    e.nextGazeAt = Infinity;
+    e.nextSlamAt = 0;
+    abilities.update(pool, 0, 100, 0, noSummon, 16);
+    abilities.update(pool, slam.windup, 200, 0, noSummon, 16);
+    expect(abilities.slamImpacts).toBe(1);
+    expect(abilities.slamDamage).toBe(0);
+    // Rage : 2e coup sur 220 px, 0,4 s plus tard
+    e.hp = e.maxHp * 0.4;
+    e.nextSlamAt = 0;
+    let t = 10;
+    abilities.update(pool, t, 100, 0, noSummon, 16);
+    t += slam.windup;
+    abilities.update(pool, t, 200, 0, noSummon, 16);
+    expect(abilities.slamDamage).toBe(0); // 1er coup : 160 px, esquivé
+    expect(e.slamState).toBe('windup');
+    expect(e.slamRadius).toBe(slam.rage.radius);
+    t += slam.rage.delay;
+    abilities.update(pool, t, 200, 0, noSummon, 16);
+    expect(abilities.slamDamage).toBe(slam.damage); // 2e coup : 220 px, touché
+    expect(e.slamState).toBe('none');
+  });
+
+  it('en partie : l’écrasement blesse le joueur collé à lui', () => {
+    const scene = new GameScene(makeHeadlessDeps().deps, 1234, {});
+    scene.weapons.length = 0;
+    scene.enter();
+    const e = scene.enemies.acquire();
+    if (!e) throw new Error();
+    e.spawn(EYE, scene.player.x + 100, scene.player.y);
+    e.nextChargeAt = Infinity;
+    e.nextGazeAt = Infinity;
+    e.nextSlamAt = 0;
+    const hp = scene.player.hp;
+    for (let t = 0; t < 0.7; t += DT) scene.update(DT);
+    expect(hp - scene.player.hp).toBeGreaterThanOrEqual(34); // moins la régénération
   });
 });

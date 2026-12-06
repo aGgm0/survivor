@@ -98,6 +98,8 @@ export const SFX = {
   'ballista-burst': { volume: 0.55, minGap: 0.15, maxVoices: 2, pitchJitter: 0.06 },
   'arrow-rain': { volume: 0.4, minGap: 1, maxVoices: 1, pitchJitter: 0.05 },
   'storm-cloud': { volume: 0.45, minGap: 1, maxVoices: 1, pitchJitter: 0 },
+  'eye-slam-warn': { volume: 0.6, minGap: 0.2, maxVoices: 1, pitchJitter: 0 },
+  'eye-slam': { volume: 0.8, minGap: 0.2, maxVoices: 1, pitchJitter: 0.03 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**

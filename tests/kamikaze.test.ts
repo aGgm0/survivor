@@ -51,8 +51,13 @@ describe('Kamikaze (0.4, bloc B)', () => {
     expect(resistReduction(KAMIKAZE.resistances.magical, 0)).toBeCloseTo(0.2);
   });
 
-  it('dans les vagues dès 11:00 ; wogol à la bombe, le wogol du pack en secours', () => {
-    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === KAMIKAZE))).toBe(true);
+  it('par fenêtres d’une minute dès 8:00 ; wogol à la bombe, le wogol du pack en secours', () => {
+    // Fenêtres d'une minute (2026-12-06), jamais dans les vagues
+    expect(DUNGEON.waves.some((w) => w.weights.some(([t]) => t === KAMIKAZE))).toBe(false);
+    const windows = DUNGEON.bonusWaves.filter((b) => b.type === KAMIKAZE);
+    expect(windows.length).toBeGreaterThanOrEqual(3);
+    for (const b of windows) expect(b.end - b.start).toBe(60);
+    expect(windows[0]?.start).toBe(480);
     expect(ENEMY_SPRITES.kamikaze?.idle).toBe('kamikaze_demon_idle_anim');
     expect(ENEMY_SPRITES.kamikaze?.fallback?.idle).toBe('wogol_idle_anim');
   });

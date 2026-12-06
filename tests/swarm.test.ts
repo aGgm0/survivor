@@ -41,10 +41,10 @@ describe('Essaim (0.4, bloc B)', () => {
     }
   });
 
-  it('dans les vagues dès 14:00, en paquets (poids ≈ 1 : un paquet toutes les 5 à 10 s)', () => {
+  it('dans les vagues dès 2:00, en paquets (poids ≈ 1 : un paquet toutes les 5 à 10 s)', () => {
     const inWaves = DUNGEON.waves.some((w) => w.weights.some(([t]) => t === SWARM));
     expect(inWaves).toBe(true);
-    expect(DUNGEON.waves.find((w) => w.weights.some(([t]) => t === SWARM))?.start).toBe(840);
+    expect(DUNGEON.waves.find((w) => w.weights.some(([t]) => t === SWARM))?.start).toBe(120);
   });
 
   it('a son sprite (atlas des monstres), avec l’imp du pack en secours', () => {

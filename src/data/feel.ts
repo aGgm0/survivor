@@ -352,6 +352,19 @@ export const FUSE_TELEGRAPH = {
 } as const;
 
 /**
+ * Écrasement du boss à l'œil : disque très léger, anneau fixe au bord du cercle et 2e anneau qui
+ * grandit jusqu'au bord au moment du coup (comme la mèche du Kamikaze), en rouge du regard ; au
+ * coup, anneau de choc.
+ */
+export const SLAM_TELEGRAPH = {
+  startAlpha: 0.5,
+  fillAlpha: 0.14,
+  fillColor: '#ff3b3b',
+  shockColor: '#ff6a5a',
+  look: FUSE_TELEGRAPH.look,
+} as const;
+
+/**
  * Barres de PV dans le monde : cadre `bar-body` et remplissage `bar-red` du pack Dark Ages (comme
  * la barre du HUD), rectangles en secours. Élites, et le joueur seulement s'il est blessé (le boss a
  * sa grande barre dans le HUD : retour de jeu, une seule barre suffit).

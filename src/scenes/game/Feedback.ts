@@ -17,6 +17,7 @@ import {
   AURA_LOOKS,
   AURA_PULSE,
   OGIVE_LOOK,
+  SLAM_TELEGRAPH,
   BALLISTA_LOOK,
   PARTICLES,
   RESISTED_NUMBERS,
@@ -173,6 +174,17 @@ export class Feedback implements RunEvents {
   gazeFire(): void {
     this.shake('bossCharge');
     this.sound('gaze-fire');
+  }
+
+  /** Écrasement de l'Œil : grognement pendant l'annonce, puis choc au sol et anneau de choc */
+  slamWarning(): void {
+    this.sound('eye-slam-warn');
+  }
+
+  slamImpact(x: number, y: number, radius: number): void {
+    this.deps.effects.explosion(x, y, radius, SLAM_TELEGRAPH.shockColor);
+    this.sound('eye-slam');
+    this.shake('bossCharge');
   }
 
   castWarning(typeId?: string): void {

@@ -69,194 +69,200 @@ const DUNGEON_WAVES: readonly WaveDef[] = [
     speedMult: 1,
   },
   // 2:00 – 4:00 : les tanks arrivent
+  // Calendrier revu le 2026-12-06 (« ok reco ») : un nouvel ennemi à la fois, rare à son arrivée,
+  // du plus simple au plus dur ; le tank passe de 2:00 à 4:00, Blindé et Chargeur à 10:00. Chamans
+  // et Kamikazes ne sont pas dans les vagues : ils viennent par fenêtres d'une minute (plus bas).
+  // Densités et PV des vagues inchangés.
+  // 2:00 – 4:00 : arrivée de l'Essaim (en paquets : 1 = un paquet), pas encore de tanks
   {
     start: 120,
     perSecond: 2.5,
     weights: [
-      [basic, 5],
-      [fast, 4],
-      [tank, 1],
+      [basic, 55],
+      [fast, 44],
+      [swarm, 1],
     ],
     hpMult: 1.2,
     speedMult: 1,
   },
-  // 4:00 – 6:00
+  // 4:00 – 6:00 : arrivée du tank (8 % au lieu de 20 %)
   {
     start: 240,
     perSecond: 3.5,
     weights: [
-      [basic, 5],
-      [fast, 3],
-      [tank, 2],
+      [basic, 55],
+      [fast, 35],
+      [tank, 8],
+      [swarm, 1.5],
     ],
     hpMult: 1.5,
     speedMult: 1,
   },
-  // 6:00 – 8:00 : 1er palier de vitesse, la horde grossit
   {
     start: 360,
     perSecond: 7, // 9 → 7 (0.1.1) : marche moins brutale après 3,5/s (avec le rush : 16 → 11/s)
     weights: [
-      [basic, 4],
-      [fast, 4],
-      [tank, 2],
+      [basic, 42],
+      [fast, 40],
+      [tank, 15],
+      [swarm, 1.5],
     ],
     hpMult: 2.5, // était 2 : trop facile avec des armes mutées
     speedMult: 1.25, // était 1,15
   },
-  // 8:00 – 10:00 : le rush final, une horde de petits rapides à faucher
+  // 7:30 – 8:00 : arrivée du Diviseur (même vague que 6:00, Diviseur en plus)
+  {
+    start: 450,
+    perSecond: 7,
+    weights: [
+      [basic, 42],
+      [fast, 40],
+      [tank, 13],
+      [splitter, 3],
+      [swarm, 1.5],
+    ],
+    hpMult: 2.5,
+    speedMult: 1.25,
+  },
   {
     start: 480,
-    // 16/s : un build au max tue ~11/s quand la horde arrive et 30-40/s quand elle est dense ;
-    // à 11/s il ne restait que ~70 ennemis à l'écran, pas une "horde de fou".
     perSecond: 16,
     weights: [
-      [basic, 4],
-      [fast, 5],
-      [tank, 1],
+      [basic, 40],
+      [fast, 46],
+      [tank, 8],
+      [splitter, 5],
+      [swarm, 1.5],
     ],
     hpMult: 3.5, // était 2,5
     speedMult: 1.45, // était 1,3
   },
-  // ---- 10:00 → 20:00 (tableau validé le 2026-12-02, calmé le même jour : « calme la courbe de
-  // spawn après les 10 min, surtout les nouveaux » : densité −25 à −30 %, nouveaux ennemis à
-  // environ la moitié, la différence va aux basiques et aux rapides). Un nouvel ennemi à la fois ;
-  // l'Essaim compte en paquets (un tirage = un paquet de 12 à 15).
-  // 10:00 – 11:00 : respiration après le rush de 8:00 – 10:00 ; Blindé, Chargeur
+  // 10:00 – 20:00 : chaque ennemi déjà présenté reste ; un peu moins de tanky (tank, Blindé,
+  // Chargeur) et un peu plus des autres qu'avant le 2026-12-06. Blindé et Chargeur arrivent rares.
   {
     start: 600,
     perSecond: 5, // 6 → 5
     weights: [
-      [basic, 40],
-      [fast, 25],
-      [tank, 20],
-      [armored, 8], // 15 → 8
-      [charger, 2], // 10 → 3 → 2 (2026-12-02) : plus solides, bien moins nombreux
+      [basic, 42],
+      [fast, 28],
+      [tank, 16],
+      [armored, 4],
+      [charger, 1.5],
+      [splitter, 5],
+      [swarm, 0.6],
     ],
     hpMult: 4,
     speedMult: 1.45,
   },
-  // 11:00 – 12:30 : Chaman, Kamikaze
   {
     start: 660,
     perSecond: 7, // 9 → 7
     weights: [
-      [basic, 38],
-      [fast, 25],
-      [tank, 15],
-      [armored, 8], // 15 → 8
-      [charger, 2],
-      [shaman, 4], // 7 → 4
-      [kamikaze, 2], // 3 → 2
+      [basic, 42],
+      [fast, 28],
+      [tank, 12],
+      [armored, 6],
+      [charger, 1.5],
+      [splitter, 5],
+      [swarm, 0.6],
     ],
     hpMult: 4.5,
     speedMult: 1.45,
   },
-  // 12:30 – 14:00 : Bête de feu ; moins de monde pendant le boss, pas de Chargeur (ses charges
-  // en plus du bond seraient illisibles)
+  // 12:30 – 14:00 : respiration pendant la Bête de feu (pas de Chargeur)
   {
     start: 750,
     perSecond: 5, // 6 → 5
     weights: [
-      [basic, 42],
-      [fast, 30],
-      [tank, 15],
-      [armored, 6], // 10 → 6
-      [shaman, 5], // 10 → 5
-      [kamikaze, 2], // 5 → 2
+      [basic, 45],
+      [fast, 32],
+      [tank, 12],
+      [armored, 5],
+      [splitter, 4],
+      [swarm, 0.5],
     ],
     hpMult: 7, // ×1,4 le 2026-12-04 (était 5 : « broken » après 13:00)
     speedMult: 1.45,
   },
-  // 14:00 – 15:00 : Diviseur, Essaim (≈ 1 paquet / 20 s)
   {
     start: 840,
     perSecond: 8, // 11 → 8
     weights: [
-      [basic, 35],
-      [fast, 25],
-      [armored, 8], // 15 → 8
-      [tank, 10],
-      [charger, 2],
-      [shaman, 5], // 8 → 5
-      [splitter, 4], // 7 → 4
-      [kamikaze, 3], // 5 → 3
-      [swarm, 0.6], // 0,9 → 0,6
+      [basic, 38],
+      [fast, 29],
+      [tank, 8],
+      [armored, 6.5],
+      [charger, 1.5],
+      [splitter, 6],
+      [swarm, 0.7],
     ],
     hpMult: 7.7, // ×1,4 le 2026-12-04 (était 5,5 : « broken » après 13:00)
     speedMult: 1.5,
   },
-  // 15:00 – 17:00 : portail du duel (60 s) ; Essaim ≈ 1 paquet / 15 s
   {
     start: 900,
     perSecond: 9, // 12 → 9
     weights: [
-      [basic, 32],
-      [fast, 25],
-      [armored, 8], // 15 → 8
-      [tank, 10],
-      [charger, 2],
-      [splitter, 6], // 10 → 6
-      [shaman, 5], // 8 → 5
-      [kamikaze, 3], // 5 → 3
-      [swarm, 0.7], // 1,05 → 0,7
+      [basic, 35],
+      [fast, 29],
+      [tank, 8],
+      [armored, 6.5],
+      [charger, 1.5],
+      [splitter, 7],
+      [swarm, 0.8],
     ],
     hpMult: 8.4, // ×1,4 le 2026-12-04 (était 6 : « broken » après 13:00)
     speedMult: 1.55,
   },
-  // 17:00 – 18:30 : la marée monte ; Essaim ≈ 1 paquet / 12 s
   {
     start: 1020,
     perSecond: 11, // 16 → 11
     weights: [
-      [basic, 32],
-      [fast, 30],
-      [armored, 7], // 12 → 7
-      [splitter, 6], // 10 → 6
-      [charger, 2],
-      [tank, 8],
-      [shaman, 3], // 5 → 3
-      [kamikaze, 3], // 5 → 3
-      [swarm, 0.7], // 1,05 → 0,7
+      [basic, 34],
+      [fast, 34],
+      [tank, 6.5],
+      [armored, 5.5],
+      [charger, 1.5],
+      [splitter, 7],
+      [swarm, 0.8],
     ],
     hpMult: 9.8, // ×1,4 le 2026-12-04 (était 7 : « broken » après 13:00)
     speedMult: 1.6,
   },
-  // 18:30 – 20:00 et après (base du sans fin) : rush final de petits avant l'Œil ;
-  // Essaim ≈ 1 paquet / 10 s
   {
     start: 1110,
     perSecond: 14, // 20 → 14
     weights: [
-      [fast, 36],
-      [basic, 30],
-      [splitter, 7], // 12 → 7
-      [armored, 6], // 10 → 6
-      [kamikaze, 4], // 8 → 4
-      [charger, 4], // 8 → 4 (2026-12-02)
-      [tank, 5],
-      [shaman, 2],
-      [swarm, 0.7], // 1 → 0,7
+      [fast, 38],
+      [basic, 32],
+      [splitter, 8],
+      [armored, 5],
+      [tank, 4],
+      [charger, 3],
+      [swarm, 0.8],
     ],
     hpMult: 11.2, // ×1,4 le 2026-12-04 (était 8 : « broken » après 13:00)
     speedMult: 1.65,
   },
 ];
 
-/** Demandé : des déferlantes courtes de petits ennemis, pour casser le rythme. */
+/**
+ * En plus de la vague en cours : rushs (déferlantes courtes, réduits le 2026-12-06 : « moins de
+ * grosses vagues ») et fenêtres d'une minute des Chamans et des Kamikazes (2026-12-06 : présents en
+ * continu, ils devenaient pénibles ; ils viennent par moments, chacun son tour).
+ */
 const DUNGEON_BONUS_WAVES: readonly BonusWaveDef[] = [
-  // 2:00 – 2:30 : nuée de rapides (≈ 150), juste quand les tanks arrivent (8/s → 5/s : trop dense)
-  { start: 120, end: 150, type: fast, perSecond: 5 },
-  // 6:00 – 6:30 : marée de basiques (≈ 120), avec le 1er palier de vitesse (12/s → 7/s → 4/s).
-  // 0.1.1 : avec la vague de 6:00, on passait de 3,5 à 16 ennemis/s d'un coup (retour de testeur :
-  // « violent vers 6:30 »). Pas décalé à 6:30 : il tomberait sur le basique élite de 7:00.
-  { start: 360, end: 390, type: basic, perSecond: 4 },
-  // 11:30 – 12:00 : nuée d'Essaims, 1 paquet / 3 s (≈ 10 paquets, ≈ 130 petits)
-  { start: 690, end: 720, type: swarm, perSecond: 1 / 4 }, // 1/3 → 1/4 (≈ 7 paquets)
-  // 16:30 – 17:00 : Kamikazes (≈ 60), juste après la sortie du duel
-  { start: 990, end: 1020, type: kamikaze, perSecond: 1.2 }, // 2 → 1,2 (≈ 36)
-  // 19:00 – 19:30 : Chargeurs (≈ 15 ; 1,5/s → 0,5/s le 2026-12-02 : ils sont bien plus solides)
-  { start: 1140, end: 1170, type: charger, perSecond: 0.25 }, // 0,5 → 0,25 (≈ 7)
+  { start: 120, end: 150, type: fast, perSecond: 3 }, // rush 5 → 3/s (≈ 90)
+  { start: 240, end: 300, type: shaman, perSecond: 0.2 }, // 4:00 – 5:00 : arrivée (≈ 12)
+  { start: 360, end: 390, type: basic, perSecond: 2.5 }, // rush 4 → 2,5/s (≈ 75)
+  { start: 480, end: 540, type: kamikaze, perSecond: 0.2 }, // 8:00 – 9:00 : arrivée (≈ 12)
+  { start: 630, end: 690, type: shaman, perSecond: 0.35 }, // 10:30 – 11:30 (élite à 11:00)
+  { start: 690, end: 720, type: swarm, perSecond: 1 / 6 }, // rush 1/4 → 1/6 (≈ 5 paquets)
+  { start: 780, end: 840, type: kamikaze, perSecond: 0.3 }, // 13:00 – 14:00
+  { start: 840, end: 900, type: shaman, perSecond: 0.4 }, // 14:00 – 15:00
+  { start: 960, end: 1020, type: kamikaze, perSecond: 0.45 }, // 16:00 – 17:00 (à la place du rush)
+  { start: 1050, end: 1110, type: shaman, perSecond: 0.5 }, // 17:30 – 18:30
+  { start: 1140, end: 1200, type: kamikaze, perSecond: 0.5 }, // 19:00 – 20:00 (rush de Chargeurs retiré)
 ];
 
 /** Mini-boss : PV et vitesse de la vague en cours. */

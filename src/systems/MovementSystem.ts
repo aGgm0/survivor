@@ -73,13 +73,14 @@ export class MovementSystem {
     // vitesse de l'ennemi qui occupait cette place du pool avant, et la caisse glissait.
     // Mobilier, ou Kamikaze mèche allumée : ne bouge plus (le cercle annoncé reste juste). Le
     // recul s'ajoute à la vitesse, remise à 0 ici : il ne le déplace pas non plus.
-    // Lanceur de sorts pendant son annonce, boss pendant son regard : immobiles aussi. Bête de feu
-    // ramassée avant un bond ou pendant son souffle : sur place.
+    // Lanceur de sorts pendant son annonce, boss pendant son regard ou son écrasement : immobiles
+    // aussi. Bête de feu ramassée avant un bond ou pendant son souffle : sur place.
     if (
       e.type.prop ||
       e.fuseAt > 0 ||
       e.castAt > 0 ||
       e.gazeState !== 'none' ||
+      e.slamState !== 'none' ||
       e.leapState === 'crouch' ||
       e.breathState !== 'none'
     ) {

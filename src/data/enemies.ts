@@ -81,6 +81,29 @@ export interface GazeDef {
   readonly width: number;
   readonly damage: number;
   readonly origin: { readonly x: number; readonly y: number };
+  /**
+   * Rage : sous `below` de ses PV max, le regard tire `beams` rayons en éventail (`spreadDeg`
+   * entre deux rayons, celui du milieu sur le joueur). Fixé au début de la visée.
+   */
+  readonly rage?: { readonly below: number; readonly beams: number; readonly spreadDeg: number };
+}
+
+/**
+ * Écrasement (boss à l'œil, 2026-12-04) : quand le joueur est à moins de `triggerRange` px de son
+ * centre (au plus toutes les `interval` s, jamais pendant une charge ni un regard), il s'arrête
+ * `windup` s ; un cercle de `radius` px autour de lui annonce le coup, puis `damage` au joueur
+ * s'il touche le cercle. Rage : sous `below` de ses PV max, un 2e écrasement `delay` s plus tard,
+ * sur un cercle de `radius` px.
+ */
+export interface SlamDef {
+  readonly triggerRange: number;
+  readonly interval: number;
+  /** s avant le 1er écrasement, après l'apparition */
+  readonly firstDelay: number;
+  readonly windup: number;
+  readonly radius: number;
+  readonly damage: number;
+  readonly rage?: { readonly below: number; readonly delay: number; readonly radius: number };
 }
 
 /** Flammes laissées au sol (Kamikaze élite) : brûlent le joueur qui est dedans. */
@@ -259,6 +282,8 @@ export interface EnemyType {
   readonly caster?: CasterDef;
   /** Regard (boss à l'œil) : rayon annoncé qui part de l'œil */
   readonly gaze?: GazeDef;
+  /** Écrasement au corps à corps (boss à l'œil) : cercle annoncé autour de lui */
+  readonly slam?: SlamDef;
   /**
    * Boss sans la charge ni l'invocation communes (BOSS_ABILITIES) : il n'a que les siennes
    * (Bête de feu : bond et souffle de feu).
@@ -653,36 +678,51 @@ export const ENEMY_TYPES = {
     id: 'eyeBoss',
     boss: true,
     big: true,
-    hp: 20000, // boss de fin (2026-12-02) : 6 000 → 20 000 pour commencer, à régler en jouant
-    speed: 100,
-    contactDamage: 20,
+    // Boss de fin : 6 000 → 20 000 (2026-12-02) → 45 000 (2026-12-04, « rends l'Œil plus
+    // puissant » : il tombait trop vite face aux builds de 20:00)
+    hp: 45000,
+    speed: 130, // 100 avant le 2026-12-04 (« buff sa vitesse ») ; joueur 200, boss de 9:00 140
+    contactDamage: 30,
     xp: 50,
     radius: 40,
     color: '#52427c',
     knockbackImmune: true,
     slowResist: 1,
-    resistances: { physical: 30, magical: 30 },
+    resistances: { physical: 60, magical: 60 }, // comme le boss de 9:00 (30 / 30 avant le 2026-12-04)
     // Charge des boss, avec ses propres réglages : ≈ 280 px, coup de 20 (comme son contact)
     charges: {
       triggerRange: 500,
-      windup: 0.7,
+      windup: 0.6, // 0,7 avant le 2026-12-04
       speed: 400,
       duration: 0.7,
-      interval: 6,
-      damage: 20,
+      interval: 5, // 6 avant le 2026-12-04
+      damage: 30,
     },
     // Rayon plus long et plus large que prévu (« le tir plus long, un peu plus large », 2026-12-01)
     gaze: {
-      interval: 8,
+      interval: 6, // 8 avant le 2026-12-04
       firstDelay: 4,
       aim: 1,
       lock: 0.4,
       fire: 1.2,
       length: 600,
       width: 40,
-      damage: 20,
+      damage: 30, // 20 avant le 2026-12-04
       // Centre de l'œil sur le sprite ×3 : au-dessus du centre de la hitbox
       origin: { x: 0, y: -48 },
+      // Rage sous 50 % des PV (2026-12-04) : 3 rayons à 25° d'écart
+      rage: { below: 0.5, beams: 3, spreadDeg: 25 },
+    },
+    // Écrasement (2026-12-04, à la place de l'invocation proposée) : punit qui reste collé à lui ;
+    // à 100 px du centre, ≈ 0,4 s de marche pour sortir du cercle. Rage : 2e coup plus large.
+    slam: {
+      triggerRange: 140,
+      interval: 4,
+      firstDelay: 2,
+      windup: 0.6,
+      radius: 160,
+      damage: 35,
+      rage: { below: 0.5, delay: 0.4, radius: 220 },
     },
     preview: true,
   },

@@ -37,7 +37,7 @@ describe('Diviseur (0.4, bloc B)', () => {
     expect('goldChance' in CHILD).toBe(false);
   });
 
-  it('le parent dans les vagues dès 14:00, jamais les enfants seuls ; siamois, goblin en secours', () => {
+  it('le parent dans les vagues dès 7:30, jamais les enfants seuls ; siamois, goblin en secours', () => {
     expect(DUNGEON.waves.some((w) => w.weights.some(([x]) => x === SPLITTER))).toBe(true);
     expect(DUNGEON.waves.some((w) => w.weights.some(([x]) => x === CHILD))).toBe(false);
     expect('preview' in CHILD).toBe(false); // pas de bouton F2 pour les enfants seuls

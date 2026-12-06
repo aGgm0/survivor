@@ -72,6 +72,16 @@ export class Enemy implements Poolable {
   gazeDirX = 1;
   gazeDirY = 0;
   gazeHit = false;
+  /** Rayons du regard en cours (plus d'un en rage, voir GazeDef.rage) */
+  gazeBeams = 1;
+  /** Écrasement (boss à l'œil) : annonce en cours, sa date de début et de coup, cercle */
+  slamState: 'none' | 'windup' = 'none';
+  slamStart = 0;
+  slamUntil = 0;
+  nextSlamAt = Infinity;
+  slamRadius = 0;
+  /** Écrasements encore à suivre (rage : un 2e) */
+  slamLeft = 0;
   /** Traînée de flammes (Bête de feu) : prochaine flamme posée */
   trailAt = 0;
   /**
@@ -195,6 +205,9 @@ export class Enemy implements Poolable {
     this.burstAt = later(this.burstAt);
     this.gazeUntil = later(this.gazeUntil);
     this.nextGazeAt = later(this.nextGazeAt);
+    this.slamStart = later(this.slamStart);
+    this.slamUntil = later(this.slamUntil);
+    this.nextSlamAt = later(this.nextSlamAt);
     this.trailAt = later(this.trailAt);
     this.leapAirAt = later(this.leapAirAt);
     this.leapUntil = later(this.leapUntil);
@@ -295,6 +308,13 @@ export class Enemy implements Poolable {
     // NaN : pas encore armé (la date du 1er regard est fixée à sa 1re update, voir BossAbilitySystem)
     this.nextGazeAt = type.gaze ? NaN : Infinity;
     this.gazeHit = false;
+    this.gazeBeams = 1;
+    this.slamState = 'none';
+    this.slamStart = 0;
+    this.slamUntil = 0;
+    this.nextSlamAt = type.slam ? NaN : Infinity;
+    this.slamRadius = 0;
+    this.slamLeft = 0;
     this.trailAt = 0;
     this.leapState = 'none';
     this.leapToX = 0;

@@ -36,6 +36,9 @@ export interface RunEvents {
   /** Regard du boss à l'œil : début de la visée, départ du rayon */
   gazeWarning(): void;
   gazeFire(): void;
+  /** Écrasement du boss à l'œil : début de l'annonce, puis coup de rayon `radius` en (x, y) */
+  slamWarning(): void;
+  slamImpact(x: number, y: number, radius: number): void;
   /** Lanceur de sorts (Chaman) : début de l'annonce d'un sort */
   castWarning(): void;
   /** Kamikaze : mèche allumée, puis explosion de rayon `radius` en (x, y) */

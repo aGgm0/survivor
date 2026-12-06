@@ -866,6 +866,29 @@ const SOUNDS = {
     { wave: 'noise', freq: 1500, to: 600, dur: 0.35, delay: 0.25, curve: 1.2, vol: 0.4 },
     { wave: 'sine', freq: 120, to: 240, dur: 0.5, curve: 1, vol: 0.2 },
   ],
+  // Écrasement de l'Œil (2026-12-04), ajoutés en bas : les autres sons ne changent pas.
+  // Annonce (0,6 s) : grognement sourd qui monte pendant qu'il se cabre.
+  'eye-slam-warn': [
+    {
+      wave: 'saw',
+      freq: 70,
+      to: 120,
+      dur: 0.55,
+      attack: 0.1,
+      hold: 0.5,
+      curve: 1.6,
+      vol: 0.55,
+      vib: { depth: 0.16, rate: 17 },
+    },
+    { wave: 'noise', freq: 500, to: 1400, dur: 0.55, attack: 0.4, hold: 0.3, curve: 3, vol: 0.3 },
+  ],
+  // Coup : choc très grave, sol qui craque, poussière.
+  'eye-slam': [
+    { wave: 'sine', freq: 75, to: 28, dur: 0.7, curve: 1.6, vol: 1 },
+    { wave: 'square', duty: 0.5, freq: 120, to: 35, dur: 0.3, curve: 2, vol: 0.55 },
+    { wave: 'noise', freq: 1100, to: 150, dur: 0.6, curve: 1.8, vol: 0.85 },
+    { wave: 'noise', freq: 5000, to: 1500, dur: 0.3, delay: 0.03, curve: 2, vol: 0.35 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

@@ -14,6 +14,7 @@ import {
   GAZE_LOOK,
   HP_BARS,
   LEAP_TELEGRAPH,
+  SLAM_TELEGRAPH,
   SUMMON_TELEGRAPH,
   TIME_STOP_LOOK,
   ROOT_LOOK,
@@ -35,7 +36,7 @@ import type { Player } from '../../entities/Player';
 import type { Projectile } from '../../entities/Projectile';
 import type { Weapon } from '../../entities/Weapon';
 import { drawHpBar, hpBarHeight, type HpBarSkin } from './hpBar';
-import { chargeDistance, chargeWindup } from '../../systems/BossAbilitySystem';
+import { chargeDistance, chargeWindup, gazeBeamOffset } from '../../systems/BossAbilitySystem';
 import { square, type EnemyShotSystem } from '../../systems/EnemyShotSystem';
 import { isRearing, type FireAbilitySystem } from '../../systems/FireAbilitySystem';
 import type { GroundFireSystem } from '../../systems/GroundFireSystem';
@@ -316,6 +317,7 @@ export class WorldRenderer {
         const progress = clamp(1 - (e.chargeUntil - now) / windup, 0, 1);
         this.renderChargeTelegraph(ctx, e, x, y, progress);
       }
+      if (e.slamState === 'windup') this.renderSlamTelegraph(ctx, e, x, y, now);
       if (e.summonAt > 0) {
         const progress = clamp(1 - (e.summonAt - now) / summon.cast, 0, 1);
         const t = SUMMON_TELEGRAPH;
@@ -324,6 +326,29 @@ export class WorldRenderer {
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * Écrasement de l'Œil : disque léger, anneau fixe au bord du cercle, et un 2e anneau qui grandit
+   * jusqu'au bord au moment du coup.
+   */
+  private renderSlamTelegraph(
+    ctx: CanvasRenderingContext2D,
+    e: Enemy,
+    x: number,
+    y: number,
+    now: number,
+  ): void {
+    const t = SLAM_TELEGRAPH;
+    const r = e.slamRadius;
+    const progress = clamp((now - e.slamStart) / Math.max(1e-3, e.slamUntil - e.slamStart), 0, 1);
+    ctx.globalAlpha = t.fillAlpha;
+    ctx.fillStyle = t.fillColor;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    drawEmberRing(ctx, x, y, r, t.look, now, lerp(t.startAlpha, 1, progress));
+    drawEmberRing(ctx, x, y, Math.max(8, r * progress), t.look, now);
   }
 
   /** Regards des boss à l'œil en cours. */
@@ -345,11 +370,35 @@ export class WorldRenderer {
     y: number,
     g: GazeDef,
   ): void {
-    const t = GAZE_LOOK;
     const ox = x + g.origin.x;
     const oy = y + g.origin.y;
-    const dx = e.gazeDirX;
-    const dy = e.gazeDirY;
+    for (let i = 0; i < e.gazeBeams; i++) {
+      const a = gazeBeamOffset(e, g, i);
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      this.renderGazeBeam(
+        ctx,
+        e,
+        ox,
+        oy,
+        e.gazeDirX * c - e.gazeDirY * s,
+        e.gazeDirX * s + e.gazeDirY * c,
+        g,
+      );
+    }
+  }
+
+  /** Un rayon du regard (plusieurs en rage), dans la direction (dx, dy). */
+  private renderGazeBeam(
+    ctx: CanvasRenderingContext2D,
+    e: Enemy,
+    ox: number,
+    oy: number,
+    dx: number,
+    dy: number,
+    g: GazeDef,
+  ): void {
+    const t = GAZE_LOOK;
     const now = this.world.runTime;
     if (e.gazeState === 'fire') {
       const flicker = 0.85 + 0.15 * Math.sin(now * t.flickerSpeed);
@@ -610,11 +659,15 @@ export class WorldRenderer {
       const frozen = e.isFrozen(this.world.runTime);
       const speedSq = frozen ? e.frozenSpeedSq : e.vx * e.vx + e.vy * e.vy;
       const moving = speedSq > ENEMY_IDLE_SPEED * ENEMY_IDLE_SPEED;
-      // Pose enragée pendant une charge, annonce comprise (boss à l'œil) ; Bête de feu cabrée ;
-      // Champion épée levée pendant ses annonces (éventail, pluie de lames)
+      // Pose enragée pendant une charge, annonce comprise, et un écrasement (boss à l'œil) ; Bête
+      // de feu cabrée ; Champion épée levée pendant ses annonces (éventail, pluie de lames)
       const pose = poseOf(
         look,
-        e.chargeState !== 'none' || isRearing(e) || e.castAt > 0 || e.rainLeft > 0,
+        e.chargeState !== 'none' ||
+          e.slamState !== 'none' ||
+          isRearing(e) ||
+          e.castAt > 0 ||
+          e.rainLeft > 0,
       );
       const anim = sprites.animation(moving ? pose.run : pose.idle);
       // Décalage par ennemi : sinon toute la horde pose le pied au même moment.

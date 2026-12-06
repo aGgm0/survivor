@@ -58,12 +58,12 @@ describe('SpawnSystem — vagues', () => {
     expect(waveAt(DUNGEON.waves, 0).perSecond).toBeLessThan(waveAt(DUNGEON.waves, 30).perSecond);
   });
 
-  it('pas de tanks pendant les 2 premières minutes, puis ils arrivent', () => {
+  it('pas de tanks pendant les 4 premières minutes, puis ils arrivent', () => {
     const { pool, spawner } = setup();
-    const early = runBetween(spawner, pool, 0, 119);
+    const early = runBetween(spawner, pool, 0, 239);
     expect(early.some((e) => e.type === ENEMY_TYPES.tank)).toBe(false);
     pool.releaseAll();
-    const later = runBetween(spawner, pool, 120, 200);
+    const later = runBetween(spawner, pool, 240, 330);
     expect(later.some((e) => e.type === ENEMY_TYPES.tank)).toBe(true);
   });
 
@@ -316,8 +316,8 @@ describe('Rush d’Essaims (11:30 – 12:00)', () => {
     const spawner = new SpawnSystem(pool, new Rng(5));
     spawner.jumpTo(690);
     spawner.update(1 / 60, 690, 0, 0);
-    // 4 s du rush = 1 paquet (la vague normale ne tire presque jamais d’Essaim à 11:30)
-    for (let t = 690; t < 694.1; t += 1 / 60) spawner.update(1 / 60, t, 0, 0);
+    // 6 s du rush = 1 paquet (la vague normale ne tire presque jamais d’Essaim à 11:30)
+    for (let t = 690; t < 696.1; t += 1 / 60) spawner.update(1 / 60, t, 0, 0);
     const swarm = pool.items.filter((e) => e.active && e.type === ENEMY_TYPES.swarm).length;
     expect(swarm).toBeGreaterThanOrEqual(12);
     expect(swarm).toBeLessThanOrEqual(15 * 2);
