@@ -81,6 +81,11 @@ export class SpawnSystem {
       : endlessWave(base, (now - this.endlessStart) / 60, this.endlessCurrent);
   }
 
+  /** Multiplicateur de PV de la vague en cours (dégâts des ultis). */
+  hpMultAt(now: number): number {
+    return this.currentWave(now).hpMult;
+  }
+
   /** `now` = temps de partie (s) : détermine la vague active et l'arrivée des boss. */
   update(dt: number, now: number, playerX: number, playerY: number): void {
     this.tier = resistTierAt(now);

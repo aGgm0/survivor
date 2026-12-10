@@ -3,7 +3,7 @@ import type { DebugOverlay } from '../core/DebugOverlay';
 import type { Input } from '../core/Input';
 import { Rng } from '../core/math';
 import { Pool } from '../core/Pool';
-import type { UltiDef } from '../data/ultis';
+import { ULTI_RULES, type UltiDef } from '../data/ultis';
 import { UltiState } from '../systems/UltiState';
 import type { UltiButton } from '../ui/UltiButton';
 import type { Scene } from '../core/Scene';
@@ -78,7 +78,7 @@ import { ProjectileSystem } from '../systems/ProjectileSystem';
 import { ShatterSystem } from '../systems/ShatterSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { StatusSystem } from '../systems/status';
-import type { HitEvents } from '../systems/damage';
+import { canFreeze, type HitEvents } from '../systems/damage';
 import { Feedback } from './game/Feedback';
 import { WeaponSystem } from '../systems/WeaponSystem';
 import { XpSystem } from '../systems/XpSystem';
@@ -95,7 +95,7 @@ import {
 import { describeChoice } from '../systems/choiceDetails';
 import type { EndOverlay } from '../ui/EndOverlay';
 import { buildDamageReport } from '../systems/runReport';
-import type { RunReport } from '../types/RunReport';
+import type { RunReport, UltiReport } from '../types/RunReport';
 import type { Hud } from '../ui/Hud';
 import type { LevelUpOverlay } from '../ui/LevelUpOverlay';
 import type { PauseOverlay } from '../ui/PauseOverlay';
@@ -107,6 +107,11 @@ import type { MusicControl } from '../core/MusicPlayer';
 import type { MusicName, SfxName } from '../data/audio';
 
 /** Constante quelconque pour dériver la seed de l'aléatoire visuel de celle du jeu. */
+/** Ulti : n° d'onde de départ de chaque lancement (loin de ceux de la Fournaise du joueur) */
+const ULTI_PULSE_INDEX_BASE = 1_000_000;
+/** Jugement : demi-largeur et demi-hauteur de l'écran (px) autour du joueur, pour l'étourdissement */
+const ULTI_STUN_HALF_WIDTH = 640;
+const ULTI_STUN_HALF_HEIGHT = 360;
 const VISUAL_SEED_SALT = 0x9e3779b9;
 /** Idem pour les armes (Orage) : séparé, il ne change pas le reste de la partie */
 const WEAPON_SEED_SALT = 0x6b43a9b5;
@@ -281,9 +286,18 @@ export class GameScene implements Scene, Build {
   readonly ulti: UltiState;
   private readonly autoUlti: boolean;
   /** Kills déjà comptés dans la jauge de l'ulti */
-  private ultiKills = 0;
+  private gaugeKills = 0;
   /** Effets de l'ulti en cours appliqués au joueur (à retirer à sa fin) */
   private ultiApplied = false;
+  /** Arme temporaire de l'ulti en cours (null : aucune), et fin de sa vie (durée + `linger`) */
+  private ultiWeapon: Weapon | null = null;
+  private ultiWeaponUntil = -1;
+  /** 0 ou 1 arme : passée au WeaponSystem et au rendu sans créer de tableau */
+  readonly ultiWeapons: Weapon[] = [];
+  private ultiCasts = 0;
+  /** Dégâts et kills des armes d'ulti déjà disparues (bilan de fin) */
+  private ultiDamage = 0;
+  private ultiKills = 0;
   /** Armes jamais proposées au level up (pas débloquées dans le profil) ; lu par availableUpgrades */
   readonly lockedWeapons: ReadonlySet<string>;
   /** Menu de test : le joueur ne prend plus de dégâts */
@@ -684,6 +698,11 @@ export class GameScene implements Scene, Build {
       weapon.ownerMoving = moving;
       weapon.now = this.elapsed;
     }
+    const ultiWeapon = this.ultiWeapon;
+    if (ultiWeapon) {
+      ultiWeapon.ownerMoving = moving;
+      ultiWeapon.now = this.elapsed;
+    }
     this.weaponSystem.update(
       dt,
       this.weapons,
@@ -693,6 +712,17 @@ export class GameScene implements Scene, Build {
       this.player.facingX,
       this.player.facingY,
     );
+    if (ultiWeapon) {
+      this.weaponSystem.update(
+        dt,
+        this.ultiWeapons,
+        this.player.x,
+        this.player.y,
+        this.elapsed,
+        this.player.facingX,
+        this.player.facingY,
+      );
+    }
     this.projectileSystem.update(dt, this.projectiles);
     this.statusSystem.update(this.enemies, this.elapsed);
     this.shatters.update(this.elapsed);
@@ -846,16 +876,19 @@ export class GameScene implements Scene, Build {
   private updateUlti(dt: number): void {
     const now = this.elapsed;
     if (this.ultiApplied && !this.ulti.isActive(now)) this.endUlti();
-    this.ulti.charge(dt, this.killCount - this.ultiKills, now);
-    this.ultiKills = this.killCount;
+    if (this.ultiWeapon && now >= this.ultiWeaponUntil) this.dropUltiWeapon();
+    this.ulti.charge(dt, this.killCount - this.gaugeKills, now);
+    this.gaugeKills = this.killCount;
     const clicked = this.deps.ultiButton?.takeClick() ?? false;
     const asked = clicked || this.deps.input.wasPressed(CONTROLS.ulti) || this.autoUlti;
     if (asked && this.ulti.cast(now)) this.startUlti();
   }
 
   private startUlti(): void {
-    const effect = this.ulti.def?.effect;
-    if (!effect) return;
+    const def = this.ulti.def;
+    const effect = def?.effect;
+    if (!def || !effect) return;
+    const now = this.elapsed;
     switch (effect.kind) {
       case 'rage':
         for (const type of DAMAGE_TYPES) {
@@ -864,21 +897,72 @@ export class GameScene implements Scene, Build {
         this.player.ultiSpeedMult = 1 + effect.speed;
         this.recomputeWeapons();
         break;
+      case 'weapon': {
+        this.dropUltiWeapon();
+        // Une arme neuve à chaque lancement (créée au lancement seulement, pas à chaque update)
+        const weapon = new Weapon(effect.weapon);
+        weapon.mutation = effect.mutation ?? null;
+        weapon.superMutation = effect.superMutation ?? null;
+        weapon.ultiDamageMult = this.spawner.hpMultAt(this.stageTime);
+        weapon.bossDamageMult = ULTI_RULES.bossDamageMult;
+        // N° d'onde à part : un ennemi déjà touché par l'onde n° N de la Fournaise ne doit pas
+        // être pris pour déjà touché par celle de l'ulti
+        weapon.pulseIndex = ULTI_PULSE_INDEX_BASE * ++this.ultiCasts;
+        weapon.recompute(this.player);
+        this.ultiWeapon = weapon;
+        this.ultiWeapons.push(weapon);
+        this.ultiWeaponUntil = now + effect.duration + effect.linger;
+        this.player.invulnerable = effect.invulnerable === true;
+        this.player.ultiSpeedMult = 1 + (effect.speed ?? 0);
+        if (effect.stun) this.stunScreen(effect.stun);
+        break;
+      }
     }
     this.ultiApplied = true;
-    this.feedback.ultiCast(this.player.x, this.player.y);
+    this.feedback.ultiCast(this.player.x, this.player.y, def.castSound, def.castColor);
   }
 
+  /** Fin de la durée de l'ulti : bonus retirés ; son arme n'attaque plus mais finit ce qu'elle a posé. */
   private endUlti(): void {
     for (const type of DAMAGE_TYPES) this.player.ultiTypeDamage[type] = 0;
     this.player.ultiSpeedMult = 1;
+    this.player.invulnerable = false;
+    const w = this.ultiWeapon;
+    if (w) {
+      w.cooldownTimer = Infinity;
+      w.rainTimer = Infinity;
+      w.cloudTimer = Infinity;
+      w.nextPulseAt = Infinity;
+    }
     this.recomputeWeapons();
     this.ultiApplied = false;
+  }
+
+  /** L'arme de l'ulti a fini sa vie : ses dégâts et kills vont au bilan, elle disparaît. */
+  private dropUltiWeapon(): void {
+    const w = this.ultiWeapon;
+    if (!w) return;
+    this.ultiDamage += w.totalDamage;
+    this.ultiKills += w.kills;
+    this.ultiWeapon = null;
+    this.ultiWeapons.length = 0;
+  }
+
+  /** Jugement : les ennemis ordinaires à l'écran sont figés (ni élites, ni boss, ni mobilier). */
+  private stunScreen(duration: number): void {
+    const { x, y } = this.player;
+    for (const e of this.enemies.items) {
+      if (!e.active || !canFreeze(e)) continue;
+      if (Math.abs(e.x - x) > ULTI_STUN_HALF_WIDTH || Math.abs(e.y - y) > ULTI_STUN_HALF_HEIGHT)
+        continue;
+      e.freeze(this.elapsed, duration);
+    }
   }
 
   /** Après un changement de niveau d'arme ou de passif : recalcule les stats de chaque arme. */
   private recomputeWeapons(): void {
     for (const weapon of this.weapons) weapon.recompute(this.player);
+    this.ultiWeapon?.recompute(this.player);
   }
 
   /** Vrai si un boss est encore actif (victoire, musique du boss). Parcours du pool. */
@@ -1321,6 +1405,26 @@ export class GameScene implements Scene, Build {
   }
 
   /** Chiffres de la partie pour le bilan (la victoire et le sans fin sont ajoutés par RunFlow). */
+  /** Dégâts de tous les ulti de la partie (ceux finis et celui en cours) */
+  get ultiTotalDamage(): number {
+    return this.ultiDamage + (this.ultiWeapon?.totalDamage ?? 0);
+  }
+
+  /** Ligne « Ulti » du damage meter (null : l'ulti n'a rien touché, ou pas d'ulti qui frappe) */
+  private ultiReport(): UltiReport | null {
+    const def = this.ulti.def;
+    const damage = this.ultiTotalDamage;
+    if (!def || damage <= 0) return null;
+    const weaponsDamage = this.weapons.reduce((sum, w) => sum + w.totalDamage, 0);
+    return {
+      name: def.name,
+      icon: def.icon,
+      damage: Math.round(damage),
+      kills: this.ultiKills + (this.ultiWeapon?.kills ?? 0),
+      share: damage / (damage + weaponsDamage),
+    };
+  }
+
   private runStats(): RunStats {
     return {
       time: this.stageTime,
@@ -1329,7 +1433,8 @@ export class GameScene implements Scene, Build {
       level: this.progression.level,
       character: this.characterId,
       maxedAt: this.maxedAt,
-      weapons: buildDamageReport(this.weapons),
+      weapons: buildDamageReport(this.weapons, this.ultiTotalDamage),
+      ulti: this.ultiReport(),
       // Une seule fois, en fin de partie : créer ce tableau ici est sans risque.
       passives: PASSIVES.flatMap((p) => {
         const level = this.passiveLevels.get(p.id) ?? 0;
@@ -1357,6 +1462,7 @@ export class GameScene implements Scene, Build {
     this.gems.freeze();
     this.pickups.freeze();
     for (const w of this.weapons) w.syncPrevious();
+    this.ultiWeapon?.syncPrevious();
   }
 
   render(ctx: CanvasRenderingContext2D, alpha: number): void {

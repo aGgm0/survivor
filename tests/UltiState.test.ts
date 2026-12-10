@@ -37,7 +37,7 @@ describe('UltiState (jauge de l’ulti)', () => {
   });
 
   it('un ulti pas encore codé ne se lance jamais', () => {
-    const u = new UltiState(ULTIS.solarNova, 1);
+    const u = new UltiState({ ...ULTIS.rage, effect: undefined }, 1);
     expect(u.available).toBe(false);
     expect(u.cast(0)).toBe(false);
     expect(new UltiState(null, 1).cast(0)).toBe(false);

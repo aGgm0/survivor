@@ -69,36 +69,72 @@ export class EndOverlay {
 
     // Créer des éléments est sans risque ici : une seule fois, en fin de partie.
     this.meterEl.replaceChildren(
-      ...report.weapons.map((w) => {
-        const row = document.createElement('div');
-        row.className = 'meter-row';
-
-        const label = document.createElement('span');
-        label.className = 'meter-label';
-        const name = document.createElement('span');
-        name.textContent = `${w.name} (niv ${w.level})`;
-        label.append(iconElement(weaponIconId(w.icon, w.superMutation), w.short), name);
-
-        const bar = document.createElement('span');
-        bar.className = 'meter-bar';
-        const fill = document.createElement('span');
-        fill.className = 'meter-fill';
-        fill.style.width = `${Math.round(w.share * 100)}%`;
-        fill.style.background = w.color;
-        bar.append(fill);
-
-        const value = document.createElement('span');
-        value.className = 'meter-value';
-        value.textContent = `${formatNumber(w.damage)} dégâts · ${Math.round(w.share * 100)} % · ${formatNumber(w.kills)} kills`;
-
-        row.append(label, bar, value);
-        return row;
-      }),
+      ...report.weapons.map((w) =>
+        meterRow(
+          iconElement(weaponIconId(w.icon, w.superMutation), w.short),
+          `${w.name} (niv ${w.level})`,
+          w.color,
+          w.damage,
+          w.share,
+          w.kills,
+        ),
+      ),
     );
+    // Ulti : une ligne à part, sous les armes
+    const ulti = report.ulti;
+    if (ulti) {
+      const row = meterRow(
+        iconElement(ulti.icon, 'Ul'),
+        `Ulti · ${ulti.name}`,
+        ULTI_METER_COLOR,
+        ulti.damage,
+        ulti.share,
+        ulti.kills,
+      );
+      row.classList.add('meter-ulti');
+      this.meterEl.append(row);
+    }
     this.el.hidden = false;
   }
 
   hide(): void {
     this.el.hidden = true;
   }
+}
+
+/** Couleur de la barre de l'ulti dans le damage meter */
+const ULTI_METER_COLOR = '#e8c15a';
+
+/** Une ligne du damage meter : icône et nom, barre de la part des dégâts, chiffres. */
+function meterRow(
+  icon: HTMLElement,
+  text: string,
+  color: string,
+  damage: number,
+  share: number,
+  kills: number,
+): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'meter-row';
+
+  const label = document.createElement('span');
+  label.className = 'meter-label';
+  const name = document.createElement('span');
+  name.textContent = text;
+  label.append(icon, name);
+
+  const bar = document.createElement('span');
+  bar.className = 'meter-bar';
+  const fill = document.createElement('span');
+  fill.className = 'meter-fill';
+  fill.style.width = `${Math.round(share * 100)}%`;
+  fill.style.background = color;
+  bar.append(fill);
+
+  const value = document.createElement('span');
+  value.className = 'meter-value';
+  value.textContent = `${formatNumber(damage)} dégâts · ${Math.round(share * 100)} % · ${formatNumber(kills)} kills`;
+
+  row.append(label, bar, value);
+  return row;
 }

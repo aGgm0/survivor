@@ -91,6 +91,8 @@ export function damageEnemy(
     amount *= effect.mult;
     kind = 'crit';
   }
+  // Ulti : les boss n'en prennent qu'une part
+  if (enemy.type.boss) amount *= source.bossDamageMult;
   const raw = amount;
   // Résistance de l'ennemi au type de l'arme, moins la pénétration de l'arme.
   // Brise-armure : ce que les coups enchantés ont retiré compte pour toutes les armes.

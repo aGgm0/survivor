@@ -41,7 +41,6 @@ export const GEM_TIERS: readonly GemTier[] = [
 /** Gemme d'un boss : la seule qui reste grosse (dorée). */
 export const BOSS_GEM = { size: 12, color: '#ffd54f' } as const;
 
-
 /**
  * Gemme verte « boostée » (`bonusGem` d'un type d'ennemi) : sa couleur ne dépend pas de sa
  * valeur. Fusionnée (réserve pleine), elle redevient une gemme normale.

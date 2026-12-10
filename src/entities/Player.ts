@@ -55,6 +55,8 @@ export class Player {
   /** Pendant un ulti (Rage) : dégâts en plus par type et vitesse de marche ×. Remis à 0 / 1 à sa fin */
   readonly ultiTypeDamage: Record<DamageType, number> = { physical: 0, magical: 0 };
   ultiSpeedMult = 1;
+  /** Ulti (Rempart runique, Danse des lames) : aucun coup ne porte */
+  invulnerable = false;
 
   /** Bonus du perso sur ses armes (dégâts par type, famille) : lu par Weapon.recompute */
   get characterBonus(): CharacterBonus | undefined {
@@ -110,7 +112,7 @@ export class Player {
    * le coup a porté.
    */
   takeHit(rawDamage: number, type: DamageType): boolean {
-    if (this.isDead) return false;
+    if (this.isDead || this.invulnerable) return false;
     const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;
     this.hp = Math.max(0, this.hp - playerDamage(rawDamage, resistance));
     this.hitFlashTimer = HIT_FLASH_TIME;

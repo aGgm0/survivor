@@ -5,8 +5,9 @@ import type { WeaponReport } from '../types/RunReport';
  * Le "damage meter" : chaque arme avec ses dégâts, ses kills et sa part du total,
  * triées par dégâts décroissants. Calculé une seule fois, à la fin de la partie.
  */
-export function buildDamageReport(weapons: readonly Weapon[]): WeaponReport[] {
-  const total = weapons.reduce((sum, w) => sum + w.totalDamage, 0);
+export function buildDamageReport(weapons: readonly Weapon[], ultiDamage = 0): WeaponReport[] {
+  // Les dégâts des ultis comptent dans le total : les parts des armes et de l'ulti font 100 %
+  const total = weapons.reduce((sum, w) => sum + w.totalDamage, 0) + ultiDamage;
   return weapons
     .map((w) => ({
       id: w.def.id,

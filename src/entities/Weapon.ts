@@ -66,6 +66,10 @@ export class Weapon {
    * 1 = pas de récompense.
    */
   superDamageMult = 1;
+  /** Ulti (0.5) : multiplicateur de PV de la vague au lancement (1 pour les armes du joueur) */
+  ultiDamageMult = 1;
+  /** Part des dégâts faite aux boss (ulti : ×0,25 ; 1 pour les armes du joueur) */
+  bossDamageMult = 1;
   /**
    * Tirages des enchantements au coup (Critique, Écho) : un aléatoire par arme, seedé par son id,
    * séparé de celui du jeu (une arme non enchantée ne tire jamais : parties du bot inchangées).
@@ -375,7 +379,8 @@ export class Weapon {
         (mods.ultiTypeDamage?.[def.damageType] ?? 0) +
         (family?.damage ?? 0)) *
       WEAPON_DAMAGE_MULT *
-      this.superDamageMult;
+      this.superDamageMult *
+      this.ultiDamageMult;
     this.knockback =
       def.knockback * (m?.knockbackMult ?? 1) * (mods.knockbackMult + (family?.knockback ?? 0));
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.

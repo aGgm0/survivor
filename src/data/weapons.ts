@@ -348,8 +348,13 @@ export interface MutationDef {
   readonly pierce?: number;
   /** Projectile : explose à l'impact ; les ennemis autour prennent `damageRatio` × les dégâts */
   readonly explosion?: { readonly radius: number; readonly damageRatio: number };
-  /** Orbite : nombre d'orbes imposé (remplace celui des niveaux) */
+  /** Orbite : nombre d'orbes imposé (remplace celui des niveaux) ; zones : zones par pose */
   readonly count?: number;
+  /**
+   * Zones : toutes posées en cercle à `ring` px du joueur, à intervalles égaux (Champ de mines,
+   * ulti de la Piégeuse), au lieu de la 1re sous le joueur et des autres au hasard autour
+   */
+  readonly ring?: number;
   /** Orbite : multiplicateur de la taille des orbes */
   readonly orbRadiusMult?: number;
   /** Orbite : multiplicateur de la vitesse de rotation */

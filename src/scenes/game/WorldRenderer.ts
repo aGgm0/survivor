@@ -89,6 +89,8 @@ export interface WorldView {
   readonly camera: Camera;
   readonly enemies: Pool<Enemy>;
   readonly weapons: readonly Weapon[];
+  /** Arme temporaire de l'ulti en cours (0 ou 1) */
+  readonly ultiWeapons?: readonly Weapon[];
   readonly projectiles: Pool<Projectile>;
   readonly gems: GemSystem;
   readonly pickups: PickupSystem;
@@ -560,11 +562,19 @@ export class WorldRenderer {
     rc.playerX = this.world.player.renderX(alpha);
     rc.playerY = this.world.player.renderY(alpha);
     rc.time = this.world.runTime;
-    for (const w of this.world.weapons) {
-      const behavior = behaviorOf(w.def);
-      if (layer === 'ground') behavior.renderGround?.(ctx, w, w.def, rc);
-      else behavior.renderAbove?.(ctx, w, w.def, rc);
-    }
+    for (const w of this.world.weapons) this.renderWeapon(ctx, w, layer, rc);
+    for (const w of this.world.ultiWeapons ?? []) this.renderWeapon(ctx, w, layer, rc);
+  }
+
+  private renderWeapon(
+    ctx: CanvasRenderingContext2D,
+    w: Weapon,
+    layer: WeaponLayer,
+    rc: WeaponRenderContext,
+  ): void {
+    const behavior = behaviorOf(w.def);
+    if (layer === 'ground') behavior.renderGround?.(ctx, w, w.def, rc);
+    else behavior.renderAbove?.(ctx, w, w.def, rc);
   }
 
   private isOnScreen(x: number, y: number, r: number): boolean {

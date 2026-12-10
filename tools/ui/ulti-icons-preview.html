@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  Planche de choix des icônes des ultis (0.5, bloc C, 2026-12-10).
+  http://localhost:5173/tools/ui/ulti-icons-preview.html
+  Candidats du pack Raven (tools/ui/raven-pack/, ignoré par git), aucun déjà pris par le jeu.
+  À gauche, l'icône de l'arme de prédilection du perso (pour voir qu'elles se distinguent).
+  Le 1er candidat de chaque ligne est celui mis en jeu (reco). Cliquer une icône la choisit ;
+  le récapitulatif en bas se copie d'un clic.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Icônes : ultis</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 24px;
+        font-family: 'DungeonMode', monospace;
+        -webkit-font-smoothing: none;
+      }
+      h1 {
+        font-size: 24px;
+        color: #e8c25a;
+        margin-bottom: 8px;
+      }
+      .hint {
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        color: #a89f8c;
+        margin-bottom: 12px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 280px 96px 1fr;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid #2a2633;
+      }
+      .name {
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .name small {
+        display: block;
+        font-family: 'Monogram', monospace;
+        font-size: 20px;
+        color: #a89f8c;
+      }
+      .current {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        font-family: 'Monogram', monospace;
+        font-size: 18px;
+        color: #7d7588;
+      }
+      .cands {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .cand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        font-family: 'Monogram', monospace;
+        font-size: 18px;
+        color: #a89f8c;
+      }
+      .cand:hover {
+        border-color: #5a5068;
+      }
+      .cand.chosen {
+        border-color: #e8c25a;
+        color: #e8c25a;
+      }
+      /* Une case du HUD : fond sombre, icône ×3 (48 px) */
+      .slot {
+        width: 56px;
+        height: 56px;
+        display: grid;
+        place-items: center;
+        background: #1e1a26;
+        border: 2px solid #3a3346;
+      }
+      .slot img {
+        width: 48px;
+        height: 48px;
+        image-rendering: pixelated;
+      }
+      #recap {
+        margin-top: 28px;
+        padding: 12px;
+        background: #1e1a26;
+        font-family: 'Monogram', monospace;
+        font-size: 20px;
+        white-space: pre;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Icônes : ultis</h1>
+    <p class="hint">
+      Clique l'icône que tu préfères sur chaque ligne (n° = pack Raven). À gauche : l'arme du perso.
+      Tu peux aussi me donner un autre n° du pack (planche complète : icons-preview.html).
+    </p>
+    <div id="ultis"></div>
+    <div id="recap" title="Cliquer pour copier"></div>
+    <script type="module">
+      import { ICONS } from './raven-icons.mjs';
+
+      const PACK = 'raven-pack/Separated Files/16x16/fa';
+      // id de l'ulti → [nom, perso, effet, arme du perso, candidats (n° du pack)]
+      const ULTIS = [
+        [
+          'arcaneBarrage',
+          'Barrage arcanique',
+          'Arcaniste',
+          '3 s de traits en rafale',
+          'arcaneBolt',
+          [775, 738, 841],
+        ],
+        [
+          'solarNova',
+          'Nova solaire',
+          'Pyromancien',
+          "onde jusqu'au bord de l'écran",
+          'burningAura',
+          [987, 762, 763, 1040],
+        ],
+        [
+          'runicRampart',
+          'Rempart runique',
+          'Runiste',
+          '5 s invincible, 8 orbes',
+          'runicOrbs',
+          [856, 879, 878],
+        ],
+        [
+          'bladeDance',
+          'Danse des lames',
+          'Lame-mage',
+          '4 s invincible, tourbillons',
+          'sword',
+          [729, 727, 733, 1005],
+        ],
+        [
+          'arrowSky',
+          'Ciel de flèches',
+          'Archère',
+          '3 pluies de 30 flèches',
+          'bow',
+          [821, 1379, 1134],
+        ],
+        [
+          'rage',
+          'Rage',
+          'Berserker',
+          'physique +60 %, vitesse +25 %',
+          'throwingAxe',
+          [864, 744, 745, 869],
+        ],
+        [
+          'minefield',
+          'Champ de mines',
+          'Piégeuse',
+          '12 mines en cercle',
+          'caltrops',
+          [761, 999, 1000],
+        ],
+        [
+          'judgement',
+          'Jugement',
+          'Tempêtiste',
+          'étourdit l’écran, nuage 6 s',
+          'chainLightning',
+          [1015, 1036],
+        ],
+      ];
+      // Présélection : le 1er candidat de chaque ligne, celui mis en jeu (raven-icons.mjs)
+      const chosen = new Map(ULTIS.map(([id, , , , , cands]) => [id, cands[0]]));
+
+      function slot(n) {
+        const box = document.createElement('div');
+        box.className = 'slot';
+        const img = document.createElement('img');
+        img.src = `${PACK}${n}.png`;
+        img.alt = String(n);
+        box.append(img);
+        return box;
+      }
+
+      function recap() {
+        const lines = ULTIS.map(([id]) => `'ulti-${id}': ${chosen.get(id) ?? '?'},`);
+        document.getElementById('recap').textContent = lines.join('\n');
+      }
+
+      const root = document.getElementById('ultis');
+      for (const [id, name, perso, effect, weapon, cands] of ULTIS) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const label = document.createElement('div');
+        label.className = 'name';
+        label.innerHTML = `${name}<small>${perso} · ${effect}</small>`;
+        const current = document.createElement('div');
+        current.className = 'current';
+        current.append(slot(ICONS[weapon]), `arme : ${ICONS[weapon]}`);
+        const list = document.createElement('div');
+        list.className = 'cands';
+        for (const n of cands) {
+          const cand = document.createElement('div');
+          cand.className = chosen.get(id) === n ? 'cand chosen' : 'cand';
+          cand.append(slot(n), String(n));
+          cand.addEventListener('click', () => {
+            chosen.set(id, n);
+            for (const c of list.children) c.classList.toggle('chosen', c === cand);
+            recap();
+          });
+          list.append(cand);
+        }
+        row.append(label, current, list);
+        root.append(row);
+      }
+      recap();
+      document.getElementById('recap').addEventListener('click', (e) => {
+        void navigator.clipboard?.writeText(e.currentTarget.textContent);
+      });
+    </script>
+  </body>
+</html>

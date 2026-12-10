@@ -668,8 +668,17 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
     weapon.cooldownTimer -= ctx.dt;
     if (weapon.cooldownTimer <= 0) {
       weapon.cooldownTimer = weapon.cooldown;
+      // Cercle (Champ de mines) : toutes autour du joueur, à intervalles égaux.
+      const ring = weapon.mutation?.ring;
+      if (ring !== undefined) {
+        for (let k = 0; k < weapon.count; k++) {
+          const a = (k / weapon.count) * Math.PI * 2;
+          place(weapon, ctx.x + Math.cos(a) * ring, ctx.y + Math.sin(a) * ring, ctx.now);
+        }
+        ctx.events.onFire?.(weapon);
+      }
       // La 1re zone sous le joueur, les autres autour de lui (angle tiré au hasard).
-      const first = place(weapon, ctx.x, ctx.y, ctx.now);
+      const first = ring !== undefined ? -1 : place(weapon, ctx.x, ctx.y, ctx.now);
       // Ogive : une pose sur `every`, la 1re mine de la pose (une seule Ogive à la fois).
       const ogive = weapon.superMutation?.ogive;
       if (ogive && first >= 0) {
@@ -679,12 +688,12 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
           z[first * STRIDE + EXPIRES] = ctx.now + ogive.autoDetonate;
         }
       }
-      for (let k = 1; k < weapon.count; k++) {
+      for (let k = 1; ring === undefined && k < weapon.count; k++) {
         const a = ctx.rng.range(0, Math.PI * 2);
         const d = weapon.radius * EXTRA_ZONE_DISTANCE;
         place(weapon, ctx.x + Math.cos(a) * d, ctx.y + Math.sin(a) * d, ctx.now);
       }
-      ctx.events.onFire?.(weapon);
+      if (ring === undefined) ctx.events.onFire?.(weapon);
     }
     for (let i = 0; i < MAX_ZONES; i++) {
       const state = z[i * STRIDE + ACTIVE];

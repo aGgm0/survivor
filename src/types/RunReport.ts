@@ -33,6 +33,16 @@ export interface WeaponReport {
   readonly share: number;
 }
 
+/** Ligne « Ulti » du damage meter (tous les lancements de la partie) */
+export interface UltiReport {
+  readonly name: string;
+  readonly icon: string;
+  readonly damage: number;
+  readonly kills: number;
+  /** Part des dégâts totaux (armes et ulti), de 0 à 1 */
+  readonly share: number;
+}
+
 /** Un passif du build en fin de partie. */
 export interface PassiveReport {
   readonly id: string;
@@ -56,6 +66,8 @@ export interface RunReport {
   readonly maxedAt: number | null;
   /** Armes triées de la plus efficace à la moins efficace */
   readonly weapons: readonly WeaponReport[];
+  /** Dégâts des ultis (absent ou null : aucun) */
+  readonly ulti?: UltiReport | null;
   /** Passifs du build (niveau > 0), dans l'ordre de data/upgrades.ts */
   readonly passives: readonly PassiveReport[];
 }

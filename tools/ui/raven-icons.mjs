@@ -59,6 +59,17 @@ export const ICON_GROUPS = {
     startAttraction: 118, // aimant (Attraction)
     wisdom: 101, // livre bleu fermé (la Hâte a le grimoire rouge ouvert)
   },
+  // Ultis (0.5, 2026-12-10, reco sur tools/ui/ulti-icons-preview.html) : « ulti-<id> » (data/ultis.ts)
+  Ultis: {
+    'ulti-arcaneBarrage': 775, // traits violets en rafale
+    'ulti-solarNova': 987, // anneau qui rayonne
+    'ulti-runicRampart': 856, // bouclier runique bleu
+    'ulti-bladeDance': 729, // épées croisées
+    'ulti-arrowSky': 821, // gerbe de flèches
+    'ulti-rage': 864, // crâne rouge
+    'ulti-minefield': 761, // bombe qui crépite
+    'ulti-judgement': 1015, // nuage d'orage
+  },
   // Enchantements (2026-12-06, choisis sur tools/ui/enchant-super-icons-preview.html) :
   // « enchant-<id de l'enchantement> » (data/enchantments.ts). Écho : icône maison (custom-icons.mjs).
   Enchantements: {
