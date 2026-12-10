@@ -3,6 +3,7 @@
 
 import type { RunReport } from '../types/RunReport';
 import { recordRun, type Profile } from './profile';
+import { PLAYER_BASE, type PlayerBaseStats } from './player';
 import { WEAPONS, type WeaponDef } from './weapons';
 
 /** Comment se débloque un perso. */
@@ -28,6 +29,8 @@ export interface CharacterDef {
   /** Nom provisoire */
   readonly name: string;
   readonly weapon: WeaponDef;
+  /** Stats de base (PV, vitesse, résistances...). Absent : celles de PLAYER_BASE */
+  readonly stats?: PlayerBaseStats;
   readonly challenge: Challenge;
   /** Texte du défi affiché sur la carte quand le perso est verrouillé */
   readonly challengeText: string;
@@ -104,6 +107,11 @@ export const CHARACTERS: readonly CharacterDef[] = [
     challengeText: '5\u00a0000 kills avec l’Éclair en chaîne (toutes parties confondues)',
   },
 ];
+
+/** Stats de base d'un perso (celles de PLAYER_BASE s'il n'en a pas de propres). */
+export function characterStats(character: CharacterDef): PlayerBaseStats {
+  return character.stats ?? PLAYER_BASE;
+}
 
 /** Perso par défaut (toujours débloqué). */
 export const DEFAULT_CHARACTER = CHARACTERS[0] as CharacterDef;

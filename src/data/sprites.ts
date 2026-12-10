@@ -88,28 +88,57 @@ export const PLAYER_SPRITE: SpriteDef = {
 };
 
 /**
- * Apparence de chaque perso (id de data/characters.ts), en jeu et sur sa carte du menu.
- * `portraitY` : ligne de son animation de repos dans l'atlas (tile_list : x 128, 4 images de
- * 16 × 28 côte à côte), pour le portrait animé en CSS de l'écran de choix.
+ * Persos repeints (`node tools/sprites/heroes.mjs`) : héros du pack aux couleurs changées pour
+ * ceux qui se ressemblaient. Collés sous l'atlas du pack au chargement ; absents : le héros du pack.
  */
-export const CHARACTER_SPRITES: Readonly<
-  Record<string, SpriteDef & { readonly portraitY: number }>
-> = {
+export const HEROES_ATLAS_URLS = {
+  image: `${import.meta.env.BASE_URL}assets/sprites/heroes/heroes.png`,
+  list: `${import.meta.env.BASE_URL}assets/sprites/heroes/heroes_list`,
+} as const;
+
+/** Apparence d'un perso, et où trouver son portrait animé (CSS) */
+export type CharacterLook = SpriteDef & {
+  /**
+   * Ligne de son animation de repos dans l'atlas du pack (tile_list : x 128, 4 images de
+   * 16 × 28 côte à côte), pour le portrait animé en CSS (choix du perso, historique).
+   */
+  readonly portraitY: number;
+  /** Perso repeint : sa rangée dans heroes.png (le portrait lit cette image-là) */
+  readonly heroRow?: number;
+};
+
+/** Un héros du pack repeint par tools/sprites/heroes.mjs (rangée `row`), celui du pack en secours */
+function recolored(anim: string, row: number, pack: CharacterLook): CharacterLook {
+  return {
+    ...pack,
+    idle: `${anim}_idle_anim`,
+    run: `${anim}_run_anim`,
+    fallback: pack,
+    heroRow: row,
+  };
+}
+
+/**
+ * Apparence de chaque perso (id de data/characters.ts), en jeu et sur sa carte du menu.
+ * Pyromancien, Runiste et Tempêtiste sont repeints (2026-12-06) : ils ressemblaient trop à
+ * l'Arcaniste, à l'Archère et à la Piégeuse.
+ */
+export const CHARACTER_SPRITES: Readonly<Record<string, CharacterLook>> = {
   arcanist: { ...PLAYER_SPRITE, portraitY: 164 },
-  pyromancer: {
+  pyromancer: recolored('pyromancer_hero', 0, {
     idle: 'wizzard_f_idle_anim',
     run: 'wizzard_f_run_anim',
     scale: 2,
     frameTime: 0.1,
     portraitY: 132,
-  },
-  runist: {
+  }),
+  runist: recolored('runist_hero', 1, {
     idle: 'elf_m_idle_anim',
     run: 'elf_m_run_anim',
     scale: 2,
     frameTime: 0.1,
     portraitY: 36,
-  },
+  }),
   bladeMage: {
     idle: 'knight_m_idle_anim',
     run: 'knight_m_run_anim',
@@ -139,13 +168,13 @@ export const CHARACTER_SPRITES: Readonly<
     frameTime: 0.1,
     portraitY: 196,
   },
-  stormcaller: {
+  stormcaller: recolored('stormcaller_hero', 2, {
     idle: 'lizard_m_idle_anim',
     run: 'lizard_m_run_anim',
     scale: 2,
     frameTime: 0.1,
     portraitY: 228,
-  },
+  }),
 };
 
 /** Silhouette blanche quand on prend un coup (joueur et ennemis) */

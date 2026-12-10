@@ -1,0 +1,283 @@
+<!doctype html>
+<!--
+  Couleurs des vêtements des persos qui se ressemblent (0.5, 2026-12-06).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/sprites/hero-colors-preview.html
+  Les héros du pack 0x72 (CC0) sont repeints couleur par couleur (le dessin reste au pixel près).
+  Une fois choisies, les couleurs passeront dans un script de tools/sprites/ (atlas des monstres).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Couleurs des persos</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 24px;
+        font-family: 'DungeonMode', monospace;
+        -webkit-font-smoothing: none;
+      }
+      h1 {
+        font-size: 24px;
+        color: #e8c25a;
+        margin-bottom: 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: #e8c25a;
+        margin: 28px 0 12px;
+      }
+      p {
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        color: #a89f8c;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 12px;
+        background: #1d1a24;
+        border: 2px solid #3a3446;
+        min-width: 150px;
+      }
+      .card.current {
+        border-color: #6b6278;
+      }
+      .card .label {
+        font-size: 12px;
+        color: #e8c25a;
+      }
+      .card .sub {
+        font-family: 'Monogram', monospace;
+        font-size: 20px;
+        color: #a89f8c;
+        text-align: center;
+      }
+      canvas {
+        image-rendering: pixelated;
+        display: block;
+      }
+      .floor {
+        background: #2a2630;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Couleurs des persos qui se ressemblent</h1>
+    <p>
+      Cadre gris : le sprite d'aujourd'hui. Choisis une lettre par paire (ou « aucun changement »).
+      Les persos sont animés (repos puis course), à la taille du jeu ×2.
+    </p>
+    <div id="pairs"></div>
+    <h2>Les 8 persos côte à côte (avec les variantes A)</h2>
+    <div class="row" id="roster"></div>
+
+    <script type="module">
+      const ATLAS = '/assets/sprites/0x72/0x72_DungeonTilesetII_v1.7.png';
+      /** y de chaque héros dans l'atlas : 4 images au repos à x 128, puis 4 en course */
+      const HEROES = {
+        wizzard_m: 164,
+        wizzard_f: 132,
+        elf_m: 36,
+        elf_f: 4,
+        lizard_m: 228,
+        lizard_f: 196,
+        knight_m: 100,
+        dwarf_m: 292,
+      };
+      const NAMES = {
+        wizzard_m: 'Arcaniste',
+        wizzard_f: 'Pyromancien',
+        elf_m: 'Runiste',
+        elf_f: 'Archère',
+        lizard_m: 'Tempêtiste',
+        lizard_f: 'Piégeuse',
+        knight_m: 'Lame-mage',
+        dwarf_m: 'Berserker',
+      };
+
+      // Couleurs du pack : robe des mages 5698cc / 5956bd ; tunique des elfes 4ba747 / 3d734f /
+      // 314152 ; peau du lézard 4ba747 / 3d734f, ses vêtements 775c55 / 483b3a.
+      const PAIRS = [
+        {
+          title: 'Mages : Arcaniste et Pyromancien (même robe bleue)',
+          keep: 'wizzard_m',
+          variants: [
+            {
+              hero: 'wizzard_f',
+              letter: 'A',
+              sub: 'Pyromancien : robe rouge braise',
+              map: { '5698cc': 'da4e38', '5956bd': '9f294e' },
+            },
+            {
+              hero: 'wizzard_f',
+              letter: 'B',
+              sub: 'Pyromancien : robe orange flamme',
+              map: { '5698cc': 'ee8e2e', '5956bd': 'da4e38' },
+            },
+            {
+              hero: 'wizzard_f',
+              letter: 'C',
+              sub: 'Pyromancien : robe bordeaux',
+              map: { '5698cc': '9f294e', '5956bd': '62232f' },
+            },
+          ],
+        },
+        {
+          title: 'Elfes : Runiste et Archère (même tunique verte)',
+          keep: null,
+          variants: [
+            {
+              hero: 'elf_m',
+              letter: 'A',
+              sub: 'Runiste : tunique violette (runes)',
+              map: { '4ba747': '8a63d2', '3d734f': '5f2d56', '314152': '3a1c38' },
+            },
+            {
+              hero: 'elf_f',
+              letter: 'B',
+              sub: 'Archère : cuir brun de chasse',
+              map: { '4ba747': 'b58057', '3d734f': '8a503e', '314152': '483b3a' },
+            },
+            {
+              hero: 'elf_m',
+              letter: 'C',
+              sub: 'Runiste : tunique cyan (runes)',
+              map: { '4ba747': '72d6ce', '3d734f': '417089', '314152': '314152' },
+            },
+          ],
+          originals: ['elf_m', 'elf_f'],
+        },
+        {
+          title: 'Hommes-lézards : Tempêtiste et Piégeuse (même peau verte)',
+          keep: null,
+          variants: [
+            {
+              hero: 'lizard_m',
+              letter: 'A',
+              sub: 'Tempêtiste : peau bleu orage',
+              map: { '4ba747': '5698cc', '3d734f': '5956bd' },
+            },
+            {
+              hero: 'lizard_m',
+              letter: 'B',
+              sub: 'Tempêtiste : peau jaune électrique',
+              map: { '4ba747': 'facb3e', '3d734f': 'ee8e2e' },
+            },
+            {
+              hero: 'lizard_m',
+              letter: 'C',
+              sub: 'Tempêtiste : vêtements bleu orage (peau gardée)',
+              map: { '775c55': '5698cc', '483b3a': '5956bd' },
+            },
+          ],
+          originals: ['lizard_m', 'lizard_f'],
+        },
+      ];
+
+      const SCALE = 4;
+      const atlas = new Image();
+      atlas.src = ATLAS;
+      await atlas.decode();
+
+      /** Les 8 images d'un héros repeintes (map : couleur du pack → nouvelle couleur). */
+      function frames(hero, map = {}) {
+        const y = HEROES[hero];
+        const out = [];
+        for (let n = 0; n < 8; n++) {
+          const c = document.createElement('canvas');
+          c.width = 16;
+          c.height = 28;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(atlas, 128 + n * 16, y, 16, 28, 0, 0, 16, 28);
+          const img = ctx.getImageData(0, 0, 16, 28);
+          const d = img.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] === 0) continue;
+            const hex = [d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('');
+            const to = map[hex];
+            if (!to) continue;
+            d[i] = parseInt(to.slice(0, 2), 16);
+            d[i + 1] = parseInt(to.slice(2, 4), 16);
+            d[i + 2] = parseInt(to.slice(4, 6), 16);
+          }
+          ctx.putImageData(img, 0, 0);
+          out.push(c);
+        }
+        return out;
+      }
+
+      const animated = [];
+      function card(parent, hero, map, label, sub, current) {
+        const el = document.createElement('div');
+        el.className = 'card' + (current ? ' current' : '');
+        const cv = document.createElement('canvas');
+        cv.width = 16 * SCALE * 2 + 12;
+        cv.height = 28 * SCALE;
+        cv.className = 'floor';
+        const l = document.createElement('span');
+        l.className = 'label';
+        l.textContent = label;
+        const s = document.createElement('span');
+        s.className = 'sub';
+        s.textContent = sub;
+        el.append(l, cv, s);
+        parent.append(el);
+        animated.push({ ctx: cv.getContext('2d'), f: frames(hero, map) });
+      }
+
+      const pairsEl = document.getElementById('pairs');
+      for (const pair of PAIRS) {
+        const h = document.createElement('h2');
+        h.textContent = pair.title;
+        const row = document.createElement('div');
+        row.className = 'row';
+        pairsEl.append(h, row);
+        const originals = pair.originals ?? [pair.keep, pair.variants[0].hero];
+        for (const hero of originals) card(row, hero, {}, NAMES[hero], "aujourd'hui", true);
+        for (const v of pair.variants) card(row, v.hero, v.map, `${v.letter} · ${NAMES[v.hero]}`, v.sub, false);
+      }
+
+      const roster = document.getElementById('roster');
+      const firstA = {};
+      for (const pair of PAIRS) firstA[pair.variants[0].hero] = pair.variants[0].map;
+      for (const hero of Object.keys(HEROES)) card(roster, hero, firstA[hero] ?? {}, NAMES[hero], '', false);
+
+      let t = 0;
+      let last = performance.now();
+      function tick(now) {
+        // Le 1er `now` de requestAnimationFrame peut être un peu avant `last` : jamais de temps négatif
+        t += Math.max(0, now - last) / 1000;
+        last = now;
+        const n = Math.floor(t / 0.1) % 4;
+        for (const a of animated) {
+          a.ctx.imageSmoothingEnabled = false;
+          a.ctx.clearRect(0, 0, a.ctx.canvas.width, a.ctx.canvas.height);
+          a.ctx.drawImage(a.f[n], 0, 0, 16 * SCALE, 28 * SCALE);
+          a.ctx.drawImage(a.f[4 + n], 16 * SCALE + 12, 0, 16 * SCALE, 28 * SCALE);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    </script>
+  </body>

@@ -1,7 +1,7 @@
 // Boutique : bonus permanents achetés avec l'or, appliqués au début de chaque partie
 // (voir CLAUDE.md § 5.9). Ils ne prennent pas d'emplacement de passif.
 
-import { PLAYER_BASE } from './player';
+import type { PlayerBaseStats } from './player';
 import type { Profile } from './profile';
 
 /** Stat améliorée par un bonus de boutique. */
@@ -89,6 +89,8 @@ export function buyShopItem(profile: Profile, id: string): boolean {
 
 /** Ce que les bonus de boutique modifient au début d'une partie. */
 export interface ShopTarget {
+  /** Stats de base du perso : les pourcentages portent sur elles */
+  readonly base: Pick<PlayerBaseStats, 'speed' | 'pickupRadius'>;
   maxHp: number;
   speed: number;
   pickupRadius: number;
@@ -116,10 +118,10 @@ export function applyShopBonuses(
         target.damageMult += gain;
         break;
       case 'speedPct':
-        target.speed += PLAYER_BASE.speed * gain;
+        target.speed += target.base.speed * gain;
         break;
       case 'pickupPct':
-        target.pickupRadius += PLAYER_BASE.pickupRadius * gain;
+        target.pickupRadius += target.base.pickupRadius * gain;
         break;
       case 'xpPct':
         xpMult += gain;

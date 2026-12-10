@@ -14,6 +14,7 @@ import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
 import { formatNumber } from './formatNumber';
 import { formatTime } from './formatTime';
 import { enchantBadge, iconElement } from './icons';
+import { setPortrait } from './portrait';
 
 export type ProfileTab = 'stats' | 'history' | 'save';
 /** Ordre des onglets (flèches gauche / droite) */
@@ -404,7 +405,7 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
   const portrait = document.createElement('span');
   portrait.className = 'history-portrait';
   const look = CHARACTER_SPRITES[entry.character];
-  if (look) portrait.style.setProperty('--portrait-y', String(look.portraitY));
+  if (look) setPortrait(portrait, look);
   else portrait.hidden = true;
   who.append(portrait, text('span', character?.name ?? '—', 'history-name'));
 

@@ -50,6 +50,8 @@ import { BOSS_CHALLENGES } from '../data/characters';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
 import { applyShopBonuses } from '../data/shop';
+import type { PlayerBaseStats } from '../data/player';
+import { applyCharacterStats } from '../systems/playerStats';
 import { PickupSystem } from '../systems/PickupSystem';
 import { BossAbilitySystem } from '../systems/BossAbilitySystem';
 import { FuseSystem, blastHits } from '../systems/FuseSystem';
@@ -302,12 +304,15 @@ export class GameScene implements Scene, Build {
       characterId?: string;
       /** Rangs achetés à la boutique (bonus de départ) */
       shopRanks?: Readonly<Record<string, number>>;
+      /** Stats de base du perso choisi (PLAYER_BASE par défaut) */
+      baseStats?: PlayerBaseStats;
     } = {},
   ) {
     this.effects = new EffectsSystem(deps.effects ?? null, deps.sprites ?? null);
     if (options.sprite) this.player.sprite = options.sprite;
     this.characterId = options.characterId ?? '';
-    // Bonus de boutique : appliqués avant tout, sans prendre d'emplacement de passif.
+    // Stats de base du perso, puis bonus de boutique par-dessus (sans emplacement de passif).
+    if (options.baseStats) applyCharacterStats(this.player, options.baseStats);
     this.shopRanks = options.shopRanks ?? {};
     this.xpGainMult = applyShopBonuses(this.player, this.shopRanks);
     this.player.hp = this.player.maxHp;
@@ -622,7 +627,7 @@ export class GameScene implements Scene, Build {
     // Regard du boss à l'œil : dégâts au joueur (la mort est vue par applyContactDamage)
     const gaze = this.bossAbilities.gazeDamage;
     if (gaze > 0 && !this.god && !this.player.isDead) {
-      this.player.takeHit(gaze);
+      this.player.takeHit(gaze, 'magical');
       this.feedback.playerHit();
     }
     // Écrasement du boss à l'œil
@@ -631,7 +636,7 @@ export class GameScene implements Scene, Build {
     if (abilities.slamImpacts > 0)
       this.feedback.slamImpact(abilities.slamX, abilities.slamY, abilities.slamRadius);
     if (abilities.slamDamage > 0 && !this.god && !this.player.isDead) {
-      this.player.takeHit(abilities.slamDamage);
+      this.player.takeHit(abilities.slamDamage, 'physical');
       this.feedback.playerHit();
     }
     this.updateFireAbilities();
@@ -955,7 +960,7 @@ export class GameScene implements Scene, Build {
       if (s) this.feedback.bladeLanded(s.x, s.y, s.radius);
     }
     if (duel.damage > 0 && !this.god && !this.player.isDead) {
-      this.player.takeHit(duel.damage);
+      this.player.takeHit(duel.damage, 'physical');
       this.feedback.playerHit();
     }
   }
@@ -974,7 +979,10 @@ export class GameScene implements Scene, Build {
       if (e && leap) this.feedback.leapLanded(e.x, e.y, leap.radius);
     }
     if (fire.damage > 0 && !this.god && !this.player.isDead) {
-      this.player.takeHit(fire.damage);
+      // Impact du bond : physique ; souffle : magique
+      if (fire.leapDamage > 0) this.player.takeHit(fire.leapDamage, 'physical');
+      const breath = fire.damage - fire.leapDamage;
+      if (breath > 0) this.player.takeHit(breath, 'magical');
       this.feedback.playerHit();
     }
   }
@@ -1077,9 +1085,12 @@ export class GameScene implements Scene, Build {
   private applyShotDamage(dt: number): void {
     // Sablier : les sorts en vol restent figés (ni déplacés, ni dangereux)
     const shots = this.isTimeStopped ? 0 : this.enemyShots.update(dt, this.player);
-    const damage = shots + this.groundFires.update(this.elapsed, this.player);
-    if (damage <= 0 || this.god || this.player.isDead) return;
-    this.player.takeHit(damage);
+    const physical = this.isTimeStopped ? 0 : this.enemyShots.physicalDamage;
+    // Sorts et flammes au sol : magiques ; lames du Champion : physiques
+    const magical = shots - physical + this.groundFires.update(this.elapsed, this.player);
+    if (physical + magical <= 0 || this.god || this.player.isDead) return;
+    if (physical > 0) this.player.takeHit(physical, 'physical');
+    if (magical > 0) this.player.takeHit(magical, 'magical');
     this.feedback.playerHit();
   }
 
@@ -1098,7 +1109,7 @@ export class GameScene implements Scene, Build {
       // Kamikaze élite : il laisse des flammes au sol
       if (blast.fire) this.groundFires.spawn(blast.fire, e.x, e.y, this.elapsed, e.damageMult);
       if (!this.god && !this.player.isDead && blastHits(e, this.player)) {
-        this.player.takeHit(blast.damage * e.damageMult);
+        this.player.takeHit(blast.damage * e.damageMult, 'magical');
         this.feedback.playerHit();
       }
       this.enemies.release(e);
@@ -1127,7 +1138,8 @@ export class GameScene implements Scene, Build {
       // Chargeur : coup de corne plus fort s'il touche pendant sa charge
       const hit =
         e.chargeState === 'dash' && e.type.charges ? e.type.charges.damage : e.type.contactDamage;
-      this.player.takeHit(hit * e.damageMult);
+      // Contact et coup de corne : physiques
+      this.player.takeHit(hit * e.damageMult, 'physical');
       this.feedback.playerHit();
       e.nextContactHitAt = this.elapsed + CONTACT_HIT_COOLDOWN;
       if (this.player.isDead) break;

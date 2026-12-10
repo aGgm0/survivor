@@ -1,6 +1,7 @@
 import { challengeProgress, isUnlocked, type CharacterDef } from '../data/characters';
 import type { Profile } from '../data/profile';
 import { CHARACTER_SPRITES } from '../data/sprites';
+import { setPortrait } from './portrait';
 import { formatNumber } from './formatNumber';
 
 /**
@@ -35,7 +36,7 @@ export class CharacterOverlay {
         const portrait = document.createElement('span');
         portrait.className = 'character-portrait';
         const look = CHARACTER_SPRITES[character.id];
-        if (look) portrait.style.setProperty('--portrait-y', String(look.portraitY));
+        if (look) setPortrait(portrait, look);
         card.addEventListener('click', () => (this.clicked = index));
 
         const name = document.createElement('span');

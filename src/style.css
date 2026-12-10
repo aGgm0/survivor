@@ -1390,6 +1390,20 @@ body {
 }
 
 /* Perso verrouillé : silhouette sombre et immobile */
+/* Persos repeints (tools/sprites/heroes.mjs) : leur rangée de heroes.png (128 × 84, ×3 ici) */
+.character-portrait.is-recolored {
+  background-image: url('/assets/sprites/heroes/heroes.png');
+  background-size: 384px 252px;
+  background-position: 0 calc(var(--hero-row, 0) * -84px);
+  animation-name: portrait-hero;
+}
+
+@keyframes portrait-hero {
+  to {
+    background-position-x: -192px;
+  }
+}
+
 .character-card:disabled .character-portrait {
   filter: brightness(0) opacity(0.6);
   animation: none;
@@ -2724,6 +2738,20 @@ body {
 @keyframes history-portrait-idle {
   to {
     background-position-x: -384px;
+  }
+}
+
+/* Persos repeints (tools/sprites/heroes.mjs) : leur rangée de heroes.png (128 × 84, ×2 ici) */
+.history-portrait.is-recolored {
+  background-image: url('/assets/sprites/heroes/heroes.png');
+  background-size: 256px 168px;
+  background-position: 0 calc(var(--hero-row, 0) * -56px);
+  animation-name: history-portrait-hero;
+}
+
+@keyframes history-portrait-hero {
+  to {
+    background-position-x: -128px;
   }
 }
 

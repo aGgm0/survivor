@@ -1,7 +1,7 @@
 import type { DamageType } from '../data/combat';
 import type { Rng } from '../core/math';
 import { ENCHANT_BY_PASSIVE, type EnchantDef } from '../data/enchantments';
-import { PLAYER_BASE } from '../data/player';
+import { resetPlayerStats } from './playerStats';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
 import { enchantIconId } from '../data/sprites';
 import {
@@ -414,10 +414,10 @@ function applyPassive(player: Player, passive: PassiveDef, level: number): void 
       player.heal(amount);
       return;
     case 'speedPct':
-      player.speed += PLAYER_BASE.speed * amount;
+      player.speed += player.base.speed * amount;
       return;
     case 'pickupPct':
-      player.pickupRadius += PLAYER_BASE.pickupRadius * amount;
+      player.pickupRadius += player.base.pickupRadius * amount;
       return;
     case 'damagePct':
       player.damageMult += amount;
@@ -453,17 +453,7 @@ export function rebuildPassiveStats(
   passiveLevels: ReadonlyMap<string, number>,
 ): void {
   const hp = player.hp;
-  player.maxHp = PLAYER_BASE.maxHp;
-  player.speed = PLAYER_BASE.speed;
-  player.pickupRadius = PLAYER_BASE.pickupRadius;
-  player.regen = PLAYER_BASE.regen;
-  player.damageMult = 1;
-  player.cooldownMult = 1;
-  player.knockbackMult = 1;
-  player.sizeMult = 1;
-  player.projectileSpeedMult = 1;
-  player.extraCount = 0;
-  player.penetration = 0;
+  resetPlayerStats(player);
   for (const passive of PASSIVES) {
     const level = passiveLevels.get(passive.id) ?? 0;
     for (let i = 1; i <= level; i++) applyPassive(player, passive, i);

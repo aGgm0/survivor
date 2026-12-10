@@ -22,7 +22,12 @@ import { ProfileOverlay } from './ui/ProfileOverlay';
 import { DevPanel } from './ui/DevPanel';
 import { CharacterOverlay } from './ui/CharacterOverlay';
 import { ShopOverlay } from './ui/ShopOverlay';
-import { DEFAULT_CHARACTER, newUnlocks, type CharacterDef } from './data/characters';
+import {
+  DEFAULT_CHARACTER,
+  characterStats,
+  newUnlocks,
+  type CharacterDef,
+} from './data/characters';
 import type { RunReport } from './types/RunReport';
 import { SpriteAtlas } from './core/SpriteAtlas';
 import {
@@ -32,6 +37,7 @@ import {
   FX_ATLAS_URLS,
   MONSTERS_ATLAS_URLS,
   GOLEM_ATLAS_URLS,
+  HEROES_ATLAS_URLS,
   HP_BAR_URLS,
   ravenIconUrl,
   weaponIconId,
@@ -231,6 +237,7 @@ const optionalAtlas = (urls: { image: string; list: string }, what: string) =>
 const spritesLoading = Promise.all([
   SpriteAtlas.load(ATLAS_URLS.image, ATLAS_URLS.list),
   optionalAtlas(MONSTERS_ATLAS_URLS, 'Atlas des monstres faits maison'),
+  optionalAtlas(HEROES_ATLAS_URLS, 'Persos repeints'),
   ...GOLEM_ATLAS_URLS.map((urls) => optionalAtlas(urls, 'Golem')),
 ])
   .then(([pack, ...extras]) => {
@@ -386,6 +393,7 @@ function startRun(chosen: CharacterDef = character): void {
       shopRanks: profile.shop,
       sprite: CHARACTER_SPRITES[character.id],
       characterId: character.id,
+      baseStats: characterStats(character),
     },
   );
   game.setScene(scene);

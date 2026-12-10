@@ -15,6 +15,7 @@ export class EnemyShot implements Poolable {
   life = 0;
   radius = 0;
   damage = 0;
+  damageType: EnemyShotDef['damageType'] = 'magical';
   colors: EnemyShotDef['colors'] = ['#000000', '#000000', '#000000'];
 
   /** Lance depuis (x, y) dans la direction (dx, dy) de longueur 1. `damageMult` : vague du lanceur. */
@@ -26,6 +27,7 @@ export class EnemyShot implements Poolable {
     this.life = def.life;
     this.radius = def.radius;
     this.damage = def.damage * damageMult;
+    this.damageType = def.damageType;
     this.colors = def.colors;
   }
 

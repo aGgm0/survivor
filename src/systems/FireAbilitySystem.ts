@@ -75,6 +75,8 @@ export class FireAbilitySystem {
   landingCount = 0;
   /** Dégâts reçus par le joueur pendant la dernière update (bonds et souffles) */
   damage = 0;
+  /** Leur part physique (impact des bonds) ; le reste (souffle) est magique */
+  leapDamage = 0;
 
   update(
     enemies: Pool<Enemy>,
@@ -88,6 +90,7 @@ export class FireAbilitySystem {
     this.rageStarts = 0;
     this.landingCount = 0;
     this.damage = 0;
+    this.leapDamage = 0;
     for (const e of enemies.items) {
       if (!e.active || e.isFrozen(now)) continue;
       const breath = e.type.breath;
@@ -150,6 +153,7 @@ export class FireAbilitySystem {
         e.nextLeapAt = now + leap.interval * e.abilityRate;
         if (Math.hypot(player.x - e.x, player.y - e.y) < leap.radius + player.radius)
           this.damage += leap.damage * e.damageMult;
+        this.leapDamage += leap.damage * e.damageMult;
         fires.spawn(leap.puddle, e.x, e.y, now, e.damageMult);
         if (this.landingCount < MAX_LANDINGS) this.landings[this.landingCount++] = e;
       }

@@ -103,6 +103,18 @@ describe('persos de départ', () => {
     expect(new Set(looks).size).toBe(CHARACTERS.length);
   });
 
+  it('persos repeints : le sprite du pack en secours, une rangée chacun de heroes.png', () => {
+    const recolored = CHARACTERS.map((c) => CHARACTER_SPRITES[c.id]).filter(
+      (l) => l?.heroRow !== undefined,
+    );
+    expect(recolored).toHaveLength(3);
+    expect(new Set(recolored.map((l) => l?.heroRow))).toEqual(new Set([0, 1, 2]));
+    for (const look of recolored) {
+      expect(look?.fallback?.idle).toBeDefined();
+      expect(look?.fallback?.idle).not.toBe(look?.idle);
+    }
+  });
+
   it('0.3.5 : Archère, Piégeuse, Tempêtiste par les kills cumulés de leur arme', () => {
     const cases = [
       ['archer', 'bow', 3000],

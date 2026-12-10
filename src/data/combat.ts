@@ -54,11 +54,11 @@ export function resistReduction(resistance: number, penetration: number): number
 }
 
 /**
- * Dégâts réellement subis : l'armure retire un montant fixe, mais un coup fait toujours
- * au moins MIN_DAMAGE (sinon 3 points d'armure rendraient immunisé aux ennemis rapides).
+ * Dégâts réellement subis par le joueur : sa résistance au type du coup retire un pourcentage
+ * (comme pour les ennemis), mais un coup fait toujours au moins MIN_DAMAGE.
  */
-export function computeDamage(raw: number, armor: number): number {
-  return Math.max(MIN_DAMAGE, raw - armor);
+export function playerDamage(raw: number, resistance: number): number {
+  return Math.max(MIN_DAMAGE, raw * (1 - resistReduction(resistance, 0)));
 }
 
 /**

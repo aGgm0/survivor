@@ -11,6 +11,8 @@ export interface EnemyShotDef {
   /** px (collision avec le joueur et dessin) */
   readonly radius: number;
   readonly damage: number;
+  /** Type du coup (résistances du joueur) : sort magique, ou lame physique du Champion */
+  readonly damageType: DamageType;
   /** s avant de disparaître */
   readonly life: number;
   /** Couleurs : contour sombre, corps, cœur clair */
@@ -551,6 +553,7 @@ export const ENEMY_TYPES = {
         speed: 180,
         radius: 8,
         damage: 12,
+        damageType: 'magical',
         life: 3,
         colors: ['#2a1040', '#b14cff', '#f0d0ff'],
       },
@@ -590,6 +593,7 @@ export const ENEMY_TYPES = {
         speed: 360,
         radius: 24,
         damage: 20,
+        damageType: 'magical',
         life: 2,
         colors: ['#2a1040', '#b14cff', '#f0d0ff'],
       },
@@ -825,6 +829,7 @@ export const ENEMY_TYPES = {
         speed: 280,
         radius: 7,
         damage: 15,
+        damageType: 'physical',
         life: 3,
         colors: ['#3a0a10', '#d8323c', '#ffd8a8'],
       },

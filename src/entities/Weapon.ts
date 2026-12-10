@@ -31,6 +31,8 @@ export interface WeaponModifiers {
   readonly extraCount?: number;
   /** Retirée de la résistance des ennemis (passif Pénétration). Absent = 0 */
   readonly penetration?: number;
+  /** En plus, seulement pour les armes de ce type (bonus des persos). Absent = 0 */
+  readonly typePenetration?: Readonly<Record<DamageType, number>>;
 }
 
 /** Bonus des niveaux additionnés : un seul objet réutilisé par tous les recalculs. */
@@ -364,7 +366,11 @@ export class Weapon {
       this.superDamageMult;
     this.knockback = def.knockback * (m?.knockbackMult ?? 1) * mods.knockbackMult;
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.
-    this.penetration = (def.penetration ?? 0) + (m?.penetration ?? 0) + (mods.penetration ?? 0);
+    this.penetration =
+      (def.penetration ?? 0) +
+      (m?.penetration ?? 0) +
+      (mods.penetration ?? 0) +
+      (mods.typePenetration?.[def.damageType] ?? 0);
     // Le reste dépend du type (Taille, Vélocité, Duplicateur, Hâte...). Taille du niveau 8 et
     // enchantements Gigantisme / Frénésie : ajoutés à ceux des passifs (créer un objet ici est
     // sans risque : seulement au level up).

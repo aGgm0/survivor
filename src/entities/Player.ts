@@ -1,6 +1,6 @@
 import { lerp, normalizeInto, type Vec2 } from '../core/math';
-import { PLAYER_BASE } from '../data/player';
-import { computeDamage } from '../data/combat';
+import { PLAYER_BASE, type PlayerBaseStats } from '../data/player';
+import { playerDamage, type DamageType } from '../data/combat';
 import { frameAt, type SpriteAtlas } from '../core/SpriteAtlas';
 import { HIT_FLASH_TINT, PLAYER_SPRITE, type SpriteDef } from '../data/sprites';
 
@@ -25,7 +25,14 @@ export class Player {
   /** Traînée claire de la barre de PV sous le joueur (voir systems/hpTrail.ts) */
   hpTrail: number = PLAYER_BASE.maxHp;
   hpTrailHold = 0;
-  armor: number = PLAYER_BASE.armor;
+  /**
+   * Stats de base du perso joué (PV, vitesse, résistances...) : les passifs et la Boutique en
+   * ajoutent un pourcentage (systems/playerStats.ts). Celles de PLAYER_BASE par défaut.
+   */
+  base: PlayerBaseStats = PLAYER_BASE;
+  /** Résistances aux coups reçus, par type (réduction = A / (A + 100)) */
+  physicalResist: number = PLAYER_BASE.physicalResist;
+  magicalResist: number = PLAYER_BASE.magicalResist;
   /** PV rendus par seconde */
   regen: number = PLAYER_BASE.regen;
   /** px : les gemmes d'XP dans ce rayon sont attirées */
@@ -42,6 +49,8 @@ export class Player {
   extraCount = 0;
   /** Retirée de la résistance des ennemis, pour toutes les armes (passif Pénétration) */
   penetration = 0;
+  /** En plus, seulement pour les armes de ce type (bonus des persos, bloc B de la 0.5) */
+  readonly typePenetration: Record<DamageType, number> = { physical: 0, magical: 0 };
   /** Secondes de flash restantes (retour visuel d'un coup reçu, aucun effet de jeu). */
   hitFlashTimer = 0;
   /** Temps (s) qui fait avancer l'animation du sprite (aucun effet de jeu). */
@@ -87,12 +96,14 @@ export class Player {
   }
 
   /**
-   * Encaisse un coup de `rawDamage` (avant armure). Pas d'invincibilité : c'est chaque ennemi
-   * qui a son propre délai entre deux coups (voir GameScene). Renvoie vrai si le coup a porté.
+   * Encaisse un coup de `rawDamage` (avant résistance), physique ou magique. Pas d'invincibilité :
+   * c'est chaque ennemi qui a son propre délai entre deux coups (voir GameScene). Renvoie vrai si
+   * le coup a porté.
    */
-  takeHit(rawDamage: number): boolean {
+  takeHit(rawDamage: number, type: DamageType): boolean {
     if (this.isDead) return false;
-    this.hp = Math.max(0, this.hp - computeDamage(rawDamage, this.armor));
+    const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;
+    this.hp = Math.max(0, this.hp - playerDamage(rawDamage, resistance));
     this.hitFlashTimer = HIT_FLASH_TIME;
     return true;
   }
@@ -124,7 +135,9 @@ export class Player {
     const flashing = this.hitFlashTimer > 0;
 
     const moving = this.vx !== 0 || this.vy !== 0;
-    const look = this.sprite;
+    // Perso repeint (atlas des héros) : celui du pack s'il n'a pas chargé
+    const own = this.sprite;
+    const look = own.fallback && sprites?.animation(own.run).length === 0 ? own.fallback : own;
     const anim = sprites?.animation(moving ? look.run : look.idle);
     const frame = anim && frameAt(anim, this.animTime, look.frameTime);
     if (this.deathScale <= 0) return;

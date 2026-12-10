@@ -25,6 +25,8 @@ export class EnemyShotSystem {
   castWarner = '';
   /** Projectiles qui ont touché le joueur pendant la dernière update */
   hits = 0;
+  /** Part physique des dégâts renvoyés par la dernière update (lames du Champion) */
+  physicalDamage = 0;
 
   /** Annonces et lancers des lanceurs de sorts. */
   updateCasters(enemies: Pool<Enemy>, now: number, player: Pick<CircleBody, 'x' | 'y'>): void {
@@ -78,6 +80,7 @@ export class EnemyShotSystem {
   /** Déplace les projectiles ; renvoie les dégâts reçus par le joueur pendant cette update. */
   update(dt: number, player: Pick<CircleBody, 'x' | 'y' | 'radius'>): number {
     this.hits = 0;
+    this.physicalDamage = 0;
     let damage = 0;
     for (const s of this.shots.items) {
       if (!s.active) continue;
@@ -88,6 +91,7 @@ export class EnemyShotSystem {
       s.life -= dt;
       if (Math.hypot(player.x - s.x, player.y - s.y) < s.radius + player.radius) {
         damage += s.damage;
+        if (s.damageType === 'physical') this.physicalDamage += s.damage;
         this.hits++;
         this.shots.release(s);
       } else if (s.life <= 0) {

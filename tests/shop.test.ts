@@ -60,6 +60,7 @@ describe('boutique — achat', () => {
 describe('boutique — bonus de départ', () => {
   it('appliqués aux stats de base, et renvoie le bonus d’XP', () => {
     const target = {
+      base: PLAYER_BASE,
       maxHp: PLAYER_BASE.maxHp,
       speed: PLAYER_BASE.speed,
       pickupRadius: PLAYER_BASE.pickupRadius,

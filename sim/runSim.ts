@@ -1,7 +1,7 @@
 // Une partie jouée par le bot, du début à la mort ou à la victoire, sans navigateur.
 
 import { Rng } from '../src/core/math';
-import type { CharacterDef } from '../src/data/characters';
+import { characterStats, type CharacterDef } from '../src/data/characters';
 import { GameScene } from '../src/scenes/GameScene';
 import type { RunReport } from '../src/types/RunReport';
 import { BotInput } from './BotInput';
@@ -55,7 +55,12 @@ export function runSim(
 ): SimResult {
   const input = new BotInput();
   const { deps, ui } = makeHeadlessDeps(input.isDown);
-  const scene = new GameScene(deps, seed, character ? { startWeapon: character.weapon } : {});
+  // Arme et stats de base du perso, comme dans le jeu (main.ts)
+  const scene = new GameScene(
+    deps,
+    seed,
+    character ? { startWeapon: character.weapon, baseStats: characterStats(character) } : {},
+  );
   scene.enter();
   if (forced) {
     // Mêmes outils que le menu de test (F2) ; une partie simulée n'est jamais enregistrée.
