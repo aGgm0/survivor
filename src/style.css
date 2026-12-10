@@ -925,7 +925,7 @@ body {
 
 /* Après le choix : la carte choisie monte et s'allume en or, les autres tombent */
 /* .choice-super en plus : passer devant l'animation d'arrivée (.arrive-drop), écrite plus bas */
-#levelup-choices .choice.choice-super.choice-chosen {
+:is(#levelup-choices, #start-weapon-choices) .choice.choice-super.choice-chosen {
   animation: none;
   transform: translateY(-12px);
   box-shadow:
@@ -933,7 +933,7 @@ body {
     0 0 0 8px #000;
 }
 
-#levelup-choices .choice.choice-super.choice-dropped {
+:is(#levelup-choices, #start-weapon-choices) .choice.choice-super.choice-dropped {
   animation: card-drop-out 0.3s ease-in both;
 }
 
@@ -951,7 +951,7 @@ body {
     animation: none;
   }
 
-  #levelup-choices .choice.choice-super.choice-dropped {
+  :is(#levelup-choices, #start-weapon-choices) .choice.choice-super.choice-dropped {
     animation: none;
     visibility: hidden;
   }
@@ -1808,7 +1808,7 @@ body {
  * cachée a été retirée).
  * Éclair et braises en carrés nets, sans flou (règle du projet).
  */
-#levelup-choices .choice.arrive-drop {
+:is(#levelup-choices, #start-weapon-choices) .choice.arrive-drop {
   animation: super-drop var(--arrive-duration) linear var(--arrive-delay) both;
 }
 
@@ -1918,7 +1918,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #levelup-choices .choice.arrive-drop {
+  :is(#levelup-choices, #start-weapon-choices) .choice.arrive-drop {
     animation: none;
   }
 
@@ -2412,7 +2412,7 @@ body {
  * (300 px de haut au moins) : toutes de la même hauteur. Couleur de la sorte (`--kind`)
  * seulement sur le badge, les chiffres et les crans, jamais sur de longs textes.
  */
-#levelup-choices .choice {
+:is(#levelup-choices, #start-weapon-choices) .choice {
   /* Plus hautes que larges (retour de jeu : « plus rectangulaires ») */
   width: 300px;
   min-height: 400px;
@@ -2426,25 +2426,25 @@ body {
  * Récompense du duel : une carte par arme mutée, jusqu'à 5 (emplacements 5 / 5, 2026-12-02).
  * 5 cartes de 300 px faisaient 1 564 px pour un écran de 1 280 : cartes plus étroites à 4 et 5.
  */
-#levelup-choices:has(> .choice:nth-child(4)) .choice {
+:is(#levelup-choices, #start-weapon-choices):has(> .choice:nth-child(4)) .choice {
   width: 290px;
 }
 
-#levelup-choices:has(> .choice:nth-child(5)) {
+:is(#levelup-choices, #start-weapon-choices):has(> .choice:nth-child(5)) {
   gap: 8px;
 }
 
-#levelup-choices:has(> .choice:nth-child(5)) .choice {
+:is(#levelup-choices, #start-weapon-choices):has(> .choice:nth-child(5)) .choice {
   width: 240px;
 }
 
 /* À 240 px, les noms en 20 px étaient coupés (« Guillot ») : 16 px, une taille nette de la police */
-#levelup-choices:has(> .choice:nth-child(5)) .choice-title {
+:is(#levelup-choices, #start-weapon-choices):has(> .choice:nth-child(5)) .choice-title {
   font-size: 16px;
 }
 
 /* Icône au-dessus du nom : le nom prend toute la largeur de la carte */
-#levelup-choices:has(> .choice:nth-child(5)) .choice-head {
+:is(#levelup-choices, #start-weapon-choices):has(> .choice:nth-child(5)) .choice-head {
   flex-direction: column;
   align-items: flex-start;
 }
@@ -2519,7 +2519,7 @@ body {
   height: 48px;
 }
 
-#levelup-choices .choice-title {
+:is(#levelup-choices, #start-weapon-choices) .choice-title {
   font-size: 20px;
 }
 
@@ -2549,7 +2549,7 @@ body {
   }
 }
 
-#levelup-choices .choice-level {
+:is(#levelup-choices, #start-weapon-choices) .choice-level {
   font-size: 12px;
   color: var(--ui-tan);
 }
@@ -2574,7 +2574,7 @@ body {
   border-top: 2px dashed rgba(159, 136, 115, 0.45);
 }
 
-#levelup-choices .choice-desc {
+:is(#levelup-choices, #start-weapon-choices) .choice-desc {
   font-size: 14px;
 }
 
@@ -2583,7 +2583,7 @@ body {
   color: var(--ui-tan);
 }
 
-#levelup-choices .choice-stat {
+:is(#levelup-choices, #start-weapon-choices) .choice-stat {
   color: var(--kind, var(--ui-green));
 }
 
@@ -2613,7 +2613,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #levelup-choices .choice,
+  :is(#levelup-choices, #start-weapon-choices) .choice,
   .pip-next,
   .choice:hover .icon,
   .choice:focus-visible .icon {
@@ -2628,7 +2628,7 @@ body {
  * à côté d'un nom en DUNGEON.mode 12 px : en 32 px, il passait devant le nom.
  */
 .choice-desc,
-#levelup-choices .choice-desc,
+:is(#levelup-choices, #start-weapon-choices) .choice-desc,
 .choice-change,
 .shop-name,
 .overlay-info,
@@ -3253,4 +3253,11 @@ button.profile-weapon:focus-visible {
   min-width: 260px;
   padding: 2px 12px;
   white-space: nowrap;
+}
+
+/* Arme de départ au choix : l'arme de prédilection du perso a un badge doré */
+.choice-favorite .choice-badge {
+  padding: 4px 8px;
+  background: var(--ui-gold);
+  color: #1a140c;
 }

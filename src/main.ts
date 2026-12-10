@@ -21,6 +21,7 @@ import { SavePanel } from './ui/SavePanel';
 import { ProfileOverlay } from './ui/ProfileOverlay';
 import { DevPanel } from './ui/DevPanel';
 import { CharacterOverlay } from './ui/CharacterOverlay';
+import { StartWeaponOverlay } from './ui/StartWeaponOverlay';
 import { lockedWeaponIds } from './data/unlocks';
 import { ShopOverlay } from './ui/ShopOverlay';
 import { DEFAULT_CHARACTER, characterStats, type CharacterDef } from './data/characters';
@@ -39,7 +40,7 @@ import {
   weaponIconId,
   type EffectName,
 } from './data/sprites';
-import { WEAPON_LIST } from './data/weapons';
+import { WEAPON_LIST, type WeaponDef } from './data/weapons';
 import { DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from './data/combat';
 import type { ResistIcons } from './scenes/game/WorldRenderer';
 import { loadImage } from './core/loadImage';
@@ -121,6 +122,13 @@ const shopOverlay = new ShopOverlay(
   getElement('shop-gold', HTMLParagraphElement),
   getElement('shop-list', HTMLDivElement),
   getElement('shop-back', HTMLButtonElement),
+);
+const startWeaponOverlay = new StartWeaponOverlay(
+  getElement('start-weapon-overlay', HTMLDivElement),
+  getElement('start-weapon-title', HTMLParagraphElement),
+  getElement('start-weapon-choices', HTMLDivElement),
+  getElement('start-weapon-reroll', HTMLButtonElement),
+  getElement('start-weapon-back', HTMLButtonElement),
 );
 const characterOverlay = new CharacterOverlay(
   getElement('character-overlay', HTMLDivElement),
@@ -217,6 +225,8 @@ const devPanel = import.meta.env.DEV
  * à l'autre (ennemis, timer, PV...). Le perso choisi est gardé pour "Rejouer".
  */
 let character: CharacterDef = DEFAULT_CHARACTER;
+/** Arme de départ choisie : « Rejouer » relance avec le même perso et la même arme */
+let startWeapon: WeaponDef = DEFAULT_CHARACTER.weapon;
 
 // Sprites : chargés en arrière-plan pendant que le menu s'affiche (le jeu n'attend pas).
 // Une partie lancée avant la fin du chargement, ou une image introuvable : formes simples.
@@ -359,8 +369,9 @@ document.addEventListener('click', (event) => {
  */
 const UNLOCK_ALL = import.meta.env.DEV && new URLSearchParams(location.search).has('tout');
 
-function startRun(chosen: CharacterDef = character): void {
+function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWeapon): void {
   character = chosen;
+  startWeapon = weapon;
   // `>>> 0` : seed entière positive. Une nouvelle seed à chaque partie.
   const seed = Date.now() >>> 0;
   const scene = new GameScene(
@@ -389,7 +400,7 @@ function startRun(chosen: CharacterDef = character): void {
     },
     seed,
     {
-      startWeapon: character.weapon,
+      startWeapon,
       shopRanks: profile.shop,
       sprite: CHARACTER_SPRITES[character.id],
       characterId: character.id,
@@ -423,6 +434,7 @@ function showMenu(): void {
         replace: (next) => save.replaceProfile(profile, next),
       },
       characterOverlay,
+      startWeaponOverlay,
       shopOverlay,
       hud,
       settings,

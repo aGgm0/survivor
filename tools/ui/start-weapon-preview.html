@@ -1,0 +1,165 @@
+<!doctype html>
+<!--
+  Planche de l'arme de départ au choix (0.5, bloc B, 2026-12-10).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/start-weapon-preview.html
+  Les cartes sont celles du level up (src/ui/LevelUpOverlay.ts, vrai CSS), avec les stats de
+  l'arme bonus du perso compris (describeChoice). Tirage réel (systems/startWeapons.ts) : toutes
+  les armes débloquées. Choisir comment marquer l'arme de prédilection : A (badge doré) ou B
+  (ligne sous le nom).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arme de départ au choix</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+        --k: 0.8;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .note {
+        font-family: var(--ui-font-text);
+        font-size: 24px;
+        color: var(--ui-tan);
+        margin: 0 0 8px;
+      }
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        background: #14121a;
+      }
+      .stage .overlay {
+        position: absolute;
+      }
+      select,
+      button.redraw {
+        font: inherit;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Arme de départ au choix</h1>
+    <p class="note">
+      Après le clic sur un perso : 4 cartes, l'arme de prédilection en premier, au moins une de
+      l'autre type. Retour (ou Échap) revient aux persos.
+    </p>
+    <p>
+      Perso :
+      <select id="perso"></select>
+      <button class="redraw" id="redraw">Nouveau tirage</button>
+    </p>
+    <div id="screens"></div>
+
+    <script type="module">
+      import { LevelUpOverlay } from '/src/ui/LevelUpOverlay.ts';
+      import { CHARACTERS, characterStats } from '/src/data/characters.ts';
+      import { WEAPON_LIST } from '/src/data/weapons.ts';
+      import { Player } from '/src/entities/Player.ts';
+      import { applyCharacterStats } from '/src/systems/playerStats.ts';
+      import { describeChoice } from '/src/systems/choiceDetails.ts';
+      import { startWeaponChoices } from '/src/systems/startWeapons.ts';
+      import { Rng } from '/src/core/math.ts';
+
+      const select = document.getElementById('perso');
+      for (const c of CHARACTERS) select.append(new Option(c.name, c.id));
+      select.value = 'runist';
+
+      const VARIANTS = [
+        ['a', 'A · Badge doré « Prédilection » sur sa carte'],
+        ['b', 'B · Même badge partout, ligne « ★ Arme de prédilection » sous le nom'],
+      ];
+      const overlays = [];
+      for (const [variant, label] of VARIANTS) {
+        const h2 = document.createElement('h2');
+        h2.textContent = label;
+        const frame = document.createElement('div');
+        frame.className = 'frame';
+        frame.innerHTML = `<div class="stage"><div class="overlay overlay-levelup">
+            <p class="overlay-title"></p>
+            <div id="start-weapon-choices" class="choices"></div>
+            <button type="button" class="menu-button levelup-reroll" hidden></button>
+            <div class="menu-buttons"><button type="button" class="menu-button">Retour</button></div>
+          </div></div>`;
+        document.getElementById('screens').append(h2, frame);
+        const root = frame.querySelector('.overlay');
+        const overlay = new LevelUpOverlay(
+          root,
+          root.querySelector('.overlay-title'),
+          root.querySelector('.choices'),
+          root.querySelector('button.levelup-reroll'),
+        );
+        overlays.push([overlay, variant]);
+      }
+
+      let seed = 1;
+      function draw() {
+        const character = CHARACTERS.find((c) => c.id === select.value);
+        const player = new Player();
+        applyCharacterStats(player, characterStats(character));
+        const build = { player, weapons: [], passiveLevels: new Map() };
+        const defs = startWeaponChoices(character, WEAPON_LIST, new Rng(seed));
+        for (const [overlay, variant] of overlays) {
+          const cards = defs.map((def) => {
+            const fav = def === character.weapon;
+            const choice = {
+              kind: 'newWeapon',
+              def,
+              title: def.name,
+              description: '',
+              levelText: '',
+            };
+            return {
+              ...choice,
+              ...describeChoice(choice, build),
+              // Pas de crans ni d'emplacement : c'est la 1re arme, niveau 1
+              level: undefined,
+              maxLevel: undefined,
+              scope: describeChoice(choice, build).scope.split(' · emplacement')[0],
+              kind: variant === 'a' && fav ? 'startFavorite' : 'startWeapon',
+              iconId: def.id,
+              reason: variant === 'b' && fav ? '★ Arme de prédilection' : undefined,
+            };
+          });
+          overlay.show(0, cards, 'CHOISIS TON ARME', character.name);
+          overlay.hideReroll();
+        }
+      }
+      select.addEventListener('change', draw);
+      document.getElementById('redraw').addEventListener('click', () => {
+        seed++;
+        draw();
+      });
+      draw();
+    </script>
+  </body>
+</html>

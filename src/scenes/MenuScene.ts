@@ -2,6 +2,9 @@ import type { Input } from '../core/Input';
 import type { Scene } from '../core/Scene';
 import { CONTROLS } from '../data/controls';
 import { CHARACTERS, type CharacterDef } from '../data/characters';
+import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
+import { startWeaponChoices, startWeaponViews } from '../systems/startWeapons';
+import type { StartWeaponOverlay } from '../ui/StartWeaponOverlay';
 import {
   buyCharacter,
   buyWeapon,
@@ -74,8 +77,12 @@ export interface MenuSceneDeps {
    * débloqués, sans rien écrire dans le profil. Absent : faux.
    */
   unlockAll?: boolean;
-  /** Lance une partie avec ce perso : main.ts crée une GameScene neuve. */
-  onPlay: (character: CharacterDef) => void;
+  /** Écran du choix de l'arme de départ (après le perso) */
+  startWeaponOverlay: Pick<StartWeaponOverlay, 'show' | 'hide' | 'takeChoice' | 'takeBack'>;
+  /** Seed du tirage des armes de départ (aléatoire à part de celui des parties). Absent : l'heure. */
+  startWeaponSeed?: () => number;
+  /** Lance une partie avec ce perso et cette arme : main.ts crée une GameScene neuve. */
+  onPlay: (character: CharacterDef, weapon: WeaponDef) => void;
   /** Atlas des sprites, lu à chaque frame (il peut finir de charger après l'ouverture du menu) */
   sprites?: () => SpriteAtlas | null;
   /** Musique. Absente (tests) : menu muet. */
@@ -117,13 +124,16 @@ const CHARACTER_KEYS = [
   CONTROLS.choice8,
 ] as const;
 
-export type MenuScreen = 'main' | 'characters' | 'options' | 'profile' | 'shop';
+export type MenuScreen = 'main' | 'characters' | 'weapons' | 'options' | 'profile' | 'shop';
 
 /** Écran d'accueil, choix du perso, Options et Profil. Tout est en HTML : la scène lit les clics et les touches. */
 export class MenuScene implements Scene {
   private screen: MenuScreen = 'main';
   /** s depuis l'ouverture du menu (anime le fond) */
   private elapsed = 0;
+  /** Perso choisi et armes tirées pour lui (écran du choix de l'arme) */
+  private chosen: CharacterDef | null = null;
+  private weaponChoices: WeaponDef[] = [];
   /** Perso dont l'achat attend une confirmation (écran de choix), ou null */
   private pendingBuy: CharacterDef | null = null;
   /** Sol du fond, préparé une fois quand l'atlas est prêt ; motif et vignette créés au 1er dessin */
@@ -153,6 +163,7 @@ export class MenuScene implements Scene {
     this.deps.profileOverlay.hide();
     this.deps.characterOverlay.hide();
     this.deps.shopOverlay.hide();
+    this.deps.startWeaponOverlay.hide();
   }
 
   update(dt = 0): void {
@@ -165,6 +176,8 @@ export class MenuScene implements Scene {
         return this.updateMain();
       case 'characters':
         return this.updateCharacters();
+      case 'weapons':
+        return this.updateWeapons();
       case 'options':
         return this.updateOptions();
       case 'profile':
@@ -256,7 +269,7 @@ export class MenuScene implements Scene {
     }
     const character = index === null ? undefined : CHARACTERS[index];
     if (character && (this.deps.unlockAll === true || isCharacterUnlocked(character, profile))) {
-      this.deps.onPlay(character);
+      this.chooseWeapon(character);
     } else if (character) {
       const price = characterPrice(character, profile);
       if (price !== null && profile.gold >= price) {
@@ -265,6 +278,34 @@ export class MenuScene implements Scene {
       }
     } else if (characterOverlay.takeBack() || input.wasPressed(CONTROLS.back)) {
       this.open('main');
+    }
+  }
+
+  /** Tire les armes proposées au perso et ouvre leur écran. */
+  private chooseWeapon(character: CharacterDef): void {
+    const { profile, unlockAll } = this.deps;
+    const unlocked = WEAPON_LIST.filter(
+      (w) => unlockAll === true || isWeaponUnlocked(w.id, profile),
+    );
+    const seed = this.deps.startWeaponSeed?.() ?? Date.now() >>> 0;
+    this.chosen = character;
+    this.weaponChoices = startWeaponChoices(character, unlocked, new Rng(seed));
+    this.open('weapons');
+  }
+
+  /** Choix de l'arme : clic ou 1 à 4 lance la partie ; Retour ou Échap revient aux persos. */
+  private updateWeapons(): void {
+    const { input, startWeaponOverlay } = this.deps;
+    let index = startWeaponOverlay.takeChoice();
+    for (let k = 0; index === null && k < this.weaponChoices.length; k++) {
+      const keys = CHARACTER_KEYS[k];
+      if (keys && input.wasPressed(keys)) index = k;
+    }
+    const weapon = index === null ? undefined : this.weaponChoices[index];
+    if (weapon && this.chosen) {
+      this.deps.onPlay(this.chosen, weapon);
+    } else if (startWeaponOverlay.takeBack() || input.wasPressed(CONTROLS.back)) {
+      this.open('characters');
     }
   }
 
@@ -381,7 +422,13 @@ export class MenuScene implements Scene {
     profileOverlay.hide();
     characterOverlay.hide();
     shopOverlay.hide();
+    this.deps.startWeaponOverlay.hide();
     if (screen === 'main') menuOverlay.show();
+    else if (screen === 'weapons' && this.chosen)
+      this.deps.startWeaponOverlay.show(
+        startWeaponViews(this.chosen, this.weaponChoices),
+        this.chosen.name,
+      );
     else if (screen === 'shop') shopOverlay.show(this.deps.profile);
     else if (screen === 'characters')
       characterOverlay.show(CHARACTERS, this.deps.profile, this.deps.unlockAll);

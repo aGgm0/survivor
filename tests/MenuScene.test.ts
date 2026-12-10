@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { WeaponDef } from '../src/data/weapons';
 import { CHARACTERS, type CharacterDef } from '../src/data/characters';
 import { emptyProfile, type Profile } from '../src/data/profile';
 import { exportProfile, importProfile } from '../src/save/transfer';
@@ -31,6 +32,12 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     characterBack: false,
     /** Demande d'achat d'un perso affichée (id), réponse cliquée */
     askedBuy: null as string | null,
+    /** Écran du choix de l'arme : visible, cartes montrées, clic, Retour */
+    weaponsVisible: false,
+    weaponCards: [] as string[],
+    weaponClick: null as number | null,
+    weaponBack: false,
+    playedWeapon: null as WeaponDef | null,
     buyAnswer: null as 'buy' | 'cancel' | null,
     shopVisible: false,
     shopRefreshes: 0,
@@ -151,6 +158,24 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
         return a;
       },
     },
+    startWeaponOverlay: {
+      show: (views) => {
+        ui.weaponsVisible = true;
+        ui.weaponCards = views.map((v) => `${v.kind}:${v.iconId}`);
+      },
+      hide: () => (ui.weaponsVisible = false),
+      takeChoice: () => {
+        const c = ui.weaponClick;
+        ui.weaponClick = null;
+        return c;
+      },
+      takeBack: () => {
+        const b = ui.weaponBack;
+        ui.weaponBack = false;
+        return b;
+      },
+    },
+    startWeaponSeed: () => 7,
     shopOverlay: {
       show: () => (ui.shopVisible = true),
       hide: () => (ui.shopVisible = false),
@@ -166,9 +191,10 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     profile,
     onProfileChanged: () => ui.profileSaves++,
     onSettingsChanged: () => ui.saves++,
-    onPlay: (c) => {
+    onPlay: (c, w) => {
       ui.plays++;
       ui.played = c;
+      ui.playedWeapon = w;
     },
     assetsReady: () => ui.assetsReady,
     unlockAll,
@@ -247,18 +273,47 @@ describe('MenuScene — choix du perso', () => {
     return ctx;
   }
 
-  it('touche 1 ou clic : lance la partie avec ce perso, une seule fois', () => {
+  it('touche 1 ou clic sur un perso : choix de son arme ; puis touche ou clic : la partie, une fois', () => {
     const { scene, ui, press } = inCharacters();
+    press('Digit1');
+    expect(ui.plays).toBe(0);
+    expect(scene.currentScreen).toBe('weapons');
+    // 4 cartes, l'arme de prédilection (Trait) d'abord, avec son badge
+    expect(ui.weaponCards).toHaveLength(4);
+    expect(ui.weaponCards[0]).toBe('startFavorite:arcaneBolt');
     press('Digit1');
     expect(ui.plays).toBe(1);
     expect(ui.played).toBe(CHARACTERS[0]);
+    expect(ui.playedWeapon?.id).toBe('arcaneBolt');
 
     const other = inCharacters();
     other.ui.characterClick = 0;
     other.scene.update();
+    other.ui.weaponClick = 2;
+    other.scene.update();
     other.scene.update();
     expect(other.ui.plays).toBe(1);
+    expect(other.ui.playedWeapon?.id).toBe(other.ui.weaponCards[2]?.split(':')[1]);
+  });
+
+  it('choix de l’arme : seulement des armes débloquées ; Retour ou Échap revient aux persos', () => {
+    const { scene, ui, press } = inCharacters();
+    press('Digit1');
+    // Profil vide : les 4 armes de départ
+    expect(ui.weaponCards.map((c) => c.split(':')[1]).sort()).toEqual([
+      'arcaneBolt',
+      'burningAura',
+      'runicOrbs',
+      'sword',
+    ]);
+    press('Escape');
     expect(scene.currentScreen).toBe('characters');
+    expect(ui.weaponsVisible).toBe(false);
+    press('Digit1');
+    ui.weaponBack = true;
+    scene.update();
+    expect(scene.currentScreen).toBe('characters');
+    expect(ui.plays).toBe(0);
   });
 
   it('un perso verrouillé ne se lance pas', () => {
@@ -272,6 +327,7 @@ describe('MenuScene — choix du perso', () => {
     const profile = emptyProfile();
     const { ui, press } = inCharacters(profile, true);
     press('Digit8'); // Tempêtiste
+    press('Digit1');
     expect(ui.played?.id).toBe('stormcaller');
     expect(profile).toEqual(emptyProfile());
     expect(ui.profileSaves).toBe(0);
@@ -291,6 +347,7 @@ describe('MenuScene — choix du perso', () => {
     expect(profile.unlockedWeapons).toContain('bow');
     expect(ui.profileSaves).toBe(1);
     press('Digit5');
+    press('Digit1');
     expect(ui.played?.id).toBe('archer');
   });
 
@@ -309,12 +366,14 @@ describe('MenuScene — choix du perso', () => {
     expect(ui.profileSaves).toBe(0);
   });
 
-  it('un perso débloqué se lance avec son arme', () => {
+  it('un perso débloqué se lance ; sa 1re carte est son arme de prédilection', () => {
     const profile = emptyProfile();
     profile.unlockedCharacters.push('runist');
     const { ui, press } = inCharacters(profile);
     press('Digit3');
-    expect(ui.played?.weapon.id).toBe('runicOrbs');
+    press('Digit1');
+    expect(ui.played?.id).toBe('runist');
+    expect(ui.playedWeapon?.id).toBe('runicOrbs');
   });
 
   it('Retour ou Échap revient au menu principal', () => {

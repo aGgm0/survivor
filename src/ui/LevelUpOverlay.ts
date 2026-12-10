@@ -33,6 +33,9 @@ export interface ChoiceView {
 /** Étiquette et style de carte selon la sorte d'upgrade (voir UpgradeChoice). */
 const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css: string }>> = {
   newWeapon: { tag: 'Nouvelle arme', css: 'choice-weapon' },
+  // Arme de départ au choix (menu, 0.5) ; celle de prédilection du perso a son badge doré
+  startWeapon: { tag: 'Arme', css: 'choice-weapon' },
+  startFavorite: { tag: 'Prédilection', css: 'choice-weapon choice-favorite' },
   weaponLevel: { tag: 'Arme', css: 'choice-weapon' },
   passive: { tag: 'Passif', css: 'choice-passive' },
   mutation: { tag: 'Mutation', css: 'choice-mutation' },
