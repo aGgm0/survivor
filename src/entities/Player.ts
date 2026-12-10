@@ -52,6 +52,10 @@ export class Player {
   /** En plus, seulement pour les armes de ce type (bonus des persos, bloc B de la 0.5) */
   readonly typePenetration: Record<DamageType, number> = { physical: 0, magical: 0 };
 
+  /** Pendant un ulti (Rage) : dégâts en plus par type et vitesse de marche ×. Remis à 0 / 1 à sa fin */
+  readonly ultiTypeDamage: Record<DamageType, number> = { physical: 0, magical: 0 };
+  ultiSpeedMult = 1;
+
   /** Bonus du perso sur ses armes (dégâts par type, famille) : lu par Weapon.recompute */
   get characterBonus(): CharacterBonus | undefined {
     return this.base.bonus;
@@ -94,8 +98,8 @@ export class Player {
       this.facingX = this.dir.x;
       this.facingY = this.dir.y;
     }
-    this.vx = this.dir.x * this.speed;
-    this.vy = this.dir.y * this.speed;
+    this.vx = this.dir.x * this.speed * this.ultiSpeedMult;
+    this.vy = this.dir.y * this.speed * this.ultiSpeedMult;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
   }

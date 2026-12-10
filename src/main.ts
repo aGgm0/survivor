@@ -9,6 +9,7 @@ import { GameScene } from './scenes/GameScene';
 import { PauseOverlay } from './ui/PauseOverlay';
 import { EndOverlay } from './ui/EndOverlay';
 import { Hud } from './ui/Hud';
+import { UltiButton } from './ui/UltiButton';
 import { LevelUpOverlay } from './ui/LevelUpOverlay';
 import { MenuOverlay } from './ui/MenuOverlay';
 import { MenuScene } from './scenes/MenuScene';
@@ -188,6 +189,7 @@ const hud = new Hud({
   bossResist: getElement('hud-bossresist', HTMLDivElement),
   lowHp: getElement('hud-lowhp', HTMLDivElement),
 });
+const ultiButton = new UltiButton(getElement('hud-ulti', HTMLButtonElement));
 const game = new Game(renderer, debug, input);
 
 // Plein écran (touche F) : demandé pendant l'appui lui-même, sinon le navigateur refuse
@@ -389,6 +391,7 @@ function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWea
       onMenu: showMenu,
       onRunEnd,
       devPanel,
+      ultiButton,
       sprites,
       fx,
       effects,
@@ -405,6 +408,7 @@ function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWea
       sprite: CHARACTER_SPRITES[character.id],
       characterId: character.id,
       baseStats: characterStats(character),
+      ulti: character.ulti,
       // Lien de dev ?tout : toutes les armes au tirage
       lockedWeapons: UNLOCK_ALL ? new Set() : lockedWeaponIds(profile),
     },

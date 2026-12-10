@@ -36,6 +36,8 @@ export interface WeaponModifiers {
   readonly typePenetration?: Readonly<Record<DamageType, number>>;
   /** Bonus du perso : dégâts par type et bonus de famille (0.5). Absent = aucun */
   readonly characterBonus?: CharacterBonus | undefined;
+  /** Dégâts en plus par type pendant un ulti (Rage), additionnés comme le bonus du perso */
+  readonly ultiTypeDamage?: Readonly<Record<DamageType, number>>;
 }
 
 /** Bonus des niveaux additionnés : un seul objet réutilisé par tous les recalculs. */
@@ -368,7 +370,10 @@ export class Weapon {
       t.damage *
       (m?.damageMult ?? 1) *
       postDamage *
-      (mods.damageMult + (bonus?.typeDamage?.[def.damageType] ?? 0) + (family?.damage ?? 0)) *
+      (mods.damageMult +
+        (bonus?.typeDamage?.[def.damageType] ?? 0) +
+        (mods.ultiTypeDamage?.[def.damageType] ?? 0) +
+        (family?.damage ?? 0)) *
       WEAPON_DAMAGE_MULT *
       this.superDamageMult;
     this.knockback =

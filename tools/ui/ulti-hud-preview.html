@@ -1,0 +1,297 @@
+<!doctype html>
+<!--
+  Planche du bouton de l’ulti dans le HUD (0.5, bloc C, 2026-12-10). Variante C choisie.
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/ulti-hud-preview.html
+  Le vrai HUD (markup de index.html, vrai style.css) sur un fond de partie ; l'icône est provisoire
+  (celle de la Puissance : les icônes des ultis se choisiront sur une autre planche).
+  Pour chaque variante : jauge à 40 %, puis prête. Aucune touche écrite (décision du 2026-11-27).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ulti : bouton du HUD</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+        --k: 0.6;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .note {
+        font-family: var(--ui-font-text);
+        font-size: 24px;
+        color: var(--ui-tan);
+        margin: 0 0 8px;
+        max-width: 1200px;
+      }
+      .row {
+        display: flex;
+        gap: 16px;
+      }
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        background:
+          radial-gradient(circle at 50% 50%, transparent 40%, rgb(0 0 0 / 0.6)),
+          repeating-linear-gradient(0deg, #2a2620 0 31px, #221e19 31px 32px),
+          repeating-linear-gradient(90deg, #2a2620 0 31px, #221e19 31px 32px);
+      }
+      .stage #hud {
+        position: absolute;
+        inset: 0;
+      }
+      .stage .player {
+        position: absolute;
+        left: 624px;
+        top: 344px;
+        width: 32px;
+        height: 32px;
+        background: #6a7bd8;
+        outline: 2px solid #000;
+      }
+
+      /* -------------------------------------------------------------- commun */
+      .ulti {
+        position: absolute;
+        --fill: 0.4;
+      }
+      .ulti .icon {
+        width: 40px;
+        height: 40px;
+        image-rendering: pixelated;
+      }
+      .ulti.is-ready {
+        --fill: 1;
+      }
+      @keyframes ulti-pulse {
+        50% {
+          box-shadow: 0 0 0 4px var(--ui-gold);
+        }
+      }
+
+      /* A : rond en bas au centre, qui se remplit de bas en haut, contour doré qui bat une fois prêt */
+      .ulti-a {
+        left: calc(50% - 36px);
+        bottom: 20px;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        border: 4px solid #3a3328;
+        background: linear-gradient(
+          to top,
+          rgb(212 175 55 / 0.55) calc(var(--fill) * 100%),
+          rgb(0 0 0 / 0.55) calc(var(--fill) * 100%)
+        );
+        display: grid;
+        place-items: center;
+        outline: 2px solid #000;
+      }
+      .ulti-a:not(.is-ready) .icon {
+        filter: grayscale(0.7) brightness(0.7);
+      }
+      .ulti-a.is-ready {
+        border-color: var(--ui-gold);
+        animation: ulti-pulse 0.8s steps(2) infinite;
+      }
+
+      /* B : case du HUD (comme les armes) en bas au centre, barre de jauge dessous */
+      .ulti-b {
+        left: calc(50% - 32px);
+        bottom: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .ulti-b .slot {
+        width: 64px;
+        height: 64px;
+        display: grid;
+        place-items: center;
+      }
+      .ulti-b:not(.is-ready) .icon {
+        filter: grayscale(0.7) brightness(0.7);
+      }
+      .ulti-b .bar {
+        width: 84px;
+        height: 10px;
+        background: #000;
+        outline: 2px solid #3a3328;
+      }
+      .ulti-b .bar > div {
+        height: 100%;
+        width: calc(var(--fill) * 100%);
+        background: repeating-linear-gradient(90deg, var(--ui-gold) 0 6px, #b8932c 6px 8px);
+      }
+      .ulti-b.is-ready .slot {
+        animation: ulti-pulse 0.8s steps(2) infinite;
+      }
+
+      /* C : en bas à gauche, case + nom de l'ulti + jauge en crans (10 crans) */
+      .ulti-c {
+        left: 16px;
+        bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px 6px 6px;
+        background: rgb(0 0 0 / 0.45);
+        border-left: 4px solid var(--ui-gold-dark);
+      }
+      .ulti-c .slot {
+        width: 56px;
+        height: 56px;
+        display: grid;
+        place-items: center;
+      }
+      .ulti-c:not(.is-ready) .icon {
+        filter: grayscale(0.7) brightness(0.7);
+      }
+      .ulti-c .name {
+        font-size: 12px;
+        color: var(--ui-gold);
+      }
+      .ulti-c .pips {
+        display: flex;
+        gap: 2px;
+        margin-top: 6px;
+      }
+      .ulti-c .pips span {
+        width: 10px;
+        height: 10px;
+        background: #2a2520;
+        outline: 1px solid #000;
+      }
+      .ulti-c .pips span.on {
+        background: var(--ui-gold);
+      }
+      .ulti-c.is-ready {
+        border-left-color: var(--ui-gold);
+      }
+      .ulti-c.is-ready .slot {
+        animation: ulti-pulse 0.8s steps(2) infinite;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Ulti : bouton du HUD</h1>
+    <p class="note">
+      Le bouton se clique aussi (comme Espace). Jauge à 40 % à gauche, prête à droite. Icône
+      provisoire. Le joueur est au centre : rien ne doit gêner la lecture autour de lui.
+    </p>
+    <div id="screens"></div>
+
+    <script type="module">
+      import { iconElement } from '/src/ui/icons.ts';
+
+      const HUD = `
+        <div id="hud">
+          <div id="hud-xpbar"><div id="hud-xpfill" style="width: 45%"></div></div>
+          <div id="hud-level">Niv 12</div>
+          <div id="hud-hp"><div id="hud-hpfill" style="width: 70%"></div><span id="hud-hptext">98 / 140</span></div>
+          <div id="hud-inventory"><div id="hud-weapons" class="slots"></div><div id="hud-passives" class="slots"></div></div>
+          <div id="hud-timer">06:42</div>
+          <div id="hud-kills">812 kills</div>
+          <div id="hud-gold">37 or</div>
+        </div>`;
+
+      function ulti(variant, ready) {
+        const el = document.createElement('div');
+        el.className = `ulti ulti-${variant}` + (ready ? ' is-ready' : '');
+        el.title = 'Rage';
+        const icon = iconElement('power', 'Ul');
+        if (variant === 'a') {
+          el.append(icon);
+        } else if (variant === 'b') {
+          const slot = document.createElement('div');
+          slot.className = 'slot';
+          slot.append(icon);
+          const bar = document.createElement('div');
+          bar.className = 'bar';
+          bar.append(document.createElement('div'));
+          el.append(slot, bar);
+        } else {
+          const slot = document.createElement('div');
+          slot.className = 'slot';
+          slot.append(icon);
+          const text = document.createElement('div');
+          const name = document.createElement('div');
+          name.className = 'name';
+          name.textContent = ready ? 'Rage · prête' : 'Rage';
+          const pips = document.createElement('div');
+          pips.className = 'pips';
+          for (let i = 0; i < 10; i++) {
+            const p = document.createElement('span');
+            if (ready || i < 4) p.className = 'on';
+            pips.append(p);
+          }
+          text.append(name, pips);
+          el.append(slot, text);
+        }
+        return el;
+      }
+
+      const VARIANTS = [
+        ['a', 'A · Rond en bas au centre, qui se remplit ; contour doré qui bat une fois prêt'],
+        ['b', 'B · Case du HUD en bas au centre, barre de jauge dessous'],
+        ['c', 'C · En bas à gauche : case, nom de l’ulti, jauge en 10 crans'],
+      ];
+      for (const [variant, label] of VARIANTS) {
+        const h2 = document.createElement('h2');
+        h2.textContent = label;
+        const row = document.createElement('div');
+        row.className = 'row';
+        for (const ready of [false, true]) {
+          const frame = document.createElement('div');
+          frame.className = 'frame';
+          frame.innerHTML = `<div class="stage">${HUD}<div class="player"></div></div>`;
+          const stage = frame.querySelector('.stage');
+          stage.querySelector('#hud').append(ulti(variant, ready));
+          // Cases d'armes et de passifs remplies, comme en partie
+          for (const [id, list] of [
+            ['hud-weapons', ['throwingAxe', 'sword', 'bow']],
+            ['hud-passives', ['power', 'swiftness', 'vitality']],
+          ]) {
+            const box = stage.querySelector('#' + id);
+            for (const icon of list) {
+              const slot = document.createElement('div');
+              slot.className = 'slot';
+              slot.append(iconElement(icon, icon.slice(0, 2)));
+              box.append(slot);
+            }
+          }
+          row.append(frame);
+        }
+        document.getElementById('screens').append(h2, row);
+      }
+    </script>
+  </body>
+</html>

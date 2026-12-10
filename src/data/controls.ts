@@ -29,6 +29,8 @@ export const CONTROLS = {
   menu: ['KeyM', 'Semicolon'],
   /** Options depuis le menu pause (même touche en AZERTY et QWERTY) */
   options: ['KeyO'],
+  /** Ulti du perso (0.5) */
+  ulti: ['Space'],
   /** Plein écran (partout : menu, partie, pause) */
   fullscreen: ['KeyF'],
   // Choix au level up. Touches physiques : sur AZERTY, ce sont les touches & é " (sans Maj).

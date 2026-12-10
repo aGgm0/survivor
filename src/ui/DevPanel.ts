@@ -37,6 +37,8 @@ export type DevAction =
   | { readonly kind: 'killAll' }
   | { readonly kind: 'boss' }
   | { readonly kind: 'gold'; readonly amount: number }
+  /** Jauge de l'ulti pleine */
+  | { readonly kind: 'ultiFill' }
   /** index dans `stage.elites` du donjon (0 = 3:00, 1 = 7:00) */
   | { readonly kind: 'elite'; readonly index: number }
   /** id d'un type d'ennemi (ENEMY_TYPES) : un ennemi (ou un paquet) tout de suite */
@@ -205,6 +207,7 @@ export class DevPanel {
       this.button('Élite orange', { kind: 'elite', index: 0 }),
       this.button('Élite rouge', { kind: 'elite', index: 1 }),
       this.button('+100 or', { kind: 'gold', amount: 100 }),
+      this.button('Ulti prêt', { kind: 'ultiFill' }),
     );
     // Nouveaux ennemis de la 0.4 : pas encore dans les vagues, on les essaie d'ici.
     const preview = ENEMY_TYPE_LIST.filter((t) => t.preview);

@@ -2,6 +2,7 @@
 // Les persos verrouillés se débloquent par un défi fait avec leur arme, ramassée en partie.
 
 import { PLAYER_BASE, type CharacterBonus, type PlayerBaseStats } from './player';
+import { ULTIS, type UltiDef } from './ultis';
 import { WEAPONS, type WeaponDef } from './weapons';
 
 export interface CharacterDef {
@@ -11,6 +12,8 @@ export interface CharacterDef {
   readonly weapon: WeaponDef;
   /** Stats de base (PV, vitesse, résistances...). Absent : celles de PLAYER_BASE */
   readonly stats?: PlayerBaseStats;
+  /** Ulti (Espace), voir data/ultis.ts */
+  readonly ulti: UltiDef;
 }
 
 /**
@@ -30,6 +33,7 @@ function perso(
 export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'arcanist',
+    ulti: ULTIS.arcaneBarrage,
     name: 'Arcaniste',
     weapon: WEAPONS.arcaneBolt,
     stats: perso(100, 200, 0, 10, {
@@ -39,6 +43,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: 'pyromancer',
+    ulti: ULTIS.solarNova,
     name: 'Pyromancien',
     weapon: WEAPONS.burningAura,
     stats: perso(115, 190, 0, 20, {
@@ -48,6 +53,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: 'runist',
+    ulti: ULTIS.runicRampart,
     name: 'Runiste',
     weapon: WEAPONS.runicOrbs,
     stats: perso(90, 210, 0, 15, {
@@ -57,6 +63,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: 'bladeMage',
+    ulti: ULTIS.bladeDance,
     name: 'Lame-mage',
     weapon: WEAPONS.sword,
     stats: perso(130, 195, 20, 10, {
@@ -67,6 +74,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   // 0.3.5 : un perso par arme du bloc C (validé le 2026-11-25, chiffres à ajuster en jouant).
   {
     id: 'archer',
+    ulti: ULTIS.arrowSky,
     name: 'Archère',
     weapon: WEAPONS.bow,
     stats: perso(85, 220, 0, 0, {
@@ -76,6 +84,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: 'berserker',
+    ulti: ULTIS.rage,
     name: 'Berserker',
     weapon: WEAPONS.throwingAxe,
     stats: perso(140, 185, 20, 0, {
@@ -85,6 +94,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: 'trapper',
+    ulti: ULTIS.minefield,
     name: 'Piégeuse',
     weapon: WEAPONS.caltrops,
     stats: perso(100, 215, 10, 10, {
@@ -94,6 +104,7 @@ export const CHARACTERS: readonly CharacterDef[] = [
   },
   {
     id: 'stormcaller',
+    ulti: ULTIS.judgement,
     name: 'Tempêtiste',
     weapon: WEAPONS.chainLightning,
     stats: perso(90, 205, 0, 20, {

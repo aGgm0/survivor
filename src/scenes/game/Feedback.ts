@@ -217,6 +217,13 @@ export class Feedback implements RunEvents {
     this.shake('mineBlast');
   }
 
+  /** Ulti lancé (Rage du Berserker) : rugissement, secousse, anneau d'étincelles rouges */
+  ultiCast(x: number, y: number): void {
+    this.sound('champion-roar');
+    this.shake('bossCharge');
+    this.deps.particles.burst(x, y, PARTICLES.levelUp, '#e2503a', PARTICLES.levelUp.count, true);
+  }
+
   beastRage(): void {
     this.sound('beast-roar');
     this.shake('bossCharge');

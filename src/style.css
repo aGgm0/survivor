@@ -3261,3 +3261,88 @@ button.profile-weapon:focus-visible {
   background: var(--ui-gold);
   color: #1a140c;
 }
+
+/*
+ * Ulti (0.5, bloc C) : en bas à gauche, case + nom + jauge en 10 crans (variante C de
+ * tools/ui/ulti-hud-preview.html). Cliquable comme Espace.
+ */
+#hud-ulti {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  font-family: var(--ui-font);
+  text-align: left;
+  color: inherit;
+  background: rgb(0 0 0 / 0.45);
+  border: none;
+  border-left: 4px solid var(--ui-gold-dark);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#hud-ulti[hidden] {
+  display: none;
+}
+
+#hud-ulti .ulti-slot {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+}
+
+#hud-ulti:not(.is-ready) .ulti-slot .icon {
+  filter: grayscale(0.7) brightness(0.7);
+}
+
+#hud-ulti .ulti-name {
+  font-size: 12px;
+  color: var(--ui-gold);
+}
+
+#hud-ulti .ulti-pips {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+#hud-ulti .ulti-pips span {
+  width: 10px;
+  height: 10px;
+  background: #2a2520;
+  outline: 1px solid #000;
+}
+
+#hud-ulti .ulti-pips span.on {
+  background: var(--ui-gold);
+}
+
+#hud-ulti.is-ready {
+  border-left-color: var(--ui-gold);
+}
+
+#hud-ulti.is-ready .ulti-slot {
+  animation: ulti-pulse 0.8s steps(2) infinite;
+}
+
+/* Ulti en cours : la case reste allumée */
+#hud-ulti.is-active .ulti-slot .icon {
+  filter: none;
+}
+
+@keyframes ulti-pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--ui-gold);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud-ulti.is-ready .ulti-slot {
+    animation: none;
+    box-shadow: 0 0 0 4px var(--ui-gold);
+  }
+}

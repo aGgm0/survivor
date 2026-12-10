@@ -59,7 +59,14 @@ export function runSim(
   const scene = new GameScene(
     deps,
     seed,
-    character ? { startWeapon: character.weapon, baseStats: characterStats(character) } : {},
+    character
+      ? {
+          startWeapon: character.weapon,
+          baseStats: characterStats(character),
+          ulti: character.ulti,
+          autoUlti: true,
+        }
+      : {},
   );
   scene.enter();
   if (forced) {

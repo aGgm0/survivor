@@ -3,11 +3,14 @@ import type { DebugOverlay } from '../core/DebugOverlay';
 import type { Input } from '../core/Input';
 import { Rng } from '../core/math';
 import { Pool } from '../core/Pool';
+import type { UltiDef } from '../data/ultis';
+import { UltiState } from '../systems/UltiState';
+import type { UltiButton } from '../ui/UltiButton';
 import type { Scene } from '../core/Scene';
 import type { SpriteAtlas } from '../core/SpriteAtlas';
 import type { EffectSheet } from '../core/EffectSheet';
 import { weaponIconId, type EffectName, type SpriteDef } from '../data/sprites';
-import { CONTACT_HIT_COOLDOWN } from '../data/combat';
+import { CONTACT_HIT_COOLDOWN, DAMAGE_TYPES } from '../data/combat';
 import {
   LOW_HP,
   PARTICLES,
@@ -157,6 +160,8 @@ export interface GameSceneDeps {
   onRunEnd: (report: RunReport) => void;
   /** Menu de test (F2), seulement en dev : absent du build et des tests qui n'en ont pas besoin. */
   devPanel?: Pick<DevPanel, 'setVisible' | 'takeActions' | 'refresh'>;
+  /** Bouton de l'ulti du HUD. Absent (tests, bot) : seulement Espace. */
+  ultiButton?: Pick<UltiButton, 'set' | 'takeClick'>;
   /** Atlas des sprites. Absent (pas encore chargé, tests) : on dessine des formes simples. */
   sprites?: SpriteAtlas | null;
   /** Atlas des effets (gemmes, projectiles, orbes). Absent : formes simples. */
@@ -272,6 +277,13 @@ export class GameScene implements Scene, Build {
   /** Mode sans fin lancé depuis l'écran de victoire */
   /** Menu de test ouvert (F2) */
   private devOpen = false;
+  /** Ulti du perso : jauge, durée (systems/UltiState.ts) */
+  readonly ulti: UltiState;
+  private readonly autoUlti: boolean;
+  /** Kills déjà comptés dans la jauge de l'ulti */
+  private ultiKills = 0;
+  /** Effets de l'ulti en cours appliqués au joueur (à retirer à sa fin) */
+  private ultiApplied = false;
   /** Armes jamais proposées au level up (pas débloquées dans le profil) ; lu par availableUpgrades */
   readonly lockedWeapons: ReadonlySet<string>;
   /** Menu de test : le joueur ne prend plus de dégâts */
@@ -303,6 +315,10 @@ export class GameScene implements Scene, Build {
       shopRanks?: Readonly<Record<string, number>>;
       /** Stats de base du perso choisi (PLAYER_BASE par défaut) */
       baseStats?: PlayerBaseStats;
+      /** Ulti du perso choisi (aucun par défaut) */
+      ulti?: UltiDef;
+      /** Bot : lance l'ulti dès que sa jauge est pleine */
+      autoUlti?: boolean;
       /** Armes que le profil n'a pas débloquées : jamais proposées au level up (aucune par défaut) */
       lockedWeapons?: ReadonlySet<string>;
     } = {},
@@ -311,6 +327,8 @@ export class GameScene implements Scene, Build {
     if (options.sprite) this.player.sprite = options.sprite;
     this.characterId = options.characterId ?? '';
     this.lockedWeapons = options.lockedWeapons ?? new Set();
+    this.ulti = new UltiState(options.ulti ?? null);
+    this.autoUlti = options.autoUlti ?? false;
     // Stats de base du perso, puis bonus de boutique par-dessus (sans emplacement de passif).
     if (options.baseStats) applyCharacterStats(this.player, options.baseStats);
     this.shopRanks = options.shopRanks ?? {};
@@ -588,6 +606,8 @@ export class GameScene implements Scene, Build {
       return;
     }
 
+    this.updateUlti(dt);
+
     const axisX = Number(input.isDown(CONTROLS.right)) - Number(input.isDown(CONTROLS.left));
     const axisY = Number(input.isDown(CONTROLS.down)) - Number(input.isDown(CONTROLS.up));
     this.player.update(dt, axisX, axisY);
@@ -819,6 +839,43 @@ export class GameScene implements Scene, Build {
     }
   }
 
+  /**
+   * Ulti : la jauge se remplit (temps et kills), Espace / le bouton / le bot le lance, ses effets
+   * sont retirés à sa fin. Temps de partie `elapsed` (le duel compte : l'ulti y est permis).
+   */
+  private updateUlti(dt: number): void {
+    const now = this.elapsed;
+    if (this.ultiApplied && !this.ulti.isActive(now)) this.endUlti();
+    this.ulti.charge(dt, this.killCount - this.ultiKills, now);
+    this.ultiKills = this.killCount;
+    const clicked = this.deps.ultiButton?.takeClick() ?? false;
+    const asked = clicked || this.deps.input.wasPressed(CONTROLS.ulti) || this.autoUlti;
+    if (asked && this.ulti.cast(now)) this.startUlti();
+  }
+
+  private startUlti(): void {
+    const effect = this.ulti.def?.effect;
+    if (!effect) return;
+    switch (effect.kind) {
+      case 'rage':
+        for (const type of DAMAGE_TYPES) {
+          this.player.ultiTypeDamage[type] = effect.typeDamage[type] ?? 0;
+        }
+        this.player.ultiSpeedMult = 1 + effect.speed;
+        this.recomputeWeapons();
+        break;
+    }
+    this.ultiApplied = true;
+    this.feedback.ultiCast(this.player.x, this.player.y);
+  }
+
+  private endUlti(): void {
+    for (const type of DAMAGE_TYPES) this.player.ultiTypeDamage[type] = 0;
+    this.player.ultiSpeedMult = 1;
+    this.recomputeWeapons();
+    this.ultiApplied = false;
+  }
+
   /** Après un changement de niveau d'arme ou de passif : recalcule les stats de chaque arme. */
   private recomputeWeapons(): void {
     for (const weapon of this.weapons) weapon.recompute(this.player);
@@ -873,7 +930,8 @@ export class GameScene implements Scene, Build {
       (bonus && bonusGem ? bonusGem.xpMult : 1) *
       this.killEnchants.xpMult(e.killedBy);
     // Vampirisme : quelques PV par kill de l'arme enchantée, plafonnés par seconde
-    const stolen = this.killEnchants.lifesteal(e.killedBy, this.elapsed);
+    const stolen =
+      this.killEnchants.lifesteal(e.killedBy, this.elapsed) + this.ulti.healForKill(this.elapsed);
     if (stolen > 0) this.player.heal(stolen);
     // Pas de gemme vide (le Champion ne rapporte pas d'XP : sa récompense est la super mutation)
     if (xp > 0) {
@@ -1309,6 +1367,12 @@ export class GameScene implements Scene, Build {
     this.deps.hud.setKills(this.killCount);
     this.deps.hud.setGold(this.gold);
     this.deps.hud.setInventory(this.buildVersion, this.weapons, this.passiveLevels);
+    this.deps.ultiButton?.set(
+      this.ulti.def,
+      this.ulti.isActive(this.elapsed) ? 1 : this.ulti.fill,
+      this.ulti.ready(this.elapsed),
+      this.ulti.isActive(this.elapsed),
+    );
     this.renderBossHud();
     const hpRatio = this.player.hp / this.player.maxHp;
     this.deps.hud.setLowHp(
@@ -1445,6 +1509,9 @@ export class GameScene implements Scene, Build {
         return;
       case 'gold':
         this.gold += action.amount;
+        return;
+      case 'ultiFill':
+        this.ulti.fill = 1;
         return;
       case 'elite':
         this.spawner.spawnElite(action.index, player.x, player.y, this.stageTime);
