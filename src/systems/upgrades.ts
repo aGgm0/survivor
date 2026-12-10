@@ -80,6 +80,8 @@ export interface Build {
   readonly passiveLevels: Map<string, number>;
   /** Or de la partie (carte « +10 or » quand tout est au maximum) */
   gold?: number;
+  /** Armes pas encore débloquées dans le profil : jamais proposées (absent : toutes) */
+  readonly lockedWeapons?: ReadonlySet<string>;
 }
 
 /**
@@ -124,6 +126,7 @@ export function availableUpgrades(build: Build, stageTime = Infinity): UpgradeCh
   if (build.weapons.length < MAX_WEAPONS) {
     for (const def of WEAPON_LIST) {
       if (build.weapons.some((w) => w.def === def)) continue; // déjà possédée
+      if (build.lockedWeapons?.has(def.id)) continue; // pas encore achetée
       options.push({
         kind: 'newWeapon',
         def,

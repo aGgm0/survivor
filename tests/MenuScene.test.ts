@@ -11,7 +11,7 @@ import type { OptionsAction } from '../src/ui/OptionsOverlay';
 import type { ShopAction } from '../src/ui/ShopOverlay';
 
 /** Faux menus et faux clavier : on simule un clic ou une touche, puis une update. */
-function newMenu(profile: Profile = emptyProfile()) {
+function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
   const pressed = new Set<string>();
   const settings: Settings = { ...DEFAULT_SETTINGS };
   const ui = {
@@ -29,6 +29,9 @@ function newMenu(profile: Profile = emptyProfile()) {
     charactersVisible: false,
     characterClick: null as number | null,
     characterBack: false,
+    /** Demande d'achat d'un perso affichée (id), réponse cliquée */
+    askedBuy: null as string | null,
+    buyAnswer: null as 'buy' | 'cancel' | null,
     shopVisible: false,
     shopRefreshes: 0,
     profileSaves: 0,
@@ -140,6 +143,13 @@ function newMenu(profile: Profile = emptyProfile()) {
         ui.characterBack = false;
         return b;
       },
+      askBuy: (c) => (ui.askedBuy = c.id),
+      closeConfirm: () => (ui.askedBuy = null),
+      takeAnswer: () => {
+        const a = ui.buyAnswer;
+        ui.buyAnswer = null;
+        return a;
+      },
     },
     shopOverlay: {
       show: () => (ui.shopVisible = true),
@@ -161,6 +171,7 @@ function newMenu(profile: Profile = emptyProfile()) {
       ui.played = c;
     },
     assetsReady: () => ui.assetsReady,
+    unlockAll,
   });
   const press = (code: string) => {
     pressed.add(code);
@@ -229,8 +240,8 @@ describe('MenuScene', () => {
 });
 
 describe('MenuScene — choix du perso', () => {
-  function inCharacters(profile?: Profile) {
-    const ctx = newMenu(profile);
+  function inCharacters(profile?: Profile, unlockAll = false) {
+    const ctx = newMenu(profile, unlockAll);
     ctx.ui.menuClick = 'play';
     ctx.scene.update();
     return ctx;
@@ -257,9 +268,50 @@ describe('MenuScene — choix du perso', () => {
     expect(ui.plays).toBe(0);
   });
 
+  it('lien de dev ?tout : un perso verrouillé se lance, sans toucher au profil', () => {
+    const profile = emptyProfile();
+    const { ui, press } = inCharacters(profile, true);
+    press('Digit8'); // Tempêtiste
+    expect(ui.played?.id).toBe('stormcaller');
+    expect(profile).toEqual(emptyProfile());
+    expect(ui.profileSaves).toBe(0);
+  });
+
+  it('perso verrouillé avec assez d’or : achat proposé ; Acheter le débloque et sauvegarde', () => {
+    const profile = emptyProfile();
+    profile.gold = 1000;
+    const { ui, press, scene } = inCharacters(profile);
+    press('Digit5'); // Archère : perso + Arc = 550 or
+    expect(ui.askedBuy).toBe('archer');
+    expect(ui.plays).toBe(0);
+    ui.buyAnswer = 'buy';
+    scene.update();
+    expect(profile.gold).toBe(450);
+    expect(profile.unlockedCharacters).toContain('archer');
+    expect(profile.unlockedWeapons).toContain('bow');
+    expect(ui.profileSaves).toBe(1);
+    press('Digit5');
+    expect(ui.played?.id).toBe('archer');
+  });
+
+  it('achat annulé (bouton ou Échap) : rien ne change ; trop cher : rien n’est proposé', () => {
+    const profile = emptyProfile();
+    profile.gold = 300;
+    const { ui, press } = inCharacters(profile);
+    press('Digit3'); // Runiste : 300 or
+    expect(ui.askedBuy).toBe('runist');
+    press('Escape');
+    expect(ui.askedBuy).toBeNull();
+    expect(ui.charactersVisible).toBe(true); // Échap ferme la question, pas l'écran
+    press('Digit5'); // Archère : 550, trop cher
+    expect(ui.askedBuy).toBeNull();
+    expect(profile.gold).toBe(300);
+    expect(ui.profileSaves).toBe(0);
+  });
+
   it('un perso débloqué se lance avec son arme', () => {
     const profile = emptyProfile();
-    profile.challenges.push('runistBoss');
+    profile.unlockedCharacters.push('runist');
     const { ui, press } = inCharacters(profile);
     press('Digit3');
     expect(ui.played?.weapon.id).toBe('runicOrbs');

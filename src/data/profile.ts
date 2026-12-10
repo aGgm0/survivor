@@ -2,6 +2,7 @@
 // Sa lecture sans confiance, son format versionné et ses copies de secours sont dans src/save/.
 
 import type { RunReport } from '../types/RunReport';
+import { STARTER_CHARACTER_ID, STARTER_WEAPON_IDS } from './unlocks';
 
 /** Parties gardées dans l'historique du Profil (les plus récentes) */
 export const HISTORY_SIZE = 5;
@@ -98,8 +99,10 @@ export interface Profile {
   gold: number;
   /** Rangs achetés à la boutique, par id de bonus (voir data/shop.ts) */
   shop: Record<string, number>;
-  /** Défis tout-ou-rien déjà réussis (ex. boss tué avec une arme), par id */
-  challenges: string[];
+  /** Persos débloqués (achetés, ou le perso de départ), par id ; voir data/unlocks.ts */
+  unlockedCharacters: string[];
+  /** Armes débloquées : les seules proposées au level up ; voir data/unlocks.ts */
+  unlockedWeapons: string[];
   /** Dernières parties terminées, la plus récente en premier (HISTORY_SIZE au plus) */
   history: HistoryEntry[];
 }
@@ -113,7 +116,8 @@ export function emptyProfile(): Profile {
     totalKills: 0,
     bestLevel: 0,
     weapons: {},
-    challenges: [],
+    unlockedCharacters: [STARTER_CHARACTER_ID],
+    unlockedWeapons: [...STARTER_WEAPON_IDS],
     gold: 0,
     shop: {},
     history: [],
@@ -132,9 +136,6 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
   profile.totalKills += report.kills;
   profile.gold += report.gold;
   profile.bestLevel = Math.max(profile.bestLevel, report.level);
-  for (const id of report.challenges) {
-    if (!profile.challenges.includes(id)) profile.challenges.push(id);
-  }
   for (const w of report.weapons) {
     const stats = (profile.weapons[w.id] ??= {
       runs: 0,

@@ -189,9 +189,8 @@ describe('Épée — mutations', () => {
 });
 
 describe('Lame-mage', () => {
-  it('perso de l’Épée, débloqué à 3 000 kills cumulés avec elle', () => {
+  it('perso de l’Épée', () => {
     const mage = CHARACTERS.find((c) => c.id === 'bladeMage');
     expect(mage?.weapon).toBe(SWORD);
-    expect(mage?.challenge).toEqual({ kind: 'weaponKills', weaponId: 'sword', count: 3000 });
   });
 });

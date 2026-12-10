@@ -33,7 +33,6 @@ export class EndOverlay {
     private readonly titleEl: HTMLElement,
     private readonly infoEl: HTMLElement,
     private readonly meterEl: HTMLElement,
-    private readonly unlocksEl: HTMLElement,
     private readonly buttons: Readonly<Record<EndAction, HTMLButtonElement>>,
   ) {
     buttons.continue.addEventListener('click', () => (this.action = 'continue'));
@@ -49,15 +48,10 @@ export class EndOverlay {
   }
 
   /** `canContinue` : écran de victoire d'où l'on peut lancer le mode sans fin (touche C). */
-  show(report: RunReport, canContinue = false, unlocks: readonly string[] = []): void {
+  show(report: RunReport, canContinue = false): void {
     // Un clic d'un écran de fin précédent ne doit pas resservir.
     this.action = null;
     this.buttons.continue.hidden = !canContinue;
-    this.unlocksEl.hidden = unlocks.length === 0;
-    // Annonce des persos débloqués par cette partie (une ligne par perso).
-    this.unlocksEl.textContent = unlocks
-      .map((name) => `Nouveau perso débloqué : ${name} !`)
-      .join('\n');
     this.el.classList.toggle('overlay-victory', report.victory);
     this.el.classList.toggle('overlay-death', !report.victory);
     this.titleEl.textContent = report.endless ? 'SANS FIN' : report.victory ? 'VICTOIRE' : 'MORT';

@@ -1,28 +1,8 @@
 // Persos de départ (voir CLAUDE.md § 5.9). Pour l'instant, un perso = son arme de départ.
 // Les persos verrouillés se débloquent par un défi fait avec leur arme, ramassée en partie.
 
-import type { RunReport } from '../types/RunReport';
-import { recordRun, type Profile } from './profile';
-import { PLAYER_BASE, type PlayerBaseStats } from './player';
+import { PLAYER_BASE, type CharacterBonus, type PlayerBaseStats } from './player';
 import { WEAPONS, type WeaponDef } from './weapons';
-
-/** Comment se débloque un perso. */
-export type Challenge =
-  /** Disponible dès le début */
-  | { readonly kind: 'none' }
-  /** `count` kills avec cette arme, cumulés sur toutes les parties terminées (profil) */
-  | { readonly kind: 'weaponKills'; readonly weaponId: string; readonly count: number }
-  /**
-   * Tuer le boss n° `bossIndex` du niveau (`stage.bosses`, data/stages.ts) en ayant cette arme au niveau `minLevel` ou plus.
-   * Réussi pendant une partie, puis gardé dans le profil (`challenges`).
-   */
-  | {
-      readonly kind: 'bossWithWeapon';
-      readonly id: string;
-      readonly bossIndex: number;
-      readonly weaponId: string;
-      readonly minLevel: number;
-    };
 
 export interface CharacterDef {
   readonly id: string;
@@ -31,9 +11,20 @@ export interface CharacterDef {
   readonly weapon: WeaponDef;
   /** Stats de base (PV, vitesse, résistances...). Absent : celles de PLAYER_BASE */
   readonly stats?: PlayerBaseStats;
-  readonly challenge: Challenge;
-  /** Texte du défi affiché sur la carte quand le perso est verrouillé */
-  readonly challengeText: string;
+}
+
+/**
+ * Stats d'un perso (0.5, fiche validée le 2026-12-10, chiffres à régler en jouant) : PV, vitesse,
+ * résistances physique / magique et bonus ; ramassage et régénération comme PLAYER_BASE.
+ */
+function perso(
+  maxHp: number,
+  speed: number,
+  physicalResist: number,
+  magicalResist: number,
+  bonus: CharacterBonus,
+): PlayerBaseStats {
+  return { ...PLAYER_BASE, maxHp, speed, physicalResist, magicalResist, bonus };
 }
 
 export const CHARACTERS: readonly CharacterDef[] = [
@@ -41,70 +32,74 @@ export const CHARACTERS: readonly CharacterDef[] = [
     id: 'arcanist',
     name: 'Arcaniste',
     weapon: WEAPONS.arcaneBolt,
-    challenge: { kind: 'none' },
-    challengeText: '',
+    stats: perso(100, 200, 0, 10, {
+      typeDamage: { magical: 0.1 },
+      family: { family: 'projectile', speed: 0.2 },
+    }),
   },
   {
     id: 'pyromancer',
     name: 'Pyromancien',
     weapon: WEAPONS.burningAura,
-    challenge: { kind: 'weaponKills', weaponId: WEAPONS.burningAura.id, count: 5000 },
-    challengeText: '5\u00a0000 kills avec l’Aura ardente (toutes parties confondues)',
+    stats: perso(115, 190, 0, 20, {
+      typeDamage: { magical: 0.1 },
+      family: { family: 'zone', size: 0.15 },
+    }),
   },
   {
     id: 'runist',
     name: 'Runiste',
     weapon: WEAPONS.runicOrbs,
-    challenge: {
-      kind: 'bossWithWeapon',
-      id: 'runistBoss',
-      bossIndex: 1, // boss de 9:00
-      weaponId: WEAPONS.runicOrbs.id,
-      minLevel: 5,
-    },
-    challengeText: 'Tuer le boss de 9:00 avec les Orbes runiques au niveau 5',
+    stats: perso(90, 210, 0, 15, {
+      typePenetration: { magical: 10 },
+      family: { family: 'orbit', damage: 0.1, speed: 0.15 },
+    }),
   },
   {
     id: 'bladeMage',
     name: 'Lame-mage',
     weapon: WEAPONS.sword,
-    challenge: { kind: 'weaponKills', weaponId: WEAPONS.sword.id, count: 3000 },
-    challengeText: '3\u00a0000 kills avec l’Épée (toutes parties confondues)',
+    stats: perso(130, 195, 20, 10, {
+      typeDamage: { physical: 0.1 },
+      family: { family: 'melee', size: 0.15 },
+    }),
   },
   // 0.3.5 : un perso par arme du bloc C (validé le 2026-11-25, chiffres à ajuster en jouant).
   {
     id: 'archer',
     name: 'Archère',
     weapon: WEAPONS.bow,
-    challenge: { kind: 'weaponKills', weaponId: WEAPONS.bow.id, count: 3000 },
-    challengeText: '3\u00a0000 kills avec l’Arc (toutes parties confondues)',
+    stats: perso(85, 220, 0, 0, {
+      typePenetration: { physical: 10 },
+      family: { family: 'projectile', cooldown: 0.1 },
+    }),
   },
   {
     id: 'berserker',
     name: 'Berserker',
     weapon: WEAPONS.throwingAxe,
-    challenge: {
-      kind: 'bossWithWeapon',
-      id: 'berserkerBoss',
-      bossIndex: 0, // boss de 5:00
-      weaponId: WEAPONS.throwingAxe.id,
-      minLevel: 5,
-    },
-    challengeText: 'Tuer le boss de 5:00 avec la Hache de lancer au niveau 5',
+    stats: perso(140, 185, 20, 0, {
+      typeDamage: { physical: 0.1 },
+      family: { family: 'projectile', knockback: 0.25 },
+    }),
   },
   {
     id: 'trapper',
     name: 'Piégeuse',
     weapon: WEAPONS.caltrops,
-    challenge: { kind: 'weaponKills', weaponId: WEAPONS.caltrops.id, count: 4000 },
-    challengeText: '4\u00a0000 kills avec les Chausse-trapes (toutes parties confondues)',
+    stats: perso(100, 215, 10, 10, {
+      typeDamage: { physical: 0.05 },
+      family: { family: 'zone', cooldown: 0.12 },
+    }),
   },
   {
     id: 'stormcaller',
     name: 'Tempêtiste',
     weapon: WEAPONS.chainLightning,
-    challenge: { kind: 'weaponKills', weaponId: WEAPONS.chainLightning.id, count: 5000 },
-    challengeText: '5\u00a0000 kills avec l’Éclair en chaîne (toutes parties confondues)',
+    stats: perso(90, 205, 0, 20, {
+      typeDamage: { magical: 0.1 },
+      family: { family: 'chain', jumps: 1 },
+    }),
   },
 ];
 
@@ -113,42 +108,5 @@ export function characterStats(character: CharacterDef): PlayerBaseStats {
   return character.stats ?? PLAYER_BASE;
 }
 
-/** Perso par défaut (toujours débloqué). */
+/** Perso par défaut (toujours débloqué : STARTER_CHARACTER_ID, data/unlocks.ts). */
 export const DEFAULT_CHARACTER = CHARACTERS[0] as CharacterDef;
-
-/** Progression d'un défi chiffré (kills), ou null pour un défi tout-ou-rien. */
-export function challengeProgress(
-  character: CharacterDef,
-  profile: Readonly<Profile>,
-): { readonly current: number; readonly target: number } | null {
-  const c = character.challenge;
-  if (c.kind !== 'weaponKills') return null;
-  return { current: profile.weapons[c.weaponId]?.kills ?? 0, target: c.count };
-}
-
-export function isUnlocked(character: CharacterDef, profile: Readonly<Profile>): boolean {
-  const c = character.challenge;
-  switch (c.kind) {
-    case 'none':
-      return true;
-    case 'weaponKills':
-      return (profile.weapons[c.weaponId]?.kills ?? 0) >= c.count;
-    case 'bossWithWeapon':
-      return profile.challenges.includes(c.id);
-  }
-}
-
-/** Défis « boss tué avec une arme » : la partie les vérifie à chaque mort de boss. */
-export const BOSS_CHALLENGES = CHARACTERS.flatMap((c) =>
-  c.challenge.kind === 'bossWithWeapon' ? [c.challenge] : [],
-);
-
-/**
- * Persos que cette partie débloquerait une fois ajoutée au profil. Calculé sur une COPIE :
- * l'écran de fin l'annonce tout de suite, même si la partie n'est enregistrée qu'en quittant
- * l'écran (victoire, voir le mode sans fin).
- */
-export function newUnlocks(profile: Readonly<Profile>, report: RunReport): CharacterDef[] {
-  const copy = recordRun(structuredClone(profile) as Profile, report);
-  return CHARACTERS.filter((c) => !isUnlocked(c, profile) && isUnlocked(c, copy));
-}

@@ -1,6 +1,7 @@
 import { Rng } from '../core/math';
 import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
+import type { CharacterBonus, FamilyBonus } from '../data/player';
 import type { EnchantDef } from '../data/enchantments';
 import {
   MAX_RAIN_ARROWS,
@@ -33,6 +34,8 @@ export interface WeaponModifiers {
   readonly penetration?: number;
   /** En plus, seulement pour les armes de ce type (bonus des persos). Absent = 0 */
   readonly typePenetration?: Readonly<Record<DamageType, number>>;
+  /** Bonus du perso : dégâts par type et bonus de famille (0.5). Absent = aucun */
+  readonly characterBonus?: CharacterBonus | undefined;
 }
 
 /** Bonus des niveaux additionnés : un seul objet réutilisé par tous les recalculs. */
@@ -347,6 +350,10 @@ export class Weapon {
       t.jumps += bonus.jumps ?? 0;
       t.duration += bonus.duration ?? 0;
     }
+    // Bonus de famille du perso (null si l'arme n'est pas de sa famille)
+    const bonus = mods.characterBonus;
+    const family: FamilyBonus | null = bonus?.family?.family === def.family ? bonus.family : null;
+    t.jumps += family?.jumps ?? 0;
     // Niveaux 7 et 8 (après la mutation) : bonus en % de dégâts et de taille
     let postDamage = 1;
     let postSize = 1;
@@ -361,10 +368,11 @@ export class Weapon {
       t.damage *
       (m?.damageMult ?? 1) *
       postDamage *
-      mods.damageMult *
+      (mods.damageMult + (bonus?.typeDamage?.[def.damageType] ?? 0) + (family?.damage ?? 0)) *
       WEAPON_DAMAGE_MULT *
       this.superDamageMult;
-    this.knockback = def.knockback * (m?.knockbackMult ?? 1) * mods.knockbackMult;
+    this.knockback =
+      def.knockback * (m?.knockbackMult ?? 1) * (mods.knockbackMult + (family?.knockback ?? 0));
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.
     this.penetration =
       (def.penetration ?? 0) +
@@ -378,13 +386,15 @@ export class Weapon {
     const enchantSize = effect?.kind === 'giant' ? effect.sizeMult : 1;
     const enchantCooldown = effect?.kind === 'frenzy' ? effect.cooldownMult : 1;
     const sizeMult = postSize * enchantSize;
+    // Bonus de famille du perso : ajoutés aux passifs de même nature (Taille, Vélocité, Hâte)
     const sized =
-      sizeMult === 1 && enchantCooldown === 1
+      sizeMult === 1 && enchantCooldown === 1 && family === null
         ? mods
         : {
             ...mods,
-            sizeMult: (mods.sizeMult ?? 1) * sizeMult,
-            cooldownMult: mods.cooldownMult * enchantCooldown,
+            sizeMult: ((mods.sizeMult ?? 1) + (family?.size ?? 0)) * sizeMult,
+            projectileSpeedMult: (mods.projectileSpeedMult ?? 1) + (family?.speed ?? 0),
+            cooldownMult: (mods.cooldownMult - (family?.cooldown ?? 0)) * enchantCooldown,
           };
     behavior.applyStats(this, def, t, sized);
   }

@@ -429,6 +429,13 @@ export interface MutationDef {
   readonly thrust?: boolean;
 }
 
+/**
+ * Familles d'armes (0.5) : Projectiles (Trait, Arc, Hache), Zones (Aura, Chausse-trapes), Mêlée
+ * (Épée), Orbites (Orbes), Chaînes (Éclair). Un perso a un bonus sur toute une famille plutôt que
+ * sur une arme : avec l'arme de départ au choix, il sert dans plus de parties.
+ */
+export type WeaponFamily = 'projectile' | 'zone' | 'melee' | 'orbit' | 'chain';
+
 interface WeaponDefBase {
   readonly id: string;
   /** Nom affiché (écran d'upgrade, damage meter...) */
@@ -443,6 +450,8 @@ interface WeaponDefBase {
   readonly damage: number;
   /** Physique ou magique : chaque ennemi résiste plus ou moins à chacun */
   readonly damageType: DamageType;
+  /** Famille de l'arme : les persos ont un bonus sur une famille (CharacterBonus, data/player.ts) */
+  readonly family: WeaponFamily;
   /**
    * Retirée de la résistance de l'ennemi au type de l'arme (voir `resistReduction`). S'ajoute à
    * celle de la mutation et à celle du joueur. Absent = 0
@@ -607,6 +616,7 @@ export const WEAPONS = {
     kind: 'projectile',
     damageType: 'magical',
     id: 'arcaneBolt',
+    family: 'projectile',
     name: 'Trait arcanique',
     short: 'TA',
     description: "Tire sur l'ennemi le plus proche",
@@ -703,6 +713,7 @@ export const WEAPONS = {
     kind: 'projectile',
     damageType: 'physical',
     id: 'bow',
+    family: 'projectile',
     name: 'Arc',
     short: 'Ar',
     description: 'Flèche rapide vers l’ennemi le plus proche, qui en traverse 2',
@@ -799,6 +810,7 @@ export const WEAPONS = {
     kind: 'zone',
     damageType: 'physical',
     id: 'caltrops',
+    family: 'zone',
     name: 'Chausse-trapes',
     short: 'Ct',
     description:
@@ -893,6 +905,7 @@ export const WEAPONS = {
     kind: 'boomerang',
     damageType: 'physical',
     id: 'throwingAxe',
+    family: 'projectile',
     name: 'Hache de lancer',
     short: 'Ha',
     description:
@@ -973,6 +986,7 @@ export const WEAPONS = {
     kind: 'chain',
     damageType: 'magical',
     id: 'chainLightning',
+    family: 'chain',
     name: 'Éclair en chaîne',
     short: 'Éc',
     description: 'Frappe l’ennemi le plus proche puis saute sur 3 voisins (−15 % par saut)',
@@ -1041,6 +1055,7 @@ export const WEAPONS = {
     kind: 'aura',
     damageType: 'magical',
     id: 'burningAura',
+    family: 'zone',
     name: 'Aura ardente',
     short: 'AA',
     description: 'Brûle les ennemis autour de toi',
@@ -1125,6 +1140,7 @@ export const WEAPONS = {
     kind: 'orbit',
     damageType: 'magical',
     id: 'runicOrbs',
+    family: 'orbit',
     name: 'Orbes runiques',
     short: 'OR',
     description: 'Des orbes tournent autour de toi',
@@ -1221,6 +1237,7 @@ export const WEAPONS = {
     kind: 'melee',
     damageType: 'physical',
     id: 'sword',
+    family: 'melee',
     name: 'Épée',
     short: 'ÉP',
     description: 'Frappe en arc devant toi, dans la direction où tu marches',

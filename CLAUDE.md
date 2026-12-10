@@ -150,7 +150,7 @@ Se déplacer → les armes tirent seules → tuer des ennemis → ramasser l'XP
 | PV max | 100 | |
 | Vitesse | 200 px/s | |
 | Rayon de ramassage | 60 px | Augmentable via upgrade |
-| Armure | 0 | Réduction plate des dégâts |
+| Résistances physique / magique | selon le perso | A / (A + 100), comme les ennemis (l'armure plate est retirée depuis la 0.5) |
 | Régénération | 0,1 PV/s | `regen` dans `data/player.ts`, pas de régén en pause ni au level up |
 | Délai de coup par ennemi | 0,7 s | Pas d'invincibilité globale : chaque ennemi au contact frappe, puis attend 0,7 s (`data/combat.ts`) |
 
@@ -237,20 +237,16 @@ Les ennemis spawn **hors écran**, en cercle autour du joueur. Un ennemi resté 
 
 ### 5.9 Méta-progression
 
-**Persos de départ** (validé le 2026-11-11, fait) : au clic sur « Jouer », on choisit un perso (le choix est gardé pour « Rejouer »). Pour l'instant, un perso = **seulement son arme de départ** (mêmes stats pour tous). Les persos verrouillés se débloquent par un **défi** réussi avec leur arme ramassée en partie. Déblocages sauvegardés en `localStorage`.
+**Persos de départ** (validé le 2026-11-11, fait) : au clic sur « Jouer », on choisit un perso (le choix est gardé pour « Rejouer »). Un perso = son arme de départ et, depuis la 0.5, ses **stats et bonus** (PV, vitesse, résistances, bonus de type et de famille d'armes : tableau dans la roadmap, 0.5 bloc B). Depuis la 0.5, les persos et les armes verrouillés **s'achètent avec l'or** (les défis sont retirés) ; une arme verrouillée ne sort jamais au level up (`data/unlocks.ts`). Déblocages sauvegardés en `localStorage`.
 
-| Perso (nom provisoire) | Arme de départ | Déblocage (chiffres à ajuster en jouant) |
-|---|---|---|
-| Arcaniste | Trait arcanique | Disponible dès le début |
-| Pyromancien | Aura ardente | 5 000 kills avec l'Aura ardente, cumulés sur toutes les parties |
-| Runiste | Orbes runiques | Tuer le boss de 9:00 en ayant les Orbes runiques au niveau 5 |
-| Lame-mage | Épée | 3 000 kills avec l'Épée, cumulés sur toutes les parties |
-| Archère (0.3.5) | Arc | 3 000 kills avec l'Arc, cumulés |
-| Berserker (0.3.5) | Hache de lancer | Tuer le boss de 5:00 en ayant la Hache de lancer au niveau 5 |
-| Piégeuse (0.3.5) | Chausse-trapes | 4 000 kills avec les Chausse-trapes, cumulés |
-| Tempêtiste (0.3.5) | Éclair en chaîne | 5 000 kills avec l'Éclair en chaîne, cumulés |
+| Déblocage (prix à régler en jouant) | Prix |
+|---|---|
+| Arcaniste ; Trait arcanique, Aura ardente, Orbes runiques, Épée | Offerts dès le début |
+| Un perso | 300 or |
+| Une arme (Arc, Hache de lancer, Chausse-trapes, Éclair en chaîne) | 250 or, à l'onglet Armes de la Boutique |
+| Un perso dont l'arme est verrouillée (Archère, Berserker, Piégeuse, Tempêtiste) | 550 or, perso + arme |
+| Tout débloquer | 3 100 or |
 
-`[LATER]` Stats propres à chaque perso : armure physique et magique, bonus de dégâts physiques et magiques, vitesse... (suppose de classer les armes et les ennemis en physique / magique).
 
 **Or et mobilier** (validé le 2026-11-11) :
 - **Mobilier** : coffres immobiles (`chest_full_open_anim` du pack, qui s'ouvrent quand on les casse), cassés par n'importe quelle arme (10 PV) **ou en marchant dessus** ; la visée automatique (Trait, Arc, Estoc, Éclair…) les vise comme un ennemi (depuis le 2026-12-02). Un nouveau toutes les 15 s hors écran, 8 au maximum. Lâche **70 % or** (1 à 2 pièces, un peu plus en fin de partie) ou **30 % nourriture** (+20 PV), ramassés à l'aimant. **Boss tué = +12 or. Élite tué = +5 or et nourriture (sauf élites invoqués par un boss, et en sans fin). Basiques et rapides : 2 % de chances d'une pièce, tanks : 7,5 %** (`goldChance`, tirage séparé). Caisses : 1 à 2 pièces. Or −50 % le 2026-11-21 (622 or à 14:00). Les objets lâchés par un même ennemi sont écartés de 14 px. Ne compte ni comme kill, ni dans le damage meter.
@@ -672,21 +668,23 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 - [x] **Type des dégâts reçus** (2026-12-06) : `Player.takeHit(dégâts, type)`. Physique : contact, coup de corne, écrasement de l'Œil, impact du bond de la Bête de feu, pluie de lames et éventail du Champion (`EnemyShotDef.damageType`). Magique : boules du Chaman, regard, souffle et flammes au sol, explosion des Kamikazes. Armure plate retirée : `physicalResist` / `magicalResist` (`playerDamage`, A / (A + 100), 1 dégât au moins), 0 / 0 pour tous. Pénétration par type en plus du passif (`Player.typePenetration`, ajoutée seulement aux armes de ce type). Empreinte inchangée
 
 **Bloc B — Persos : stats et arme de départ au choix**
-- [ ] Stats et bonus des 8 persos (reco validée, chiffres à régler en jouant) : un **bonus de type** (sert toujours) et un **bonus de famille**. Familles : Projectiles (Trait, Arc, Hache), Zones (Aura, Chausse-trapes), Mêlée (Épée), Orbites (Orbes), Chaînes (Éclair) ; Mêlée, Orbites et Chaînes n'ont qu'une arme jusqu'à la 0.6
+- [x] Stats et bonus des 8 persos (fiche validée le 2026-12-10, « ok reco » ; chiffres à régler en jouant) : un **bonus de type** (sert toujours) et un **bonus de famille**. Familles (`family` dans data/weapons.ts) : Projectiles (Trait, Arc, Hache), Zones (Aura, Chausse-trapes), Mêlée (Épée), Orbites (Orbes), Chaînes (Éclair) ; Mêlée, Orbites et Chaînes n'ont qu'une arme jusqu'à la 0.6. Codé : `CharacterBonus` / `FamilyBonus` (data/player.ts), `stats` de chaque perso (data/characters.ts), appliqués par `Weapon.recompute` ; les % s'**ajoutent** aux passifs de même nature (dégâts à la Puissance, taille à la Taille, vitesse à la Vélocité, délai à la Hâte), la pénétration de type par `resetPlayerStats`. Ramassage et régénération inchangés. Empreinte mise à jour. Reste : la carte du perso (planche)
 
   | Perso | PV | Vitesse | Rés. P / M | Type | Famille |
   |---|---|---|---|---|---|
-  | Arcaniste | 100 | 200 | 0 / 10 | magie +10 % | Projectiles : vitesse +15 % |
+  | Arcaniste | 100 | 200 | 0 / 10 | magie +10 % | Projectiles : vitesse +20 % (+15 % prévu : trop faible pour le seul perso du début) |
   | Pyromancien | 115 | 190 | 0 / 20 | magie +10 % | Zones : taille +15 % |
   | Runiste | 90 | 210 | 0 / 15 | pén. magique +10 | Orbites : dégâts +10 %, rotation +15 % |
   | Lame-mage | 130 | 195 | 20 / 10 | physique +10 % | Mêlée : portée +15 % |
   | Archère | 85 | 220 | 0 / 0 | pén. physique +10 | Projectiles : délai −10 % |
   | Berserker | 140 | 185 | 20 / 0 | physique +10 % | Projectiles : recul +25 % |
-  | Piégeuse | 100 | 215 | 10 / 10 | physique +5 % | Zones : durée +25 % |
+  | Piégeuse | 100 | 215 | 10 / 10 | physique +5 % | Zones : délai −12 % (« durée +25 % » prévu : l'Aura n'a pas de durée) |
   | Tempêtiste | 90 | 205 | 0 / 20 | magie +10 % | Chaînes : +1 saut |
+- [x] **Déblocages à l'or** (fiche validée le 2026-12-10, « ok reco », demandé : « des golds pour débloquer les persos et les armes ») : défis retirés (`challenge`, `BOSS_CHALLENGES`, `newUnlocks`, bandeau « Nouveau perso débloqué » de l'écran de fin) ; Arcaniste et les 4 premières armes offerts, perso 300 or, arme 250 or, perso dont l'arme est verrouillée 550 or (les deux) ; une arme verrouillée ne sort jamais au level up (`lockedWeapons` de GameScene, `Build.lockedWeapons`) ; tests et bot : toutes les armes (empreinte inchangée). `data/unlocks.ts` (prix, `buyCharacter`, `buyWeapon`, `lockedWeaponIds`). **Sauvegarde v2** : `unlockedCharacters` / `unlockedWeapons` à la place de `challenges` ; migration v1 → v2 (`save/migrations.ts`, règles des défis de la 0.4 recopiées) : un défi réussi reste un perso débloqué, une arme déjà jouée reste débloquée, l'arme d'un perso débloqué aussi ; copie `.v1` gardée. Lien de dev **`?tout`** (http://localhost:5173/?tout) : tous les persos et toutes les armes, sans rien écrire dans le profil
+- [x] **Carte du perso** (variante C de la planche `tools/ui/character-card-preview.html`, choisie le 2026-12-10) : PV, vitesse, armure et résistance magique en colonne étroite à gauche (icônes), les 2 bonus en vert à droite (`characterBonusLines`), plus de phrase de l'arme ; perso verrouillé : silhouette, stats visibles, prix en bas (« 550 or · perso + arme ») ; clic = « Débloquer … pour … or ? » (Acheter / Annuler, Échap annule) ; trop cher : carte grisée. Or affiché sous le titre
+- [x] **Onglet Armes de la Boutique** (grille de 2 colonnes, choisie sur la même planche) : onglets Bonus / Armes, une case par arme (icône, type et famille, « Offerte », « Achetée » ou « 250 or »)
 - [x] **Couleurs des persos qui se ressemblent** (demandé et fait le 2026-12-06, « A partout » sur la planche `tools/sprites/hero-colors-preview.html`) : **Pyromancien** en robe rouge braise, **Runiste** en tunique violette, **Tempêtiste** à peau bleu orage ; Arcaniste, Archère et Piégeuse inchangés. Héros du pack 0x72 repeints couleur par couleur par `node tools/sprites/heroes.mjs` (atlas à part `sprites/heroes/`, chargé comme celui des monstres, le sprite du pack en secours : `fallback`) ; portraits de l'écran de choix et de l'historique lus dans la même image (`setPortrait`, classe `is-recolored`)
 - [ ] **Arme de départ au choix** : 4 cartes (look du level up), toujours l'arme de prédilection et au moins une de l'autre type ; aléatoire à part ; le bot prend l'arme de prédilection. Planche de l'écran
-- [ ] Défis de déblocage gardés tels quels (plus faciles avec le choix de l'arme ; à durcir en 0.7)
 
 **Bloc C — Ultis**
 - [ ] **Touche Espace** (+ bouton cliquable du HUD) ; jauge remplie **par le temps (90 s), accélérée par les kills** (0,1 s par kill, au plus 1 s par seconde : de 45 à 90 s) ; boss : dégâts ×0,25, gel ou étourdissement 1 s au plus. Planche du HUD
@@ -696,7 +694,7 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 - [ ] Toutes les stats de chaque arme et de chaque mutation **jouée au moins une fois**, et de chaque ennemi **déjà tué** (`enemyKills` par type dans le profil, qui donne aussi un compteur) ; le reste caché (silhouette, « ??? »). Chiffres lus dans `data/` (réutiliser `choiceDetails`). Migration : une sauvegarde 0.4 révèle les ennemis arrivés avant son meilleur temps. Planche des pages
 
 **Bloc E — ~30 déblocages** (peut sortir à part en 0.5.x) : écran « Déblocages » du Profil, chaque déblocage avec sa condition ; tableau détaillé à valider au début du bloc
-- [ ] 7 persos (existants) · 8 apparences (gagner avec le perso, variantes du pack 0x72) · 6 lignes de Boutique (relance de départ, régénération, résistances, recharge de l'ulti…) · 4 crans de difficulté (« Malédiction ») · 3 règles (Bannir, +1 relance, 4e carte au level up) · 2 à décider
+- [ ] ~~7 persos~~ (s'achètent à l'or depuis le bloc B) · 8 apparences (gagner avec le perso, variantes du pack 0x72) · 6 lignes de Boutique (relance de départ, régénération, résistances, recharge de l'ulti…) · 4 crans de difficulté (« Malédiction ») · 3 règles (Bannir, +1 relance, 4e carte au level up) · 2 à décider
 
 **Sortie**
 - [ ] Version 0.5.0 (`package.json`, `CHANGELOG.md`), zip testé sur itch, tag `v0.5.0`
@@ -1087,6 +1085,8 @@ Format : date — décision — raison.
 | 2026-12-06 | Icônes des enchantements et des super mutations : pack Raven, 2 dessinées maison, 1 repeinte ; pastille de l'enchantement à la place de la rune ; hache de la Guillotine = son icône | « ok reco » + choix de l'utilisateur (Élan 894, Frénésie à refaire → 1202, Brise-armure 873, Guillotine 1701, Zéro absolu 789, Ceinture 1145 en violet). Super mutation : sa propre icône plutôt que celle de la mutation, c'est le moment fort de la partie. Pastille : la rune disait « enchantée » sans dire lequel |
 | 2026-12-06 | Plan de la 0.5 : refactors (sauvegarde v2, stats du perso, type des dégâts ennemis), persos et arme de départ au choix, ultis (Espace, jauge au temps accélérée par les kills), bestiaire, déblocages | « ok reco ». Sauvegarde d'abord : chaque bloc ajoute des données au profil, une seule migration. Ulti manuel : c'est la seule décision active du jeu. Jauge au temps : par les kills seuls, l'ulti tournerait en boucle en fin de partie (centaines de kills par seconde). Résistances du joueur comme celles des ennemis : l'armure plate était à 0, rien ne change aujourd'hui |
 | 2026-12-06 | Pyromancien, Runiste et Tempêtiste repeints (robe rouge, tunique violette, peau bleue) dans un atlas à part, le sprite du pack en secours | « A partout » sur la planche. Les 3 paires (mages, elfes, hommes-lézards) ne se distinguaient que par une coiffure ou un détail. Le perso arrivé en second change, le premier garde l'apparence d'origine ; une couleur liée à son arme (feu, runes, orage) |
+| 2026-12-10 | Stats des 8 persos : PV, vitesse, résistances, bonus de type et de famille (fiche de la roadmap) ; Piégeuse délai −12 % des zones au lieu de « durée +25 % », Arcaniste vitesse +20 % au lieu de +15 % ; bonus additionnés aux passifs de même nature | « ok reco ». L'Aura n'a pas de durée : la Piégeuse n'aurait rien eu avec elle. +15 % de vitesse du Trait se voyait à peine, et l'Arcaniste est le seul perso du début. Additionnés plutôt que multipliés : un bonus de perso vaut un morceau de passif, il ne multiplie pas un build déjà monté |
+| 2026-12-10 | Déblocages à l'or : les défis des persos sont retirés ; perso 300 or, arme 250 or, 4 armes et l'Arcaniste offerts, armes verrouillées hors du tirage ; sauvegarde v2 avec migration (rien de perdu) | Demandé (« or seulement »). Les armes à acheter rendent la progression lisible : on sait ce qui manque et combien ça coûte. Migration : les règles des défis recopiées dans la migration, pour qu'elle ne change pas quand les données du jeu changeront. Tests et bot gardent toutes les armes : l'empreinte et les mesures d'équilibrage ne dépendent pas d'un profil |
 | 2026-12-06 | Calendrier des ennemis refait : un nouveau à la fois dès 2:00 (tank à 4:00, Blindé et Chargeur à 10:00), Chamans et Kamikazes par fenêtres d'une minute, rushs réduits ; revient sur « les 10 premières minutes ne changent pas » | « ok reco » + demandes de l'utilisateur. 0-10 min n'avait que 3 ennemis, puis tout arrivait entre 10:00 et 15:00. Fenêtres plutôt que présence continue : un tireur ou une bombe en permanence devient pénible (« relou »), par moments c'est un temps fort. Ennemis tanky plus tard : avant 4:00, on a souvent une seule arme |
 | 2026-12-04 | Œil renforcé : 45 000 PV, vitesse 130, 60 / 60, coups à 30, charge et regard plus fréquents, 3 rayons en éventail sous 50 % ; pas d'invocation | « ok reco » sans l'invocation (choix de l'utilisateur : une attaque au corps à corps à la place). En boss de fin, il tombait trop vite face à un build complet avec super mutation. La rage change sa façon de se battre au lieu de seulement le rendre plus résistant |
 | 2026-12-04 | Écrasement de l'Œil : cercle de 160 px annoncé 0,6 s autour de lui quand le joueur est à moins de 140 px, 35 dégâts ; en rage, un 2e de 220 px | « ok reco ». Le regard et la charge visent de loin : rester collé à lui (Épée, Aura, Orbes) n'était jamais puni. Cercle centré sur lui (pas sur le joueur) : on sait où aller, on s'éloigne. Le 2e coup plus large de la rage oblige à vraiment fuir, pas juste à faire un pas |

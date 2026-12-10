@@ -11,7 +11,7 @@ export type RunStats = Omit<RunReport, 'victory' | 'endless'>;
 /** Ce dont le déroulement a besoin : un sous-ensemble des dépendances de la scène. */
 export type RunFlowDeps = Pick<
   GameSceneDeps,
-  'input' | 'endOverlay' | 'onRestart' | 'onMenu' | 'onRunEnd' | 'unlocksFor'
+  'input' | 'endOverlay' | 'onRestart' | 'onMenu' | 'onRunEnd'
 > & {
   readonly hud: Pick<GameSceneDeps['hud'], 'setEndless'>;
   readonly music?: MusicControl<MusicName>;
@@ -121,11 +121,7 @@ export class RunFlow {
     if (victory) this.deps.music?.play('victory');
     this.report = this.buildReport(victory);
     this.endScreenTime = 0;
-    this.deps.endOverlay.show(
-      this.report,
-      this.canContinueEndless,
-      this.testRun ? [] : this.deps.unlocksFor(this.report),
-    );
+    this.deps.endOverlay.show(this.report, this.canContinueEndless);
     // Victoire "normale" : le joueur peut encore continuer en sans fin, on attend pour
     // l'enregistrer (sinon la même partie compterait deux fois). Sinon, c'est fini.
     if (!this.canContinueEndless) this.recordOnce();

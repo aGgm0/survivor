@@ -592,14 +592,6 @@ body {
   text-shadow: 3px 3px 0 #000;
 }
 
-/* "Nouveau perso débloqué" sur l'écran de fin */
-.overlay-unlocks {
-  font-size: 20px;
-  font-weight: bold;
-  white-space: pre-line;
-  text-align: center;
-}
-
 .overlay-info {
   font-size: 16px;
 }
@@ -1064,10 +1056,131 @@ body {
   line-height: 0.85;
 }
 
-/* Carte de perso verrouillé : grisée, pas cliquable */
+/*
+ * Stats et bonus du perso (0.5, variante C de tools/ui/character-card-preview.html) : sous le
+ * portrait, stats en colonne étroite à gauche (icône + nombre), bonus à droite.
+ */
+.character-card .character-split {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  column-gap: 8px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #3a3328;
+}
+
+.character-stats,
+.character-bonuses {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.character-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.character-stat .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.character-stat .icon-fallback {
+  font-size: 8px;
+}
+
+.character-bonus {
+  font-family: var(--ui-font-text);
+  font-size: 24px;
+  line-height: 0.85;
+  color: #7ee06a;
+}
+
+.character-bonus-family {
+  color: var(--ui-tan);
+}
+
+.character-card .character-price {
+  grid-column: 1 / 3;
+  justify-self: end;
+  font-size: 12px;
+  color: var(--ui-gold);
+  white-space: nowrap;
+}
+
+/* Perso verrouillé : silhouette, mais stats lisibles (on sait ce qu'on achète) */
+.character-card.is-locked .choice-title {
+  color: #b8ab8e;
+}
+
+/* Trop cher : pas cliquable */
 .character-card:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: default;
+}
+
+.character-card:disabled .character-price {
+  color: #9a7f6a;
+}
+
+/* Confirmation d'achat d'un perso, par-dessus les cartes */
+.character-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgb(0 0 0 / 0.75);
+}
+
+.character-confirm[hidden] {
+  display: none;
+}
+
+.character-confirm-text {
+  font-size: 20px;
+  color: var(--ui-gold);
+  text-shadow: 2px 2px 0 #000;
+  text-align: center;
+  max-width: 900px;
+}
+
+/* Boutique, onglet Armes : grille de 2 colonnes dans le grand cadre doré */
+.shop-weapons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  width: 1120px;
+  padding: 8px;
+  border-style: solid;
+  border-width: 36px;
+  border-color: var(--ui-gold-dark);
+  border-image: url('/assets/ui/darkages/panel.png') 24 fill / 36px stretch;
+  image-rendering: pixelated;
+}
+
+.shop-weapons[hidden],
+.shop-list[hidden] {
+  display: none;
+}
+
+.shop-weapons .shop-row {
+  grid-template-columns: 52px 1fr 160px;
+}
+
+.shop-weapons .shop-weapon.is-owned {
+  border-left-color: var(--ui-gold);
+}
+
+.shop-weapon.is-owned .shop-buy:disabled {
+  color: #7ee06a;
 }
 
 .character-card:disabled:hover {
@@ -1404,7 +1517,7 @@ body {
   }
 }
 
-.character-card:disabled .character-portrait {
+.character-card.is-locked .character-portrait {
   filter: brightness(0) opacity(0.6);
   animation: none;
 }
@@ -1455,18 +1568,6 @@ body {
 .end-stat-label {
   font-size: 12px;
   color: var(--ui-tan);
-}
-
-/* Perso débloqué : bandeau doré */
-.overlay-unlocks {
-  padding: 6px 18px;
-  color: var(--ui-gold);
-  text-shadow: 2px 2px 0 #000;
-  border-style: solid;
-  border-width: 10px 24px;
-  border-color: var(--ui-gold-dark);
-  border-image: url('/assets/ui/darkages/button-hover.png') 5 12 fill / 10px 24px stretch;
-  image-rendering: pixelated;
 }
 
 /* Damage meter dans le grand cadre doré, barres sur fond sombre bordé */

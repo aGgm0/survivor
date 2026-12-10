@@ -21,13 +21,9 @@ import { SavePanel } from './ui/SavePanel';
 import { ProfileOverlay } from './ui/ProfileOverlay';
 import { DevPanel } from './ui/DevPanel';
 import { CharacterOverlay } from './ui/CharacterOverlay';
+import { lockedWeaponIds } from './data/unlocks';
 import { ShopOverlay } from './ui/ShopOverlay';
-import {
-  DEFAULT_CHARACTER,
-  characterStats,
-  newUnlocks,
-  type CharacterDef,
-} from './data/characters';
+import { DEFAULT_CHARACTER, characterStats, type CharacterDef } from './data/characters';
 import type { RunReport } from './types/RunReport';
 import { SpriteAtlas } from './core/SpriteAtlas';
 import {
@@ -102,7 +98,6 @@ const endOverlay = new EndOverlay(
   getElement('end-title', HTMLParagraphElement),
   getElement('end-info', HTMLParagraphElement),
   getElement('end-meter', HTMLDivElement),
-  getElement('end-unlocks', HTMLParagraphElement),
   {
     continue: getElement('end-continue', HTMLButtonElement),
     restart: getElement('end-restart', HTMLButtonElement),
@@ -358,6 +353,12 @@ document.addEventListener('click', (event) => {
   if (button && !button.classList.contains('choice')) sfx.play('ui-click');
 });
 
+/**
+ * Essai : http://localhost:5173/?tout débloque tous les persos et toutes les armes (dev seulement,
+ * absent du build ; le profil n'est jamais modifié pour autant).
+ */
+const UNLOCK_ALL = import.meta.env.DEV && new URLSearchParams(location.search).has('tout');
+
 function startRun(chosen: CharacterDef = character): void {
   character = chosen;
   // `>>> 0` : seed entière positive. Une nouvelle seed à chaque partie.
@@ -377,7 +378,6 @@ function startRun(chosen: CharacterDef = character): void {
       onMenu: showMenu,
       onRunEnd,
       devPanel,
-      unlocksFor: (report) => newUnlocks(profile, report).map((c) => c.name),
       sprites,
       fx,
       effects,
@@ -394,6 +394,8 @@ function startRun(chosen: CharacterDef = character): void {
       sprite: CHARACTER_SPRITES[character.id],
       characterId: character.id,
       baseStats: characterStats(character),
+      // Lien de dev ?tout : toutes les armes au tirage
+      lockedWeapons: UNLOCK_ALL ? new Set() : lockedWeaponIds(profile),
     },
   );
   game.setScene(scene);
@@ -428,6 +430,7 @@ function showMenu(): void {
       onSettingsChanged,
       onProfileChanged: saveProfile,
       onPlay: startRun,
+      unlockAll: UNLOCK_ALL,
       sprites: () => sprites,
       music,
       assetsReady: () => assetsReady,

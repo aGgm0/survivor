@@ -1,0 +1,466 @@
+<!doctype html>
+<!--
+  Planche de la carte du perso et de l'onglet Armes de la Boutique (0.5, bloc B, 2026-12-10).
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/character-card-preview.html
+  Vraies données (data/characters.ts : stats, bonus) et vrai style.css ; profil fictif : 3 persos
+  achetés, 640 or. Choix du 2026-12-10 : carte C et grille (2), en jeu (corrigées).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Carte du perso et Boutique d'armes</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+        --k: 0.8;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: 28px 0 6px;
+      }
+      .note {
+        font-family: var(--ui-font-text);
+        font-size: 24px;
+        color: var(--ui-tan);
+        margin: 0 0 8px;
+        max-width: 1100px;
+      }
+      .frame {
+        width: calc(1280px * var(--k));
+        height: calc(720px * var(--k));
+        overflow: hidden;
+        border: 2px solid #2e322a;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        transform: scale(var(--k));
+        transform-origin: 0 0;
+        background: #14121a;
+      }
+      .stage .overlay {
+        position: absolute;
+      }
+      .stage .overlay[hidden] {
+        display: flex;
+      }
+
+      /* ------------------------------------------- éléments communs des variantes */
+      .gold-line {
+        font-size: 16px;
+        color: var(--ui-gold);
+        margin: -8px 0 4px;
+      }
+      .cc-price {
+        font-size: 12px;
+        color: var(--ui-gold);
+        white-space: nowrap;
+      }
+      .cc-price.too-dear {
+        color: #9a7f6a;
+      }
+      .cc-bonus {
+        font-family: var(--ui-font-text);
+        font-size: 24px;
+        line-height: 0.85;
+        color: #7ee06a;
+      }
+      .cc-bonus .cc-fam {
+        color: var(--ui-tan);
+      }
+      .cc-stat {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 12px;
+        color: var(--ui-text);
+        white-space: nowrap;
+      }
+      .cc-stat .icon {
+        width: 16px;
+        height: 16px;
+      }
+      .cc-stat .icon-fallback {
+        font-size: 8px;
+      }
+      /* Carte verrouillée de la planche : on voit les stats (on sait ce qu'on achète) */
+      .stage .character-card.locked {
+        opacity: 1;
+      }
+      .stage .character-card.locked .character-portrait {
+        filter: brightness(0) opacity(0.6);
+        animation: none;
+      }
+      .stage .character-card.locked .choice-title {
+        color: #b8ab8e;
+      }
+
+      /* Variante A : une ligne de stats sous l'arme, les 2 bonus en vert, le prix en bas */
+      .v-a .character-card {
+        grid-template-rows: auto auto auto auto auto 1fr;
+        padding: 10px 12px;
+      }
+      .v-a .character-card .character-portrait {
+        grid-row: 1 / 7;
+      }
+      .v-a .cc-stats,
+      .v-a .cc-bonus,
+      .v-a .cc-foot {
+        grid-column: 2;
+      }
+      .v-a .cc-stats {
+        display: flex;
+        gap: 10px;
+        margin: 2px 0;
+      }
+      .v-a .cc-foot {
+        align-self: end;
+        margin-top: 4px;
+      }
+
+      /* Variante B : bandeau de 3 tuiles (PV, vitesse, résistances) sur toute la largeur */
+      .v-b .character-card {
+        grid-template-rows: auto auto auto auto auto;
+        padding: 10px 12px;
+      }
+      .v-b .character-card .character-portrait {
+        grid-row: 1 / 3;
+      }
+      .v-b .cc-tiles,
+      .v-b .cc-bonus,
+      .v-b .cc-foot {
+        grid-column: 1 / 3;
+      }
+      .v-b .cc-tiles {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.3fr;
+        gap: 4px;
+        margin: 4px 0 2px;
+      }
+      .v-b .cc-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 3px 0;
+        background: rgb(0 0 0 / 0.35);
+        border: 1px solid #3a3328;
+      }
+      .v-b .cc-tile b {
+        font-size: 16px;
+        font-weight: normal;
+        color: var(--ui-text);
+      }
+      .v-b .cc-tile small {
+        font-size: 8px;
+        color: var(--ui-tan);
+      }
+      .v-b .cc-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* Variante C : la carte du perso garde sa phrase ; stats et bonus en 2 colonnes compactes */
+      .v-c .character-card {
+        grid-template-rows: auto auto auto auto;
+        padding: 10px 12px;
+      }
+      .v-c .character-card .character-portrait {
+        grid-row: 1 / 3;
+      }
+      .v-c .cc-split {
+        grid-column: 1 / 3;
+        display: grid;
+        grid-template-columns: 88px 1fr;
+        column-gap: 8px;
+        margin-top: 4px;
+        border-top: 1px solid #3a3328;
+        padding-top: 4px;
+      }
+      .v-c .cc-col {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .v-c .cc-foot {
+        grid-column: 1 / 3;
+        text-align: right;
+      }
+
+      /* ------------------------------------------- onglet Armes de la Boutique */
+      .shop-tabs {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 4px;
+      }
+      .shop-row .shop-type {
+        font-size: 12px;
+      }
+      .shop-row.is-owned .shop-buy {
+        color: #7ee06a;
+      }
+      .weapons-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 16px;
+        width: 1100px;
+      }
+      .weapons-grid .shop-row {
+        width: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Carte du perso et onglet Armes</h1>
+    <p class="note">
+      Profil fictif : Arcaniste, Pyromancien et Lame-mage achetés, Arc acheté, 640 or. Une carte
+      verrouillée montre ses stats (on sait ce qu'on achète) et son prix ; un perso dont l'arme est
+      verrouillée coûte les deux. Choisis une variante (A, B ou C).
+    </p>
+
+    <h2>A · Une ligne de stats, bonus en vert, prix en bas</h2>
+    <div class="frame"><div class="stage v-a" id="stage-a"></div></div>
+    <h2>B · Bandeau de 3 tuiles sous le portrait</h2>
+    <div class="frame"><div class="stage v-b" id="stage-b"></div></div>
+    <h2>C · Stats à gauche, bonus à droite</h2>
+    <div class="frame"><div class="stage v-c" id="stage-c"></div></div>
+
+    <h2>Boutique · onglet Armes (1 · liste comme les bonus)</h2>
+    <div class="frame"><div class="stage" id="shop-1"></div></div>
+    <h2>Boutique · onglet Armes (2 · grille de 2 colonnes)</h2>
+    <div class="frame"><div class="stage" id="shop-2"></div></div>
+
+    <script type="module">
+      import { CHARACTERS, characterStats } from '/src/data/characters.ts';
+      import { CHARACTER_SPRITES } from '/src/data/sprites.ts';
+      import { RESIST_ICONS } from '/src/data/combat.ts';
+      import { WEAPONS } from '/src/data/weapons.ts';
+      import { iconElement } from '/src/ui/icons.ts';
+      import { setPortrait } from '/src/ui/portrait.ts';
+      import { formatNumber } from '/src/ui/formatNumber.ts';
+
+      const GOLD = 640;
+      const OWNED_CHARS = new Set(['arcanist', 'pyromancer', 'bladeMage']);
+      const FREE_WEAPONS = new Set(['arcaneBolt', 'burningAura', 'runicOrbs', 'sword']);
+      const OWNED_WEAPONS = new Set([...FREE_WEAPONS, 'bow']);
+      const CHAR_PRICE = 300;
+      const WEAPON_PRICE = 250;
+
+      const FAMILY = {
+        projectile: 'Projectiles',
+        zone: 'Zones',
+        melee: 'Mêlée',
+        orbit: 'Orbites',
+        chain: 'Chaînes',
+      };
+      const TYPE = { physical: 'physique', magical: 'magique' };
+      const pct = (x) => `${Math.round(x * 100)} %`;
+
+      /** Les 2 bonus d'un perso, en texte court (comme les cartes de level up : des stats) */
+      function bonusLines(bonus) {
+        const lines = [];
+        for (const [t, v] of Object.entries(bonus.typeDamage ?? {}))
+          lines.push(['', `Dégâts ${TYPE[t]}s +${pct(v)}`]);
+        for (const [t, v] of Object.entries(bonus.typePenetration ?? {}))
+          lines.push(['', `Pénétration ${TYPE[t]} +${v}`]);
+        const f = bonus.family;
+        if (f) {
+          const parts = [];
+          if (f.damage) parts.push(`dégâts +${pct(f.damage)}`);
+          if (f.speed) parts.push(f.family === 'orbit' ? `rotation +${pct(f.speed)}` : `vitesse +${pct(f.speed)}`);
+          if (f.size) parts.push(f.family === 'melee' ? `portée +${pct(f.size)}` : `taille +${pct(f.size)}`);
+          if (f.cooldown) parts.push(`délai −${pct(f.cooldown)}`);
+          if (f.knockback) parts.push(`recul +${pct(f.knockback)}`);
+          if (f.jumps) parts.push(`+${f.jumps} saut`);
+          lines.push([`${FAMILY[f.family]} : `, parts.join(', ')]);
+        }
+        return lines;
+      }
+
+      function priceOf(c) {
+        if (OWNED_CHARS.has(c.id)) return null;
+        return CHAR_PRICE + (OWNED_WEAPONS.has(c.weapon.id) ? 0 : WEAPON_PRICE);
+      }
+
+      function stat(iconId, fallback, text) {
+        const s = document.createElement('span');
+        s.className = 'cc-stat';
+        s.append(iconElement(iconId, fallback), text);
+        return s;
+      }
+
+      function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+
+      function bonusEl(line) {
+        const b = el('span', 'cc-bonus');
+        if (line[0]) b.append(el('span', 'cc-fam', line[0]));
+        b.append(line[1]);
+        return b;
+      }
+
+      function foot(c) {
+        const price = priceOf(c);
+        if (price === null) return null;
+        const p = el('span', 'cc-price' + (price > GOLD ? ' too-dear' : ''));
+        p.textContent = OWNED_WEAPONS.has(c.weapon.id)
+          ? `${formatNumber(price)} or`
+          : `${formatNumber(price)} or · perso + arme`;
+        return p;
+      }
+
+      function card(c, variant) {
+        const s = characterStats(c);
+        const locked = priceOf(c) !== null;
+        const b = el('button', 'choice character-card' + (locked ? ' locked' : ''));
+        b.type = 'button';
+        const portrait = el('span', 'character-portrait');
+        const look = CHARACTER_SPRITES[c.id];
+        if (look) setPortrait(portrait, look);
+        const name = el('span', 'choice-title', (locked ? '🔒 ' : '') + c.name);
+        const weapon = el('span', 'choice-level', `Arme : ${c.weapon.name}`);
+        const lines = bonusLines(s.bonus ?? {});
+        const res = `${s.physicalResist} / ${s.magicalResist}`;
+        const f = foot(c);
+        if (variant === 'a') {
+          const stats = el('span', 'cc-stats');
+          stats.append(
+            stat('vitality', 'PV', `${s.maxHp}`),
+            stat('swiftness', 'Vi', `${s.speed}`),
+            stat(RESIST_ICONS.physical, 'P', `${s.physicalResist}`),
+            stat(RESIST_ICONS.magical, 'M', `${s.magicalResist}`),
+          );
+          b.append(portrait, name, weapon, stats, ...lines.map(bonusEl));
+          if (f) {
+            const ft = el('span', 'cc-foot');
+            ft.append(f);
+            b.append(ft);
+          }
+        } else if (variant === 'b') {
+          const tiles = el('span', 'cc-tiles');
+          for (const [v, label] of [
+            [s.maxHp, 'PV'],
+            [s.speed, 'Vitesse'],
+            [res, 'Rés. P / M'],
+          ]) {
+            const t = el('span', 'cc-tile');
+            t.append(el('b', '', String(v)), el('small', '', label));
+            tiles.append(t);
+          }
+          b.append(portrait, name, weapon, tiles, ...lines.map(bonusEl));
+          if (f) {
+            const ft = el('span', 'cc-foot');
+            ft.append(el('span'), f);
+            b.append(ft);
+          }
+        } else {
+          const split = el('span', 'cc-split');
+          const left = el('span', 'cc-col');
+          left.append(
+            stat('vitality', 'PV', `${s.maxHp} PV`),
+            stat('swiftness', 'Vi', `${s.speed}`),
+            stat(RESIST_ICONS.physical, 'P', `${s.physicalResist}`),
+            stat(RESIST_ICONS.magical, 'M', `${s.magicalResist}`),
+          );
+          const right = el('span', 'cc-col');
+          right.append(...lines.map(bonusEl));
+          split.append(left, right);
+          b.append(portrait, name, weapon, split);
+          if (f) {
+            const ft = el('span', 'cc-foot');
+            ft.append(f);
+            b.append(ft);
+          }
+        }
+        return b;
+      }
+
+      function characterScreen(stageId, variant) {
+        const stage = document.getElementById(stageId);
+        const ov = el('div', 'overlay overlay-menu');
+        ov.append(el('p', 'overlay-title', 'CHOISIS TON PERSO'), el('p', 'gold-line', `${formatNumber(GOLD)} or`));
+        const cards = el('div', 'choices');
+        cards.id = 'character-cards';
+        cards.append(...CHARACTERS.map((c) => card(c, variant)));
+        const btns = el('div', 'menu-buttons');
+        btns.append(el('button', 'menu-button', 'Retour'));
+        ov.append(cards, btns);
+        stage.append(ov);
+      }
+      characterScreen('stage-a', 'a');
+      characterScreen('stage-b', 'b');
+      characterScreen('stage-c', 'c');
+
+      const TYPE_LABEL = { physical: 'Physique', magical: 'Magique' };
+      function weaponRow(w) {
+        const owned = OWNED_WEAPONS.has(w.id);
+        const free = FREE_WEAPONS.has(w.id);
+        const row = el('div', 'shop-row' + (owned ? ' is-owned is-max' : ''));
+        const icon = el('div', 'slot shop-icon');
+        icon.append(iconElement(w.id, w.short));
+        const body = el('div', 'shop-body');
+        body.append(
+          el('span', 'shop-name', w.name),
+          el('span', 'shop-effect', `${TYPE_LABEL[w.damageType]} · ${FAMILY[w.family]}`),
+        );
+        const btn = el('button', 'menu-button shop-buy');
+        btn.type = 'button';
+        if (owned) {
+          btn.textContent = free ? 'Offerte' : 'Débloquée';
+          btn.disabled = true;
+        } else {
+          btn.textContent = `${WEAPON_PRICE} or`;
+          btn.disabled = GOLD < WEAPON_PRICE;
+        }
+        row.append(icon, body, el('span'), btn);
+        return row;
+      }
+
+      function shopScreen(stageId, grid) {
+        const stage = document.getElementById(stageId);
+        const ov = el('div', 'overlay overlay-menu');
+        ov.id = 'shop-overlay';
+        const tabs = el('div', 'shop-tabs profile-tabs');
+        const t1 = el('button', 'menu-button profile-tab', 'Bonus');
+        const t2 = el('button', 'menu-button profile-tab is-active', 'Armes');
+        tabs.append(t1, t2);
+        const list = el('div', grid ? 'weapons-grid' : 'shop-list');
+        list.append(...Object.values(WEAPONS).map(weaponRow));
+        const btns = el('div', 'menu-buttons');
+        btns.append(el('button', 'menu-button', 'Retour'));
+        ov.append(
+          el('p', 'overlay-title', 'BOUTIQUE'),
+          el('p', 'overlay-info shop-gold', `${formatNumber(GOLD)} or`),
+          tabs,
+          list,
+          btns,
+        );
+        stage.append(ov);
+      }
+      shopScreen('shop-1', false);
+      shopScreen('shop-2', true);
+    </script>
+  </body>
+</html>

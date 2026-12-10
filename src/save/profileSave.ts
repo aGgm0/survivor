@@ -1,5 +1,6 @@
 // Lecture et écriture du profil (data/profile.ts) : format versionné, relu sans confiance.
 
+import { CHARACTERS } from '../data/characters';
 import { ENCHANTMENTS } from '../data/enchantments';
 import {
   HISTORY_SIZE,
@@ -14,6 +15,7 @@ import {
 } from '../data/profile';
 import { SHOP_ITEMS } from '../data/shop';
 import { PASSIVES } from '../data/upgrades';
+import { KNOWN_CHARACTER_IDS } from '../data/unlocks';
 import { GAME_VERSION } from '../data/version';
 import { WEAPON_LIST } from '../data/weapons';
 import { PROFILE_MIGRATIONS, migrate, type Migration } from './migrations';
@@ -25,8 +27,9 @@ export const PROFILE_KEY = 'survivor.profile';
  * Version du format. À augmenter quand un champ change de sens, avec sa conversion dans
  * `PROFILE_MIGRATIONS` (save/migrations.ts) : une ancienne sauvegarde doit toujours se relire.
  * Un champ seulement ajouté n'a pas besoin de nouvelle version (absent = vide).
+ * v2 (0.5) : déblocages à l'or (`unlockedCharacters`, `unlockedWeapons`) à la place des défis.
  */
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 
 const KNOWN_WEAPON_IDS = new Set(WEAPON_LIST.map((w) => w.id));
 const ENCHANT_IDS = new Set(ENCHANTMENTS.map((e) => e.id));
@@ -153,9 +156,20 @@ export function parseProfile(
       };
     }
   }
-  if (Array.isArray(raw.challenges)) {
-    for (const id of raw.challenges) {
-      if (typeof id === 'string' && !profile.challenges.includes(id)) profile.challenges.push(id);
+  // Déblocages : seulement des persos et des armes qui existent ; ceux de départ toujours là
+  // (emptyProfile), et l'arme d'un perso débloqué l'est aussi.
+  for (const id of strings(raw.unlockedCharacters)) {
+    if (KNOWN_CHARACTER_IDS.has(id) && !profile.unlockedCharacters.includes(id)) {
+      profile.unlockedCharacters.push(id);
+    }
+  }
+  const weaponIds = [
+    ...strings(raw.unlockedWeapons),
+    ...CHARACTERS.filter((c) => profile.unlockedCharacters.includes(c.id)).map((c) => c.weapon.id),
+  ];
+  for (const id of weaponIds) {
+    if (KNOWN_WEAPON_IDS.has(id) && !profile.unlockedWeapons.includes(id)) {
+      profile.unlockedWeapons.push(id);
     }
   }
   // Ancienne sauvegarde : pas d'historique, il commence vide.
@@ -166,6 +180,11 @@ export function parseProfile(
     }
   }
   return profile;
+}
+
+/** Les chaînes d'une liste (rien si ce n'est pas une liste) */
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
 
 /** Ce qui est écrit dans le stockage (avec le numéro de version). */

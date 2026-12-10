@@ -1,5 +1,5 @@
 import { lerp, normalizeInto, type Vec2 } from '../core/math';
-import { PLAYER_BASE, type PlayerBaseStats } from '../data/player';
+import { PLAYER_BASE, type CharacterBonus, type PlayerBaseStats } from '../data/player';
 import { playerDamage, type DamageType } from '../data/combat';
 import { frameAt, type SpriteAtlas } from '../core/SpriteAtlas';
 import { HIT_FLASH_TINT, PLAYER_SPRITE, type SpriteDef } from '../data/sprites';
@@ -51,6 +51,11 @@ export class Player {
   penetration = 0;
   /** En plus, seulement pour les armes de ce type (bonus des persos, bloc B de la 0.5) */
   readonly typePenetration: Record<DamageType, number> = { physical: 0, magical: 0 };
+
+  /** Bonus du perso sur ses armes (dégâts par type, famille) : lu par Weapon.recompute */
+  get characterBonus(): CharacterBonus | undefined {
+    return this.base.bonus;
+  }
   /** Secondes de flash restantes (retour visuel d'un coup reçu, aucun effet de jeu). */
   hitFlashTimer = 0;
   /** Temps (s) qui fait avancer l'animation du sprite (aucun effet de jeu). */

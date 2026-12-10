@@ -23,6 +23,9 @@ export function resetPlayerStats(player: Player): void {
   player.projectileSpeedMult = 1;
   player.extraCount = 0;
   player.penetration = 0;
+  // Pénétration par type : celle du perso (la Boutique et les passifs n'en donnent pas)
+  player.typePenetration.physical = base.bonus?.typePenetration?.physical ?? 0;
+  player.typePenetration.magical = base.bonus?.typePenetration?.magical ?? 0;
 }
 
 /** Début de partie : le joueur prend les stats de base du perso choisi, PV pleins. */

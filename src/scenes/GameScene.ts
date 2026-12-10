@@ -46,7 +46,6 @@ import { DEFAULT_STAGE, type StageDef } from '../data/stages';
 import { BOSS_ABILITIES } from '../data/waves';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
-import { BOSS_CHALLENGES } from '../data/characters';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
 import { applyShopBonuses } from '../data/shop';
@@ -158,8 +157,6 @@ export interface GameSceneDeps {
   onRunEnd: (report: RunReport) => void;
   /** Menu de test (F2), seulement en dev : absent du build et des tests qui n'en ont pas besoin. */
   devPanel?: Pick<DevPanel, 'setVisible' | 'takeActions' | 'refresh'>;
-  /** Noms des persos que cette partie débloque (annoncés sur l'écran de fin) */
-  unlocksFor: (report: RunReport) => readonly string[];
   /** Atlas des sprites. Absent (pas encore chargé, tests) : on dessine des formes simples. */
   sprites?: SpriteAtlas | null;
   /** Atlas des effets (gemmes, projectiles, orbes). Absent : formes simples. */
@@ -273,10 +270,10 @@ export class GameScene implements Scene, Build {
   /** s : moment où plus rien n'était améliorable ; null = build pas encore complet */
   private maxedAt: number | null = null;
   /** Mode sans fin lancé depuis l'écran de victoire */
-  /** Défis réussis pendant cette partie (ids) */
-  private readonly challenges: string[] = [];
   /** Menu de test ouvert (F2) */
   private devOpen = false;
+  /** Armes jamais proposées au level up (pas débloquées dans le profil) ; lu par availableUpgrades */
+  readonly lockedWeapons: ReadonlySet<string>;
   /** Menu de test : le joueur ne prend plus de dégâts */
   private god = false;
   /** Le menu de test a servi : la partie ne compte pas au profil */
@@ -306,11 +303,14 @@ export class GameScene implements Scene, Build {
       shopRanks?: Readonly<Record<string, number>>;
       /** Stats de base du perso choisi (PLAYER_BASE par défaut) */
       baseStats?: PlayerBaseStats;
+      /** Armes que le profil n'a pas débloquées : jamais proposées au level up (aucune par défaut) */
+      lockedWeapons?: ReadonlySet<string>;
     } = {},
   ) {
     this.effects = new EffectsSystem(deps.effects ?? null, deps.sprites ?? null);
     if (options.sprite) this.player.sprite = options.sprite;
     this.characterId = options.characterId ?? '';
+    this.lockedWeapons = options.lockedWeapons ?? new Set();
     // Stats de base du perso, puis bonus de boutique par-dessus (sans emplacement de passif).
     if (options.baseStats) applyCharacterStats(this.player, options.baseStats);
     this.shopRanks = options.shopRanks ?? {};
@@ -824,18 +824,6 @@ export class GameScene implements Scene, Build {
     for (const weapon of this.weapons) weapon.recompute(this.player);
   }
 
-  /**
-   * Défis des persos du type « tuer tel boss avec telle arme au niveau N » (le Runiste).
-   * Le niveau compte la mutation (niveau 6), donc une arme mutée remplit aussi le défi.
-   */
-  private checkBossChallenges(bossIndex: number): void {
-    for (const c of BOSS_CHALLENGES) {
-      if (c.bossIndex !== bossIndex || this.challenges.includes(c.id)) continue;
-      const weapon = this.weapons.find((w) => w.def.id === c.weaponId);
-      if (weapon && weapon.level >= c.minLevel) this.challenges.push(c.id);
-    }
-  }
-
   /** Vrai si un boss est encore actif (victoire, musique du boss). Parcours du pool. */
   private isBossAlive(): boolean {
     for (const e of this.enemies.items) if (e.active && e.type.boss) return true;
@@ -862,7 +850,6 @@ export class GameScene implements Scene, Build {
       this.enemies.release(e);
       return;
     }
-    if (e.bossIndex >= 0) this.checkBossChallenges(e.bossIndex);
     // Champion tué : la récompense attend la fin de l'update (on est au milieu des armes)
     if (this.duel.inArena && e.type === ENEMY_TYPES.champion) this.championDown = true;
     if (e.type.boss) this.gold += FURNITURE.bossGold;
@@ -1282,7 +1269,6 @@ export class GameScene implements Scene, Build {
       kills: this.killCount,
       gold: this.gold,
       level: this.progression.level,
-      challenges: this.challenges.slice(),
       character: this.characterId,
       maxedAt: this.maxedAt,
       weapons: buildDamageReport(this.weapons),

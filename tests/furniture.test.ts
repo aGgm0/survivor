@@ -93,7 +93,6 @@ describe('or au profil', () => {
       kills: 0,
       gold: 42,
       level: 1,
-      challenges: [],
       maxedAt: null,
       weapons: [],
     };

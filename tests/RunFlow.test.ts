@@ -9,7 +9,6 @@ const STATS: RunStats = {
   kills: 0,
   gold: 0,
   level: 1,
-  challenges: [],
   maxedAt: null,
   weapons: [],
   passives: [],
@@ -31,7 +30,6 @@ function setup() {
     onRestart: () => {},
     onMenu: () => {},
     onRunEnd: (report) => recorded.push(report),
-    unlocksFor: () => [],
   };
   const flow = new RunFlow(deps, { stats: () => STATS, startEndless: () => endless++ }, 600);
   return { flow, recorded, shown: () => shown, endlessStarts: () => endless };

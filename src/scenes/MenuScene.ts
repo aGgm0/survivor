@@ -1,7 +1,14 @@
 import type { Input } from '../core/Input';
 import type { Scene } from '../core/Scene';
 import { CONTROLS } from '../data/controls';
-import { CHARACTERS, isUnlocked, type CharacterDef } from '../data/characters';
+import { CHARACTERS, type CharacterDef } from '../data/characters';
+import {
+  buyCharacter,
+  buyWeapon,
+  characterPrice,
+  isCharacterUnlocked,
+  isWeaponUnlocked,
+} from '../data/unlocks';
 import type { Profile } from '../data/profile';
 import type { CharacterOverlay } from '../ui/CharacterOverlay';
 import type { ShopOverlay } from '../ui/ShopOverlay';
@@ -48,7 +55,10 @@ export interface MenuSceneDeps {
   savePanel: Pick<SavePanel, 'reset' | 'takeAction' | 'showExport' | 'askConfirm' | 'showMessage'>;
   /** Export, import et copie précédente du profil (main.ts : src/save/) */
   saveTransfer: SaveTransfer;
-  characterOverlay: Pick<CharacterOverlay, 'show' | 'hide' | 'takeChoice' | 'takeBack'>;
+  characterOverlay: Pick<
+    CharacterOverlay,
+    'show' | 'hide' | 'takeChoice' | 'takeBack' | 'askBuy' | 'closeConfirm' | 'takeAnswer'
+  >;
   shopOverlay: Pick<ShopOverlay, 'show' | 'hide' | 'refresh' | 'takeAction'>;
   hud: Pick<Hud, 'setVisible'>;
   /** Réglages partagés par tout le jeu : la scène les modifie sur place. */
@@ -59,6 +69,11 @@ export interface MenuSceneDeps {
   onProfileChanged: () => void;
   /** Appelé après chaque changement de réglage : main.ts sauvegarde et applique. */
   onSettingsChanged: () => void;
+  /**
+   * Essai (dev seulement, lien `?tout`) : tous les persos se lancent comme s'ils étaient
+   * débloqués, sans rien écrire dans le profil. Absent : faux.
+   */
+  unlockAll?: boolean;
   /** Lance une partie avec ce perso : main.ts crée une GameScene neuve. */
   onPlay: (character: CharacterDef) => void;
   /** Atlas des sprites, lu à chaque frame (il peut finir de charger après l'ouverture du menu) */
@@ -109,6 +124,8 @@ export class MenuScene implements Scene {
   private screen: MenuScreen = 'main';
   /** s depuis l'ouverture du menu (anime le fond) */
   private elapsed = 0;
+  /** Perso dont l'achat attend une confirmation (écran de choix), ou null */
+  private pendingBuy: CharacterDef | null = null;
   /** Sol du fond, préparé une fois quand l'atlas est prêt ; motif et vignette créés au 1er dessin */
   private floor: HTMLCanvasElement | null = null;
   private floorPattern: CanvasPattern | null = null;
@@ -213,17 +230,39 @@ export class MenuScene implements Scene {
       this.open('characters');
   }
 
-  /** Choix du perso : clic ou 1 à 8 ; un perso verrouillé ne se lance pas. Échap = retour. */
+  /**
+   * Choix du perso : clic ou 1 à 8. Un perso verrouillé ne se lance pas : s'il y a assez d'or, on
+   * propose de l'acheter (confirmé : Échap annule). Échap = retour.
+   */
   private updateCharacters(): void {
     const { input, characterOverlay, profile } = this.deps;
+    if (this.pendingBuy) {
+      const answer =
+        characterOverlay.takeAnswer() ?? (input.wasPressed(CONTROLS.back) ? 'cancel' : null);
+      if (answer === 'buy') {
+        if (buyCharacter(profile, this.pendingBuy)) this.deps.onProfileChanged();
+        this.pendingBuy = null;
+        characterOverlay.show(CHARACTERS, profile, this.deps.unlockAll);
+      } else if (answer === 'cancel') {
+        this.pendingBuy = null;
+        characterOverlay.closeConfirm();
+      }
+      return;
+    }
     let index = characterOverlay.takeChoice();
     for (let k = 0; index === null && k < CHARACTER_KEYS.length; k++) {
       const keys = CHARACTER_KEYS[k];
       if (keys && input.wasPressed(keys)) index = k;
     }
     const character = index === null ? undefined : CHARACTERS[index];
-    if (character && isUnlocked(character, profile)) {
+    if (character && (this.deps.unlockAll === true || isCharacterUnlocked(character, profile))) {
       this.deps.onPlay(character);
+    } else if (character) {
+      const price = characterPrice(character, profile);
+      if (price !== null && profile.gold >= price) {
+        this.pendingBuy = character;
+        characterOverlay.askBuy(character, price, !isWeaponUnlocked(character.weapon.id, profile));
+      }
     } else if (characterOverlay.takeBack() || input.wasPressed(CONTROLS.back)) {
       this.open('main');
     }
@@ -247,6 +286,9 @@ export class MenuScene implements Scene {
     if (action?.kind === 'back' || input.wasPressed(CONTROLS.back)) {
       this.open('main');
     } else if (action?.kind === 'buy' && buyShopItem(profile, action.id)) {
+      this.deps.onProfileChanged();
+      shopOverlay.refresh(profile);
+    } else if (action?.kind === 'buyWeapon' && buyWeapon(profile, action.id)) {
       this.deps.onProfileChanged();
       shopOverlay.refresh(profile);
     }
@@ -333,6 +375,7 @@ export class MenuScene implements Scene {
     const { menuOverlay, optionsOverlay, profileOverlay, characterOverlay, shopOverlay } =
       this.deps;
     this.screen = screen;
+    this.pendingBuy = null;
     menuOverlay.hide();
     optionsOverlay.hide();
     profileOverlay.hide();
@@ -340,7 +383,8 @@ export class MenuScene implements Scene {
     shopOverlay.hide();
     if (screen === 'main') menuOverlay.show();
     else if (screen === 'shop') shopOverlay.show(this.deps.profile);
-    else if (screen === 'characters') characterOverlay.show(CHARACTERS, this.deps.profile);
+    else if (screen === 'characters')
+      characterOverlay.show(CHARACTERS, this.deps.profile, this.deps.unlockAll);
     else if (screen === 'options') optionsOverlay.show(this.deps.settings);
     else {
       this.pendingProfile = null;

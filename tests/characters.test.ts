@@ -1,98 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BOSS_CHALLENGES,
-  CHARACTERS,
-  DEFAULT_CHARACTER,
-  challengeProgress,
-  isUnlocked,
-  newUnlocks,
-} from '../src/data/characters';
-import { emptyProfile, recordRun } from '../src/data/profile';
+import { CHARACTERS, DEFAULT_CHARACTER } from '../src/data/characters';
+import { emptyProfile } from '../src/data/profile';
 import { CHARACTER_SPRITES } from '../src/data/sprites';
-import type { RunReport } from '../src/types/RunReport';
+import {
+  CHARACTER_PRICE,
+  STARTER_WEAPON_IDS,
+  WEAPON_PRICE,
+  buyCharacter,
+  buyWeapon,
+  characterPrice,
+  isCharacterUnlocked,
+  isWeaponUnlocked,
+  lockedWeaponIds,
+} from '../src/data/unlocks';
 
-const [ARCANIST, PYRO, RUNIST] = CHARACTERS as [
-  (typeof CHARACTERS)[0],
-  (typeof CHARACTERS)[0],
-  (typeof CHARACTERS)[0],
-];
-
-function report(overrides: Partial<RunReport> = {}): RunReport {
-  return {
-    character: '',
-    passives: [],
-    victory: false,
-    endless: false,
-    time: 300,
-    kills: 0,
-    gold: 0,
-    level: 10,
-    challenges: [],
-    maxedAt: null,
-    weapons: [],
-    ...overrides,
-  };
-}
-
-/** Une partie où l'Aura ardente a fait `kills` kills. */
-function auraRun(kills: number): RunReport {
-  return weaponRun('burningAura', kills);
-}
-
-/** Une partie où l'arme `id` a fait `kills` kills. */
-function weaponRun(id: string, kills: number): RunReport {
-  return report({
-    weapons: [
-      {
-        id,
-        name: 'Aura',
-        icon: 'burningAura',
-        mutation: null,
-        damageBeforeMutation: 0,
-        killsBeforeMutation: 0,
-        enchantment: null,
-        superMutation: false,
-        damageBeforeSuper: 0,
-        killsBeforeSuper: 0,
-        damageBeforeEnchant: 0,
-        killsBeforeEnchant: 0,
-        short: 'Au',
-        color: '',
-        level: 5,
-        damage: 0,
-        kills,
-        share: 1,
-      },
-    ],
-  });
-}
+const byId = (id: string) => CHARACTERS.find((c) => c.id === id)!;
+const ARCANIST = byId('arcanist');
 
 describe('persos de départ', () => {
   it('l’Arcaniste est toujours disponible, c’est le perso par défaut', () => {
     expect(DEFAULT_CHARACTER).toBe(ARCANIST);
-    expect(isUnlocked(ARCANIST, emptyProfile())).toBe(true);
+    expect(isCharacterUnlocked(ARCANIST, emptyProfile())).toBe(true);
+    for (const c of CHARACTERS) {
+      if (c !== ARCANIST) expect(isCharacterUnlocked(c, emptyProfile()), c.id).toBe(false);
+    }
   });
 
   it('chaque perso commence avec une arme différente', () => {
     expect(new Set(CHARACTERS.map((c) => c.weapon.id)).size).toBe(CHARACTERS.length);
-  });
-
-  it('Pyromancien : 5 000 kills d’Aura cumulés sur plusieurs parties', () => {
-    const profile = emptyProfile();
-    recordRun(profile, auraRun(3000));
-    expect(isUnlocked(PYRO, profile)).toBe(false);
-    expect(challengeProgress(PYRO, profile)).toEqual({ current: 3000, target: 5000 });
-    recordRun(profile, auraRun(2000));
-    expect(isUnlocked(PYRO, profile)).toBe(true);
-  });
-
-  it('Runiste : débloqué par le défi « boss de 9:00 avec les Orbes niveau 5 »', () => {
-    const profile = emptyProfile();
-    expect(isUnlocked(RUNIST, profile)).toBe(false);
-    expect(challengeProgress(RUNIST, profile)).toBeNull(); // tout-ou-rien
-    recordRun(profile, report({ challenges: ['runistBoss'] }));
-    expect(isUnlocked(RUNIST, profile)).toBe(true);
-    expect(BOSS_CHALLENGES.map((c) => c.id)).toEqual(['runistBoss', 'berserkerBoss']);
   });
 
   it('8 persos : une arme de départ par arme du jeu, chacun avec son apparence', () => {
@@ -114,56 +49,59 @@ describe('persos de départ', () => {
       expect(look?.fallback?.idle).not.toBe(look?.idle);
     }
   });
-
-  it('0.3.5 : Archère, Piégeuse, Tempêtiste par les kills cumulés de leur arme', () => {
-    const cases = [
-      ['archer', 'bow', 3000],
-      ['trapper', 'caltrops', 4000],
-      ['stormcaller', 'chainLightning', 5000],
-    ] as const;
-    for (const [id, weaponId, count] of cases) {
-      const c = CHARACTERS.find((x) => x.id === id)!;
-      expect(c.weapon.id).toBe(weaponId);
-      const profile = emptyProfile();
-      recordRun(profile, weaponRun(weaponId, count - 1));
-      expect(isUnlocked(c, profile), id).toBe(false);
-      expect(challengeProgress(c, profile)).toEqual({ current: count - 1, target: count });
-      recordRun(profile, weaponRun(weaponId, 1));
-      expect(isUnlocked(c, profile), id).toBe(true);
-    }
-  });
-
-  it('Berserker : boss de 5:00 tué avec la Hache de lancer au niveau 5', () => {
-    const berserker = CHARACTERS.find((c) => c.id === 'berserker')!;
-    const challenge = BOSS_CHALLENGES.find((c) => c.id === 'berserkerBoss');
-    expect(challenge).toMatchObject({ bossIndex: 0, weaponId: 'throwingAxe', minLevel: 5 });
-    const profile = emptyProfile();
-    expect(isUnlocked(berserker, profile)).toBe(false);
-    recordRun(profile, report({ challenges: ['berserkerBoss'] }));
-    expect(isUnlocked(berserker, profile)).toBe(true);
-  });
-
-  it('un défi réussi deux fois n’est gardé qu’une fois', () => {
-    const profile = emptyProfile();
-    recordRun(profile, report({ challenges: ['runistBoss'] }));
-    recordRun(profile, report({ challenges: ['runistBoss'] }));
-    expect(profile.challenges).toEqual(['runistBoss']);
-  });
 });
 
-describe('newUnlocks', () => {
-  it('annonce les persos que la partie débloque, sans modifier le profil', () => {
+describe('déblocages à l’or', () => {
+  it('au départ : Trait, Aura, Orbes et Épée ; les 4 autres armes sont verrouillées', () => {
     const profile = emptyProfile();
-    recordRun(profile, auraRun(4900));
-    const unlocked = newUnlocks(profile, auraRun(200));
-    expect(unlocked.map((c) => c.id)).toEqual(['pyromancer']);
-    expect(profile.weapons.burningAura?.kills).toBe(4900); // profil intact
-    expect(profile.runs).toBe(1);
+    expect(profile.unlockedWeapons).toEqual(STARTER_WEAPON_IDS);
+    expect([...lockedWeaponIds(profile)].sort()).toEqual([
+      'bow',
+      'caltrops',
+      'chainLightning',
+      'throwingAxe',
+    ]);
   });
 
-  it('rien de nouveau : liste vide (un perso déjà débloqué n’est pas réannoncé)', () => {
+  it('prix d’un perso : le perso seul, ou perso + arme si son arme est verrouillée', () => {
     const profile = emptyProfile();
-    recordRun(profile, report({ challenges: ['runistBoss'] }));
-    expect(newUnlocks(profile, report({ challenges: ['runistBoss'] }))).toEqual([]);
+    expect(characterPrice(ARCANIST, profile)).toBeNull();
+    expect(characterPrice(byId('runist'), profile)).toBe(CHARACTER_PRICE);
+    expect(characterPrice(byId('archer'), profile)).toBe(CHARACTER_PRICE + WEAPON_PRICE);
+    profile.unlockedWeapons.push('bow');
+    expect(characterPrice(byId('archer'), profile)).toBe(CHARACTER_PRICE);
+  });
+
+  it('acheter un perso retire l’or et débloque son arme ; trop cher : rien ne change', () => {
+    const profile = emptyProfile();
+    profile.gold = CHARACTER_PRICE + WEAPON_PRICE - 1;
+    expect(buyCharacter(profile, byId('archer'))).toBe(false);
+    expect(profile.gold).toBe(CHARACTER_PRICE + WEAPON_PRICE - 1);
+    profile.gold += 1;
+    expect(buyCharacter(profile, byId('archer'))).toBe(true);
+    expect(profile.gold).toBe(0);
+    expect(isCharacterUnlocked(byId('archer'), profile)).toBe(true);
+    expect(isWeaponUnlocked('bow', profile)).toBe(true);
+    expect(buyCharacter(profile, byId('archer'))).toBe(false); // déjà à soi
+  });
+
+  it('acheter une arme ; déjà débloquée, inconnue ou trop chère : rien', () => {
+    const profile = emptyProfile();
+    profile.gold = 600;
+    expect(buyWeapon(profile, 'sword')).toBe(false);
+    expect(buyWeapon(profile, 'nope')).toBe(false);
+    expect(buyWeapon(profile, 'caltrops')).toBe(true);
+    expect(profile.gold).toBe(600 - WEAPON_PRICE);
+    expect(lockedWeaponIds(profile).has('caltrops')).toBe(false);
+    profile.gold = 10;
+    expect(buyWeapon(profile, 'bow')).toBe(false);
+  });
+
+  it('tout débloquer coûte 3 100 or', () => {
+    const profile = emptyProfile();
+    profile.gold = 1e6;
+    for (const c of CHARACTERS) buyCharacter(profile, c);
+    expect(1e6 - profile.gold).toBe(3100);
+    expect(lockedWeaponIds(profile).size).toBe(0);
   });
 });

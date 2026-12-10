@@ -8,7 +8,7 @@ import {
   UNREADABLE_SUFFIX,
   beforeMigrationKey,
 } from '../src/save/GameSave';
-import { migrate } from '../src/save/migrations';
+import { PROFILE_MIGRATIONS, migrate } from '../src/save/migrations';
 import {
   PROFILE_KEY,
   PROFILE_VERSION,
@@ -53,13 +53,26 @@ describe('sauvegarde de la 0.4.0', () => {
     const history = expected.history as Record<string, unknown>[];
     const sword = (history[1]?.weapons as Record<string, unknown>[])[0] as Record<string, unknown>;
     Object.assign(sword, { enchantment: null, superMutation: false });
+    // v1 → v2 (0.5) : les défis deviennent des déblocages. Pyromancien et Lame-mage par leurs
+    // kills, Runiste et Berserker par leurs défis de boss ; l'Éclair a été joué, la Hache vient
+    // du Berserker.
+    delete expected.challenges;
+    expected.unlockedCharacters = ['arcanist', 'pyromancer', 'bladeMage', 'runist', 'berserker'];
+    expected.unlockedWeapons = [
+      'arcaneBolt',
+      'burningAura',
+      'runicOrbs',
+      'sword',
+      'chainLightning',
+      'throwingAxe',
+    ];
     expect(profile).toEqual(expected);
   });
 
   it('se recharge par le jeu à l’identique et repart telle quelle à l’écriture', () => {
     const { storage, save } = setup(JSON.stringify(save040));
     const profile = save.loadProfile();
-    expect(save.profileStatus).toBe('current');
+    expect(save.profileStatus).toBe('migrated'); // v1 → v2
     save.saveProfile(profile);
     const again = new GameSave(new SaveStore(storage)).loadProfile();
     expect(again).toEqual(profile);
@@ -118,8 +131,11 @@ describe('copies de secours', () => {
 });
 
 describe('migrations', () => {
-  // Étape fictive v0 → v1 : renomme un champ. Le vrai format n'a pas encore de migration.
-  const steps = { 0: (raw: Readonly<Record<string, unknown>>) => ({ ...raw, gold: raw.coins }) };
+  // Étape fictive v0 → v1 (renomme un champ), suivie des vraies étapes du profil
+  const steps = {
+    ...PROFILE_MIGRATIONS,
+    0: (raw: Readonly<Record<string, unknown>>) => ({ ...raw, gold: raw.coins }),
+  };
 
   it('passent chaque étape dans l’ordre et portent le nouveau numéro', () => {
     expect(migrate({ version: 0, coins: 5 }, 0, 1, steps)).toEqual({
@@ -130,7 +146,7 @@ describe('migrations', () => {
   });
 
   it('une étape manquante : null (on ne devine pas)', () => {
-    expect(migrate({ version: 0 }, 0, 2, steps)).toBeNull();
+    expect(migrate({ version: 0 }, 0, 2, { 0: steps[0] })).toBeNull();
   });
 
   it('le profil passe par ses migrations avant d’être relu', () => {

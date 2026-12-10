@@ -22,7 +22,6 @@ function report(overrides: Partial<RunReport> = {}): RunReport {
     kills: 1000,
     gold: 0,
     level: 20,
-    challenges: [],
     maxedAt: null,
     weapons: [
       {
@@ -219,10 +218,51 @@ describe('parseProfile', () => {
     });
   });
 
-  it('défis : garde les textes, ignore le reste et les doublons', () => {
-    const profile = parseProfile({ challenges: ['runistBoss', 42, null, 'runistBoss'] });
-    expect(profile.challenges).toEqual(['runistBoss']);
-    expect(parseProfile({ challenges: 'runistBoss' }).challenges).toEqual([]);
+  it('déblocages : persos et armes connus seulement, ceux de départ toujours là', () => {
+    const profile = parseProfile({
+      version: PROFILE_VERSION,
+      unlockedCharacters: ['runist', 'nope', 42, 'runist'],
+      unlockedWeapons: ['caltrops', 'laser', null],
+    });
+    expect(profile.unlockedCharacters).toEqual(['arcanist', 'runist']);
+    expect(profile.unlockedWeapons).toEqual([
+      'arcaneBolt',
+      'burningAura',
+      'runicOrbs',
+      'sword',
+      'caltrops',
+    ]);
+    expect(parseProfile({ version: PROFILE_VERSION, unlockedCharacters: 'x' })).toEqual(
+      emptyProfile(),
+    );
+  });
+
+  it('un perso débloqué a toujours son arme, même si la sauvegarde l’a perdue', () => {
+    const profile = parseProfile({ version: PROFILE_VERSION, unlockedCharacters: ['archer'] });
+    expect(profile.unlockedWeapons).toContain('bow');
+  });
+
+  it('migration v1 → v2 : un défi réussi reste un perso débloqué, une arme jouée reste débloquée', () => {
+    const profile = parseProfile({
+      version: 1,
+      challenges: ['berserkerBoss'],
+      weapons: {
+        burningAura: { runs: 40, kills: 5000 },
+        sword: { runs: 3, kills: 2999 },
+        bow: { runs: 1, kills: 10 },
+      },
+    });
+    expect(profile.unlockedCharacters.sort()).toEqual(['arcanist', 'berserker', 'pyromancer']);
+    // Arc joué, Hache du Berserker ; pas les Chausse-trapes ni l'Éclair
+    expect(profile.unlockedWeapons.sort()).toEqual([
+      'arcaneBolt',
+      'bow',
+      'burningAura',
+      'runicOrbs',
+      'sword',
+      'throwingAxe',
+    ]);
+    expect('challenges' in profile).toBe(false);
   });
 
   it('version plus récente que le jeu : profil vide', () => {

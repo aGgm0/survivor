@@ -126,7 +126,6 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
       ui.runEnds++;
       ui.recorded = report;
     },
-    unlocksFor: () => [],
   };
   /** Simule un appui unique (vu par une seule update, comme Input.endUpdate). */
   return { deps, ui, pressed };

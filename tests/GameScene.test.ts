@@ -10,7 +10,7 @@ import { GameScene } from '../src/scenes/GameScene';
 import { DEFAULT_SETTINGS } from '../src/data/settings';
 import { WEAPON_LIST, WEAPONS, weaponFinalLevel, weaponMaxLevel } from '../src/data/weapons';
 import { MAX_PASSIVES, MAX_WEAPONS, MAXED_XP_MULT, REROLLS_PER_RUN } from '../src/data/progression';
-import { choiceKey } from '../src/systems/upgrades';
+import { availableUpgrades, choiceKey } from '../src/systems/upgrades';
 import { PASSIVES } from '../src/data/upgrades';
 import { BOSS_ABILITIES } from '../src/data/waves';
 import { Weapon } from '../src/entities/Weapon';
@@ -775,41 +775,24 @@ describe('GameScene — mode sans fin', () => {
   });
 });
 
-describe('GameScene — persos et défis', () => {
+describe('GameScene — persos et armes verrouillées', () => {
   it('commence avec l’arme du perso choisi', () => {
     const ctx = makeDeps();
     const scene = new GameScene(ctx.deps, 1, { startWeapon: WEAPONS.runicOrbs });
     expect(scene.weapons.map((w) => w.def.id)).toEqual(['runicOrbs']);
   });
 
-  /** Partie avec un boss n°  au contact des orbes, tué net, puis mort du joueur. */
-  function killBoss(orbLevel: number, bossIndex: number) {
-    const { scene, ui } = newScene({ armed: false });
-    const orbs = new Weapon(WEAPONS.runicOrbs);
-    orbs.level = orbLevel;
-    scene.weapons.push(orbs);
-    const boss = scene.enemies.acquire();
-    if (!boss) throw new Error();
-    boss.spawn(ENEMY_TYPES.boss, scene.player.x + 400, scene.player.y);
-    boss.bossIndex = bossIndex;
-    boss.hp = 0.01;
-    // Le premier coup d'orbe qui le touche le tue : on le place sur l'orbite.
-    boss.teleport(scene.player.x + orbs.orbitDistance, scene.player.y);
-    for (let i = 0; i < 120 && boss.active; i++) scene.update(DT);
-    expect(boss.active).toBe(false);
-    scene.player.hp = 1;
-    enemyOnPlayer(scene);
-    for (let i = 0; i < 60 + DEATH_STEPS && !scene.isOver; i++) scene.update(DT);
-    return ui.end?.challenges ?? [];
-  }
-
-  it('Runiste : boss de 9:00 tué avec les Orbes niveau 5 → défi réussi', () => {
-    expect(killBoss(5, 1)).toEqual(['runistBoss']);
-  });
-
-  it('pas réussi avec les Orbes niveau 4, ni sur le boss de 5:00', () => {
-    expect(killBoss(4, 1)).toEqual([]);
-    expect(killBoss(5, 0)).toEqual([]);
+  it('une arme verrouillée dans le profil ne sort jamais au level up', () => {
+    const ctx = makeDeps();
+    const locked = new Set(['bow', 'caltrops', 'chainLightning', 'throwingAxe']);
+    const scene = new GameScene(ctx.deps, 1, { lockedWeapons: locked });
+    const offered = availableUpgrades(scene).flatMap((c) =>
+      c.kind === 'newWeapon' ? [c.def.id] : [],
+    );
+    expect(offered.sort()).toEqual(['burningAura', 'runicOrbs', 'sword']);
+    // Sans profil (bot, tests) : toutes les armes
+    const free = new GameScene(makeDeps().deps, 1);
+    expect(availableUpgrades(free).filter((c) => c.kind === 'newWeapon')).toHaveLength(7);
   });
 });
 

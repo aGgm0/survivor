@@ -52,8 +52,6 @@ export interface RunReport {
   /** Or gagné pendant la partie */
   readonly gold: number;
   readonly level: number;
-  /** Défis tout-ou-rien réussis pendant la partie (ids, voir data/characters.ts) */
-  readonly challenges: readonly string[];
   /** s : moment où le build était complet (tout au max), null s'il ne l'a jamais été */
   readonly maxedAt: number | null;
   /** Armes triées de la plus efficace à la moins efficace */
