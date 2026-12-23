@@ -1,3 +1,4 @@
+import type { ShrineId } from '../data/quest';
 import { ENEMY_TYPE_LIST } from '../data/enemies';
 import { RARE_KINDS, type RareKind } from '../data/furniture';
 import { PASSIVES } from '../data/upgrades';
@@ -48,6 +49,8 @@ export type DevAction =
   | { readonly kind: 'leaveArena' }
   /** Crypte et sanctuaires du cran IV, quel que soit le cran */
   | { readonly kind: 'quest' }
+  /** Devant un sanctuaire, prêt à commencer son défi */
+  | { readonly kind: 'shrine'; readonly id: ShrineId }
   /** 3 bougies et la clé, devant la crypte ; `eyeDead` : le rituel est prêt aussi */
   | { readonly kind: 'questKey'; readonly eyeDead: boolean }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
@@ -194,6 +197,9 @@ export class DevPanel {
       this.button('Ouvrir le portail', { kind: 'portal' }),
       this.button('Quitter l’arène', { kind: 'leaveArena' }),
       this.button('Crypte (cran IV)', { kind: 'quest' }),
+      this.button('Fontaines', { kind: 'shrine', id: 'fountains' }),
+      this.button('Dalles', { kind: 'shrine', id: 'slabs' }),
+      this.button('Tanière', { kind: 'shrine', id: 'lair' }),
       this.button('Clé de la crypte', { kind: 'questKey', eyeDead: false }),
       this.button('Rituel prêt', { kind: 'questKey', eyeDead: true }),
     );

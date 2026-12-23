@@ -31,6 +31,7 @@ import type { HitKind } from '../../systems/damage';
 import type { DamageNumberSystem } from '../../systems/DamageNumberSystem';
 import type { EffectsSystem } from '../../systems/EffectsSystem';
 import type { ParticleSystem } from '../../systems/ParticleSystem';
+import type { ChallengeEvent } from './Quest';
 import type { RunEvents } from '../../types/RunEvents';
 import type { OneShotName } from '../../data/sprites';
 
@@ -237,6 +238,17 @@ export class Feedback implements RunEvents {
   /** La crypte apparaît : même grondement que le portail (son propre son : à venir) */
   questOpened(): void {
     this.sound('portal-open');
+  }
+
+  /** Défis des sanctuaires : départ, dalle atteinte, eau renversée, réussi, raté */
+  challenge(event: ChallengeEvent, x: number, y: number): void {
+    if (event === 'started') this.sound('champion-dash');
+    if (event === 'step') this.sound('card-reveal');
+    if (event === 'spilled') this.sound('bramble-grow');
+    if (event === 'failed') this.sound('time-stop');
+    if (event !== 'done') return;
+    this.sound('duel-victory');
+    this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ffd54f');
   }
 
   /** Rituel de la crypte : grondement au début, tremblement tant qu'on tient, puis le départ */

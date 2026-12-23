@@ -266,6 +266,11 @@ export class Enemy implements Poolable {
    */
   constructor(readonly id: number = 0) {}
 
+  /** Fuyard (Mimique) : d'où il part et quand (rythme course / souffle) ; mis à son apparition */
+  homeX = 0;
+  homeY = 0;
+  fleeStart = 0;
+
   /**
    * Réinitialise TOUT l'état : un ennemi recyclé ne doit rien garder de sa vie précédente.
    * `hpMult` / `speedMult` : les vagues tardives donnent plus de PV et de vitesse (voir waves.ts).
@@ -288,6 +293,9 @@ export class Enemy implements Poolable {
     this.damageMult = damageMult;
     this.knockbackResist = knockbackResist;
     this.slowResist = slowResist;
+    this.homeX = x;
+    this.homeY = y;
+    this.fleeStart = 0;
     this.summoned = false;
     this.chargeWindup = 0;
     this.dashSpeedMult = 0;

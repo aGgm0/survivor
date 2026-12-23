@@ -371,6 +371,7 @@ export class SpawnSystem {
       const dy = e.y - playerY;
       const dist = Math.hypot(dx, dy);
       if (dist <= RECYCLE_DISTANCE) continue;
+      if (e.type.flees) continue; // semer le joueur, c'est justement son but
       // Mobilier laissé loin derrière : il disparaît (un autre apparaîtra), il ne se « téléporte » pas.
       if (e.type.prop) {
         this.enemies.release(e);

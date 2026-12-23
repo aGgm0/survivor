@@ -2,6 +2,7 @@
 // dans enemies.ts et stages.ts, jamais recopiés : ils suivent l'équilibrage tout seuls.
 
 import { ENEMY_TYPES, type EnemyType, type Resistances } from './enemies';
+import { QUEST } from './quest';
 import type { StageDef } from './stages';
 import { BOSS_ABILITIES } from './waves';
 
@@ -46,6 +47,12 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     name: 'Essaim',
     group: 'ordinary',
     text: `Arrive par paquets de ${T.swarm.pack.min} à ${T.swarm.pack.max}, plus vite que toi, et bouscule la horde pour passer.`,
+  },
+  {
+    type: T.mimic,
+    name: 'Mimique',
+    group: 'ordinary',
+    text: `Un coffre qui s’enfuit, plus vite que toi, mais il souffle ${T.mimic.flees.rest} s toutes les ${T.mimic.flees.run} s. Il se cache dans la Tanière, au cran IV des malédictions.`,
   },
   {
     type: T.tank,
@@ -194,6 +201,8 @@ export function arrivalOf(stage: StageDef, type: EnemyType): number | null {
   ];
   // Le Champion n'est pas dans les vagues : il attend derrière le portail
   if (type === ENEMY_TYPES.champion && stage.duelAt !== undefined) times.push(stage.duelAt);
+  // La Mimique non plus : elle attend dans la Tanière (cran IV)
+  if (type === ENEMY_TYPES.mimic) times.push(QUEST.at);
   return times.length > 0 ? Math.min(...times) : null;
 }
 

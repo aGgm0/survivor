@@ -212,6 +212,13 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
   },
   // Imp violet à cornes rouges et ailes (tools/sprites/swarm-demon.mjs), plus petit que le rapide ;
   // l'imp du pack en secours si l'atlas des monstres manque.
+  // Coffre à dents du pack : il claque des mâchoires en courant
+  mimic: {
+    idle: 'chest_mimic_open_anim',
+    run: 'chest_mimic_open_anim',
+    scale: 2,
+    frameTime: 0.09,
+  },
   swarm: {
     idle: 'swarm_demon_idle_anim',
     run: 'swarm_demon_run_anim',

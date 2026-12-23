@@ -558,6 +558,16 @@ export const QUEST_LOOK = {
   /** px de son centre : on la voit déjà, sa flèche s'efface */
   cryptArrowFrom: 480,
   frameTime: 0.16,
+  /** Consigne ou état du défi en cours : px au-dessus du bas de l'écran (en haut, les flèches et le timer) */
+  textBottom: 52,
+  textFont: '16px DungeonMode, monospace',
+  textColor: '#fff2d0',
+  messageColor: '#ffd54f',
+  /** s d'affichage de « Défi réussi » */
+  messageFor: 3.5,
+  waterColor: '#8fd0ff',
+  slabNext: '#ffd54f',
+  slabRest: '#a04a3c',
   /** s pendant lesquelles les flèches portent le nom des bâtiments */
   namedFor: 15,
 } as const;

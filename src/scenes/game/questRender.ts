@@ -2,7 +2,14 @@
 import type { Camera } from '../../core/Camera';
 import { frameAt, type SpriteAtlas } from '../../core/SpriteAtlas';
 import { QUEST_LOOK, RITUAL_LOOK } from '../../data/feel';
-import { SITES } from '../../data/quest';
+import {
+  BLOOD_FOUNTAIN,
+  CHALLENGES,
+  SHRINES,
+  SITES,
+  type ShrineId,
+  type SiteDef,
+} from '../../data/quest';
 import type { CryptRenderer } from './cryptRender';
 import { drawLabel, renderEdgeArrow } from './edgeArrow';
 import type { Quest } from './Quest';
@@ -16,37 +23,166 @@ export function renderBuildings(
   crypt: CryptRenderer | null,
   time: number,
 ): void {
-  const { scale, frameTime } = QUEST_LOOK;
+  if (!quest.isOpen) return;
   for (const site of quest.sites) {
-    const { x, y } = site;
     const isCrypt = site.id === 'crypt';
     const reach = isCrypt ? QUEST_LOOK.cryptReach : QUEST_LOOK.reach;
-    if (x < camera.left - reach || x > camera.right + reach) continue;
-    if (y < camera.top - reach || y > camera.bottom + reach) continue;
-    const def = SITES[site.id];
-    if (isCrypt && crypt) {
-      crypt.renderInside(ctx, x, y, quest, time);
-    } else if (sprites) {
-      for (const [name, tx, ty] of def.tiles) {
-        const frame = frameAt(sprites.animation(name), time, frameTime);
-        if (!frame) continue;
-        const cx = x + (tx + frame.w / 2) * scale;
-        sprites.draw(ctx, frame, cx, y + (ty + frame.h) * scale, scale, false);
-      }
-    } else {
-      // Pack absent : un bloc de la couleur du bâtiment
-      ctx.fillStyle = def.color;
-      ctx.fillRect(x - 80, y - 96, 160, 96);
+    if (!isNear(camera, site.x, site.y, reach)) continue;
+    if (!isCrypt) {
+      drawBuilding(ctx, SITES[site.id], site.x, site.y, sprites, time);
+      continue;
     }
+    if (crypt) crypt.renderInside(ctx, site.x, site.y, quest, time);
     ctx.textAlign = 'center';
-    drawLabel(
-      ctx,
-      def.name,
-      x,
-      y - (isCrypt ? QUEST_LOOK.cryptNameUp : QUEST_LOOK.nameUp),
-      def.color,
-    );
+    drawLabel(ctx, SITES.crypt.name, site.x, site.y - QUEST_LOOK.cryptNameUp, SITES.crypt.color);
   }
+  const { blood } = quest;
+  if (isNear(camera, blood.x, blood.y, QUEST_LOOK.reach)) {
+    // Purifiée : la même que la source
+    const def = quest.done.has('fountains') ? SITES.fountains : BLOOD_FOUNTAIN;
+    drawBuilding(ctx, def, blood.x, blood.y, sprites, time);
+  }
+  renderSlabs(ctx, camera, quest, sprites, time);
+  // Coffre de la Tanière : endormi, ou vide une fois la Mimique tuée ; parti pendant le défi
+  if (quest.active !== 'lair' && sprites) {
+    const { x, y } = quest.chest;
+    const name = quest.done.has('lair') ? 'chest_empty_open_anim' : 'chest_mimic_open_anim';
+    const frames = sprites.animation(name);
+    const frame = quest.done.has('lair') ? frames[frames.length - 1] : frames[0];
+    if (frame && isNear(camera, x, y, 60)) {
+      sprites.draw(ctx, frame, x, y + 16, QUEST_LOOK.scale, false);
+    }
+  }
+}
+
+function isNear(camera: Camera, x: number, y: number, reach: number): boolean {
+  if (x < camera.left - reach || x > camera.right + reach) return false;
+  return y > camera.top - reach && y < camera.bottom + reach;
+}
+
+function drawBuilding(
+  ctx: CanvasRenderingContext2D,
+  def: SiteDef,
+  x: number,
+  y: number,
+  sprites: SpriteAtlas | null,
+  time: number,
+): void {
+  const { scale, frameTime, nameUp } = QUEST_LOOK;
+  if (sprites) {
+    for (const [name, tx, ty] of def.tiles) {
+      const frame = frameAt(sprites.animation(name), time, frameTime);
+      if (!frame) continue;
+      const cx = x + (tx + frame.w / 2) * scale;
+      sprites.draw(ctx, frame, cx, y + (ty + frame.h) * scale, scale, false);
+    }
+  } else {
+    // Pack absent : un bloc de la couleur du bâtiment
+    ctx.fillStyle = def.color;
+    ctx.fillRect(x - 80, y - 96, 160, 96);
+  }
+  ctx.textAlign = 'center';
+  drawLabel(ctx, def.name, x, y - nameUp, def.color);
+}
+
+/** Dalles : bleues une fois touchées ; celle à atteindre porte un anneau qui pulse. */
+function renderSlabs(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  quest: Quest,
+  sprites: SpriteAtlas | null,
+  time: number,
+): void {
+  const done = quest.done.has('slabs');
+  const next = done ? -1 : quest.active === 'slabs' ? quest.nextSlab : 0;
+  const { radius } = CHALLENGES.slabs;
+  for (let i = 0; i < quest.slabs.length; i++) {
+    const slab = quest.slabs[i];
+    if (!slab || !isNear(camera, slab.x, slab.y, 80)) continue;
+    const pressed = done || (quest.active === 'slabs' && i < quest.nextSlab);
+    const frame = sprites?.animation(pressed ? 'button_blue_down' : 'button_red_up')[0];
+    if (sprites && frame) {
+      sprites.draw(ctx, frame, slab.x, slab.y + (frame.h * 3) / 2, 3, false);
+    }
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = i === next ? QUEST_LOOK.slabNext : QUEST_LOOK.slabRest;
+    ctx.globalAlpha = i === next ? 1 : 0.5;
+    ctx.beginPath();
+    const pulse = i === next ? 5 * Math.sin(time * 6) : 0;
+    ctx.arc(slab.x, slab.y, radius + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** Fiole d'eau pure au-dessus de la tête du porteur. */
+export function renderCarriedWater(
+  ctx: CanvasRenderingContext2D,
+  quest: Quest,
+  sprites: SpriteAtlas | null,
+  x: number,
+  y: number,
+  time: number,
+): void {
+  if (quest.active !== 'fountains') return;
+  const frame = sprites?.animation('flask_big_blue')[0];
+  const top = y - 40 + Math.round(Math.sin(time * 5)) * 2;
+  if (sprites && frame) sprites.draw(ctx, frame, x, top, QUEST_LOOK.scale, false);
+}
+
+/** Défi en cours, résultat, ou consigne à l'approche d'un sanctuaire : en bas au milieu. */
+export function renderQuestText(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  quest: Quest,
+  player: { readonly x: number; readonly y: number },
+  time: number,
+): void {
+  if (!quest.isOpen) return;
+  const t = QUEST_LOOK;
+  let text = challengeText(quest);
+  let color: string = t.textColor;
+  if (!text && time - quest.messageAt < t.messageFor) {
+    text = quest.message;
+    color = t.messageColor;
+  }
+  if (!text) text = hintText(quest, player);
+  if (!text) return;
+  ctx.textAlign = 'center';
+  drawLabel(
+    ctx,
+    text,
+    (camera.left + camera.right) / 2,
+    camera.bottom - t.textBottom,
+    color,
+    t.textFont,
+  );
+}
+
+function challengeText(quest: Quest): string {
+  const seconds = Math.ceil(quest.timeLeft);
+  if (quest.active === 'fountains') {
+    return `Eau pure : ${(quest.water / CHALLENGES.fountains.doses) * 100} %`;
+  }
+  if (quest.active === 'slabs') {
+    return `Dalle ${quest.nextSlab + 1} / ${quest.slabs.length} · ${seconds} s`;
+  }
+  return quest.active === 'lair' ? `Tue la Mimique · ${seconds} s` : '';
+}
+
+const HINTS: Readonly<Record<ShrineId, string>> = {
+  fountains: 'Porte l’eau pure à la fontaine de sang',
+  slabs: `Touche les ${CHALLENGES.slabs.count} dalles en ${CHALLENGES.slabs.time} s`,
+  lair: 'Ce coffre a des dents…',
+};
+
+function hintText(quest: Quest, player: { readonly x: number; readonly y: number }): string {
+  for (const id of SHRINES) {
+    if (quest.done.has(id)) continue;
+    const { x, y } = quest.startOf(id);
+    if (Math.hypot(player.x - x, player.y - y) < CHALLENGES.hintDistance) return HINTS[id];
+  }
+  return '';
 }
 
 /** Toit de la crypte : appelé après les ennemis, qui passent dessous. */
@@ -96,9 +232,17 @@ export function renderQuestArrows(
   const cx = (camera.left + camera.right) / 2;
   const cy = (camera.top + camera.bottom) / 2;
   const named = stageTime - quest.openedAt < QUEST_LOOK.namedFor;
+  // Un défi en cours : une seule flèche, vers son but
+  if (quest.active) {
+    const to = quest.target(quest.active);
+    const def = quest.active === 'fountains' ? BLOOD_FOUNTAIN : SITES[quest.active];
+    if (to) renderEdgeArrow(ctx, camera, to.x, to.y, time, def.color);
+    return;
+  }
   for (const site of quest.sites) {
-    if (site.id === 'crypt' && Math.hypot(site.x - cx, site.y - cy) < QUEST_LOOK.cryptArrowFrom)
-      continue;
+    if (site.id === 'crypt') {
+      if (Math.hypot(site.x - cx, site.y - cy) < QUEST_LOOK.cryptArrowFrom) continue;
+    } else if (quest.done.has(site.id)) continue;
     const def = SITES[site.id];
     renderEdgeArrow(ctx, camera, site.x, site.y, time, def.color, named ? def.name : undefined);
   }

@@ -55,6 +55,10 @@ export class Player {
   /** Pendant un ulti (Rage) : dégâts en plus par type et vitesse de marche ×. Remis à 0 / 1 à sa fin */
   readonly ultiTypeDamage: Record<DamageType, number> = { physical: 0, magical: 0 };
   ultiSpeedMult = 1;
+  /** Marche × quand il porte l'eau pure (défi des Fontaines) */
+  burdenMult = 1;
+  /** Coups reçus depuis le début (l'eau se renverse à chacun) */
+  hitsTaken = 0;
   /** Ulti (Rempart runique, Danse des lames) : aucun coup ne porte */
   invulnerable = false;
 
@@ -100,8 +104,8 @@ export class Player {
       this.facingX = this.dir.x;
       this.facingY = this.dir.y;
     }
-    this.vx = this.dir.x * this.speed * this.ultiSpeedMult;
-    this.vy = this.dir.y * this.speed * this.ultiSpeedMult;
+    this.vx = this.dir.x * this.speed * this.ultiSpeedMult * this.burdenMult;
+    this.vy = this.dir.y * this.speed * this.ultiSpeedMult * this.burdenMult;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
   }
@@ -119,6 +123,7 @@ export class Player {
     const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;
     this.hp = Math.max(0, this.hp - playerDamage(rawDamage * this.damageTakenMult, resistance));
     this.hitFlashTimer = HIT_FLASH_TIME;
+    this.hitsTaken++;
     return true;
   }
 

@@ -53,8 +53,9 @@ export function drawLabel(
   x: number,
   y: number,
   color: string,
+  font: string = EDGE_ARROW.font,
 ): void {
-  ctx.font = EDGE_ARROW.font;
+  ctx.font = font;
   ctx.fillStyle = '#000000';
   ctx.fillText(text, Math.round(x) + 2, Math.round(y) + 2);
   ctx.fillStyle = color;

@@ -14,7 +14,44 @@ export const QUEST = {
   shrineDistance: 2000,
 } as const;
 
-export const SHRINES: readonly SiteId[] = ['fountains', 'slabs', 'lair'];
+/** Les 3 défis (fiche validée le 2026-12-23) : ils font courir d'un bout à l'autre de la carte */
+export const CHALLENGES = {
+  /** px devant un sanctuaire : la consigne s'affiche */
+  hintDistance: 420,
+  /** s après un échec avant de pouvoir recommencer */
+  retryDelay: 3,
+  fountains: {
+    /** px entre la fontaine bleue et la fontaine de sang */
+    distance: 1800,
+    /** px autour du bassin */
+    reach: 70,
+    /** L'eau en doses de 10 % : un coup reçu en renverse une, il en faut 5 à l'arrivée */
+    doses: 10,
+    needed: 5,
+    /** s entre deux doses renversées : au cœur de la horde, tout partirait en une demi-seconde */
+    spillDelay: 0.5,
+    speedMult: 0.85,
+  },
+  slabs: {
+    count: 6,
+    stepMin: 500,
+    stepMax: 700,
+    /** rad : chaque dalle tourne d'un côté puis de l'autre, le chemin zigzague */
+    turnMin: 0.35,
+    turnMax: 1,
+    time: 35,
+    radius: 34,
+  },
+  lair: {
+    /** px du coffre : il se réveille et s'enfuit */
+    wakeDistance: 110,
+    time: 60,
+  },
+} as const;
+
+export type ShrineId = Exclude<SiteId, 'crypt'>;
+
+export const SHRINES: readonly ShrineId[] = ['fountains', 'slabs', 'lair'];
 
 /**
  * Tuile d'un bâtiment : nom dans le pack 0x72 (animé s'il a plusieurs images), coin haut gauche
@@ -40,6 +77,30 @@ function wall(n: number): BuildingTile[] {
   ];
 }
 
+function fountain(color: 'blue' | 'red'): BuildingTile[] {
+  return [
+    ...wall(5),
+    ['wall_fountain_top_2', -8, -48],
+    [`wall_fountain_mid_${color}_anim`, -8, -32],
+    [`wall_fountain_basin_${color}_anim`, -8, -16],
+    [`wall_banner_${color}`, -24, -32],
+    [`wall_banner_${color}`, 8, -32],
+    ['column', -52, -40],
+    ['column', 36, -40],
+  ];
+}
+
+/** L'autre bout du défi des Fontaines ; purifiée, elle devient bleue */
+export const BLOOD_FOUNTAIN = {
+  name: 'Fontaine de sang',
+  color: '#ff4a5c',
+  tiles: fountain('red'),
+} as const satisfies SiteDef;
+
+/** Milieu de la 1re dalle et du coffre, depuis la position de leur sanctuaire (px) */
+export const SLAB_OFFSET_Y = -64;
+export const CHEST_OFFSET_Y = 40;
+
 /** Choisis sur la planche tools/sprites/buildings-preview.html */
 export const SITES: Readonly<Record<SiteId, SiteDef>> = {
   crypt: {
@@ -47,20 +108,7 @@ export const SITES: Readonly<Record<SiteId, SiteDef>> = {
     color: '#e8c25a',
     tiles: [], // un vrai bâtiment : data/crypt.ts
   },
-  fountains: {
-    name: 'Fontaine',
-    color: '#5fb4ff',
-    tiles: [
-      ...wall(5),
-      ['wall_fountain_top_2', -8, -48],
-      ['wall_fountain_mid_blue_anim', -8, -32],
-      ['wall_fountain_basin_blue_anim', -8, -16],
-      ['wall_banner_blue', -24, -32],
-      ['wall_banner_blue', 8, -32],
-      ['column', -52, -40],
-      ['column', 36, -40],
-    ],
-  },
+  fountains: { name: 'Fontaine', color: '#5fb4ff', tiles: fountain('blue') },
   slabs: {
     name: 'Dalles',
     color: '#ff7a5c',
@@ -69,7 +117,7 @@ export const SITES: Readonly<Record<SiteId, SiteDef>> = {
       ['column', 16, -88],
       ['column', -32, -48],
       ['column', 16, -48],
-      ['button_red_up', -8, -40],
+      // La 1re dalle est au milieu (questRender)
     ],
   },
   lair: {
@@ -81,7 +129,7 @@ export const SITES: Readonly<Record<SiteId, SiteDef>> = {
       ['wall_hole_2', 16, -16],
       ['wall_goo', -8, -32],
       ['wall_goo_base', -8, -16],
-      ['chest_mimic_open_anim', -8, 12],
+      // Le coffre est devant (questRender) : il part en courant
       ['skull', -36, 16],
       ['skull', 20, 16],
     ],

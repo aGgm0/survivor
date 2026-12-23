@@ -56,8 +56,10 @@ import type { Quest } from './Quest';
 import { CryptRenderer } from './cryptRender';
 import {
   renderBuildings,
+  renderCarriedWater,
   renderCryptRoof,
   renderQuestArrows,
+  renderQuestText,
   renderRitualVeil,
 } from './questRender';
 import type { FloorDef } from '../../data/stages';
@@ -223,6 +225,15 @@ export class WorldRenderer {
     }
     this.renderTimeStop(ctx);
     this.world.player.render(ctx, alpha, this.deps.sprites);
+    const { player, quest, runTime } = this.world;
+    renderCarriedWater(
+      ctx,
+      quest,
+      this.deps.sprites,
+      player.renderX(alpha),
+      player.renderY(alpha),
+      runTime,
+    );
     this.renderPlayerBar(ctx, alpha);
     this.renderWeapons(ctx, alpha, 'above'); // orbes, projectiles
     this.world.enemyShots.render(ctx, alpha, this.world.camera);
@@ -232,6 +243,7 @@ export class WorldRenderer {
     if (!this.world.duel.inArena) {
       const { camera, quest, stageTime, runTime } = this.world;
       renderQuestArrows(ctx, camera, quest, stageTime, runTime);
+      renderQuestText(ctx, camera, quest, this.world.player, runTime);
       renderRitualVeil(ctx, camera, quest, runTime);
     }
     if (this.deps.showHitboxes()) this.renderHitboxes(ctx, alpha);
@@ -257,7 +269,7 @@ export class WorldRenderer {
     for (let i = 0; i < items.length; i++) {
       const e = items[i];
       // Pas le boss : sa barre est en haut de l'écran (HUD), une seule barre suffit.
-      if (!e?.active || !e.type.elite) continue;
+      if (!e?.active || !(e.type.elite || e.type.flees)) continue;
       const look = HP_BARS.elite;
       const x = e.renderX(alpha);
       const y = e.renderY(alpha);

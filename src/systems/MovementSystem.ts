@@ -124,6 +124,26 @@ export class MovementSystem {
       }
     }
 
+    // Fuyard : à l'opposé du joueur, par à-coups
+    const flees = e.type.flees;
+    if (flees) {
+      const cycle = (now - e.fleeStart) / (flees.run + flees.rest);
+      const phase = (cycle - Math.floor(cycle)) * (flees.run + flees.rest);
+      if (phase >= flees.run) speed = 0;
+      // Un peu de biais, d'un côté puis de l'autre : il zigzague
+      const side = (Math.floor(cycle) % 2 === 0 ? 1 : -1) * 0.35;
+      // Loin de chez lui, il oblique pour revenir : la poursuite tourne au lieu de filer tout droit
+      const homeX = e.homeX - e.x;
+      const homeY = e.homeY - e.y;
+      const homeDist = Math.hypot(homeX, homeY) || 1;
+      const pull = Math.min(1.5, Math.max(0, homeDist / flees.leash - 0.6) * 2);
+      px = -toX - toY * side + (homeX / homeDist) * pull;
+      py = -toY + toX * side + (homeY / homeDist) * pull;
+      const len = Math.hypot(px, py) || 1;
+      px /= len;
+      py /= len;
+    }
+
     // 2 et 3. Répulsion des voisins qui chevauchent.
     let sepX = 0;
     let sepY = 0;

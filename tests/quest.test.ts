@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeCanvasContext } from '../sim/fakeCanvas';
 import { makeHeadlessDeps } from '../sim/headlessDeps';
 import { Rng } from '../src/core/math';
-import { QUEST, SHRINES, SITES } from '../src/data/quest';
+import { CHALLENGES, QUEST, SHRINES, SITES } from '../src/data/quest';
 import { roofOpacity } from '../src/scenes/game/cryptRender';
 import { Quest } from '../src/scenes/game/Quest';
 import { GameScene } from '../src/scenes/GameScene';
@@ -126,7 +126,7 @@ describe('crypte — murs', () => {
     const inside = { x, y };
     const away = { x: x + 300, y };
     expect(q.updateRitual(DT, inside, 0)).toBeNull();
-    q.candles = 3;
+    for (const id of SHRINES) q.done.add(id);
     q.hasKey = true;
     expect(q.updateRitual(DT, inside, 0)).toBeNull();
     q.eyeDead = true;
@@ -138,5 +138,112 @@ describe('crypte — murs', () => {
     expect(q.updateRitual(2, inside, 9)).toBe('done');
     expect(q.ritualDoneAt).toBe(9);
     expect(q.updateRitual(DT, inside, 10)).toBeNull();
+  });
+});
+
+describe('défis', () => {
+  const open = (seed = 3) => {
+    const q = new Quest();
+    q.open(0, 0, new Rng(seed), 0);
+    return q;
+  };
+  const at = (p: { x: number; y: number }, hitsTaken = 0) => ({ x: p.x, y: p.y, hitsTaken });
+
+  it('Fontaines : on porte l’eau, un coup en renverse, sous la moitié c’est raté', () => {
+    const q = open();
+    const spring = q.startOf('fountains');
+    const { distance, doses, needed } = CHALLENGES.fountains;
+    expect(Math.hypot(q.blood.x - spring.x, q.blood.y - spring.y)).toBeCloseTo(distance);
+    expect(q.updateChallenges(DT, at(spring), 0)).toBe('started');
+    expect(q.target('fountains')).toBe(q.blood);
+    const road = { x: (spring.x + q.blood.x) / 2, y: (spring.y + q.blood.y) / 2 };
+    for (let hit = 1; hit <= doses - needed; hit++) {
+      expect(q.updateChallenges(DT, at(road, hit), hit)).toBe('spilled');
+    }
+    // Un coup trop tôt après le dernier ne renverse rien
+    expect(q.updateChallenges(DT, at(road, 9), doses - needed + 0.1)).toBeNull();
+    expect(q.updateChallenges(DT, at(road, 10), 20)).toBe('failed');
+    expect(q.updateChallenges(DT, at(spring), 20.1)).toBeNull(); // un court délai
+    expect(q.updateChallenges(DT, at(spring), 30)).toBe('started');
+    expect(q.updateChallenges(DT, at(q.blood), 31)).toBe('done');
+    expect(q.candles).toBe(1);
+    expect(q.target('fountains')).toBeNull();
+    expect(q.updateChallenges(DT, at(spring), 40)).toBeNull();
+  });
+
+  it('Dalles : dans l’ordre et à temps', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const q = open(seed);
+      const { count, stepMin, stepMax, time } = CHALLENGES.slabs;
+      expect(q.slabs).toHaveLength(count);
+      let length = 0;
+      q.slabs.slice(1).forEach((s, i) => {
+        const p = q.slabs[i];
+        if (!p) throw new Error();
+        const d = Math.hypot(s.x - p.x, s.y - p.y);
+        expect(d).toBeGreaterThanOrEqual(stepMin);
+        expect(d).toBeLessThanOrEqual(stepMax);
+        length += d;
+      });
+      // Faisable même par le plus lent (185 px/s), avec de la marge pour contourner la horde
+      expect(length / 185).toBeLessThan(time * 0.7);
+      const events = q.slabs.map((s) => q.updateChallenges(DT, at(s), 0));
+      expect(events).toEqual(['started', 'step', 'step', 'step', 'step', 'done']);
+    }
+    const late = open();
+    late.updateChallenges(DT, at(late.startOf('slabs')), 0);
+    const last = late.slabs[5];
+    if (!last) throw new Error();
+    expect(late.updateChallenges(DT, at(last), 0)).toBeNull(); // pas la suivante
+    expect(late.updateChallenges(CHALLENGES.slabs.time, at(last), 0)).toBe('failed');
+  });
+
+  it('Mimique : elle fuit, on la rattrape ; ratée, elle rentre ; tuée, une bougie', () => {
+    const scene = new GameScene(makeHeadlessDeps().deps, 7, {});
+    scene.enter();
+    scene.applyDevAction({ kind: 'god' });
+    scene.applyDevAction({ kind: 'shrine', id: 'lair' });
+    const { quest, player } = scene;
+    // Sans arme : pas d'XP, donc pas d'écran de level up qui figerait la partie
+    (scene.weapons as unknown[]).length = 0;
+    const mimic = () => scene.enemies.items.find((e) => e.active && e.type.id === 'mimic');
+    const chest = { ...quest.chest };
+    scene.update(DT);
+    expect(mimic()).toBeUndefined();
+    player.x = chest.x;
+    player.y = chest.y + 90;
+    scene.update(DT);
+    const e = mimic();
+    if (!e) throw new Error('pas de Mimique');
+    expect(quest.active).toBe('lair');
+    e.maxHp = e.hp = 1e9;
+    // Poursuite à 200 px/s : au contact avant la fin
+    let closest = Infinity;
+    let farthest = 0;
+    for (let i = 0; i < 40 * 60; i++) {
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      player.x += (dx / d) * 200 * DT;
+      player.y += (dy / d) * 200 * DT;
+      scene.update(DT);
+      if (i > 60) closest = Math.min(closest, d);
+      farthest = Math.max(farthest, Math.hypot(e.x - chest.x, e.y - chest.y));
+    }
+    expect(farthest).toBeGreaterThan(400);
+    expect(farthest).toBeLessThan(1500);
+    expect(closest).toBeLessThan(60);
+    for (let i = 0; i < 21 * 60; i++) scene.update(DT);
+    expect(quest.active).toBeNull();
+    expect(mimic()).toBeUndefined();
+    player.x = chest.x;
+    player.y = chest.y + 60;
+    for (let i = 0; i < 200 && !mimic(); i++) scene.update(DT);
+    const again = mimic();
+    if (!again) throw new Error();
+    again.hp = 0.001;
+    scene.applyDevAction({ kind: 'rare', item: 'bomb', drop: false });
+    expect(quest.done.has('lair')).toBe(true);
+    expect(() => scene.render(fakeCanvasContext(), 1)).not.toThrow();
   });
 });

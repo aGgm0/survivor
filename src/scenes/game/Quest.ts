@@ -1,6 +1,14 @@
 import type { Rng } from '../../core/math';
 import { CRYPT, type CellRect } from '../../data/crypt';
-import { QUEST, SHRINES, type SiteId } from '../../data/quest';
+import {
+  CHALLENGES,
+  CHEST_OFFSET_Y,
+  QUEST,
+  SHRINES,
+  SLAB_OFFSET_Y,
+  type ShrineId,
+  type SiteId,
+} from '../../data/quest';
 
 /** px entre un mur et un objet écarté */
 const DROP_MARGIN = 8;
@@ -18,6 +26,14 @@ export interface QuestSite {
   readonly y: number;
 }
 
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Ce qui vient de se passer dans un défi */
+export type ChallengeEvent = 'started' | 'step' | 'spilled' | 'done' | 'failed';
+
 /**
  * Quête du cran IV (règles seules, testées sans partie). La crypte et ses 3 sanctuaires
  * apparaissent une fois par partie. Chaque défi réussi allume une bougie, la clé ouvre la crypte,
@@ -30,8 +46,28 @@ export class Quest {
   private walls: readonly Rect[] = [];
   private door: Rect | null = null;
   private footprint: Rect | null = null;
-  /** Défis réussis (0 à 3) : autant de bougies allumées */
-  candles = 0;
+  /** Défis réussis : autant de bougies allumées */
+  readonly done = new Set<ShrineId>();
+  /** Défi en cours (un seul à la fois) */
+  active: ShrineId | null = null;
+  /** s restantes (Dalles, Mimique) */
+  timeLeft = 0;
+  /** L'autre fontaine, à purifier */
+  blood: Point = { x: 0, y: 0 };
+  /** Doses d'eau portées */
+  water = 0;
+  private spillAfter = 0;
+  private hitsSeen = 0;
+  /** Les 6 dalles, dans l'ordre */
+  slabs: readonly Point[] = [];
+  /** Dalle à atteindre */
+  nextSlab = 0;
+  /** Où est la Mimique (son coffre tant qu'elle dort) */
+  mimic: Point = { x: 0, y: 0 };
+  private retryAt = 0;
+  /** Dernier résultat, à afficher quelques secondes */
+  message = '';
+  messageAt = -Infinity;
   /** Clé trouvée : la porte de la crypte est ouverte */
   hasKey = false;
   /** Boss de fin tué (la partie continue en sans fin) : le rituel peut commencer */
@@ -46,6 +82,10 @@ export class Quest {
 
   get isOpen(): boolean {
     return this.sites.length > 0;
+  }
+
+  get candles(): number {
+    return this.done.size;
   }
 
   get crypt(): QuestSite | undefined {
@@ -112,11 +152,141 @@ export class Quest {
         };
       }),
     ];
+    this.placeChallenges(x, y, rng);
     this.openedAt = stageTime;
     this.walls = cryptWalls(x, y);
     this.door = toWorld(x, y, CRYPT.door);
     this.footprint = toWorld(x, y, CRYPT.footprint);
     return true;
+  }
+
+  private placeChallenges(cryptX: number, cryptY: number, rng: Rng): void {
+    const { fountains, slabs } = CHALLENGES;
+    const spring = this.site('fountains');
+    // De côté par rapport à la crypte : ni vers elle, ni droit vers un autre sanctuaire
+    const side = Math.atan2(spring.y - cryptY, spring.x - cryptX) + (Math.PI / 2) * sign(rng);
+    this.blood = {
+      x: spring.x + Math.cos(side) * fountains.distance,
+      y: spring.y + Math.sin(side) * fountains.distance,
+    };
+    const start = this.site('slabs');
+    const away = Math.atan2(start.y - cryptY, start.x - cryptX);
+    let turn = sign(rng);
+    let at = { x: start.x, y: start.y + SLAB_OFFSET_Y };
+    const path = [at];
+    while (path.length < slabs.count) {
+      const angle = away + turn * rng.range(slabs.turnMin, slabs.turnMax);
+      const step = rng.range(slabs.stepMin, slabs.stepMax);
+      at = { x: at.x + Math.cos(angle) * step, y: at.y + Math.sin(angle) * step };
+      path.push(at);
+      turn = -turn;
+    }
+    this.slabs = path;
+    this.mimic = this.chest;
+  }
+
+  private site(id: SiteId): Point {
+    return this.sites.find((s) => s.id === id) ?? { x: 0, y: 0 };
+  }
+
+  /** Coffre de la Tanière */
+  get chest(): Point {
+    const lair = this.site('lair');
+    return { x: lair.x, y: lair.y + CHEST_OFFSET_Y };
+  }
+
+  /** Où l'on commence un défi */
+  startOf(id: ShrineId): Point {
+    if (id === 'slabs') return this.slabs[0] ?? this.site(id);
+    return id === 'lair' ? this.chest : this.site(id);
+  }
+
+  /** Où aller maintenant pour ce sanctuaire ; null une fois réussi. */
+  target(id: ShrineId): Point | null {
+    if (this.done.has(id)) return null;
+    if (this.active !== id) return this.site(id);
+    if (id === 'fountains') return this.blood;
+    return id === 'lair' ? this.mimic : (this.slabs[this.nextSlab] ?? null);
+  }
+
+  /**
+   * Avance le défi en cours, ou en commence un si le joueur est au bon endroit. Rater ne coûte que
+   * du temps. La Mimique est un vrai ennemi : la scène la fait apparaître et dit quand elle meurt.
+   */
+  updateChallenges(
+    dt: number,
+    player: { readonly x: number; readonly y: number; readonly hitsTaken: number },
+    time: number,
+  ): ChallengeEvent | null {
+    if (!this.isOpen) return null;
+    if (!this.active) return time < this.retryAt ? null : this.tryStart(player);
+    if (this.active === 'fountains') return this.carryWater(player, time);
+    this.timeLeft -= dt;
+    if (this.timeLeft <= 0) return this.fail('Trop tard', time);
+    if (this.active === 'lair') return null;
+    const next = this.slabs[this.nextSlab];
+    if (!next || distance(player, next) > CHALLENGES.slabs.radius) return null;
+    this.nextSlab++;
+    return this.nextSlab >= this.slabs.length ? this.succeed(time) : 'step';
+  }
+
+  private tryStart(player: Point & { readonly hitsTaken: number }): ChallengeEvent | null {
+    const { fountains, slabs, lair } = CHALLENGES;
+    for (const id of SHRINES) {
+      if (this.done.has(id)) continue;
+      const reach =
+        id === 'fountains' ? fountains.reach : id === 'slabs' ? slabs.radius : lair.wakeDistance;
+      if (distance(player, this.startOf(id)) > reach) continue;
+      this.active = id;
+      this.timeLeft = id === 'slabs' ? slabs.time : lair.time;
+      this.nextSlab = 1;
+      this.water = fountains.doses;
+      this.hitsSeen = player.hitsTaken;
+      this.spillAfter = 0;
+      this.message = '';
+      return 'started';
+    }
+    return null;
+  }
+
+  private carryWater(
+    player: Point & { readonly hitsTaken: number },
+    time: number,
+  ): ChallengeEvent | null {
+    const { reach, doses, needed, spillDelay } = CHALLENGES.fountains;
+    const hit = player.hitsTaken > this.hitsSeen;
+    this.hitsSeen = player.hitsTaken;
+    if (distance(player, this.site('fountains')) < reach) {
+      this.water = doses; // encore à la source : on remplit
+      return null;
+    }
+    if (distance(player, this.blood) < reach) return this.succeed(time);
+    if (!hit || time < this.spillAfter) return null;
+    this.spillAfter = time + spillDelay;
+    this.water--;
+    return this.water < needed ? this.fail('Trop d’eau renversée', time) : 'spilled';
+  }
+
+  /** La Mimique est morte. */
+  mimicKilled(time: number): ChallengeEvent | null {
+    return this.active === 'lair' ? this.succeed(time) : null;
+  }
+
+  private succeed(time: number): ChallengeEvent {
+    if (this.active) this.done.add(this.active);
+    this.active = null;
+    this.message = `Défi réussi · ${this.done.size} / ${SHRINES.length}`;
+    this.messageAt = time;
+    return 'done';
+  }
+
+  private fail(why: string, time: number): ChallengeEvent {
+    this.active = null;
+    this.mimic = this.chest;
+    this.retryAt = time + CHALLENGES.retryDelay;
+    this.message = `${why} · recommence`;
+    this.messageAt = time;
+    return 'failed';
   }
 
   /** Remet un corps hors des murs de la crypte (rien tant qu'elle n'est pas là). */
@@ -137,6 +307,14 @@ export class Quest {
     if (!this.hasKey) pushOut(point, DROP_MARGIN, this.footprint);
     else this.keepOut(point, DROP_MARGIN);
   }
+}
+
+function sign(rng: Rng): number {
+  return rng.next() < 0.5 ? -1 : 1;
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 function toWorld(x: number, y: number, r: CellRect): Rect {

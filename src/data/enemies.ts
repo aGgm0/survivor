@@ -280,6 +280,11 @@ export interface EnemyType {
    * `burst` px/s, avec les multiplicateurs de sa vague (Diviseur).
    */
   readonly splits?: { readonly into: string; readonly count: number; readonly burst: number };
+  /**
+   * S'enfuit au lieu d'attaquer (Mimique) : court `run` s, souffle `rest` s, et reste à moins de
+   * `leash` px environ de l'endroit où il est apparu.
+   */
+  readonly flees?: { readonly run: number; readonly rest: number; readonly leash: number };
   /** Lanceur de sorts à distance (Chaman) */
   readonly caster?: CasterDef;
   /** Regard (boss à l'œil) : rayon annoncé qui part de l'œil */
@@ -414,6 +419,27 @@ export const ENEMY_TYPES = {
     // Retour du 2026-11-27 : il bouscule tout pour arriver jusqu'à toi, sauf élites et boss
     shoves: true,
     preview: true,
+  },
+  /**
+   * Mimique (0.5.2, défi de la Tanière) : un coffre qui s'enfuit, un peu plus vite que le joueur,
+   * mais il s'arrête souffler. Jamais dans les vagues.
+   */
+  mimic: {
+    id: 'mimic',
+    hp: 300,
+    speed: 215,
+    contactDamage: 0,
+    xp: 10,
+    radius: 16,
+    color: '#c8863c',
+    knockbackFactor: 0.3,
+    // Rattrapable même en fin de partie : la vitesse des vagues ne s'applique pas
+    maxSpeedMult: 1,
+    slowResist: 0.5,
+    goldChance: 1,
+    // Sinon la horde, qui vient en face, l'arrêterait
+    shoves: true,
+    flees: { run: 3, rest: 1, leash: 900 },
   },
   /**
    * Blindé (0.4, bloc B, fiche validée le 2026-11-27) : l'inverse du tank. Lent et costaud,

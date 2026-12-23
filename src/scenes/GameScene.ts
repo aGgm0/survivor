@@ -66,7 +66,8 @@ import { EnemyShotSystem } from '../systems/EnemyShotSystem';
 import { FireAbilitySystem } from '../systems/FireAbilitySystem';
 import { DuelAbilitySystem } from '../systems/DuelAbilitySystem';
 import { ARENA_POOL_SIZE, DUEL_ARENA, DUEL_REWARD } from '../data/duel';
-import { Quest } from './game/Quest';
+import { Quest, type ChallengeEvent } from './game/Quest';
+import { CHALLENGES, SHRINES } from '../data/quest';
 import { Duel, insideArena, keepInArena } from './game/Duel';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
@@ -221,6 +222,8 @@ export class GameScene implements Scene, Build {
   /** Quête du cran IV : crypte et sanctuaires */
   readonly quest = new Quest();
   private readonly questRng: Rng;
+  /** Mimique réveillée (défi de la Tanière) */
+  private mimic: Enemy | null = null;
   /** Réutilisé à chaque mort (pas d'objet créé en jeu) */
   private readonly dropPoint = { x: 0, y: 0 };
   /** Duel gagné : armes mutées proposées en récompense (null = pas d'écran de récompense) */
@@ -708,6 +711,7 @@ export class GameScene implements Scene, Build {
       }
       this.spawner.update(dt, this.stageTime, this.player.x, this.player.y);
       if (this.quest.isDue(this.curse, this.stageTime)) this.openQuest();
+      this.updateChallenges(dt);
       this.updateRitual(dt);
     }
     this.freezeNewcomers();
@@ -1176,6 +1180,11 @@ export class GameScene implements Scene, Build {
       this.pickups.drop('gold', 1, drop.x + sx, drop.y + sy);
     }
     this.splitEnemy(e);
+    if (e === this.mimic) {
+      this.mimic = null;
+      const event = this.quest.mimicKilled(this.elapsed);
+      if (event) this.questEvent(event);
+    }
     this.killsByType.set(e.type.id, (this.killsByType.get(e.type.id) ?? 0) + 1);
     this.enemies.release(e);
     this.killCount++;
@@ -1431,6 +1440,35 @@ export class GameScene implements Scene, Build {
   private openQuest(): void {
     if (this.quest.open(this.player.x, this.player.y, this.questRng, this.stageTime))
       this.feedback.questOpened();
+  }
+
+  /** Défis des sanctuaires : la Mimique est un ennemi de la horde, le reste est dans Quest. */
+  private updateChallenges(dt: number): void {
+    const quest = this.quest;
+    const mimic = this.mimic;
+    if (mimic) quest.mimic = mimic; // sa position suit toute seule
+    const event = quest.updateChallenges(dt, this.player, this.elapsed);
+    if (event) this.questEvent(event);
+    this.player.burdenMult = quest.active === 'fountains' ? CHALLENGES.fountains.speedMult : 1;
+    if (quest.active === 'lair' && !this.mimic) this.wakeMimic();
+    // Temps écoulé : elle rentre dans son coffre
+    if (quest.active !== 'lair' && this.mimic) {
+      this.enemies.release(this.mimic);
+      this.mimic = null;
+    }
+  }
+
+  private wakeMimic(): void {
+    const e = this.enemies.acquire();
+    if (!e) return; // réserve pleine : à la prochaine update
+    const { x, y } = this.quest.chest;
+    e.spawn(ENEMY_TYPES.mimic, x, y, this.spawner.hpMultAt(this.stageTime));
+    e.fleeStart = this.elapsed;
+    this.mimic = e;
+  }
+
+  private questEvent(event: ChallengeEvent): void {
+    this.feedback.challenge(event, this.player.x, this.player.y);
   }
 
   /** Rituel de la crypte : possible une fois l'Œil tué, donc en sans fin. */
@@ -1761,9 +1799,18 @@ export class GameScene implements Scene, Build {
       case 'quest':
         this.openQuest();
         return;
+      case 'shrine': {
+        this.openQuest();
+        const start = this.quest.startOf(action.id);
+        player.x = start.x;
+        player.y = start.y + 260;
+        this.afterTeleport();
+        return;
+      }
       case 'questKey':
         this.openQuest();
-        this.quest.candles = 3;
+        for (const id of SHRINES) this.quest.done.add(id);
+        this.quest.active = null;
         this.quest.hasKey = true;
         if (action.eyeDead) this.quest.eyeDead = true;
         if (this.quest.crypt) {
