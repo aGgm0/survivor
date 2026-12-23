@@ -12,6 +12,7 @@ import {
   CHARGE_WARNING_SOUNDS,
   FIRE_SOUNDS,
   HIT_SOUNDS,
+  PRINCE_SOUNDS,
   type SfxName,
 } from '../../data/audio';
 import {
@@ -275,28 +276,22 @@ export class Feedback implements RunEvents {
 
   /** Prince des démons : annonces, coups, effondrement de l'île */
   prince(event: PrinceEvent, x: number, y: number): void {
-    if (event === 'claws') this.sound('champion-dash');
-    if (event === 'orbs') this.sound('gaze-aim');
-    if (event === 'ring') this.sound('blade-fan');
-    if (event === 'rifts') this.sound('eye-slam-warn');
-    if (event === 'eclipse') this.sound('duel-teleport');
-    if (event === 'slash') {
-      this.sound('blade-land');
-      this.shake('playerHit');
-    }
-    if (event === 'burst') {
-      this.sound('beast-land');
-      this.shake('mineBlast');
-    }
+    this.sound(PRINCE_SOUNDS[event]);
+    if (event === 'slash') this.shake('playerHit');
+    if (event === 'burst') this.shake('mineBlast');
     if (event !== 'phase') return;
-    this.sound('beast-roar');
-    this.sound('ogive-boom');
+    this.sound('abyss-collapse');
     this.shake('bossKill');
     this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ff4a3c', PARTICLES.levelUp.count, true);
   }
 
+  /** Arrivée dans l'autre monde : il t'attendait */
+  princeAppears(): void {
+    this.sound('prince-roar');
+  }
+
   princeDefeated(x: number, y: number): void {
-    this.sound('duel-victory');
+    this.sound('prince-death');
     this.shake('bossKill');
     this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ffd54f', PARTICLES.levelUp.count, true);
   }

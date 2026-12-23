@@ -1537,6 +1537,7 @@ export class GameScene implements Scene, Build {
     this.prince.start();
     const { x, y, bossStart } = ABYSS;
     this.arenaEnemies.acquire()?.spawn(ENEMY_TYPES.demonPrince, x + bossStart.x, y + bossStart.y);
+    this.feedback.princeAppears();
   }
 
   private clearShots(): void {

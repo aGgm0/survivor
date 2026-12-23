@@ -1,4 +1,5 @@
 import type { SoundSettings } from '../core/SoundLimiter';
+import type { PrinceEvent } from '../systems/PrinceAbilitySystem';
 import type { WeaponDef } from './weapons';
 
 /** Dossier des bruitages (générés par tools/audio/build-sfx.mjs). */
@@ -100,6 +101,17 @@ export const SFX = {
   'storm-cloud': { volume: 0.45, minGap: 1, maxVoices: 1, pitchJitter: 0 },
   'eye-slam-warn': { volume: 0.6, minGap: 0.2, maxVoices: 1, pitchJitter: 0 },
   'eye-slam': { volume: 0.8, minGap: 0.2, maxVoices: 1, pitchJitter: 0.03 },
+  // Prince des démons (0.5.2) : annonces sans variation de hauteur, elle changerait leur durée
+  'prince-claws': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-slash': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0.05 },
+  'prince-orbs': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-ring': { volume: 0.55, minGap: 0, maxVoices: 2, pitchJitter: 0.04 },
+  'prince-rifts': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-burst': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0.03 },
+  'prince-eclipse': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-roar': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'abyss-collapse': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-death': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0 },
 } as const satisfies Record<string, SoundSettings>;
 
 /**
@@ -117,6 +129,18 @@ export const CAST_WARNING_SOUNDS: Readonly<Record<string, SfxName>> = {
 };
 
 export type SfxName = keyof typeof SFX;
+
+/** Prince des démons : un son par annonce et par coup */
+export const PRINCE_SOUNDS = {
+  claws: 'prince-claws',
+  slash: 'prince-slash',
+  orbs: 'prince-orbs',
+  ring: 'prince-ring',
+  rifts: 'prince-rifts',
+  burst: 'prince-burst',
+  eclipse: 'prince-eclipse',
+  phase: 'prince-roar',
+} as const satisfies Record<PrinceEvent, SfxName>;
 
 /**
  * Son d'impact selon le type d'arme. L'épée garde l'impact standard : on entend déjà son

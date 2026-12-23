@@ -889,6 +889,195 @@ const SOUNDS = {
     { wave: 'noise', freq: 1100, to: 150, dur: 0.6, curve: 1.8, vol: 0.85 },
     { wave: 'noise', freq: 5000, to: 1500, dur: 0.3, delay: 0.03, curve: 2, vol: 0.35 },
   ],
+  // Prince des démons (0.5.2), ajoutés en bas : les autres sons ne changent pas. Chaque annonce
+  // dure ce que dure son `windup` (data/abyss.ts) : la fin du son tombe sur le coup.
+  // Griffes, annonce (0,5 s) : lames qui raclent l'une contre l'autre en montant.
+  'prince-claws': [
+    {
+      wave: 'square',
+      duty: 0.125,
+      freq: 500,
+      to: 1500,
+      dur: 0.5,
+      attack: 0.15,
+      hold: 0.7,
+      curve: 2,
+      vol: 0.35,
+      vib: { depth: 0.12, rate: 38 },
+    },
+    { wave: 'noise', freq: 3000, to: 9000, dur: 0.5, attack: 0.3, hold: 0.5, curve: 2, vol: 0.4 },
+    { wave: 'saw', freq: 60, to: 95, dur: 0.5, attack: 0.1, hold: 0.6, curve: 1.5, vol: 0.4 },
+  ],
+  // Griffes, coup : trois déchirures presque ensemble, une par griffe.
+  'prince-slash': [
+    { wave: 'noise', freq: 12000, to: 1500, dur: 0.18, curve: 1.6, vol: 0.8 },
+    { wave: 'noise', freq: 9000, to: 1100, dur: 0.18, delay: 0.045, curve: 1.6, vol: 0.7 },
+    { wave: 'noise', freq: 7000, to: 700, dur: 0.24, delay: 0.09, curve: 1.6, vol: 0.7 },
+    { wave: 'square', duty: 0.5, freq: 170, to: 45, dur: 0.28, curve: 2, vol: 0.6 },
+  ],
+  // Orbes d'abîme, annonce (0,5 s) : accord faux qui enfle, comme aspiré.
+  'prince-orbs': [
+    {
+      wave: 'triangle',
+      freq: 110,
+      to: 330,
+      dur: 0.5,
+      attack: 0.35,
+      hold: 0.6,
+      curve: 2,
+      vol: 0.6,
+      vib: { depth: 0.05, rate: 22 },
+    },
+    { wave: 'triangle', freq: 156, to: 467, dur: 0.5, attack: 0.35, hold: 0.6, curve: 2, vol: 0.5 },
+    { wave: 'noise', freq: 600, to: 3000, dur: 0.5, attack: 0.4, hold: 0.5, curve: 2, vol: 0.2 },
+  ],
+  // Un anneau part (3 fois, toutes les 0,5 s) : « vom » grave et rond.
+  'prince-ring': [
+    {
+      wave: 'triangle',
+      freq: 420,
+      to: 90,
+      dur: 0.36,
+      curve: 1.6,
+      vol: 0.8,
+      vib: { depth: 0.06, rate: 26 },
+    },
+    { wave: 'sine', freq: 130, to: 45, dur: 0.34, curve: 1.6, vol: 0.7 },
+    { wave: 'noise', freq: 2500, to: 500, dur: 0.14, curve: 2, vol: 0.3 },
+  ],
+  // Failles, annonce (0,9 s) : la pierre craque de plus en plus vite, le sol gronde dessous.
+  'prince-rifts': [
+    { wave: 'noise', freq: 120, to: 420, dur: 0.9, attack: 0.5, hold: 0.7, curve: 2, vol: 0.7 },
+    ...[0, 0.26, 0.46, 0.6, 0.7, 0.78, 0.84].map((delay, k) => ({
+      wave: 'noise',
+      freq: 1800 + k * 350,
+      to: 500,
+      dur: 0.06,
+      delay,
+      curve: 2.5,
+      vol: 0.5 + k * 0.06,
+    })),
+    { wave: 'sine', freq: 40, to: 70, dur: 0.9, attack: 0.4, hold: 0.7, curve: 2, vol: 0.5 },
+  ],
+  // Failles, coup : le sol s'ouvre, puis les flammes prennent.
+  'prince-burst': [
+    { wave: 'sine', freq: 95, to: 28, dur: 0.6, curve: 1.6, vol: 0.9 },
+    { wave: 'noise', freq: 2200, to: 180, dur: 0.5, curve: 1.6, vol: 0.9 },
+    {
+      wave: 'noise',
+      freq: 900,
+      to: 2600,
+      dur: 0.7,
+      delay: 0.15,
+      attack: 0.15,
+      hold: 0.2,
+      curve: 1.8,
+      vol: 0.4,
+    },
+  ],
+  // Éclipse (0,7 s) : tout est aspiré vers l'aigu, puis coupé net quand il réapparaît.
+  'prince-eclipse': [
+    { wave: 'sine', freq: 900, to: 90, dur: 0.3, curve: 1.2, vol: 0.5 },
+    {
+      wave: 'triangle',
+      freq: 70,
+      to: 640,
+      dur: 0.7,
+      attack: 0.55,
+      hold: 0.95,
+      curve: 1,
+      vol: 0.6,
+      vib: { depth: 0.08, rate: 14 },
+    },
+    { wave: 'noise', freq: 300, to: 6000, dur: 0.7, attack: 0.6, hold: 0.9, curve: 1, vol: 0.4 },
+  ],
+  // Rugissement (arrivée, changements de phase) : le plus grave et le plus long du jeu.
+  'prince-roar': [
+    {
+      wave: 'saw',
+      freq: 48,
+      to: 98,
+      dur: 1.5,
+      attack: 0.12,
+      hold: 0.5,
+      curve: 1.6,
+      vol: 0.65,
+      vib: { depth: 0.18, rate: 14 },
+    },
+    {
+      wave: 'saw',
+      freq: 72,
+      to: 139,
+      dur: 1.4,
+      attack: 0.16,
+      hold: 0.45,
+      curve: 1.7,
+      vol: 0.45,
+      vib: { depth: 0.15, rate: 17 },
+    },
+    {
+      wave: 'square',
+      duty: 0.25,
+      freq: 190,
+      to: 330,
+      dur: 1.2,
+      attack: 0.2,
+      hold: 0.35,
+      curve: 1.8,
+      vol: 0.2,
+      vib: { depth: 0.12, rate: 23 },
+    },
+    { wave: 'noise', freq: 700, to: 1700, dur: 1.4, attack: 0.15, hold: 0.4, curve: 1.8, vol: 0.4 },
+  ],
+  // Le bord de l'île tremble (2,5 s, ABYSS.collapse), puis tombe : gros choc à la toute fin.
+  'abyss-collapse': [
+    { wave: 'noise', freq: 90, to: 260, dur: 2.5, attack: 1.2, hold: 0.8, curve: 2, vol: 0.6 },
+    ...[0.3, 0.8, 1.15, 1.5, 1.75, 2, 2.2, 2.35].map((delay, k) => ({
+      wave: 'noise',
+      freq: 1500 - k * 90,
+      to: 250,
+      dur: 0.12,
+      delay,
+      curve: 2,
+      vol: 0.3 + k * 0.03,
+    })),
+    { wave: 'sine', freq: 80, to: 24, dur: 0.9, delay: 2.5, curve: 1.5, vol: 1 },
+    { wave: 'noise', freq: 1300, to: 90, dur: 1, delay: 2.5, curve: 1.6, vol: 0.9 },
+  ],
+  // Mort : il s'éteint en descendant très bas, puis une cloche claire (c'est fini).
+  'prince-death': [
+    {
+      wave: 'saw',
+      freq: 150,
+      to: 26,
+      dur: 1.5,
+      hold: 0.3,
+      curve: 1.4,
+      vol: 0.6,
+      vib: { depth: 0.2, rate: 12 },
+    },
+    { wave: 'noise', freq: 2500, to: 80, dur: 1.6, curve: 1.4, vol: 0.7 },
+    {
+      wave: 'sine',
+      notes: [523, 784, 1047],
+      step: 0.16,
+      dur: 1.3,
+      delay: 1.2,
+      hold: 0.3,
+      curve: 1.6,
+      vol: 0.45,
+    },
+    {
+      wave: 'triangle',
+      notes: [1047, 1568, 2093],
+      step: 0.16,
+      dur: 1,
+      delay: 1.2,
+      hold: 0.3,
+      curve: 2,
+      vol: 0.18,
+    },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé
