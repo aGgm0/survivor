@@ -54,7 +54,8 @@ import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
-import type { RuleDef, RuleId } from '../data/feats';
+import { curseEffects } from '../data/curses';
+import type { RuleId, Unlock } from '../data/feats';
 import { applyShopBonuses, shopTotal } from '../data/shop';
 import type { PlayerBaseStats } from '../data/player';
 import { applyCharacterStats } from '../systems/playerStats';
@@ -65,6 +66,7 @@ import { EnemyShotSystem } from '../systems/EnemyShotSystem';
 import { FireAbilitySystem } from '../systems/FireAbilitySystem';
 import { DuelAbilitySystem } from '../systems/DuelAbilitySystem';
 import { ARENA_POOL_SIZE, DUEL_ARENA, DUEL_REWARD } from '../data/duel';
+import { Quest } from './game/Quest';
 import { Duel, insideArena, keepInArena } from './game/Duel';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
@@ -127,6 +129,8 @@ const PARTICLE_SEED_SALT = 0xc2b2ae35;
 const GOLD_SEED_SALT = 0x165667b1;
 /** Constante quelconque pour la seed du tirage des objets rares (séparé : la partie ne change pas) */
 const LOOT_SEED_SALT = 0x27220a95;
+/** Et pour la place des bâtiments de la quête */
+const QUEST_SEED_SALT = 0x4cf5ad43;
 /** s : flash des élites touchées par la Bombe */
 const BOMB_FLASH = 0.15;
 
@@ -178,7 +182,7 @@ export interface GameSceneDeps {
   /** Appelé une fois quand la partie se termine (mort ou victoire) : main.ts met le profil à jour. */
   onRunEnd: (report: RunReport) => void;
   /** Règles que cette partie débloque, annoncées sur l'écran de fin (absent : aucune) */
-  newUnlocks?: (report: RunReport) => readonly RuleDef[];
+  newUnlocks?: (report: RunReport) => readonly Unlock[];
   /** Menu de test (F2), seulement en dev : absent du build et des tests qui n'en ont pas besoin. */
   devPanel?: Pick<DevPanel, 'setVisible' | 'takeActions' | 'refresh'>;
   /** Bouton de l'ulti du HUD. Absent (tests, bot) : seulement Espace. */
@@ -214,6 +218,11 @@ export class GameScene implements Scene, Build {
   private readonly arenaEnemies = new Pool(ARENA_POOL_SIZE, (i) => new Enemy(ENEMY_POOL_SIZE + i));
   /** Donjon du duel : portail, arène, retour */
   readonly duel = new Duel();
+  /** Quête du cran IV : crypte et sanctuaires */
+  readonly quest = new Quest();
+  private readonly questRng: Rng;
+  /** Réutilisé à chaque mort (pas d'objet créé en jeu) */
+  private readonly dropPoint = { x: 0, y: 0 };
   /** Duel gagné : armes mutées proposées en récompense (null = pas d'écran de récompense) */
   private duelRewards: Weapon[] | null = null;
   /** Temps passé sur l'écran de récompense du duel (arrivée des cartes, choix bloqué avant) */
@@ -254,7 +263,9 @@ export class GameScene implements Scene, Build {
   /** Rangs de boutique de cette partie, et le bonus d'XP qu'ils donnent (Sagesse) */
   private readonly shopRanks: Readonly<Record<string, number>>;
   private readonly xpGainMult: number;
-  /** Fortune : l'or gagné est multiplié une seule fois, au moment de l'afficher ou de l'inscrire */
+  /** Cran de malédiction de la partie (0 : aucune) */
+  private readonly curse: number;
+  /** Fortune et malédiction : l'or gagné est multiplié une seule fois, au moment de l'afficher ou de l'inscrire */
   private readonly goldMult: number;
   private readonly bossAbilities = new BossAbilitySystem();
   private readonly fuses = new FuseSystem(ENEMY_POOL_SIZE);
@@ -363,6 +374,8 @@ export class GameScene implements Scene, Build {
       lockedWeapons?: ReadonlySet<string>;
       /** Règles débloquées dans le profil (aucune par défaut) */
       rules?: ReadonlySet<RuleId>;
+      /** Cran de malédiction, 1 à 4 (0 par défaut : aucune) */
+      curse?: number;
     } = {},
   ) {
     this.effects = new EffectsSystem(deps.effects ?? null, deps.sprites ?? null);
@@ -380,7 +393,12 @@ export class GameScene implements Scene, Build {
     if (options.baseStats) applyCharacterStats(this.player, options.baseStats);
     applyShopBonuses(this.player, this.shopRanks);
     this.xpGainMult = 1 + shopTotal(this.shopRanks, 'xpPct');
-    this.goldMult = 1 + shopTotal(this.shopRanks, 'goldPct');
+    this.curse = options.curse ?? 0;
+    const curse = curseEffects(this.curse);
+    this.player.damageTakenMult = curse.damageMult;
+    for (const e of this.hordeEnemies.items) e.curse = curse;
+    for (const e of this.arenaEnemies.items) e.curse = curse;
+    this.goldMult = 1 + shopTotal(this.shopRanks, 'goldPct') + curse.goldPct;
     this.rules = options.rules ?? new Set();
     this.rerollsLeft =
       REROLLS_PER_RUN +
@@ -439,6 +457,7 @@ export class GameScene implements Scene, Build {
       PARTICLES.drag,
     );
     this.goldRng = new Rng(seed ^ GOLD_SEED_SALT);
+    this.questRng = new Rng(seed ^ QUEST_SEED_SALT);
     this.lootRng = new Rng(seed ^ LOOT_SEED_SALT);
     this.feedback = new Feedback(
       {
@@ -683,10 +702,13 @@ export class GameScene implements Scene, Build {
     if (this.duel.inArena) {
       keepInArena(this.player, this.player.radius);
     } else {
+      this.quest.keepOut(this.player, this.player.radius);
       if (input.wasPressed(CONTROLS.debugSpawn)) {
         this.spawner.spawnBatch(SPAWN.debugBatch, this.stageTime, this.player.x, this.player.y);
       }
       this.spawner.update(dt, this.stageTime, this.player.x, this.player.y);
+      if (this.quest.isDue(this.curse, this.stageTime)) this.openQuest();
+      this.updateRitual(dt);
     }
     this.freezeNewcomers();
     this.lockFrozenFacing();
@@ -1100,6 +1122,11 @@ export class GameScene implements Scene, Build {
 
   /** Un ennemi tombe à 0 PV : il lâche sa gemme d'XP et retourne au pool. */
   private killEnemy(e: Enemy): void {
+    // Où tombe ce qu'il lâche : jamais sous la crypte fermée ni dans ses murs
+    const drop = this.dropPoint;
+    drop.x = e.x;
+    drop.y = e.y;
+    this.quest.keepReachable(drop);
     // Zéro absolu : gelé par l'aura, il éclate (joué en fin d'update)
     this.shatters.enemyDied(e, this.elapsed);
     // Forêt vivante : tué dans une ronce, une ronce repousse à sa place
@@ -1109,7 +1136,7 @@ export class GameScene implements Scene, Build {
     // Mobilier cassé : de l'or ou de la nourriture, pas d'XP ni de kill.
     if (e.type.prop) {
       this.feedback.crateBroken(e.x, e.y, e.type.radius);
-      this.dropLoot(e.x, e.y);
+      this.dropLoot(drop.x, drop.y);
       this.enemies.release(e);
       return;
     }
@@ -1124,7 +1151,7 @@ export class GameScene implements Scene, Build {
     // Nourriture des élites : pas pour ceux invoqués par un boss (un toutes les 10 s) ni en sans
     // fin, sinon le sol se couvre de soins en fin de partie.
     if (e.type.elite && FURNITURE.eliteFood && !e.summoned && !this.flow.isEndless)
-      this.pickups.drop('food', FURNITURE.foodHeal, e.x - sx, e.y - sy);
+      this.pickups.drop('food', FURNITURE.foodHeal, drop.x - sx, drop.y - sy);
     this.feedback.enemyKilled(e);
     // Gemme verte (basique) : tirée avec l'aléatoire de la partie, donc reproductible avec la seed.
     const bonusGem = 'bonusGem' in e.type ? e.type.bonusGem : undefined;
@@ -1141,12 +1168,12 @@ export class GameScene implements Scene, Build {
     if (stolen > 0) this.player.heal(stolen);
     // Pas de gemme vide (le Champion ne rapporte pas d'XP : sa récompense est la super mutation)
     if (xp > 0) {
-      this.gems.drop(e.x, e.y, xp, this.player.x, this.player.y, bonus, e.type.boss === true);
+      this.gems.drop(drop.x, drop.y, xp, this.player.x, this.player.y, bonus, e.type.boss === true);
     }
     // Une pièce de temps en temps (même aimant que les gemmes). Aléatoire séparé.
     const goldChance = e.type.goldChance ?? 0;
     if (goldChance > 0 && this.goldRng.next() < goldChance) {
-      this.pickups.drop('gold', 1, e.x + sx, e.y + sy);
+      this.pickups.drop('gold', 1, drop.x + sx, drop.y + sy);
     }
     this.splitEnemy(e);
     this.killsByType.set(e.type.id, (this.killsByType.get(e.type.id) ?? 0) + 1);
@@ -1175,7 +1202,7 @@ export class GameScene implements Scene, Build {
         e.x + dx * into.radius,
         e.y + dy * into.radius,
         e.xpMult, // = multiplicateur de PV de sa vague
-        e.speedMult,
+        e.waveSpeedMult,
         e.damageMult,
         e.knockbackResist,
         e.slowResist,
@@ -1400,6 +1427,20 @@ export class GameScene implements Scene, Build {
     if (this.player.isDead) this.flow.playerDied();
   }
 
+  /** La crypte et ses sanctuaires apparaissent (cran IV à 6:00, ou menu de test). */
+  private openQuest(): void {
+    if (this.quest.open(this.player.x, this.player.y, this.questRng, this.stageTime))
+      this.feedback.questOpened();
+  }
+
+  /** Rituel de la crypte : possible une fois l'Œil tué, donc en sans fin. */
+  private updateRitual(dt: number): void {
+    if (this.flow.isEndless) this.quest.eyeDead = true;
+    const event = this.quest.updateRitual(dt, this.player, this.elapsed);
+    // TODO(0.5.2, étape 4) : 'done' téléporte dans l'autre monde, contre le Prince des démons
+    if (event) this.feedback.ritual(event);
+  }
+
   /** Portail du duel ouvert : le joueur entre en le touchant ; sinon il se referme. */
   private updatePortal(): void {
     // Le portail s'ouvre à l'heure du niveau (15:00), devant le joueur
@@ -1556,6 +1597,7 @@ export class GameScene implements Scene, Build {
       gold: this.goldEarned,
       level: this.progression.level,
       character: this.characterId,
+      curse: this.curse,
       maxedAt: this.maxedAt,
       weapons: buildDamageReport(this.weapons, this.ultiTotalDamage),
       ulti: this.ultiReport(),
@@ -1715,6 +1757,21 @@ export class GameScene implements Scene, Build {
           this.duel.openPortal(player.x, player.y, player.facingX, player.facingY, this.stageTime)
         )
           this.feedback.portalOpened();
+        return;
+      case 'quest':
+        this.openQuest();
+        return;
+      case 'questKey':
+        this.openQuest();
+        this.quest.candles = 3;
+        this.quest.hasKey = true;
+        if (action.eyeDead) this.quest.eyeDead = true;
+        if (this.quest.crypt) {
+          // Devant la porte : la crypte est à 1 500 px
+          player.x = this.quest.crypt.x;
+          player.y = this.quest.crypt.y + 330;
+          this.afterTeleport();
+        }
         return;
       case 'leaveArena':
         if (this.duel.inArena) this.leaveArena();

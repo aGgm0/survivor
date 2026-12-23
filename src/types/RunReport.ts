@@ -53,6 +53,8 @@ export interface PassiveReport {
 export interface RunReport {
   /** id du perso joué (data/characters.ts) ; '' si inconnu (tests, bot) */
   readonly character: string;
+  /** Cran de malédiction, 1 à 4 (absent ou 0 : aucune) */
+  readonly curse?: number;
   readonly victory: boolean;
   /** Vrai si le joueur a continué en mode sans fin après la victoire */
   readonly endless: boolean;

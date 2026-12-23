@@ -247,6 +247,8 @@ export const SHAKE_EVENTS = {
   ogive: { amount: 0.6, cap: 1 },
   /** Baliste : un carreau toutes les ~2 s, une secousse moyenne */
   ballista: { amount: 0.25, cap: 0.5 },
+  /** Rituel de la crypte : à chaque update, un peu plus que ce qui s'éteint (tremblement continu) */
+  ritual: { amount: 0.035, cap: 0.4 },
 } as const;
 
 /**
@@ -474,6 +476,92 @@ export const BREATH_LOOK = {
   fireFillAlpha: 0.18,
 } as const;
 
+/** Flèches au bord de l'écran (portail du duel, bâtiments de la quête) */
+export const EDGE_ARROW = {
+  margin: 36,
+  /** Plus grande en haut et en bas : le HUD (PV, timer, ulti) cacherait la flèche */
+  marginY: 104,
+  size: 14,
+  labelGap: 22,
+  font: '12px DungeonMode, monospace',
+} as const;
+
+/** Crypte (data/crypt.ts) : pierre noire et rouge, pour la distinguer du donjon de loin */
+export const CRYPT_LOOK = {
+  top: '#1c1620',
+  rim: '#6a4a52',
+  rimWidth: 4,
+  /** Voile sur les briques du pack */
+  wash: 'rgba(22, 4, 18, 0.45)',
+  floorTint: 'rgba(40, 8, 24, 0.45)',
+  ritualFloor: '#1a1018',
+  shadow: 'rgba(0, 0, 0, 0.45)',
+  shadowHeight: 14,
+  gable: '#2a1c26',
+  slateLight: ['#3a2a36', '#443040', '#4e2a34'],
+  slateDark: ['#281c28', '#302230', '#3a1e28'],
+  slateJoint: '#140e16',
+  spike: '#a8283a',
+  carpet: '#7a1624',
+  carpetDark: '#5a0e18',
+  carpetEdge: '#b8893c',
+  statue: '#8a8490',
+  tomb: '#4a434e',
+  tombLight: '#6a6270',
+  bloodColor: '#8a1420',
+  bloodDark: '#560c16',
+  /** Taches : x, y (cases), rayon (px) */
+  blood: [
+    [-3.4, 1.2, 18],
+    [2.8, -3.2, 22],
+    [4, 0, 12],
+    [-2.6, -4, 12],
+  ],
+  runeOff: '#4a1c26',
+  runeLit: '#ffd0a0',
+  runes: [
+    ['#.#', '#.#', '###', '.#.', '.#.'],
+    ['.#.', '###', '.#.', '#.#', '#.#'],
+    ['##.', '#.#', '##.', '#..', '#..'],
+    ['#..', '##.', '#.#', '##.', '#..'],
+    ['###', '..#', '.#.', '#..', '###'],
+    ['#.#', '.#.', '.#.', '.#.', '#.#'],
+    ['.#.', '#.#', '.#.', '.#.', '###'],
+    ['###', '#..', '##.', '#..', '#..'],
+    ['..#', '.##', '#.#', '.##', '..#'],
+    ['###', '.#.', '.#.', '#.#', '#.#'],
+  ],
+  /** px entre la salle et le seuil : le toit s'efface en les franchissant */
+  roofFade: 128,
+  frameTime: 0.16,
+} as const;
+
+/** Rituel : l'écran rougit pendant qu'on tient, puis un flash */
+export const RITUAL_LOOK = {
+  color: '#c81e2c',
+  veil: 0.28,
+  /** s du flash final */
+  flash: 1,
+} as const;
+
+/** Bâtiments de la quête du cran IV */
+export const QUEST_LOOK = {
+  /** Pixels du pack × 2, comme les persos et le sol */
+  scale: 2,
+  /** px : plus loin que ça de l'écran, un bâtiment n'est pas dessiné */
+  reach: 220,
+  /** La même chose pour la crypte, bien plus grande (allée comprise) */
+  cryptReach: 480,
+  /** px du nom au-dessus du bas du mur */
+  nameUp: 190,
+  cryptNameUp: 410,
+  /** px de son centre : on la voit déjà, sa flèche s'efface */
+  cryptArrowFrom: 480,
+  frameTime: 0.16,
+  /** s pendant lesquelles les flèches portent le nom des bâtiments */
+  namedFor: 15,
+} as const;
+
 /**
  * Donjon du duel : portail (disque sombre, 2 anneaux de braises violettes qui tournent en sens
  * inverse et respirent ; clignote ses `blinkLast` dernières s), flèche au bord de l'écran quand il
@@ -484,8 +572,6 @@ export const DUEL_LOOK = {
   portalCore: '#120a18',
   portalPulse: 0.12,
   blinkLast: 10,
-  arrowMargin: 36,
-  arrowSize: 14,
   arrowColor: '#b14cff',
   outside: '#07040a',
   wallWidth: 18,

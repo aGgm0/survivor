@@ -1,13 +1,25 @@
-import type { RuleDef } from '../data/feats';
-import { RULES } from '../data/feats';
+import { CURSES, unlockedCurse } from '../data/curses';
+import { RULES, type RuleDef, type Unlock } from '../data/feats';
 import type { Profile } from '../data/profile';
 import { ruleIconId } from '../data/sprites';
 import { element } from './dom';
 import { iconElement } from './icons';
 
+type FeatRow = Unlock & Pick<RuleDef, 'condition' | 'progress'>;
+
 /** Onglet Déblocages du Profil : une ligne par règle, sa condition et où on en est. */
 export function featRows(profile: Readonly<Profile>): HTMLElement[] {
-  return RULES.map((rule) => {
+  const level = unlockedCurse(profile);
+  // Les 4 crans sur une seule ligne : ce que donne le prochain, et comment l'avoir
+  const next = CURSES[level];
+  const curses: FeatRow = {
+    id: 'curse',
+    name: 'Malédictions',
+    description: 'Plus dur, plus d’or : à choisir avec l’arme de départ',
+    condition: next ? `Cran ${next.name} : ${next.condition}` : 'Les 4 crans sont débloqués',
+    progress: () => ({ done: level, goal: CURSES.length }),
+  };
+  return [...RULES, curses].map((rule) => {
     const { done, goal } = rule.progress(profile);
     const unlocked = done >= goal;
     const row = element('div', unlocked ? 'feat-row is-unlocked' : 'feat-row');
@@ -19,7 +31,9 @@ export function featRows(profile: Readonly<Profile>): HTMLElement[] {
       element('span', 'feat-condition', rule.condition),
     );
     const status = element('div', 'feat-status');
-    status.append(element('span', 'feat-state', unlocked ? 'Débloqué' : 'Verrouillé'));
+    status.append(
+      element('span', 'feat-state', unlocked ? 'Débloqué' : done > 0 ? 'En cours' : 'Verrouillé'),
+    );
     // Un seul pas à faire : la condition suffit, « 0 / 1 » n'apprend rien
     if (!unlocked && goal > 1) {
       const pips = element('span', 'choice-pips');
@@ -31,8 +45,8 @@ export function featRows(profile: Readonly<Profile>): HTMLElement[] {
   });
 }
 
-/** Écran de fin : une ligne par règle que cette partie vient de débloquer. */
-export function unlockRows(rules: readonly RuleDef[]): HTMLElement[] {
+/** Écran de fin : une ligne par règle ou cran que cette partie vient de débloquer. */
+export function unlockRows(rules: readonly Unlock[]): HTMLElement[] {
   return rules.map((rule) =>
     element(
       'div',

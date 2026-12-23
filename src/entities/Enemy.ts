@@ -1,3 +1,4 @@
+import { NO_CURSE, type CurseEffects } from '../data/curses';
 import { lerp } from '../core/math';
 import type { Poolable } from '../core/Pool';
 import { ENEMY_TYPES, tieredResistances, type EnemyType, type Resistances } from '../data/enemies';
@@ -21,6 +22,10 @@ export class Enemy implements Poolable {
   xpMult = 1;
   /** Multiplicateur de vitesse de la vague au spawn (paliers de fin de partie) */
   speedMult = 1;
+  /** Multiplicateur de vitesse de sa vague, sans la malédiction (repris par les petits du Diviseur) */
+  waveSpeedMult = 1;
+  /** Malédiction de la partie (data/curses.ts), fixée une fois par la scène */
+  curse: CurseEffects = NO_CURSE;
   /** Sans fin : dégâts au contact × ce facteur (1 sinon) */
   damageMult = 1;
   /** Sans fin : part du recul ignorée, de 0 à 1 (0 sinon) */
@@ -275,7 +280,11 @@ export class Enemy implements Poolable {
     knockbackResist = 0,
     slowResist = 0,
   ): void {
-    this.speedMult = Math.min(speedMult, type.maxSpeedMult ?? Infinity);
+    this.waveSpeedMult = speedMult;
+    // La malédiction s'ajoute après le plafond : elle doit se sentir aussi sur un Kamikaze
+    const cursed = !type.prop && !type.boss;
+    this.speedMult =
+      Math.min(speedMult, type.maxSpeedMult ?? Infinity) * (cursed ? this.curse.speedMult : 1);
     this.damageMult = damageMult;
     this.knockbackResist = knockbackResist;
     this.slowResist = slowResist;
@@ -337,11 +346,13 @@ export class Enemy implements Poolable {
     this.nextRainAt = type.bladeRain ? NaN : Infinity;
     this.phase2 = false;
     this.abilityRate = 1;
-    this.maxHp = type.hp * hpMult;
+    const curseHp = type.prop ? 1 : type.boss ? this.curse.bossHpMult : this.curse.hpMult;
+    this.maxHp = type.hp * hpMult * curseHp;
     this.hp = this.maxHp;
     this.hpTrail = this.maxHp;
     this.hpTrailHold = 0;
-    // Plus de PV à percer = plus d'XP : sinon monter de niveau ralentit à chaque vague.
+    // Plus de PV à percer = plus d'XP : sinon monter de niveau ralentit à chaque vague. Pas pour la
+    // malédiction : elle rendrait en XP ce qu'elle prend en PV.
     this.xpMult = hpMult;
     this.nextContactHitAt = 0;
     this.flashUntil = -Infinity; // jamais flashé : le 1er coup flashe toujours

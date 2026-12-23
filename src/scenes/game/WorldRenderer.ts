@@ -52,6 +52,14 @@ import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
 import { drawEmberRing } from './embers';
 import type { Duel } from './Duel';
 import { renderArena, renderPortal } from './duelRender';
+import type { Quest } from './Quest';
+import { CryptRenderer } from './cryptRender';
+import {
+  renderBuildings,
+  renderCryptRoof,
+  renderQuestArrows,
+  renderRitualVeil,
+} from './questRender';
 import type { FloorDef } from '../../data/stages';
 import { buildFloor } from '../floor';
 
@@ -110,6 +118,8 @@ export interface WorldView {
   readonly runTime: number;
   /** Donjon du duel (portail, arène) et temps de partie sans le duel (fermeture du portail) */
   readonly duel: Duel;
+  /** Crypte et sanctuaires (cran IV) */
+  readonly quest: Quest;
   readonly stageTime: number;
   /** s d'arrêt du temps restantes (Sablier) ; 0 hors arrêt */
   readonly timeStopLeft: number;
@@ -143,6 +153,7 @@ export class WorldRenderer {
   private readonly floorTiles: HTMLCanvasElement | null;
   /** Motif répété tiré de `floorTiles`, créé au premier rendu (il faut le contexte du canvas) */
   private floorPattern: CanvasPattern | null = null;
+  private crypt: CryptRenderer | null = null;
   /** Contexte de dessin passé aux armes : un seul objet, mis à jour à chaque rendu */
   private readonly weaponContext: WeaponRenderContext;
 
@@ -176,6 +187,13 @@ export class WorldRenderer {
 
     this.world.camera.begin(ctx);
     this.renderGrid(ctx);
+    if (!this.world.duel.inArena) {
+      const { camera, quest, runTime } = this.world;
+      const { sprites } = this.deps;
+      // Peinte à son apparition seulement : la plupart des parties n'ont pas de crypte
+      if (quest.isOpen && sprites) this.crypt ??= new CryptRenderer(sprites);
+      renderBuildings(ctx, camera, quest, sprites, this.crypt, runTime);
+    }
     if (this.world.duel.inArena) renderArena(ctx, this.world.camera, this.world.runTime);
     renderPortal(ctx, this.world.camera, this.world.duel, this.world.stageTime, this.world.runTime);
     // Les gemmes sont au sol : dessinées sous les ennemis.
@@ -199,6 +217,10 @@ export class WorldRenderer {
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
     this.renderEliteRings(ctx, alpha);
     this.renderEliteBars(ctx, alpha);
+    if (!this.world.duel.inArena) {
+      const { camera, quest, player, runTime } = this.world;
+      renderCryptRoof(ctx, camera, quest, this.crypt, player, runTime);
+    }
     this.renderTimeStop(ctx);
     this.world.player.render(ctx, alpha, this.deps.sprites);
     this.renderPlayerBar(ctx, alpha);
@@ -206,6 +228,12 @@ export class WorldRenderer {
     this.world.enemyShots.render(ctx, alpha, this.world.camera);
     this.world.effects.render(ctx, this.world.camera);
     this.world.damageNumbers.render(ctx, alpha, this.world.camera);
+    // Par-dessus tout : on doit les voir à travers la horde
+    if (!this.world.duel.inArena) {
+      const { camera, quest, stageTime, runTime } = this.world;
+      renderQuestArrows(ctx, camera, quest, stageTime, runTime);
+      renderRitualVeil(ctx, camera, quest, runTime);
+    }
     if (this.deps.showHitboxes()) this.renderHitboxes(ctx, alpha);
     this.world.camera.end(ctx);
   }

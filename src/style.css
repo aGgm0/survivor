@@ -3772,3 +3772,63 @@ button.profile-weapon:focus-visible {
   font-family: var(--ui-font-text);
   font-size: var(--ui-text-small);
 }
+
+/* ------------------------------------------------ Malédictions (écran de l'arme ; 2026-12-23) */
+
+.curse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.curse-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.curse-label {
+  margin-right: 8px;
+  font-size: 16px;
+  color: var(--ui-red-light);
+}
+
+.curse-button {
+  min-width: 56px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ui-text);
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid var(--ui-charcoal);
+}
+
+.curse-button:hover:not(:disabled) {
+  border-color: var(--ui-gold);
+}
+
+.curse-button.is-active {
+  color: var(--ui-gold);
+  border-color: var(--ui-red-light);
+}
+
+.curse-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.curse-text,
+.curse-next {
+  min-height: var(--ui-text-small-line);
+  margin: 0;
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-small);
+  line-height: var(--ui-text-small-line);
+}
+
+.curse-next {
+  color: var(--ui-tan);
+}

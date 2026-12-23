@@ -3,6 +3,7 @@
 // du profil, donc un exploit déjà fait avant cette version compte.
 
 import type { RunReport } from '../types/RunReport';
+import { CURSES, unlockedCurse } from './curses';
 import { recordRun, superKey, type Profile } from './profile';
 import { BANISHES_PER_RUN, BONUS_REROLLS, FOURTH_CARD_CHOICE_COUNT } from './progression';
 import { WEAPON_LIST } from './weapons';
@@ -14,11 +15,16 @@ export interface FeatProgress {
   readonly goal: number;
 }
 
-export interface RuleDef {
-  readonly id: RuleId;
+/** Ce qu'une partie débloque, pour l'écran de fin : une règle ou un cran de malédiction */
+export interface Unlock {
+  readonly id: RuleId | 'curse';
   readonly name: string;
-  /** Ce que la règle change en partie */
+  /** Ce que ça change en partie */
   readonly description: string;
+}
+
+export interface RuleDef extends Unlock {
+  readonly id: RuleId;
   /** Ce qu'il faut faire pour la débloquer */
   readonly condition: string;
   readonly progress: (profile: Readonly<Profile>) => FeatProgress;
@@ -79,8 +85,15 @@ export function unlockedRules(profile: Readonly<Profile>): ReadonlySet<RuleId> {
  * Règles que cette partie débloque, pour les annoncer sur l'écran de fin. Calculé sur une copie du
  * profil : une victoire n'est inscrite qu'en quittant l'écran (le sans fin reste possible).
  */
-export function newlyUnlocked(profile: Readonly<Profile>, report: RunReport): RuleDef[] {
+export function newlyUnlocked(profile: Readonly<Profile>, report: RunReport): Unlock[] {
+  const next = recordRun(structuredClone(profile) as Profile, report);
   const before = unlockedRules(profile);
-  const after = unlockedRules(recordRun(structuredClone(profile) as Profile, report));
-  return RULES.filter((r) => after.has(r.id) && !before.has(r.id));
+  const after = unlockedRules(next);
+  const unlocks: Unlock[] = RULES.filter((r) => after.has(r.id) && !before.has(r.id));
+  const level = unlockedCurse(next);
+  const curse = CURSES[level - 1];
+  if (curse && level > unlockedCurse(profile)) {
+    unlocks.push({ id: 'curse', name: `Malédiction ${curse.name}`, description: curse.adds });
+  }
+  return unlocks;
 }

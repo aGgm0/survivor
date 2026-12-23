@@ -234,6 +234,20 @@ export class Feedback implements RunEvents {
     this.sound('portal-open');
   }
 
+  /** La crypte apparaît : même grondement que le portail (son propre son : à venir) */
+  questOpened(): void {
+    this.sound('portal-open');
+  }
+
+  /** Rituel de la crypte : grondement au début, tremblement tant qu'on tient, puis le départ */
+  ritual(event: 'started' | 'running' | 'cancelled' | 'done'): void {
+    if (event === 'started') this.sound('storm-cloud');
+    if (event === 'running') this.shake('ritual');
+    if (event !== 'done') return;
+    this.sound('duel-teleport');
+    this.shake('bossKill');
+  }
+
   duelTeleport(): void {
     this.sound('duel-teleport');
   }

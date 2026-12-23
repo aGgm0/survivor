@@ -1,7 +1,8 @@
 import { weaponIconId } from '../data/sprites';
-import type { RuleDef } from '../data/feats';
+import type { Unlock } from '../data/feats';
 import type { RunReport } from '../types/RunReport';
 import { unlockRows } from './FeatsPanel';
+import { CURSES } from '../data/curses';
 import { formatTime } from './formatTime';
 import { iconElement } from './icons';
 import { formatNumber } from './formatNumber';
@@ -51,7 +52,7 @@ export class EndOverlay {
   }
 
   /** `canContinue` : écran de victoire d'où l'on peut lancer le mode sans fin (touche C) ; `unlocks` : règles gagnées. */
-  show(report: RunReport, canContinue = false, unlocks: readonly RuleDef[] = []): void {
+  show(report: RunReport, canContinue = false, unlocks: readonly Unlock[] = []): void {
     this.unlocksEl.hidden = unlocks.length === 0;
     this.unlocksEl.replaceChildren(...unlockRows(unlocks));
     // Un clic d'un écran de fin précédent ne doit pas resservir.
@@ -60,6 +61,7 @@ export class EndOverlay {
     this.el.classList.toggle('overlay-victory', report.victory);
     this.el.classList.toggle('overlay-death', !report.victory);
     this.titleEl.textContent = report.endless ? 'SANS FIN' : report.victory ? 'VICTOIRE' : 'MORT';
+    const curse = CURSES[(report.curse ?? 0) - 1];
     // Bilan en tuiles (valeur en gros, libellé dessous) plutôt qu'en une longue phrase.
     this.infoEl.replaceChildren(
       stat(formatTime(report.time), report.endless ? 'survécu (sans fin)' : 'survécu'),
@@ -70,6 +72,7 @@ export class EndOverlay {
         report.maxedAt === null ? '—' : formatTime(report.maxedAt),
         report.maxedAt === null ? 'build incomplet' : 'build complet',
       ),
+      ...(curse ? [stat(curse.name, 'malédiction')] : []),
     );
 
     // Créer des éléments est sans risque ici : une seule fois, en fin de partie.

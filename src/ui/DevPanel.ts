@@ -46,6 +46,10 @@ export type DevAction =
   /** Donjon du duel (0.4) : ouvrir le portail devant le joueur, quitter l'arène (essai) */
   | { readonly kind: 'portal' }
   | { readonly kind: 'leaveArena' }
+  /** Crypte et sanctuaires du cran IV, quel que soit le cran */
+  | { readonly kind: 'quest' }
+  /** 3 bougies et la clé, devant la crypte ; `eyeDead` : le rituel est prêt aussi */
+  | { readonly kind: 'questKey'; readonly eyeDead: boolean }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
   | { readonly kind: 'rare'; readonly item: RareKind; readonly drop: boolean }
   | { readonly kind: 'close' };
@@ -189,6 +193,9 @@ export class DevPanel {
     duel.append(
       this.button('Ouvrir le portail', { kind: 'portal' }),
       this.button('Quitter l’arène', { kind: 'leaveArena' }),
+      this.button('Crypte (cran IV)', { kind: 'quest' }),
+      this.button('Clé de la crypte', { kind: 'questKey', eyeDead: false }),
+      this.button('Rituel prêt', { kind: 'questKey', eyeDead: true }),
     );
 
     const rares = this.section('Objets rares');

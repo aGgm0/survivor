@@ -25,6 +25,9 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     profileWeaponClick: null as { weapon: string | null } | null,
     hudVisible: true,
     plays: 0,
+    curses: { unlocked: 0, selected: 0 },
+    curseClick: null as number | null,
+    playedCurse: 0,
     /** Perso de la dernière partie lancée */
     played: null as CharacterDef | null,
     charactersVisible: false,
@@ -181,6 +184,14 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
       },
     },
     startWeaponSeed: () => 7,
+    curseSelector: {
+      show: (unlocked, selected) => (ui.curses = { unlocked, selected }),
+      take: () => {
+        const c = ui.curseClick;
+        ui.curseClick = null;
+        return c;
+      },
+    },
     shopOverlay: {
       show: () => (ui.shopVisible = true),
       hide: () => (ui.shopVisible = false),
@@ -210,7 +221,8 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     profile,
     onProfileChanged: () => ui.profileSaves++,
     onSettingsChanged: () => ui.saves++,
-    onPlay: (c, w) => {
+    onPlay: (c, w, curse) => {
+      ui.playedCurse = curse;
       ui.plays++;
       ui.played = c;
       ui.playedWeapon = w;
@@ -649,5 +661,39 @@ describe('MenuScene — onglet Sauvegarde', () => {
     ui.saveClick = { kind: 'confirm' };
     scene.update();
     expect(profile.victories).toBe(3);
+  });
+});
+
+describe('MenuScene — malédictions', () => {
+  const toWeapons = (profile: Profile) => {
+    const menu = newMenu(profile);
+    menu.ui.menuClick = 'play';
+    menu.scene.update();
+    menu.ui.characterClick = 0;
+    menu.scene.update();
+    expect(menu.scene.currentScreen).toBe('weapons');
+    return menu;
+  };
+
+  it('cran choisi : passé à la partie ; un cran verrouillé est refusé', () => {
+    const { scene, ui } = toWeapons({ ...emptyProfile(), victories: 1, bestCurse: 1 });
+    expect(ui.curses).toEqual({ unlocked: 2, selected: 0 });
+    ui.curseClick = 2;
+    scene.update();
+    ui.curseClick = 3;
+    scene.update();
+    expect(ui.curses.selected).toBe(2);
+    ui.weaponClick = 0;
+    scene.update();
+    expect(ui.playedCurse).toBe(2);
+  });
+
+  it('jamais gagné : aucune malédiction', () => {
+    const { scene, ui } = toWeapons(emptyProfile());
+    ui.curseClick = 1;
+    scene.update();
+    ui.weaponClick = 0;
+    scene.update();
+    expect(ui.playedCurse).toBe(0);
   });
 });

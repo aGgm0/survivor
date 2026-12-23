@@ -88,6 +88,8 @@ export interface Profile {
   victories: number;
   /** Victoires par perso (id), depuis la 0.5 ; un perso jamais gagnant est absent */
   characterVictories: Record<string, number>;
+  /** Plus haut cran de malédiction gagné (0 : aucun), voir data/curses.ts */
+  bestCurse: number;
   /** s : plus longue survie (sans fin compris : au-delà du dernier boss, c'est forcément du sans fin) */
   bestTime: number;
   /** s : temps survécu, toutes parties confondues */
@@ -119,6 +121,7 @@ export function emptyProfile(): Profile {
     runs: 0,
     victories: 0,
     characterVictories: {},
+    bestCurse: 0,
     bestTime: 0,
     totalTime: 0,
     totalKills: 0,
@@ -142,6 +145,7 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
   if (report.victory) {
     profile.victories++;
     addCharacterVictory(profile.characterVictories, report.character);
+    profile.bestCurse = Math.max(profile.bestCurse, report.curse ?? 0);
   }
   profile.bestTime = Math.max(profile.bestTime, report.time);
   profile.totalTime += report.time;

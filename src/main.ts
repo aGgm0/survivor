@@ -24,6 +24,7 @@ import { exportProfile, importProfile } from './save/transfer';
 import { SavePanel } from './ui/SavePanel';
 import { ProfileOverlay } from './ui/ProfileOverlay';
 import { DevPanel } from './ui/DevPanel';
+import { CurseSelector } from './ui/CurseSelector';
 import { CharacterOverlay } from './ui/CharacterOverlay';
 import { StartWeaponOverlay } from './ui/StartWeaponOverlay';
 import { lockedWeaponIds } from './data/unlocks';
@@ -150,6 +151,7 @@ const startWeaponOverlay = new StartWeaponOverlay(
   getElement('start-weapon-reroll', HTMLButtonElement),
   getElement('start-weapon-back', HTMLButtonElement),
 );
+const curseSelector = new CurseSelector(getElement('start-weapon-curse', HTMLDivElement));
 const characterOverlay = new CharacterOverlay(
   getElement('character-overlay', HTMLDivElement),
   getElement('character-cards', HTMLDivElement),
@@ -250,6 +252,8 @@ const devPanel = import.meta.env.DEV
 let character: CharacterDef = DEFAULT_CHARACTER;
 /** Arme de départ choisie : « Rejouer » relance avec le même perso et la même arme */
 let startWeapon: WeaponDef = DEFAULT_CHARACTER.weapon;
+/** Malédiction choisie : gardée pour « Rejouer » et reproposée au menu */
+let curse = 0;
 
 // Sprites : chargés en arrière-plan pendant que le menu s'affiche (le jeu n'attend pas).
 // Une partie lancée avant la fin du chargement, ou une image introuvable : formes simples.
@@ -402,7 +406,12 @@ function refreshRuleOptions(): void {
   optionsOverlay.setAvailable('fourthCard', currentRules().has('fourthCard'));
 }
 
-function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWeapon): void {
+function startRun(
+  chosen: CharacterDef = character,
+  weapon: WeaponDef = startWeapon,
+  curseLevel = curse,
+): void {
+  curse = curseLevel;
   character = chosen;
   startWeapon = weapon;
   // `>>> 0` : seed entière positive. Une nouvelle seed à chaque partie.
@@ -444,6 +453,7 @@ function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWea
       // Lien de dev ?tout : toutes les armes au tirage
       lockedWeapons: UNLOCK_ALL ? new Set() : lockedWeaponIds(profile),
       rules: currentRules(),
+      curse,
     },
   );
   game.setScene(scene);
@@ -476,6 +486,8 @@ function showMenu(): void {
       },
       characterOverlay,
       startWeaponOverlay,
+      curseSelector,
+      curse,
       bestiaryOverlay,
       shopOverlay,
       hud,

@@ -114,6 +114,7 @@ describe('annonce sur l’écran de fin', () => {
   it('3e perso victorieux : la 4e carte ; pas avec un perso qui avait déjà gagné', () => {
     const profile = emptyProfile();
     profile.characterVictories = { arcanist: 2, runist: 1 };
+    profile.victories = 3; // la malédiction I est déjà là
     expect(names(profile, report({ victory: true }))).toEqual(['fourthCard']);
     expect(names(profile, report({ victory: true, character: 'runist' }))).toEqual([]);
     expect(names(profile, report({ victory: false }))).toEqual([]);

@@ -1,6 +1,7 @@
 // Lecture et écriture du profil (data/profile.ts) : format versionné, relu sans confiance.
 
 import { CHARACTERS } from '../data/characters';
+import { CURSES } from '../data/curses';
 import { ENCHANTMENTS } from '../data/enchantments';
 import {
   HISTORY_SIZE,
@@ -115,6 +116,8 @@ export function parseProfile(
   profile.totalKills = count(raw.totalKills);
   profile.bestLevel = count(raw.bestLevel);
   profile.gold = count(raw.gold);
+  // Absent avant la 0.5.1 : aucun cran gagné
+  profile.bestCurse = Math.min(CURSES.length, Math.floor(count(raw.bestCurse)));
   if (isRecord(raw.enemyKills)) {
     for (const [id, kills] of Object.entries(raw.enemyKills)) {
       // 0 est gardé : l'ennemi est connu, sans compte. Mobilier et types inconnus ignorés.

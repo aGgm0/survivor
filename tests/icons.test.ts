@@ -22,7 +22,9 @@ describe('icônes des enchantements et des super mutations', () => {
   });
 
   it('chaque règle débloquée par un exploit a son icône', () => {
-    for (const r of RULES) expect(known.has(ruleIconId(r.id)), r.name).toBe(true);
+    for (const id of [...RULES.map((r) => r.id), 'curse']) {
+      expect(known.has(ruleIconId(id)), id).toBe(true);
+    }
   });
 
   it('les icônes maison font 16 × 16', () => {

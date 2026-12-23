@@ -106,6 +106,9 @@ export class Player {
     this.y += this.vy * dt;
   }
 
+  /** Malédiction : multiplie tous les coups reçus */
+  damageTakenMult = 1;
+
   /**
    * Encaisse un coup de `rawDamage` (avant résistance), physique ou magique. Pas d'invincibilité :
    * c'est chaque ennemi qui a son propre délai entre deux coups (voir GameScene). Renvoie vrai si
@@ -114,7 +117,7 @@ export class Player {
   takeHit(rawDamage: number, type: DamageType): boolean {
     if (this.isDead || this.invulnerable) return false;
     const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;
-    this.hp = Math.max(0, this.hp - playerDamage(rawDamage, resistance));
+    this.hp = Math.max(0, this.hp - playerDamage(rawDamage * this.damageTakenMult, resistance));
     this.hitFlashTimer = HIT_FLASH_TIME;
     return true;
   }

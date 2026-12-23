@@ -1,0 +1,277 @@
+<!doctype html>
+<!--
+  Bâtiments de la quête du cran IV (0.5.2, 2026-12-23) : crypte, sanctuaires des défis, coffres.
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/sprites/buildings-preview.html
+  Tout est monté avec des tuiles du pack 0x72 (CC0), à l'échelle du jeu (×2), à côté du mage.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bâtiments de la quête</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 24px;
+        font-family: 'DungeonMode', monospace;
+      }
+      h1 {
+        font-size: 24px;
+        color: #e8c25a;
+        margin-bottom: 8px;
+      }
+      p {
+        font:
+          24px/20px 'Monogram',
+          monospace;
+        color: #b8ab8e;
+      }
+      #grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      figure {
+        background: rgb(0 0 0 / 0.35);
+        border-left: 4px solid #8a6a2e;
+        padding: 12px;
+      }
+      figcaption {
+        font-size: 16px;
+        color: #e8c25a;
+        margin-bottom: 4px;
+      }
+      figure {
+        margin-top: 16px;
+        width: fit-content;
+      }
+      button {
+        font:
+          16px 'DungeonMode',
+          monospace;
+        color: #e8c25a;
+        background: #2a1c26;
+        border: 2px solid #8a6a2e;
+        padding: 6px 12px;
+        margin-top: 8px;
+      }
+      canvas {
+        display: block;
+        margin-top: 8px;
+        image-rendering: pixelated;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Bâtiments de la quête (cran IV)</h1>
+    <p>À gauche l'état de départ, à droite une fois le défi réussi. Taille réelle en jeu.</p>
+    <figure>
+      <figcaption>L'autre monde</figcaption>
+      <p>
+        Ce que tu verrais en jeu. La souris déplace la caméra. Le démon géant garde juste la place
+        du boss.
+      </p>
+      <button data-phase="0">Phase 1</button>
+      <button data-phase="1">66 % des PV</button>
+      <button data-phase="2">33 % des PV</button>
+      <canvas id="abyss" width="1280" height="720"></canvas>
+    </figure>
+    <figure>
+      <figcaption>Crypte</figcaption>
+      <p>Passe la souris (le mage) sur la porte puis dans la salle : le toit s'efface.</p>
+      <button data-key="0">Fermée</button>
+      <button data-key="1">Avec la clé</button>
+      <button data-key="2">Rituel</button>
+      <canvas id="crypt" width="800" height="920"></canvas>
+    </figure>
+    <div id="grid"></div>
+    <script type="module">
+      import { SpriteAtlas } from '/src/core/SpriteAtlas.ts';
+      import { buildAbyss, drawAbyss } from './abyss.mjs';
+      import { CryptRenderer } from '/src/scenes/game/cryptRender.ts';
+      const DIR = '/assets/sprites/0x72/';
+      const SCALE = 2;
+      const list = await (await fetch(DIR + 'tile_list_v1.7')).text();
+      const tiles = new Map();
+      for (const line of list.split('\n')) {
+        const [name, x, y, w, h] = line.trim().split(/\s+/);
+        if (h) tiles.set(name, [x, y, w, h].map(Number));
+      }
+      const img = new Image();
+      img.src = DIR + '0x72_DungeonTilesetII_v1.7.png';
+      await img.decode();
+
+      const row = (names, x, y) => names.map((n, i) => [n, x + i * 16, y]);
+      /** Pan de mur de `n` tuiles : couronnement, puis `h` rangées */
+      const wall = (n, h, x, y) => {
+        const line = (l, m, r) => [l, ...Array(n - 2).fill(m), r];
+        const out = row(line('wall_top_left', 'wall_top_mid', 'wall_top_right'), x, y);
+        for (let k = 1; k <= h; k++)
+          out.push(...row(line('wall_left', 'wall_mid', 'wall_right'), x, y + k * 16));
+        return out;
+      };
+      const ground = (w, h) =>
+        Array.from({ length: (w * h) / 256 }, (_, i) => [
+          i % 11 === 5 ? 'floor_3' : 'floor_1',
+          (i % (w / 16)) * 16,
+          Math.floor(i / (w / 16)) * 16,
+          0.45,
+        ]);
+
+      const fountain = (c) => [
+        ...wall(5, 2, 40, 24),
+        ['wall_fountain_top_2', 72, 24],
+        [`wall_fountain_mid_${c}_anim_f*`, 72, 40],
+        [`wall_fountain_basin_${c}_anim_f*`, 72, 56],
+        [c === 'red' ? 'wall_banner_red' : 'wall_banner_blue', 56, 40],
+        [c === 'red' ? 'wall_banner_red' : 'wall_banner_blue', 88, 40],
+        ['column', 28, 32],
+        ['column', 116, 32],
+      ];
+      const slab = (done) => [
+        ['column', 48, 16],
+        ['column', 96, 16],
+        ['column', 48, 56],
+        ['column', 96, 56],
+        [done ? 'button_blue_down' : 'button_red_up', 72, 58],
+      ];
+      const lair = (done) => [
+        ...wall(6, 2, 32, 16),
+        ['wall_hole_1', 48, 32],
+        ['wall_hole_2', 96, 48],
+        ['wall_goo', 72, 32],
+        ['wall_goo_base', 72, 48],
+        [done ? 'chest_empty_open_anim_f2' : 'chest_mimic_open_anim_f*', 72, 76],
+        ['skull', 44, 80],
+        ['skull', 100, 80],
+      ];
+      const chests = (done) => [
+        ['column', 40, 28],
+        ['column', 104, 28],
+        [done ? 'chest_full_open_anim_f2' : 'chest_full_open_anim_f0', 72, 60],
+        ['skull', 72, 28],
+      ];
+      const DEFS = [
+        [
+          'Fontaines',
+          'défi 1 : porter l’eau pure à la fontaine de sang',
+          (d) => fountain(d ? 'blue' : 'red'),
+        ],
+        ['Dalles', 'défi 2 : la course, 6 dalles à la suite', slab],
+        ['Tanière', 'défi 3 : la Mimique qui s’enfuit', lair],
+        ['Coffre scellé', 'la clé : un vrai coffre, trois Mimiques', chests],
+      ];
+
+      const W = 160;
+      const H = 112;
+      const drawings = [];
+      for (const [name, text, build] of DEFS) {
+        const fig = document.createElement('figure');
+        const cap = document.createElement('figcaption');
+        cap.textContent = name;
+        const p = document.createElement('p');
+        p.textContent = text;
+        const c = document.createElement('canvas');
+        c.width = (W * 2 + 8) * SCALE;
+        c.height = H * SCALE;
+        fig.append(cap, p, c);
+        document.getElementById('grid').append(fig);
+        drawings.push([c.getContext('2d'), build]);
+      }
+      const put = (ctx, name, x, y, alpha = 1) => {
+        const t = tiles.get(name);
+        if (!t) throw new Error(name);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(img, ...t, x * SCALE, y * SCALE, t[2] * SCALE, t[3] * SCALE);
+      };
+      const atlas = await SpriteAtlas.load(img.src, DIR + 'tile_list_v1.7');
+      const crypt = new CryptRenderer(atlas);
+      const cryptCanvas = document.getElementById('crypt');
+      const cryptCtx = cryptCanvas.getContext('2d');
+      const start = { x: 400, y: 800 };
+      let mouse = start;
+      cryptCanvas.onmousemove = (e) => (mouse = { x: e.offsetX, y: e.offsetY });
+      cryptCanvas.onmouseleave = () => (mouse = start);
+      let key = 0;
+      for (const b of document.querySelectorAll('[data-key]'))
+        b.onclick = () => (key = Number(b.dataset.key));
+      const drawCrypt = (time) => {
+        cryptCtx.imageSmoothingEnabled = false;
+        cryptCtx.fillStyle = '#2a2426';
+        cryptCtx.fillRect(0, 0, 800, 920);
+        const quest = {
+          candles: key > 0 ? 3 : 1,
+          hasKey: key > 0,
+          ritualReady: key === 2,
+          ritualProgress: key === 2 ? (time % 6) / 6 : 0,
+        };
+        crypt.renderInside(cryptCtx, 400, 430, quest, time);
+        // Avec le rituel, on regarde dedans
+        const seen = key === 2 ? { x: 400, y: 400 } : mouse;
+        crypt.renderRoof(cryptCtx, 400, 430, seen, key > 0, time);
+        atlas.draw(cryptCtx, atlas.animation('wizzard_m_idle_anim')[0], seen.x, seen.y, 2, false);
+      };
+
+      const abyss = buildAbyss();
+      const abyssCanvas = document.getElementById('abyss');
+      const abyssCtx = abyssCanvas.getContext('2d');
+      let cam = { x: 0, y: 160 };
+      abyssCanvas.onmousemove = (e) =>
+        (cam = { x: (e.offsetX - 640) * 1.1, y: (e.offsetY - 360) * 1.8 });
+      let phase = 0;
+      let phaseAt = 0;
+      for (const b of document.querySelectorAll('[data-phase]'))
+        b.onclick = () => {
+          phase = Number(b.dataset.phase);
+          phaseAt = performance.now() / 1000;
+        };
+      const drawWorld = (time) => {
+        const view = { w: 1280, h: 720, camX: cam.x, camY: cam.y };
+        drawAbyss(abyssCtx, abyss, view, phase, Math.min(1, (time - phaseAt) / 1.6), time);
+        const boss = atlas.animation('big_demon_idle_anim');
+        const at = (x, y) => [640 - cam.x + x, 360 - cam.y + y];
+        abyssCtx.fillStyle = 'rgba(0,0,0,.4)';
+        abyssCtx.fillRect(at(-60, 0)[0], at(0, -8)[1], 120, 16);
+        atlas.draw(abyssCtx, boss[Math.floor(time * 6) % boss.length], ...at(0, 0), 5, false);
+        atlas.draw(abyssCtx, atlas.animation('wizzard_m_idle_anim')[0], ...at(-40, 230), 2, false);
+      };
+
+      const tick = () => {
+        const now = performance.now() / 1000;
+        drawCrypt(now);
+        drawWorld(now);
+        const f = Math.floor(performance.now() / 160);
+        for (const [ctx, build] of drawings) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.fillStyle = '#14121a';
+          ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          for (const [side, done] of [
+            [0, false],
+            [1, true],
+          ]) {
+            const ox = side * (W + 8);
+            for (const [n, x, y, a] of [...ground(W, H), ...build(done)])
+              put(ctx, n.replace('f*', `f${f % 3}`), ox + x, y, a);
+            put(ctx, `wizzard_m_idle_anim_f${f % 4}`, ox + 136, 82);
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    </script>
+  </body>
+</html>
