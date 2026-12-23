@@ -19,6 +19,8 @@ export const CONTROLS = {
   restart: ['KeyR'],
   /** Relancer les cartes (écran de level up seulement : R n'y relance pas la partie) */
   reroll: ['KeyR'],
+  /** Bannir une carte (écran de level up, règle débloquée) */
+  banish: ['KeyB'],
   /** Continuer en mode sans fin depuis l'écran de victoire (même touche en AZERTY et QWERTY) */
   continue: ['KeyC'],
   /** Revenir en arrière (écran Options → menu principal) */
@@ -37,7 +39,7 @@ export const CONTROLS = {
   choice1: ['Digit1', 'Numpad1'],
   choice2: ['Digit2', 'Numpad2'],
   choice3: ['Digit3', 'Numpad3'],
-  /** Écran de choix du perso seulement (le level up n'a que 3 cartes) : 8 persos */
+  /** 4e carte du level up (règle débloquée), armes d'un enchantement, écran des 8 persos */
   choice4: ['Digit4', 'Numpad4'],
   choice5: ['Digit5', 'Numpad5'],
   choice6: ['Digit6', 'Numpad6'],

@@ -717,7 +717,7 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 **Bloc E — Déblocages** (fiche validée le 2026-12-23, « ok reco ») : l'or achète de la **puissance**, les **exploits** débloquent des règles, de la difficulté et du style. 21 nouveaux + les 11 persos et armes à l'or. Boutique, règles et écran en 0.5.0 ; malédictions et apparences en 0.5.1
 - [x] Étape 1 (2026-12-23) : victoires par perso (`Profile.characterVictories` ; sauvegarde d'avant : celles de l'historique) et conditions des règles (`data/feats.ts`, lues dans les statistiques du profil, rien de plus à sauvegarder : un exploit déjà fait compte, un duel gagné en 0.4 aussi)
 - [x] Étape 2 (2026-12-23) : 6 nouveaux bonus de Boutique (§ 5.9), 3 360 or en tout ; `shopTotal(rangs, stat)` pour ceux qui touchent la partie (XP, or, relances, ulti) ; onglet Bonus sur 2 colonnes
-- [ ] Étape 3 : règles **Bannir** (tuer la Bête de feu : 2 fois par partie, retire une carte du tirage), **Relance bonus** (gagner un duel : +1 relance), **4e carte** (gagner avec 3 persos différents : 4 choix au level up, désactivable)
+- [x] Étape 3 (2026-12-23) : règles **Bannir** (tuer la Bête de feu : 2 fois par partie ; bouton « Bannir » ou B, puis la carte : elle est retirée du tirage jusqu'à la fin, une autre prend sa place, les voisines ne changent pas, garanties du tirage gardées : `rollReplacement`), **Relance bonus** (gagner un duel : +1 relance), **4e carte** (gagner avec 3 persos différents : 4 choix au level up ; case « 4e carte au level up » des Options, visible une fois débloquée). Lien `?tout` : les 3 règles actives
 - [ ] Étape 4 : onglet « Déblocages » du Profil (condition et avancement), nouveautés annoncées sur l'écran de fin
 
 **Sortie**

@@ -41,6 +41,8 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
     rerolls: null as { left: number; enabled: boolean } | null,
     /** Clic simulé sur le bouton de relance */
     rerollClick: false,
+    banishes: null as { left: number; enabled: boolean; active: boolean } | null,
+    banishClick: false,
     /** Écran Options affiché (depuis la pause) */
     optionsShown: false,
     /** Action simulée sur l'écran Options */
@@ -87,6 +89,12 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
       },
       setRerolls: (left, enabled) => (ui.rerolls = { left, enabled }),
       hideReroll: () => {},
+      setBanishes: (left, enabled, active) => (ui.banishes = { left, enabled, active }),
+      takeBanish: () => {
+        const c = ui.banishClick;
+        ui.banishClick = false;
+        return c;
+      },
       markChosen: () => {},
       takeReroll: () => {
         const c = ui.rerollClick;

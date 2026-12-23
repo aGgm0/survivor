@@ -38,6 +38,14 @@ export const REROLLS_PER_RUN = 2;
 /** Nombre de choix proposés à chaque level up */
 export const UPGRADE_CHOICE_COUNT = 3;
 
+// Règles débloquées par des exploits (0.5, data/feats.ts)
+/** Bannir : cartes retirées du tirage par partie */
+export const BANISHES_PER_RUN = 2;
+/** Relance bonus */
+export const BONUS_REROLLS = 1;
+/** 4e carte : choix à chaque level up */
+export const FOURTH_CARD_CHOICE_COUNT = 4;
+
 /**
  * Tant que le joueur a moins d'armes que ça, au moins un des choix est une nouvelle arme
  * (s'il en reste à débloquer). Sinon on peut enchaîner les passifs et rester coincé avec une

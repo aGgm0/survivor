@@ -42,6 +42,9 @@ import {
   NEW_WEAPON_GUARANTEE_BELOW,
   REROLLS_PER_RUN,
   UPGRADE_CHOICE_COUNT,
+  FOURTH_CARD_CHOICE_COUNT,
+  BANISHES_PER_RUN,
+  BONUS_REROLLS,
 } from '../data/progression';
 import { ENEMY_POOL_SIZE, SPAWN } from '../data/spawn';
 import { ENEMY_BY_ID, ENEMY_TYPE_LIST, ENEMY_TYPES } from '../data/enemies';
@@ -51,6 +54,7 @@ import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
+import type { RuleId } from '../data/feats';
 import { applyShopBonuses, shopTotal } from '../data/shop';
 import type { PlayerBaseStats } from '../data/player';
 import { applyCharacterStats } from '../systems/playerStats';
@@ -86,8 +90,10 @@ import {
   applyUpgrade,
   availableUpgrades,
   choiceIconId,
+  choiceKey,
   enchantWeaponChoices,
   missingDamageType,
+  rollReplacement,
   rollUpgradeChoices,
   type Build,
   type UpgradeChoice,
@@ -134,7 +140,15 @@ export interface GameSceneDeps {
   endOverlay: Pick<EndOverlay, 'show' | 'hide' | 'takeAction'>;
   levelUpOverlay: Pick<
     LevelUpOverlay,
-    'show' | 'hide' | 'takeClick' | 'setRerolls' | 'takeReroll' | 'hideReroll' | 'markChosen'
+    | 'show'
+    | 'hide'
+    | 'takeClick'
+    | 'setRerolls'
+    | 'takeReroll'
+    | 'hideReroll'
+    | 'markChosen'
+    | 'setBanishes'
+    | 'takeBanish'
   >;
   hud: Pick<
     Hud,
@@ -266,6 +280,12 @@ export class GameScene implements Scene, Build {
   private choices: UpgradeChoice[] | null = null;
   /** Relances de cartes restantes pour cette partie (une scène neuve à chaque partie) */
   rerollsLeft: number;
+  /** Règles débloquées par des exploits (data/feats.ts) */
+  private readonly rules: ReadonlySet<RuleId>;
+  /** Bannir : cartes encore retirables, celles déjà retirées, et si on est en train d'en choisir une */
+  banishesLeft: number;
+  readonly banished = new Set<string>();
+  private banishing = false;
   /** Augmente à chaque upgrade choisi : le HUD ne redessine l'inventaire que quand il change. */
   private buildVersion = 0;
   private paused = false;
@@ -339,6 +359,8 @@ export class GameScene implements Scene, Build {
       autoUlti?: boolean;
       /** Armes que le profil n'a pas débloquées : jamais proposées au level up (aucune par défaut) */
       lockedWeapons?: ReadonlySet<string>;
+      /** Règles débloquées dans le profil (aucune par défaut) */
+      rules?: ReadonlySet<RuleId>;
     } = {},
   ) {
     this.effects = new EffectsSystem(deps.effects ?? null, deps.sprites ?? null);
@@ -357,7 +379,12 @@ export class GameScene implements Scene, Build {
     applyShopBonuses(this.player, this.shopRanks);
     this.xpGainMult = 1 + shopTotal(this.shopRanks, 'xpPct');
     this.goldMult = 1 + shopTotal(this.shopRanks, 'goldPct');
-    this.rerollsLeft = REROLLS_PER_RUN + shopTotal(this.shopRanks, 'rerolls');
+    this.rules = options.rules ?? new Set();
+    this.rerollsLeft =
+      REROLLS_PER_RUN +
+      shopTotal(this.shopRanks, 'rerolls') +
+      (this.rules.has('bonusReroll') ? BONUS_REROLLS : 0);
+    this.banishesLeft = this.rules.has('banish') ? BANISHES_PER_RUN : 0;
     this.player.hp = this.player.maxHp;
     // L'arme de départ dépend du perso choisi (Trait arcanique par défaut).
     this.weapons = [new Weapon(options.startWeapon ?? WEAPONS.arcaneBolt)];
@@ -601,8 +628,11 @@ export class GameScene implements Scene, Build {
       // Écran de level up : le jeu est figé, on attend un choix (clic ou 1-2-3).
       this.freeze();
       const index = this.readChoiceInput();
-      if (index !== null) this.chooseUpgrade(index);
+      const banishClicked = this.readBanishInput();
+      if (index !== null && this.banishing) this.banishChoice(index);
+      else if (index !== null) this.chooseUpgrade(index);
       else if (this.readRerollInput()) this.rerollChoices();
+      else if (banishClicked) this.toggleBanish();
       return;
     }
 
@@ -774,24 +804,95 @@ export class GameScene implements Scene, Build {
     if (this.pendingLevelUps > 0) this.openLevelUp();
   }
 
-  /** Tire 3 choix (avec l'aléatoire du jeu : même seed → mêmes choix) et les affiche. */
-  private openLevelUp(exclude: readonly UpgradeChoice[] = []): void {
-    // Niveau atteint par CE level up (s'il en reste plusieurs à choisir, on les montre dans l'ordre).
-    const level = this.progression.level - this.pendingLevelUps + 1;
+  /** 3 cartes, ou 4 avec la règle débloquée (et pas coupée dans les Options) */
+  private get choiceCount(): number {
+    return this.rules.has('fourthCard') && this.deps.settings.fourthCard
+      ? FOURTH_CARD_CHOICE_COUNT
+      : UPGRADE_CHOICE_COUNT;
+  }
 
+  /** Niveau atteint par le level up affiché (s'il en reste plusieurs, on les montre dans l'ordre) */
+  private get choiceLevel(): number {
+    return this.progression.level - this.pendingLevelUps + 1;
+  }
+
+  /** Début de partie : passifs moins souvent (un passif niv 1 pèse peu face à une arme) */
+  private get passiveWeight(): number {
+    return this.choiceLevel < EARLY_PASSIVES.untilLevel ? EARLY_PASSIVES.weight : 1;
+  }
+
+  /** Tire les choix (avec l'aléatoire du jeu : même seed → mêmes choix) et les affiche. */
+  private openLevelUp(exclude: readonly UpgradeChoice[] = []): void {
     this.choices = rollUpgradeChoices(
       availableUpgrades(this, this.stageTime),
       this.rng,
-      UPGRADE_CHOICE_COUNT,
+      this.choiceCount,
       this.weapons.length < NEW_WEAPON_GUARANTEE_BELOW,
       exclude,
-      // Début de partie : passifs moins souvent (un passif niv 1 pèse peu face à une arme).
-      level < EARLY_PASSIVES.untilLevel ? EARLY_PASSIVES.weight : 1,
+      this.passiveWeight,
       // Build d'un seul type de dégâts : une nouvelle arme de l'autre type est proposée.
       missingDamageType(this.weapons),
     );
-    this.showChoices(level);
+    this.showLevelUp();
+  }
+
+  /** Affiche les cartes du level up avec ses boutons (relance, bannir). */
+  private showLevelUp(): void {
+    this.banishing = false;
+    this.showChoices(this.choiceLevel);
     this.deps.levelUpOverlay.setRerolls(this.rerollsLeft, this.canReroll);
+    this.updateBanishButton();
+  }
+
+  private updateBanishButton(): void {
+    if (!this.rules.has('banish')) return;
+    this.deps.levelUpOverlay.setBanishes(this.banishesLeft, this.canBanish, this.banishing);
+  }
+
+  /** Bannir possible : il en reste, et ce sont de vraies cartes (ni soin, ni or, ni enchanter). */
+  get canBanish(): boolean {
+    const kind = this.choices?.[0]?.kind;
+    if (!kind || kind === 'heal' || kind === 'gold' || kind === 'enchantWeapon') return false;
+    return this.banishesLeft > 0;
+  }
+
+  private readBanishInput(): boolean {
+    const clicked = this.deps.levelUpOverlay.takeBanish();
+    return this.deps.input.wasPressed(CONTROLS.banish) || clicked;
+  }
+
+  /** Le prochain choix bannit la carte au lieu de la prendre ; une 2e fois : annule. */
+  private toggleBanish(): void {
+    if (!this.canBanish) return;
+    this.banishing = !this.banishing;
+    this.feedback.uiClick();
+    this.updateBanishButton();
+  }
+
+  /**
+   * Retire la carte du tirage jusqu'à la fin de la partie ; une autre prend sa place, celles d'à
+   * côté ne changent pas. Le level up reste à choisir.
+   */
+  private banishChoice(index: number): void {
+    const choice = this.choices?.[index];
+    if (!choice || !this.choices || !this.canBanish) return;
+    this.banishesLeft--;
+    this.banished.add(choiceKey(choice));
+    this.feedback.uiClick();
+    const others = this.choices.filter((c) => c !== choice);
+    const replacement = rollReplacement(
+      availableUpgrades(this, this.stageTime),
+      others,
+      this.rng,
+      this.weapons.length < NEW_WEAPON_GUARANTEE_BELOW,
+      this.passiveWeight,
+      missingDamageType(this.weapons),
+    );
+    if (replacement) this.choices[index] = replacement;
+    else this.choices = others;
+    // C'était la dernière carte possible : soin ou or
+    if (this.choices.length === 0) this.openLevelUp();
+    else this.showLevelUp();
   }
 
   /**

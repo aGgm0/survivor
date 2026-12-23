@@ -107,6 +107,12 @@ export class OptionsOverlay {
     }
   }
 
+  /** Montre ou cache un réglage (celui d'une règle pas encore débloquée n'a pas de sens). */
+  setAvailable(key: SettingKey, available: boolean): void {
+    const row = this.boxes.get(key)?.parentElement;
+    if (row) row.hidden = !available;
+  }
+
   /** Coche la case « Plein écran » selon l'état réel (entrée/sortie par F, Échap, clic…). */
   setFullscreen(active: boolean): void {
     if (this.fullscreenBox) this.fullscreenBox.checked = active;

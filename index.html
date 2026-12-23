@@ -168,9 +168,17 @@
           <div id="levelup-overlay" class="overlay overlay-levelup" hidden>
             <p id="levelup-title" class="overlay-title">NIVEAU 2</p>
             <div id="levelup-choices" class="choices"></div>
-            <button id="levelup-reroll" type="button" class="menu-button levelup-reroll">
-              Relancer
-            </button>
+            <div class="levelup-actions">
+              <button id="levelup-reroll" type="button" class="menu-button levelup-reroll">
+                Relancer
+              </button>
+              <button
+                id="levelup-banish"
+                type="button"
+                class="menu-button levelup-reroll"
+                hidden
+              ></button>
+            </div>
           </div>
           <div id="pause-overlay" class="overlay" hidden>
             <p class="overlay-title">PAUSE</p>

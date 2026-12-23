@@ -55,6 +55,7 @@ describe('parseSettings', () => {
       fpsCounter: true,
       pauseOnHidden: false,
       screenShake: false,
+      fourthCard: false,
       volumeMaster: 0.5,
       volumeMusic: 0,
       volumeSfx: 1,

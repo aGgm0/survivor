@@ -3,6 +3,7 @@
 // du profil, donc un exploit déjà fait avant cette version compte.
 
 import { superKey, type Profile } from './profile';
+import { BANISHES_PER_RUN, BONUS_REROLLS, FOURTH_CARD_CHOICE_COUNT } from './progression';
 import { WEAPON_LIST } from './weapons';
 
 export type RuleId = 'banish' | 'bonusReroll' | 'fourthCard';
@@ -39,7 +40,7 @@ export const RULES: readonly RuleDef[] = [
   {
     id: 'banish',
     name: 'Bannir',
-    description: '2 fois par partie, retire une carte du tirage jusqu’à la fin',
+    description: `${BANISHES_PER_RUN} fois par partie, retire une carte du tirage jusqu’à la fin`,
     condition: 'Tuer la Bête de feu',
     // Un compte de 0 = seulement croisée (sauvegarde d'avant la 0.5) : elle reste à tuer
     progress: (p) => ({ done: Math.min(1, p.enemyKills.fireBeast ?? 0), goal: 1 }),
@@ -47,14 +48,14 @@ export const RULES: readonly RuleDef[] = [
   {
     id: 'bonusReroll',
     name: 'Relance bonus',
-    description: '+1 relance par partie',
+    description: `+${BONUS_REROLLS} relance par partie`,
     condition: 'Gagner un duel',
     progress: (p) => ({ done: hasWonDuel(p) ? 1 : 0, goal: 1 }),
   },
   {
     id: 'fourthCard',
     name: '4e carte',
-    description: '4 choix au level up au lieu de 3',
+    description: `${FOURTH_CARD_CHOICE_COUNT} choix au level up au lieu de 3`,
     condition: `Gagner avec ${FOURTH_CARD_CHARACTERS} persos différents`,
     progress: (p) => ({
       done: Math.min(FOURTH_CARD_CHARACTERS, Object.keys(p.characterVictories).length),
@@ -66,4 +67,9 @@ export const RULES: readonly RuleDef[] = [
 export function isRuleUnlocked(rule: RuleDef, profile: Readonly<Profile>): boolean {
   const { done, goal } = rule.progress(profile);
   return done >= goal;
+}
+
+/** Règles débloquées dans ce profil : passées à la partie. */
+export function unlockedRules(profile: Readonly<Profile>): ReadonlySet<RuleId> {
+  return new Set(RULES.filter((r) => isRuleUnlocked(r, profile)).map((r) => r.id));
 }

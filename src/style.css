@@ -3637,3 +3637,29 @@ button.profile-weapon:focus-visible {
 .bestiary-variant.is-enchant .bestiary-variant-kind {
   color: #b79bff;
 }
+
+/* ------------------------------------------------ Bannir une carte au level up (2026-12-23) */
+
+.levelup-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.levelup-actions .menu-button[hidden] {
+  display: none;
+}
+
+/* Le prochain clic retire la carte : contour rouge partout, pour ne pas croire qu'on la prend */
+.is-banishing .overlay-title {
+  color: var(--ui-red-light);
+}
+
+.is-banishing .choice {
+  outline: 2px solid var(--ui-red-light);
+  outline-offset: 4px;
+}
+
+.option-row[hidden] {
+  display: none;
+}

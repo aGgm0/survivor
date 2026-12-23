@@ -59,6 +59,9 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
 export class LevelUpOverlay {
   private clicked: number | null = null;
   private rerollClicked = false;
+  private banishClicked = false;
+  /** Titre des cartes, remis quand on annule le bannissement */
+  private title = '';
   /** Sous-titre sous le titre (récompense du duel), créé ici : absent du HTML de départ */
   private readonly subtitleEl: HTMLElement;
 
@@ -67,7 +70,10 @@ export class LevelUpOverlay {
     private readonly titleEl: HTMLElement,
     private readonly choicesEl: HTMLElement,
     private readonly rerollButton: HTMLButtonElement,
+    /** Absent : écran sans bannissement (choix de l'arme de départ) */
+    private readonly banishButton?: HTMLButtonElement,
   ) {
+    banishButton?.addEventListener('click', () => (this.banishClicked = true));
     rerollButton.addEventListener('click', () => (this.rerollClicked = true));
     // (`el` est ici l'élément de l'écran, pas la fonction el() plus bas)
     this.subtitleEl = document.createElement('p');
@@ -80,7 +86,11 @@ export class LevelUpOverlay {
   show(level: number, choices: readonly ChoiceView[], title?: string, subtitle?: string): void {
     this.clicked = null;
     this.rerollClicked = false;
-    this.titleEl.textContent = title ?? `NIVEAU ${level}`;
+    this.banishClicked = false;
+    this.title = title ?? `NIVEAU ${level}`;
+    this.titleEl.textContent = this.title;
+    this.el.classList.remove('is-banishing');
+    if (this.banishButton) this.banishButton.hidden = true; // remontré par setBanishes
     this.subtitleEl.textContent = subtitle ?? '';
     this.subtitleEl.hidden = subtitle === undefined;
     // Mise en scène du duel (titre qui tombe, lueur rouge) : seulement pour les super mutations,
@@ -207,6 +217,26 @@ export class LevelUpOverlay {
     this.rerollButton.hidden = false;
     this.rerollButton.textContent = `Relancer · ${left}`;
     this.rerollButton.disabled = !enabled;
+  }
+
+  /**
+   * Bouton « Bannir » : ce qu'il reste, grisé quand on ne peut pas. `active` : le prochain clic sur
+   * une carte la bannit (cartes en rouge, le bouton annule).
+   */
+  setBanishes(left: number, enabled: boolean, active: boolean): void {
+    if (!this.banishButton) return;
+    this.banishButton.hidden = false;
+    this.banishButton.textContent = active ? 'Annuler' : `Bannir · ${left}`;
+    this.banishButton.disabled = !enabled;
+    this.titleEl.textContent = active ? 'BANNIR UNE CARTE' : this.title;
+    this.el.classList.toggle('is-banishing', active);
+  }
+
+  /** Vrai si « Bannir » a été cliqué depuis la dernière lecture. */
+  takeBanish(): boolean {
+    const clicked = this.banishClicked;
+    this.banishClicked = false;
+    return clicked;
   }
 
   /** Écran sans relance (récompense du duel) */

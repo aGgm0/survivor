@@ -82,6 +82,8 @@ export interface Build {
   gold?: number;
   /** Armes pas encore débloquées dans le profil : jamais proposées (absent : toutes) */
   readonly lockedWeapons?: ReadonlySet<string>;
+  /** Cartes bannies pour cette partie (`choiceKey`) : jamais reproposées (absent : aucune) */
+  readonly banished?: ReadonlySet<string>;
 }
 
 /**
@@ -153,7 +155,8 @@ export function availableUpgrades(build: Build, stageTime = Infinity): UpgradeCh
     });
   }
   options.push(...enchantChoices(build));
-  return options;
+  const { banished } = build;
+  return banished?.size ? options.filter((c) => !banished.has(choiceKey(c))) : options;
 }
 
 /**
@@ -245,6 +248,35 @@ export function rollUpgradeChoices(
   }
   if (missingType) guaranteeType(picks, options, fresh, rng, count, missingType);
   return picks;
+}
+
+/**
+ * Carte qui prend la place d'une carte bannie, parmi `options` (déjà sans elle), sans répéter
+ * celles qui restent affichées (`others`). Les garanties du level up tiennent toujours : nouvelle
+ * arme, et type de dégâts manquant. null : plus rien d'autre à proposer.
+ */
+export function rollReplacement(
+  options: readonly UpgradeChoice[],
+  others: readonly UpgradeChoice[],
+  rng: Rng,
+  guaranteeNewWeapon: boolean,
+  passiveWeight: number,
+  missingType: DamageType | null,
+): UpgradeChoice | null {
+  const shown = new Set(others.map(choiceKey));
+  const candidates = options.filter((c) => !shown.has(choiceKey(c)));
+  if (candidates.length === 0) return null;
+  const needsType = missingType && !others.some((c) => newWeaponOfType(c, missingType));
+  const [pick] = rollUpgradeChoices(
+    candidates,
+    rng,
+    1,
+    guaranteeNewWeapon && !others.some((c) => c.kind === 'newWeapon'),
+    [],
+    passiveWeight,
+    needsType ? missingType : null,
+  );
+  return pick ?? null;
 }
 
 /** Vrai pour une carte de nouvelle arme de type `type`. */

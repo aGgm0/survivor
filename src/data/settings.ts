@@ -9,6 +9,8 @@ export interface Settings {
   pauseOnHidden: boolean;
   /** Tremblement de l'écran sur les gros chocs (certains joueurs le supportent mal) */
   screenShake: boolean;
+  /** 4 choix au level up, une fois la règle « 4e carte » débloquée (data/feats.ts) */
+  fourthCard: boolean;
   /** Volume général (0 à 1), appliqué à tout le son */
   volumeMaster: number;
   /** Volume de la musique (0 à 1) */
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   fpsCounter: false,
   pauseOnHidden: true,
   screenShake: true,
+  fourthCard: true,
   volumeMaster: 0.8,
   volumeMusic: 0.7,
   volumeSfx: 0.8,
@@ -40,6 +43,7 @@ export const SETTING_LABELS: readonly (readonly [SettingKey, string])[] = [
   ['fpsCounter', 'Compteur FPS'],
   ['pauseOnHidden', "Pause quand l'onglet est caché"],
   ['screenShake', "Tremblement de l'écran"],
+  ['fourthCard', '4e carte au level up'],
 ];
 
 /** Curseurs de volume de l'écran Options, dans l'ordre. */

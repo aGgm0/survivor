@@ -17,6 +17,7 @@ import { MenuOverlay } from './ui/MenuOverlay';
 import { MenuScene } from './scenes/MenuScene';
 import { OptionsOverlay } from './ui/OptionsOverlay';
 import { SaveStore } from './core/SaveStore';
+import { RULES, unlockedRules, type RuleId } from './data/feats';
 import { recordRun } from './data/profile';
 import { GameSave } from './save/GameSave';
 import { exportProfile, importProfile } from './save/transfer';
@@ -113,6 +114,7 @@ const levelUpOverlay = new LevelUpOverlay(
   getElement('levelup-title', HTMLParagraphElement),
   getElement('levelup-choices', HTMLDivElement),
   getElement('levelup-reroll', HTMLButtonElement),
+  getElement('levelup-banish', HTMLButtonElement),
 );
 const menuOverlay = new MenuOverlay(getElement('menu-overlay', HTMLDivElement), {
   play: getElement('menu-play', HTMLButtonElement),
@@ -387,6 +389,16 @@ document.addEventListener('click', (event) => {
  */
 const UNLOCK_ALL = import.meta.env.DEV && new URLSearchParams(location.search).has('tout');
 
+/** Règles débloquées (toutes avec ?tout) */
+function currentRules(): ReadonlySet<RuleId> {
+  return UNLOCK_ALL ? new Set(RULES.map((r) => r.id)) : unlockedRules(profile);
+}
+
+/** La case « 4e carte » des Options n'existe qu'une fois la règle débloquée. */
+function refreshRuleOptions(): void {
+  optionsOverlay.setAvailable('fourthCard', currentRules().has('fourthCard'));
+}
+
 function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWeapon): void {
   character = chosen;
   startWeapon = weapon;
@@ -427,6 +439,7 @@ function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWea
       ulti: character.ulti,
       // Lien de dev ?tout : toutes les armes au tirage
       lockedWeapons: UNLOCK_ALL ? new Set() : lockedWeaponIds(profile),
+      rules: currentRules(),
     },
   );
   game.setScene(scene);
@@ -451,7 +464,11 @@ function showMenu(): void {
         exportText: () => exportProfile(profile),
         importText: importProfile,
         previous: () => save.previousProfile(),
-        replace: (next) => save.replaceProfile(profile, next),
+        replace: (next) => {
+          const saved = save.replaceProfile(profile, next);
+          refreshRuleOptions(); // l'autre profil n'a pas forcément les mêmes règles
+          return saved;
+        },
       },
       characterOverlay,
       startWeaponOverlay,
@@ -487,6 +504,7 @@ function onSettingsChanged(): void {
 function onRunEnd(report: RunReport): void {
   recordRun(profile, report);
   saveProfile();
+  refreshRuleOptions();
 }
 
 function saveProfile(): void {
@@ -494,5 +512,6 @@ function saveProfile(): void {
 }
 
 applySettings();
+refreshRuleOptions();
 showMenu();
 game.start();
