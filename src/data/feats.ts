@@ -3,9 +3,11 @@
 // du profil, donc un exploit déjà fait avant cette version compte.
 
 import type { RunReport } from '../types/RunReport';
+import { CHARACTERS } from './characters';
 import { CURSES, unlockedCurse } from './curses';
 import { recordRun, superKey, type Profile } from './profile';
 import { BANISHES_PER_RUN, BONUS_REROLLS, FOURTH_CARD_CHOICE_COUNT } from './progression';
+import { SKIN_NAMES, isSkinUnlocked } from './skins';
 import { WEAPON_LIST } from './weapons';
 
 export type RuleId = 'banish' | 'bonusReroll' | 'fourthCard';
@@ -15,12 +17,14 @@ export interface FeatProgress {
   readonly goal: number;
 }
 
-/** Ce qu'une partie débloque, pour l'écran de fin : une règle ou un cran de malédiction */
+/** Ce qu'une partie débloque, pour l'écran de fin : une règle, un cran de malédiction ou une apparence */
 export interface Unlock {
-  readonly id: RuleId | 'curse';
+  readonly id: RuleId | 'curse' | 'skin';
   readonly name: string;
   /** Ce que ça change en partie */
   readonly description: string;
+  /** Apparence débloquée : le perso (son portrait remplace l'icône) */
+  readonly character?: string;
 }
 
 export interface RuleDef extends Unlock {
@@ -94,6 +98,15 @@ export function newlyUnlocked(profile: Readonly<Profile>, report: RunReport): Un
   const curse = CURSES[level - 1];
   if (curse && level > unlockedCurse(profile)) {
     unlocks.push({ id: 'curse', name: `Malédiction ${curse.name}`, description: curse.adds });
+  }
+  const id = report.character;
+  if (isSkinUnlocked(next, id) && !isSkinUnlocked(profile, id)) {
+    unlocks.push({
+      id: 'skin',
+      name: `apparence ${SKIN_NAMES[id]}`,
+      description: `${CHARACTERS.find((c) => c.id === id)?.name} : à choisir sur sa carte`,
+      character: id,
+    });
   }
   return unlocks;
 }

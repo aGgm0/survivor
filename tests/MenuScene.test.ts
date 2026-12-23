@@ -6,6 +6,7 @@ import { exportProfile, importProfile } from '../src/save/transfer';
 import type { ProfileTab } from '../src/ui/ProfileOverlay';
 import type { SavePanelAction } from '../src/ui/SavePanel';
 import { DEFAULT_SETTINGS, type Settings } from '../src/data/settings';
+import { Wardrobe } from '../src/data/skins';
 import { MenuScene } from '../src/scenes/MenuScene';
 import type { MenuAction } from '../src/ui/MenuOverlay';
 import type { OptionsAction } from '../src/ui/OptionsOverlay';
@@ -58,6 +59,8 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     previousProfile: null as Profile | null,
     shopClick: null as ShopAction | null,
     saves: 0,
+    /** Bouton d'apparence cliqué (id du perso) */
+    skinClick: null as string | null,
     menuClick: null as MenuAction | null,
     optionsClick: null as OptionsAction | null,
     /** Dernier état des cases affiché par l'écran Options */
@@ -158,6 +161,11 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
         ui.characterBack = false;
         return b;
       },
+      takeSkin: () => {
+        const id = ui.skinClick;
+        ui.skinClick = null;
+        return id;
+      },
       askBuy: (c) => (ui.askedBuy = c.id),
       closeConfirm: () => (ui.askedBuy = null),
       takeAnswer: () => {
@@ -183,6 +191,7 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
         return b;
       },
     },
+    wardrobe: new Wardrobe(profile, unlockAll),
     startWeaponSeed: () => 7,
     curseSelector: {
       show: (unlocked, selected) => (ui.curses = { unlocked, selected }),
@@ -695,5 +704,23 @@ describe('MenuScene — malédictions', () => {
     ui.weaponClick = 0;
     scene.update();
     expect(ui.playedCurse).toBe(0);
+  });
+});
+
+describe('apparence d’un perso', () => {
+  it('un clic la met et sauvegarde, sans lancer de partie ; verrouillée : rien', () => {
+    const profile = { ...emptyProfile(), characterVictories: { arcanist: 1 } };
+    const { scene, ui, press } = newMenu(profile);
+    press('Enter');
+    expect(scene.currentScreen).toBe('characters');
+    ui.skinClick = 'arcanist';
+    scene.update();
+    expect(profile.wornSkins).toEqual(['arcanist']);
+    expect(ui.profileSaves).toBe(1);
+    ui.skinClick = 'pyromancer';
+    scene.update();
+    expect(profile.wornSkins).toEqual(['arcanist']);
+    expect(ui.profileSaves).toBe(1);
+    expect(scene.currentScreen).toBe('characters');
   });
 });

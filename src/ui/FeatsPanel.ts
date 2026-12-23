@@ -1,9 +1,10 @@
 import { CURSES, unlockedCurse } from '../data/curses';
 import { RULES, type RuleDef, type Unlock } from '../data/feats';
 import type { Profile } from '../data/profile';
-import { ruleIconId } from '../data/sprites';
+import { characterLook, ruleIconId } from '../data/sprites';
 import { element } from './dom';
 import { iconElement } from './icons';
+import { setPortrait } from './portrait';
 
 type FeatRow = Unlock & Pick<RuleDef, 'condition' | 'progress'>;
 
@@ -45,13 +46,22 @@ export function featRows(profile: Readonly<Profile>): HTMLElement[] {
   });
 }
 
+/** Icône de la règle, ou portrait du perso dans l'apparence débloquée */
+function unlockIcon(unlock: Unlock): HTMLElement {
+  const look = unlock.character ? characterLook(unlock.character, true) : undefined;
+  if (!look) return iconElement(ruleIconId(unlock.id), unlock.name.slice(0, 2));
+  const portrait = element('span', 'history-portrait');
+  setPortrait(portrait, look);
+  return portrait;
+}
+
 /** Écran de fin : une ligne par règle ou cran que cette partie vient de débloquer. */
 export function unlockRows(rules: readonly Unlock[]): HTMLElement[] {
   return rules.map((rule) =>
     element(
       'div',
       'end-unlock',
-      iconElement(ruleIconId(rule.id), rule.name.slice(0, 2)),
+      unlockIcon(rule),
       element('span', 'end-unlock-name', `Débloqué : ${rule.name}`),
       element('span', 'end-unlock-text', rule.description),
     ),

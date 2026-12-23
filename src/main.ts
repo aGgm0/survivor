@@ -17,6 +17,7 @@ import { MenuOverlay } from './ui/MenuOverlay';
 import { MenuScene } from './scenes/MenuScene';
 import { OptionsOverlay } from './ui/OptionsOverlay';
 import { SaveStore } from './core/SaveStore';
+import { Wardrobe } from './data/skins';
 import { RULES, newlyUnlocked, unlockedRules, type RuleId } from './data/feats';
 import { recordRun } from './data/profile';
 import { GameSave } from './save/GameSave';
@@ -34,7 +35,8 @@ import type { RunReport } from './types/RunReport';
 import { SpriteAtlas } from './core/SpriteAtlas';
 import {
   ATLAS_URLS,
-  CHARACTER_SPRITES,
+  SKINS_ATLAS_URLS,
+  characterLook,
   EFFECT_DIRS,
   FX_ATLAS_URLS,
   MONSTERS_ATLAS_URLS,
@@ -270,6 +272,7 @@ const spritesLoading = Promise.all([
   SpriteAtlas.load(ATLAS_URLS.image, ATLAS_URLS.list),
   optionalAtlas(MONSTERS_ATLAS_URLS, 'Atlas des monstres faits maison'),
   optionalAtlas(HEROES_ATLAS_URLS, 'Persos repeints'),
+  optionalAtlas(SKINS_ATLAS_URLS, 'Apparences des persos'),
   ...GOLEM_ATLAS_URLS.map((urls) => optionalAtlas(urls, 'Golem')),
 ])
   .then(([pack, ...extras]) => {
@@ -396,6 +399,8 @@ document.addEventListener('click', (event) => {
  */
 const UNLOCK_ALL = import.meta.env.DEV && new URLSearchParams(location.search).has('tout');
 
+const wardrobe = new Wardrobe(profile, UNLOCK_ALL);
+
 /** Règles débloquées (toutes avec ?tout) */
 function currentRules(): ReadonlySet<RuleId> {
   return UNLOCK_ALL ? new Set(RULES.map((r) => r.id)) : unlockedRules(profile);
@@ -416,6 +421,7 @@ function startRun(
   startWeapon = weapon;
   // `>>> 0` : seed entière positive. Une nouvelle seed à chaque partie.
   const seed = Date.now() >>> 0;
+  const skin = wardrobe.isWorn(character.id);
   const scene = new GameScene(
     {
       input,
@@ -446,7 +452,8 @@ function startRun(
     {
       startWeapon,
       shopRanks: profile.shop,
-      sprite: CHARACTER_SPRITES[character.id],
+      sprite: characterLook(character.id, skin),
+      skin,
       characterId: character.id,
       baseStats: characterStats(character),
       ulti: character.ulti,
@@ -485,6 +492,7 @@ function showMenu(): void {
         },
       },
       characterOverlay,
+      wardrobe,
       startWeaponOverlay,
       curseSelector,
       curse,

@@ -53,6 +53,8 @@ export interface PassiveReport {
 export interface RunReport {
   /** id du perso joué (data/characters.ts) ; '' si inconnu (tests, bot) */
   readonly character: string;
+  /** Le perso portait son apparence spéciale (historique) ; absent : non */
+  readonly skin?: boolean;
   /** Cran de malédiction, 1 à 4 (absent ou 0 : aucune) */
   readonly curse?: number;
   readonly victory: boolean;

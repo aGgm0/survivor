@@ -14,6 +14,7 @@ import {
   isWeaponUnlocked,
 } from '../data/unlocks';
 import type { Profile } from '../data/profile';
+import type { Wardrobe } from '../data/skins';
 import type { CurseSelector } from '../ui/CurseSelector';
 import type { CharacterOverlay } from '../ui/CharacterOverlay';
 import type { BestiaryOverlay } from '../ui/BestiaryOverlay';
@@ -63,8 +64,17 @@ export interface MenuSceneDeps {
   saveTransfer: SaveTransfer;
   characterOverlay: Pick<
     CharacterOverlay,
-    'show' | 'hide' | 'takeChoice' | 'takeBack' | 'askBuy' | 'closeConfirm' | 'takeAnswer'
+    | 'show'
+    | 'hide'
+    | 'takeChoice'
+    | 'takeSkin'
+    | 'takeBack'
+    | 'askBuy'
+    | 'closeConfirm'
+    | 'takeAnswer'
   >;
+  /** Apparences des persos, changées sur leur carte */
+  wardrobe: Pick<Wardrobe, 'isUnlocked' | 'isWorn' | 'toggle'>;
   shopOverlay: Pick<ShopOverlay, 'show' | 'hide' | 'refresh' | 'takeAction'>;
   bestiaryOverlay: Pick<BestiaryOverlay, 'show' | 'hide' | 'takeBack' | 'move' | 'draw'>;
   hud: Pick<Hud, 'setVisible'>;
@@ -273,11 +283,17 @@ export class MenuScene implements Scene {
       if (answer === 'buy') {
         if (buyCharacter(profile, this.pendingBuy)) this.deps.onProfileChanged();
         this.pendingBuy = null;
-        characterOverlay.show(CHARACTERS, profile, this.deps.unlockAll);
+        this.showCharacters();
       } else if (answer === 'cancel') {
         this.pendingBuy = null;
         characterOverlay.closeConfirm();
       }
+      return;
+    }
+    const skin = characterOverlay.takeSkin();
+    if (skin !== null) {
+      if (this.deps.wardrobe.toggle(skin)) this.deps.onProfileChanged();
+      this.showCharacters();
       return;
     }
     let index = characterOverlay.takeChoice();
@@ -297,6 +313,11 @@ export class MenuScene implements Scene {
     } else if (characterOverlay.takeBack() || input.wasPressed(CONTROLS.back)) {
       this.open('main');
     }
+  }
+
+  private showCharacters(): void {
+    const { characterOverlay, profile, wardrobe, unlockAll } = this.deps;
+    characterOverlay.show(CHARACTERS, profile, wardrobe, unlockAll);
   }
 
   /** Tire les armes proposées au perso et ouvre leur écran. */
@@ -471,8 +492,7 @@ export class MenuScene implements Scene {
     else if (screen === 'shop') shopOverlay.show(this.deps.profile);
     else if (screen === 'bestiary')
       this.deps.bestiaryOverlay.show(this.deps.profile, this.deps.unlockAll);
-    else if (screen === 'characters')
-      characterOverlay.show(CHARACTERS, this.deps.profile, this.deps.unlockAll);
+    else if (screen === 'characters') this.showCharacters();
     else if (screen === 'options') optionsOverlay.show(this.deps.settings);
     else {
       this.pendingProfile = null;

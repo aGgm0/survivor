@@ -17,6 +17,7 @@ import {
 } from '../data/profile';
 import { ENEMY_BY_ID } from '../data/enemies';
 import { SHOP_ITEMS } from '../data/shop';
+import { SKIN_NAMES } from '../data/skins';
 import { PASSIVES } from '../data/upgrades';
 import { KNOWN_CHARACTER_IDS } from '../data/unlocks';
 import { GAME_VERSION } from '../data/version';
@@ -83,6 +84,7 @@ function parseHistoryEntry(raw: unknown): HistoryEntry | null {
   }
   return {
     character: typeof raw.character === 'string' ? raw.character : '',
+    skin: raw.skin === true, // absent avant la 0.5.1
     victory: raw.victory,
     endless: raw.endless === true,
     time: count(raw.time),
@@ -184,6 +186,9 @@ export function parseProfile(
     if (KNOWN_WEAPON_IDS.has(id) && !profile.unlockedWeapons.includes(id)) {
       profile.unlockedWeapons.push(id);
     }
+  }
+  for (const id of strings(raw.wornSkins)) {
+    if (id in SKIN_NAMES && !profile.wornSkins.includes(id)) profile.wornSkins.push(id);
   }
   // Ancienne sauvegarde : pas d'historique, il commence vide.
   if (Array.isArray(raw.history)) {

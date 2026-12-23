@@ -67,6 +67,8 @@ describe('sauvegarde de la 0.4.0', () => {
     );
     // Victoires par perso (0.5, bloc E) : retrouvées dans l'historique
     expected.characterVictories = { arcanist: 1 };
+    expected.wornSkins = []; // apparences (0.5.1)
+    for (const run of history) run.skin = false;
     expected.bestCurse = 0; // malédictions (0.5.1) : aucun cran gagné
     expected.unlockedCharacters = ['arcanist', 'pyromancer', 'bladeMage', 'runist', 'berserker'];
     expected.unlockedWeapons = [

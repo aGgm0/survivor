@@ -1119,6 +1119,63 @@ body {
   color: #b8ab8e;
 }
 
+/* 2 rangées de cartes et leurs boutons : titre et marges resserrés pour tenir en 720 px */
+#character-overlay {
+  gap: 10px;
+}
+
+#character-overlay .overlay-title {
+  font-size: 40px;
+}
+
+#character-overlay .overlay-title,
+#character-overlay .shop-gold {
+  margin: 0;
+}
+
+#character-cards {
+  row-gap: 10px;
+}
+
+/* Carte + bouton de son apparence (0.5.1) : toutes les cartes d'une rangée à la même hauteur */
+.character-slot {
+  display: flex;
+  flex-direction: column;
+  width: 290px;
+}
+
+.character-slot .character-card {
+  flex: 1;
+}
+
+.character-skin {
+  height: 24px;
+  margin: 2px 8px 0;
+  padding: 0;
+  border: 0;
+  background: rgb(0 0 0 / 0.45);
+  color: var(--ui-tan);
+  font-family: var(--ui-font-text);
+  font-size: 24px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.character-skin.is-worn {
+  color: var(--ui-gold);
+}
+
+.character-skin:hover:not(:disabled),
+.character-skin:focus-visible {
+  outline: 2px solid var(--ui-gold);
+}
+
+.character-skin:disabled {
+  color: #8a8070;
+  cursor: default;
+}
+
 /* Trop cher : pas cliquable */
 .character-card:disabled {
   opacity: 0.55;
@@ -1515,6 +1572,26 @@ body {
 @keyframes portrait-hero {
   to {
     background-position-x: -192px;
+  }
+}
+
+/*
+ * Apparences spéciales (tools/sprites/skins-atlas.mjs) : images de 28 × 36, le perso de 16 × 28 au
+ * milieu en bas. Les marges négatives laissent dépasser ailes et cornes sans déplacer le texte.
+ */
+.character-card .character-portrait.is-skin {
+  width: 84px;
+  height: 108px;
+  margin: -24px -18px 0;
+  background-image: url('/assets/sprites/skins/skins.png');
+  background-size: 672px 864px;
+  background-position: 0 calc(var(--skin-row, 0) * -108px);
+  animation-name: portrait-skin;
+}
+
+@keyframes portrait-skin {
+  to {
+    background-position-x: -336px;
   }
 }
 
@@ -2854,6 +2931,22 @@ body {
 @keyframes history-portrait-hero {
   to {
     background-position-x: -128px;
+  }
+}
+
+.history-portrait.is-skin {
+  width: 56px;
+  height: 72px;
+  margin: -16px -12px 0;
+  background-image: url('/assets/sprites/skins/skins.png');
+  background-size: 448px 576px;
+  background-position: 0 calc(var(--skin-row, 0) * -72px);
+  animation-name: history-portrait-skin;
+}
+
+@keyframes history-portrait-skin {
+  to {
+    background-position-x: -224px;
   }
 }
 

@@ -67,6 +67,8 @@ export interface HistoryWeapon {
 export interface HistoryEntry {
   /** id du perso (data/characters.ts) ; '' si inconnu */
   character: string;
+  /** Le perso portait son apparence spéciale */
+  skin: boolean;
   victory: boolean;
   endless: boolean;
   /** s survécues */
@@ -112,6 +114,8 @@ export interface Profile {
   unlockedCharacters: string[];
   /** Armes débloquées : les seules proposées au level up ; voir data/unlocks.ts */
   unlockedWeapons: string[];
+  /** Persos qui portent leur apparence spéciale, par id ; voir data/skins.ts */
+  wornSkins: string[];
   /** Dernières parties terminées, la plus récente en premier (HISTORY_SIZE au plus) */
   history: HistoryEntry[];
 }
@@ -132,6 +136,7 @@ export function emptyProfile(): Profile {
     unlockedWeapons: [...STARTER_WEAPON_IDS],
     gold: 0,
     shop: {},
+    wornSkins: [],
     history: [],
   };
 }
@@ -204,6 +209,7 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
   }
   profile.history.unshift({
     character: report.character,
+    skin: report.skin === true,
     victory: report.victory,
     endless: report.endless,
     time: report.time,

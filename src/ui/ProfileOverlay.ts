@@ -8,7 +8,7 @@ import {
   type Profile,
   type VariantStats,
 } from '../data/profile';
-import { CHARACTER_SPRITES, enchantIconId, weaponIconId } from '../data/sprites';
+import { characterLook, enchantIconId, weaponIconId } from '../data/sprites';
 import { PASSIVES } from '../data/upgrades';
 import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
 import { featRows } from './FeatsPanel';
@@ -408,7 +408,7 @@ function historyRow(entry: HistoryEntry, now: number): HTMLElement {
   who.className = 'history-who';
   const portrait = document.createElement('span');
   portrait.className = 'history-portrait';
-  const look = CHARACTER_SPRITES[entry.character];
+  const look = characterLook(entry.character, entry.skin);
   if (look) setPortrait(portrait, look);
   else portrait.hidden = true;
   who.append(portrait, text('span', character?.name ?? '—', 'history-name'));

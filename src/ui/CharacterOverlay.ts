@@ -2,7 +2,8 @@ import { characterStats, type CharacterDef } from '../data/characters';
 import { RESIST_ICONS, type DamageType } from '../data/combat';
 import type { CharacterBonus } from '../data/player';
 import type { Profile } from '../data/profile';
-import { CHARACTER_SPRITES } from '../data/sprites';
+import { SKIN_NAMES, type Wardrobe } from '../data/skins';
+import { characterLook } from '../data/sprites';
 import { characterPrice, isWeaponUnlocked } from '../data/unlocks';
 import type { WeaponFamily } from '../data/weapons';
 import { formatNumber } from './formatNumber';
@@ -70,6 +71,7 @@ function span(className: string, text?: string): HTMLSpanElement {
  */
 export class CharacterOverlay {
   private clicked: number | null = null;
+  private skinClicked: string | null = null;
   private backClicked = false;
   private answer: BuyAnswer | null = null;
   private readonly goldEl: HTMLParagraphElement;
@@ -112,8 +114,14 @@ export class CharacterOverlay {
   }
 
   /** Créer des éléments ici est sans risque : seulement à l'ouverture de l'écran, hors partie. */
-  show(characters: readonly CharacterDef[], profile: Readonly<Profile>, unlockAll = false): void {
+  show(
+    characters: readonly CharacterDef[],
+    profile: Readonly<Profile>,
+    wardrobe: Pick<Wardrobe, 'isUnlocked' | 'isWorn'>,
+    unlockAll = false,
+  ): void {
     this.clicked = null;
+    this.skinClicked = null;
     this.backClicked = false;
     this.closeConfirm();
     this.goldEl.textContent = `${formatNumber(profile.gold)} or`;
@@ -128,7 +136,7 @@ export class CharacterOverlay {
         card.addEventListener('click', () => (this.clicked = index));
         // Portrait animé du perso (sprite de l'atlas, animation en CSS) : sa ligne dans l'atlas.
         const portrait = span('character-portrait');
-        const look = CHARACTER_SPRITES[character.id];
+        const look = characterLook(character.id, wardrobe.isWorn(character.id));
         if (look) setPortrait(portrait, look);
         const name = span('choice-title', price === null ? character.name : `🔒 ${character.name}`);
         const weapon = span('choice-level', `Arme : ${character.weapon.name}`);
@@ -139,10 +147,34 @@ export class CharacterOverlay {
           if (withWeapon) foot.textContent += ' · perso + arme';
           card.append(foot);
         }
-        return card;
+        // La carte est un bouton : celui de l'apparence se pose dessous, pas dedans
+        const slot = document.createElement('div');
+        slot.className = 'character-slot';
+        slot.append(card);
+        if (price === null) slot.append(this.skinButton(character, wardrobe));
+        return slot;
       }),
     );
     this.el.hidden = false;
+  }
+
+  /** Passe de l'apparence normale à la spéciale ; grisé tant qu'on n'a pas gagné avec ce perso */
+  private skinButton(
+    character: CharacterDef,
+    wardrobe: Pick<Wardrobe, 'isUnlocked' | 'isWorn'>,
+  ): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'character-skin';
+    button.disabled = !wardrobe.isUnlocked(character.id);
+    if (button.disabled) button.textContent = '🔒 Apparence : 1 victoire';
+    else {
+      const worn = wardrobe.isWorn(character.id);
+      button.classList.toggle('is-worn', worn);
+      button.textContent = `Apparence : ${worn ? SKIN_NAMES[character.id] : 'normale'}`;
+    }
+    button.addEventListener('click', () => (this.skinClicked = character.id));
+    return button;
   }
 
   /** Stats à gauche (PV, vitesse, résistances), bonus à droite */
@@ -202,6 +234,13 @@ export class CharacterOverlay {
     const index = this.clicked;
     this.clicked = null;
     return index;
+  }
+
+  /** Perso dont on a cliqué l'apparence depuis la dernière lecture, ou null. */
+  takeSkin(): string | null {
+    const id = this.skinClicked;
+    this.skinClicked = null;
+    return id;
   }
 
   /** Vrai une seule fois après un clic sur Retour. */

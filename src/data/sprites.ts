@@ -2,6 +2,7 @@
 // Noms des animations : fichier tile_list_v1.7 du pack, sans le suffixe `_fN`.
 import type { SpriteTint } from '../core/SpriteAtlas';
 import type { ENEMY_TYPES } from './enemies';
+import { SKIN_NAMES } from './skins';
 
 const BASE = `${import.meta.env.BASE_URL}assets/sprites/0x72/`;
 
@@ -108,7 +109,9 @@ export type CharacterLook = SpriteDef & {
    */
   readonly portraitY: number;
   /** Perso repeint : sa rangée dans heroes.png (le portrait lit cette image-là) */
-  readonly heroRow?: number;
+  readonly heroRow?: number | undefined;
+  /** Apparence spéciale : sa rangée dans skins.png */
+  readonly skinRow?: number;
 };
 
 /** Un héros du pack repeint par tools/sprites/heroes.mjs (rangée `row`), celui du pack en secours */
@@ -180,6 +183,34 @@ export const CHARACTER_SPRITES: Readonly<Record<string, CharacterLook>> = {
     portraitY: 228,
   }),
 };
+
+/** Apparences des persos (`node tools/sprites/skins-atlas.mjs`), chargées comme heroes.png */
+export const SKINS_ATLAS_URLS = {
+  image: `${import.meta.env.BASE_URL}assets/sprites/skins/skins.png`,
+  list: `${import.meta.env.BASE_URL}assets/sprites/skins/skins_list`,
+} as const;
+
+/** Apparence spéciale de chaque perso, le héros du pack en secours */
+const SKIN_SPRITES: Readonly<Record<string, CharacterLook>> = Object.fromEntries(
+  Object.keys(SKIN_NAMES).flatMap((id, row) => {
+    const base = CHARACTER_SPRITES[id];
+    if (!base) return [];
+    const look: CharacterLook = {
+      ...base,
+      idle: `skin_${id}_idle_anim`,
+      run: `skin_${id}_run_anim`,
+      fallback: base.fallback ?? base,
+      heroRow: undefined,
+      skinRow: row,
+    };
+    return [[id, look]];
+  }),
+);
+
+/** Apparence d'un perso, la spéciale s'il la porte */
+export function characterLook(characterId: string, skin: boolean): CharacterLook | undefined {
+  return (skin ? SKIN_SPRITES[characterId] : undefined) ?? CHARACTER_SPRITES[characterId];
+}
 
 /** Silhouette blanche quand on prend un coup (joueur et ennemis) */
 export const HIT_FLASH_TINT: SpriteTint = { color: '#ffffff', mode: 'silhouette' };

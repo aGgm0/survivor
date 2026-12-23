@@ -297,6 +297,7 @@ export class GameScene implements Scene, Build {
   readonly passiveLevels = new Map<string, number>();
   /** id du perso joué (bilan de fin de partie) */
   private readonly characterId: string;
+  private readonly skin: boolean;
   /** Level up gagnés mais pas encore choisis (plusieurs d'un coup avec une grosse gemme) */
   private pendingLevelUps = 0;
   /** Choix affichés à l'écran ; null = pas de level up en cours */
@@ -372,6 +373,8 @@ export class GameScene implements Scene, Build {
       sprite?: SpriteDef;
       /** id du perso choisi, gardé dans le bilan (historique du profil) */
       characterId?: string;
+      /** `sprite` est l'apparence spéciale du perso (notée dans l'historique) */
+      skin?: boolean;
       /** Rangs achetés à la boutique (bonus de départ) */
       shopRanks?: Readonly<Record<string, number>>;
       /** Stats de base du perso choisi (PLAYER_BASE par défaut) */
@@ -391,6 +394,7 @@ export class GameScene implements Scene, Build {
     this.effects = new EffectsSystem(deps.effects ?? null, deps.sprites ?? null);
     if (options.sprite) this.player.sprite = options.sprite;
     this.characterId = options.characterId ?? '';
+    this.skin = options.skin ?? false;
     this.lockedWeapons = options.lockedWeapons ?? new Set();
     this.shopRanks = options.shopRanks ?? {};
     this.ulti = new UltiState(
@@ -1733,6 +1737,7 @@ export class GameScene implements Scene, Build {
       gold: this.goldEarned,
       level: this.progression.level,
       character: this.characterId,
+      skin: this.skin,
       curse: this.curse,
       maxedAt: this.maxedAt,
       weapons: buildDamageReport(this.weapons, this.ultiTotalDamage),

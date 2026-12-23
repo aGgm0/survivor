@@ -12,6 +12,7 @@ const unlocked = (id: RuleId, profile: Profile): boolean => {
 
 const run = (character: string, victory: boolean) => ({
   character,
+  skin: false,
   victory,
   endless: false,
   time: 1200,
@@ -115,7 +116,7 @@ describe('annonce sur l’écran de fin', () => {
     const profile = emptyProfile();
     profile.characterVictories = { arcanist: 2, runist: 1 };
     profile.victories = 3; // la malédiction I est déjà là
-    expect(names(profile, report({ victory: true }))).toEqual(['fourthCard']);
+    expect(names(profile, report({ victory: true }))).toEqual(['fourthCard', 'skin']);
     expect(names(profile, report({ victory: true, character: 'runist' }))).toEqual([]);
     expect(names(profile, report({ victory: false }))).toEqual([]);
   });

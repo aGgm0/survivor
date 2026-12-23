@@ -23,4 +23,7 @@ Les fichiers de `sprites/` hors des sous-dossiers de packs (`player.png`, `basic
 
 Le dossier `sprites/monsters/` est généré par `tools/sprites/monsters.mjs` à partir de sprites du pack 0x72 (CC0) repeints et retouchés : tank (`ogre`), Essaim (`imp`), démon en armure (`big_zombie`, apparence de secours du Blindé). Le CC0 autorise la modification et la publication.
 
+Le dossier `sprites/skins/` (apparences des persos) est généré par `tools/sprites/skins-atlas.mjs` à partir
+des héros du pack 0x72 (CC0), repeints et complétés de pièces dessinées pour le jeu.
+
 Les bruitages de `audio/sfx/` sont générés par `tools/audio/build-sfx.mjs` (création du projet, CC0). Écoute : `tools/audio/preview.html`.
