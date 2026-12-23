@@ -3663,3 +3663,112 @@ button.profile-weapon:focus-visible {
 .option-row[hidden] {
   display: none;
 }
+
+/* ------------------------------------------------ Déblocages (Profil, écran de fin ; 2026-12-23) */
+
+.profile-feats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 900px;
+}
+
+.profile-feats[hidden],
+.end-unlocks[hidden] {
+  display: none;
+}
+
+.feat-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  text-align: left;
+  background: rgba(0, 0, 0, 0.35);
+  border-left: 4px solid var(--ui-charcoal);
+}
+
+.feat-row.is-unlocked {
+  border-left-color: var(--ui-gold);
+}
+
+/* Pas encore gagnée : icône éteinte, mais tout reste lisible (la condition est le but) */
+.feat-row:not(.is-unlocked) .icon {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.feat-row .icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.feat-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feat-name {
+  font-size: 16px;
+  color: var(--ui-gold);
+}
+
+.feat-text,
+.feat-condition {
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-small);
+  line-height: var(--ui-text-small-line);
+}
+
+.feat-condition {
+  color: var(--ui-tan);
+}
+
+.feat-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.feat-state {
+  font-size: 12px;
+  color: var(--ui-tan);
+}
+
+.is-unlocked .feat-state {
+  color: var(--ui-gold);
+}
+
+.end-unlocks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.end-unlock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid var(--ui-gold);
+}
+
+.end-unlock .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.end-unlock-name {
+  font-size: 16px;
+  color: var(--ui-gold);
+}
+
+.end-unlock-text {
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-small);
+}

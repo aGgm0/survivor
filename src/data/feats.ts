@@ -2,7 +2,8 @@
 // règles de partie. Rien n'est sauvegardé en plus : chaque condition se lit dans les statistiques
 // du profil, donc un exploit déjà fait avant cette version compte.
 
-import { superKey, type Profile } from './profile';
+import type { RunReport } from '../types/RunReport';
+import { recordRun, superKey, type Profile } from './profile';
 import { BANISHES_PER_RUN, BONUS_REROLLS, FOURTH_CARD_CHOICE_COUNT } from './progression';
 import { WEAPON_LIST } from './weapons';
 
@@ -72,4 +73,14 @@ export function isRuleUnlocked(rule: RuleDef, profile: Readonly<Profile>): boole
 /** Règles débloquées dans ce profil : passées à la partie. */
 export function unlockedRules(profile: Readonly<Profile>): ReadonlySet<RuleId> {
   return new Set(RULES.filter((r) => isRuleUnlocked(r, profile)).map((r) => r.id));
+}
+
+/**
+ * Règles que cette partie débloque, pour les annoncer sur l'écran de fin. Calculé sur une copie du
+ * profil : une victoire n'est inscrite qu'en quittant l'écran (le sans fin reste possible).
+ */
+export function newlyUnlocked(profile: Readonly<Profile>, report: RunReport): RuleDef[] {
+  const before = unlockedRules(profile);
+  const after = unlockedRules(recordRun(structuredClone(profile) as Profile, report));
+  return RULES.filter((r) => after.has(r.id) && !before.has(r.id));
 }

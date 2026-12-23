@@ -718,7 +718,7 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 - [x] Étape 1 (2026-12-23) : victoires par perso (`Profile.characterVictories` ; sauvegarde d'avant : celles de l'historique) et conditions des règles (`data/feats.ts`, lues dans les statistiques du profil, rien de plus à sauvegarder : un exploit déjà fait compte, un duel gagné en 0.4 aussi)
 - [x] Étape 2 (2026-12-23) : 6 nouveaux bonus de Boutique (§ 5.9), 3 360 or en tout ; `shopTotal(rangs, stat)` pour ceux qui touchent la partie (XP, or, relances, ulti) ; onglet Bonus sur 2 colonnes
 - [x] Étape 3 (2026-12-23) : règles **Bannir** (tuer la Bête de feu : 2 fois par partie ; bouton « Bannir » ou B, puis la carte : elle est retirée du tirage jusqu'à la fin, une autre prend sa place, les voisines ne changent pas, garanties du tirage gardées : `rollReplacement`), **Relance bonus** (gagner un duel : +1 relance), **4e carte** (gagner avec 3 persos différents : 4 choix au level up ; case « 4e carte au level up » des Options, visible une fois débloquée). Lien `?tout` : les 3 règles actives
-- [ ] Étape 4 : onglet « Déblocages » du Profil (condition et avancement), nouveautés annoncées sur l'écran de fin
+- [x] Étape 4 (2026-12-23) : onglet « Déblocages » du Profil (`ui/FeatsPanel.ts` : ce que fait la règle, sa condition, avancement « 1 / 3 ») ; règles débloquées par la partie annoncées sur l'écran de fin, sous le bilan (`newlyUnlocked`, calculé sur une copie du profil : une victoire n'est inscrite qu'en quittant l'écran ; jamais pour une partie de test). Icônes provisoires : Raven 108, 668, 106. **Le bloc E est fini**
 
 **Sortie**
 - [ ] Version 0.5.0 (`package.json`, `CHANGELOG.md`), zip testé sur itch, tag `v0.5.0`

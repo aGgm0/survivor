@@ -1,5 +1,7 @@
 import { weaponIconId } from '../data/sprites';
+import type { RuleDef } from '../data/feats';
 import type { RunReport } from '../types/RunReport';
+import { unlockRows } from './FeatsPanel';
 import { formatTime } from './formatTime';
 import { iconElement } from './icons';
 import { formatNumber } from './formatNumber';
@@ -33,6 +35,7 @@ export class EndOverlay {
     private readonly titleEl: HTMLElement,
     private readonly infoEl: HTMLElement,
     private readonly meterEl: HTMLElement,
+    private readonly unlocksEl: HTMLElement,
     private readonly buttons: Readonly<Record<EndAction, HTMLButtonElement>>,
   ) {
     buttons.continue.addEventListener('click', () => (this.action = 'continue'));
@@ -47,8 +50,10 @@ export class EndOverlay {
     return action;
   }
 
-  /** `canContinue` : écran de victoire d'où l'on peut lancer le mode sans fin (touche C). */
-  show(report: RunReport, canContinue = false): void {
+  /** `canContinue` : écran de victoire d'où l'on peut lancer le mode sans fin (touche C) ; `unlocks` : règles gagnées. */
+  show(report: RunReport, canContinue = false, unlocks: readonly RuleDef[] = []): void {
+    this.unlocksEl.hidden = unlocks.length === 0;
+    this.unlocksEl.replaceChildren(...unlockRows(unlocks));
     // Un clic d'un écran de fin précédent ne doit pas resservir.
     this.action = null;
     this.buttons.continue.hidden = !canContinue;

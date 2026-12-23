@@ -17,7 +17,7 @@ import { MenuOverlay } from './ui/MenuOverlay';
 import { MenuScene } from './scenes/MenuScene';
 import { OptionsOverlay } from './ui/OptionsOverlay';
 import { SaveStore } from './core/SaveStore';
-import { RULES, unlockedRules, type RuleId } from './data/feats';
+import { RULES, newlyUnlocked, unlockedRules, type RuleId } from './data/feats';
 import { recordRun } from './data/profile';
 import { GameSave } from './save/GameSave';
 import { exportProfile, importProfile } from './save/transfer';
@@ -103,6 +103,7 @@ const endOverlay = new EndOverlay(
   getElement('end-title', HTMLParagraphElement),
   getElement('end-info', HTMLParagraphElement),
   getElement('end-meter', HTMLDivElement),
+  getElement('end-unlocks', HTMLDivElement),
   {
     continue: getElement('end-continue', HTMLButtonElement),
     restart: getElement('end-restart', HTMLButtonElement),
@@ -163,10 +164,12 @@ const profileOverlay = new ProfileOverlay(
   {
     stats: getElement('profile-tab-stats', HTMLButtonElement),
     history: getElement('profile-tab-history', HTMLButtonElement),
+    feats: getElement('profile-tab-feats', HTMLButtonElement),
     save: getElement('profile-tab-save', HTMLButtonElement),
   },
   getElement('profile-back', HTMLButtonElement),
   getElement('profile-save', HTMLDivElement),
+  getElement('profile-feats', HTMLDivElement),
 );
 const savePanel = new SavePanel({
   text: getElement('save-text', HTMLTextAreaElement),
@@ -418,6 +421,7 @@ function startRun(chosen: CharacterDef = character, weapon: WeaponDef = startWea
       onRestart: () => startRun(),
       onMenu: showMenu,
       onRunEnd,
+      newUnlocks: (report) => newlyUnlocked(profile, report),
       devPanel,
       ultiButton,
       sprites,

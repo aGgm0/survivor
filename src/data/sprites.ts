@@ -775,3 +775,8 @@ export const TORNADO_FX = {
   alpha: 0.5,
   sizeShare: 0.5,
 } as const;
+
+/** Icône d'une règle débloquée par un exploit (data/feats.ts) */
+export function ruleIconId(ruleId: string): string {
+  return `rule-${ruleId}`;
+}

@@ -54,7 +54,7 @@ import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
-import type { RuleId } from '../data/feats';
+import type { RuleDef, RuleId } from '../data/feats';
 import { applyShopBonuses, shopTotal } from '../data/shop';
 import type { PlayerBaseStats } from '../data/player';
 import { applyCharacterStats } from '../systems/playerStats';
@@ -177,6 +177,8 @@ export interface GameSceneDeps {
   onMenu: () => void;
   /** Appelé une fois quand la partie se termine (mort ou victoire) : main.ts met le profil à jour. */
   onRunEnd: (report: RunReport) => void;
+  /** Règles que cette partie débloque, annoncées sur l'écran de fin (absent : aucune) */
+  newUnlocks?: (report: RunReport) => readonly RuleDef[];
   /** Menu de test (F2), seulement en dev : absent du build et des tests qui n'en ont pas besoin. */
   devPanel?: Pick<DevPanel, 'setVisible' | 'takeActions' | 'refresh'>;
   /** Bouton de l'ulti du HUD. Absent (tests, bot) : seulement Espace. */

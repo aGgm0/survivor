@@ -11,20 +11,21 @@ import {
 import { CHARACTER_SPRITES, enchantIconId, weaponIconId } from '../data/sprites';
 import { PASSIVES } from '../data/upgrades';
 import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
+import { featRows } from './FeatsPanel';
 import { formatNumber } from './formatNumber';
 import { formatTime } from './formatTime';
 import { enchantBadge, iconElement } from './icons';
 import { setPortrait } from './portrait';
 
-export type ProfileTab = 'stats' | 'history' | 'save';
+export type ProfileTab = 'stats' | 'history' | 'feats' | 'save';
 /** Ordre des onglets (flèches gauche / droite) */
-export const PROFILE_TABS: readonly ProfileTab[] = ['stats', 'history', 'save'];
+export const PROFILE_TABS: readonly ProfileTab[] = ['stats', 'history', 'feats', 'save'];
 /** Clic dans la grille des armes : une arme (son détail), ou retour à toutes les armes */
 export type WeaponClick = { readonly weapon: string } | { readonly weapon: null };
 
 /**
- * Écran Profil, en 3 onglets : Statistiques (cumuls + une carte par arme jouée), Dernières
- * parties (historique) et Sauvegarde (export / import, ui/SavePanel.ts). Comme les autres menus, les clics sont seulement mémorisés
+ * Écran Profil, en 4 onglets : Statistiques (cumuls + une carte par arme jouée), Dernières
+ * parties (historique), Déblocages (ui/FeatsPanel.ts) et Sauvegarde (export / import, ui/SavePanel.ts). Comme les autres menus, les clics sont seulement mémorisés
  * et la scène les lit pendant son update.
  */
 export class ProfileOverlay {
@@ -46,6 +47,7 @@ export class ProfileOverlay {
     private readonly tabs: Readonly<Record<ProfileTab, HTMLButtonElement>>,
     backButton: HTMLButtonElement,
     private readonly saveEl: HTMLElement,
+    private readonly featsEl: HTMLElement,
   ) {
     backButton.addEventListener('click', () => (this.backClicked = true));
     for (const tab of PROFILE_TABS)
@@ -62,6 +64,7 @@ export class ProfileOverlay {
     this.renderSummary(profile);
     this.renderWeapons(profile);
     this.renderHistory(profile.history);
+    this.featsEl.replaceChildren(...featRows(profile));
     this.showTab(tab);
     this.el.hidden = false;
   }
@@ -71,6 +74,7 @@ export class ProfileOverlay {
     this.tab = tab;
     this.statsPanel.hidden = tab !== 'stats';
     this.historyEl.hidden = tab !== 'history';
+    this.featsEl.hidden = tab !== 'feats';
     this.saveEl.hidden = tab !== 'save';
     for (const t of PROFILE_TABS) this.tabs[t].classList.toggle('is-active', t === tab);
   }

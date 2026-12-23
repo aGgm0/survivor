@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENCHANTMENTS } from '../src/data/enchantments';
-import { enchantIconId, weaponIconId } from '../src/data/sprites';
+import { RULES } from '../src/data/feats';
+import { enchantIconId, ruleIconId, weaponIconId } from '../src/data/sprites';
 import { WEAPON_LIST } from '../src/data/weapons';
 import { CUSTOM_ICONS, customIconImage } from '../tools/ui/custom-icons.mjs';
 import { ICONS } from '../tools/ui/raven-icons.mjs';
@@ -18,6 +19,10 @@ describe('icônes des enchantements et des super mutations', () => {
     for (const m of WEAPON_LIST.flatMap((w) => w.mutations ?? [])) {
       expect(known.has(weaponIconId(m.id, true)), m.superMutation.name).toBe(true);
     }
+  });
+
+  it('chaque règle débloquée par un exploit a son icône', () => {
+    for (const r of RULES) expect(known.has(ruleIconId(r.id)), r.name).toBe(true);
   });
 
   it('les icônes maison font 16 × 16', () => {

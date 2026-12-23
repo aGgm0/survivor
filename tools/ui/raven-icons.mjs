@@ -108,6 +108,12 @@ export const ICON_GROUPS = {
     'super-whirlwind': 792, // Ouragan d'acier : tornade
     'super-thrust': 731, // Percée céleste : épée de glace qui scintille
   },
+  // Règles débloquées par des exploits (2026-12-23) : « rule-<id> », data/feats.ts
+  Règles: {
+    'rule-banish': 108, // page déchirée
+    'rule-bonusReroll': 668, // trèfle, comme les Relances de départ
+    'rule-fourthCard': 106, // page écrite
+  },
   // Cartes de fin de build (tout est au maximum)
   'Fin de build': {
     heal: 281, // potion rouge (comme la nourriture au sol)

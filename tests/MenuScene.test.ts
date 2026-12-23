@@ -474,16 +474,19 @@ describe('MenuScene — Profil', () => {
     expect(ui.plays).toBe(0);
   });
 
-  it('flèches : Statistiques, Dernières parties, Sauvegarde, sans boucler', () => {
+  it('flèches : Statistiques, Dernières parties, Déblocages, Sauvegarde, sans boucler', () => {
     const { scene, ui, press } = newMenu();
     ui.menuClick = 'profile';
     scene.update();
     press('ArrowRight');
     expect(ui.profileTab).toBe('history');
     press('ArrowRight');
+    expect(ui.profileTab).toBe('feats');
+    press('ArrowRight');
     expect(ui.profileTab).toBe('save');
     press('ArrowRight');
     expect(ui.profileTab).toBe('save');
+    press('ArrowLeft');
     press('ArrowLeft');
     press('ArrowLeft');
     expect(ui.profileTab).toBe('stats');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { RULES, isRuleUnlocked, type RuleId } from '../src/data/feats';
+import { RULES, isRuleUnlocked, newlyUnlocked, type RuleId } from '../src/data/feats';
 import { emptyProfile, superKey, type Profile } from '../src/data/profile';
+import type { RunReport } from '../src/types/RunReport';
 import { PROFILE_VERSION, parseProfile, serializeProfile } from '../src/save/profileSave';
 
 const unlocked = (id: RuleId, profile: Profile): boolean => {
@@ -80,5 +81,41 @@ describe('victoires par perso — sauvegarde', () => {
       parseProfile({ version: PROFILE_VERSION, characterVictories: { triche: 3, archer: -1 } })
         .characterVictories,
     ).toEqual({});
+  });
+});
+
+describe('annonce sur l’écran de fin', () => {
+  const report = (over: Partial<RunReport>): RunReport => ({
+    character: 'archer',
+    victory: false,
+    endless: false,
+    time: 900,
+    kills: 0,
+    enemyKills: {},
+    gold: 0,
+    level: 1,
+    maxedAt: null,
+    weapons: [],
+    passives: [],
+    ...over,
+  });
+  const names = (profile: Profile, r: RunReport) => newlyUnlocked(profile, r).map((x) => x.id);
+
+  it('seulement ce que cette partie débloque, sans toucher au profil', () => {
+    const profile = emptyProfile();
+    const beast = report({ enemyKills: { fireBeast: 1 } });
+    expect(names(profile, report({}))).toEqual([]);
+    expect(names(profile, beast)).toEqual(['banish']);
+    expect(profile).toEqual(emptyProfile());
+    profile.enemyKills.fireBeast = 1;
+    expect(names(profile, beast)).toEqual([]);
+  });
+
+  it('3e perso victorieux : la 4e carte ; pas avec un perso qui avait déjà gagné', () => {
+    const profile = emptyProfile();
+    profile.characterVictories = { arcanist: 2, runist: 1 };
+    expect(names(profile, report({ victory: true }))).toEqual(['fourthCard']);
+    expect(names(profile, report({ victory: true, character: 'runist' }))).toEqual([]);
+    expect(names(profile, report({ victory: false }))).toEqual([]);
   });
 });

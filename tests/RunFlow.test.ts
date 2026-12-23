@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_DEATH } from '../src/data/feel';
+import { RULES } from '../src/data/feats';
 import { RunFlow, type RunFlowDeps, type RunStats } from '../src/scenes/game/RunFlow';
 import type { RunReport } from '../src/types/RunReport';
 
@@ -19,11 +20,12 @@ const STATS: RunStats = {
 function setup() {
   const recorded: RunReport[] = [];
   let endless = 0;
-  let shown: { report: RunReport; canContinue: boolean } | null = null;
+  let shown: { report: RunReport; canContinue: boolean; unlocks: number } | null = null;
   const deps: RunFlowDeps = {
     input: { isDown: () => false, wasPressed: () => false },
     endOverlay: {
-      show: (report, canContinue = false) => (shown = { report, canContinue }),
+      show: (report, canContinue = false, unlocks = []) =>
+        (shown = { report, canContinue, unlocks: unlocks.length }),
       hide: () => (shown = null),
       takeAction: () => null,
     },
@@ -31,6 +33,7 @@ function setup() {
     onRestart: () => {},
     onMenu: () => {},
     onRunEnd: (report) => recorded.push(report),
+    newUnlocks: () => RULES.slice(0, 1),
   };
   const flow = new RunFlow(deps, { stats: () => STATS, startEndless: () => endless++ }, 600);
   return { flow, recorded, shown: () => shown, endlessStarts: () => endless };
@@ -84,5 +87,15 @@ describe('RunFlow', () => {
     flow.end(false);
     flow.exit();
     expect(recorded).toHaveLength(0);
+  });
+
+  it('annonce les règles débloquées, sauf pour une partie de test', () => {
+    const normal = setup();
+    normal.flow.end(true);
+    expect(normal.shown()?.unlocks).toBe(1);
+    const test = setup();
+    test.flow.markTestRun();
+    test.flow.end(true);
+    expect(test.shown()?.unlocks).toBe(0);
   });
 });
