@@ -3609,3 +3609,21 @@ button.profile-weapon:focus-visible {
 .bestiary-levels .bestiary-when {
   font-family: var(--ui-font);
 }
+
+/* Enchantement d'un passif : sa case, puis son texte (violet des enchantements) */
+.bestiary-variant.is-enchant {
+  flex-direction: row;
+  gap: 16px;
+  padding-top: 14px;
+}
+
+.bestiary-enchant-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bestiary-variant.is-enchant .bestiary-variant-kind {
+  color: #b79bff;
+}

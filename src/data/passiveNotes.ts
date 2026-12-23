@@ -1,0 +1,37 @@
+// Bestiaire, onglet Passifs : exceptions et précisions que les cartes ne disent pas. Clé : id du
+// passif, ou `enchant:<id>` pour un enchantement.
+
+export function enchantNoteKey(enchantId: string): string {
+  return `enchant:${enchantId}`;
+}
+
+export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
+  vitality: 'La régénération s’arrête pendant la pause et les level up.',
+  swiftness: 'À partir du niveau 6, chaque niveau donne deux fois moins.',
+  attraction: 'Attire de plus loin les gemmes, l’or, la nourriture et les objets rares.',
+  power: 'Compte aussi pour ton ulti.',
+  haste:
+    'Ne fait rien aux Orbes runiques. À partir du niveau 6, chaque niveau donne deux fois moins.',
+  impact: 'Les élites reculent bien moins que les autres, les boss jamais.',
+  size: 'Allonge l’Épée et les sauts de l’Éclair. L’orbite des orbes s’éloigne à peine.',
+  velocity:
+    'Les projectiles vont aussi plus loin, et les orbes tournent plus vite. Rien pour l’Épée, l’Aura, les zones et l’Éclair.',
+  duplicator:
+    'Ajoute un projectile, un orbe, une hache, une chaîne ou une zone. Les Mines n’en reçoivent que la moitié. Rien pour l’Épée et l’Aura.',
+  penetration:
+    'Retirée des résistances de l’ennemi. Au-delà de sa résistance, le surplus ne sert à rien.',
+
+  [enchantNoteKey('lifesteal')]: 'Seuls les ennemis tués par l’arme enchantée te soignent.',
+  [enchantNoteKey('momentum')]: 'Rien quand tu es à l’arrêt.',
+  [enchantNoteKey('harvest')]: 'Mets-le sur l’arme qui tue le plus.',
+  [enchantNoteKey('crit')]: 'Un critique s’affiche en gros nombre rouge.',
+  [enchantNoteKey('frenzy')]:
+    'S’ajoute à la Hâte. Sur les Orbes runiques, un orbe retouche plus vite le même ennemi.',
+  [enchantNoteKey('stun')]: 'Ni les élites ni les boss ne sont figés.',
+  [enchantNoteKey('giant')]: 'S’ajoute au passif Taille.',
+  [enchantNoteKey('snare')]: 'Ni les élites ni les boss ne sont ralentis.',
+  [enchantNoteKey('echo')]:
+    'Le 2e coup ne repousse pas, et ne déclenche ni critique ni autre écho.',
+  [enchantNoteKey('armorBreak')]:
+    'Marche aussi sur les élites et les boss, et profite à toutes tes armes.',
+};

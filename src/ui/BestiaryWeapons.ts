@@ -10,9 +10,8 @@ import {
   type VariantKind,
   type WeaponVariant,
 } from '../systems/weaponSheet';
+import { highlighted, levelTable, recordText } from './bestiaryParts';
 import { element } from './dom';
-import { formatNumber } from './formatNumber';
-import { splitStats } from './highlightStats';
 import { iconElement } from './icons';
 
 const KIND_LABELS: Readonly<Record<VariantKind, string>> = {
@@ -156,33 +155,15 @@ export class BestiaryWeapons {
       element('p', 'bestiary-text bestiary-note', variant.note),
       this.statsRow(def, variant),
     );
-    const record = this.record(def, variant);
+    // Parties et kills de cette variante (ceux de toute l'arme sont dans le Profil)
+    const record = recordText(this.profile?.weapons[def.id]?.variants[variant.key]);
     if (record) box.append(element('p', 'bestiary-text bestiary-note', record));
     return box;
   }
 
   /** Stats aux deux niveaux, et pour l'arme de base ce que donne chaque niveau. */
   private statsRow(def: WeaponDef, variant: WeaponVariant): HTMLElement {
-    const { levels, rows } = variantTable(def, variant);
-    const table = element(
-      'table',
-      'bestiary-stats',
-      element(
-        'tr',
-        '',
-        element('td', ''),
-        ...levels.map((l) => element('td', 'bestiary-when', `Niv ${l}`)),
-      ),
-      ...rows.map((r) =>
-        element(
-          'tr',
-          '',
-          element('td', '', r.label.charAt(0).toUpperCase() + r.label.slice(1)),
-          ...r.values.map((v) => element('td', '', v)),
-        ),
-      ),
-    );
-    const row = element('div', 'bestiary-variant-stats', table);
+    const row = element('div', 'bestiary-variant-stats', levelTable(variantTable(def, variant)));
     if (variant.kind === 'base') {
       row.append(
         element(
@@ -202,27 +183,10 @@ export class BestiaryWeapons {
     }
     return row;
   }
-
-  /** Parties et kills de cette variante (ceux de toute l'arme sont dans le Profil). */
-  private record(def: WeaponDef, variant: WeaponVariant): string | null {
-    const stats = this.profile?.weapons[def.id]?.variants[variant.key];
-    if (!stats || stats.runs === 0) return null;
-    const runs = `${formatNumber(stats.runs)} partie${stats.runs > 1 ? 's' : ''}`;
-    return `${runs} · ${formatNumber(stats.kills)} tué${stats.kills > 1 ? 's' : ''}`;
-  }
 }
 
 function nameClass(known: boolean): string {
   return known ? 'bestiary-name' : 'bestiary-name is-hidden';
-}
-
-/** Texte avec ses bonus chiffrés en vert, comme sur les cartes de level up. */
-function highlighted(text: string): HTMLElement {
-  return element(
-    'p',
-    'bestiary-text',
-    ...splitStats(text).map((p) => (p.stat ? element('span', 'bestiary-bonus', p.text) : p.text)),
-  );
 }
 
 /** Case d'une arme ou d'une variante ; inconnue : la silhouette de son icône. */

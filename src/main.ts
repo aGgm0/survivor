@@ -131,6 +131,7 @@ const bestiaryOverlay = new BestiaryOverlay(
   {
     enemies: getElement('bestiary-tab-enemies', HTMLButtonElement),
     weapons: getElement('bestiary-tab-weapons', HTMLButtonElement),
+    passives: getElement('bestiary-tab-passives', HTMLButtonElement),
   },
 );
 const shopOverlay = new ShopOverlay(

@@ -84,7 +84,7 @@ export function isVariantPlayed(
 
 export interface SheetTable {
   /** Niveaux montrés, un par colonne */
-  readonly levels: readonly [number, number];
+  readonly levels: readonly number[];
   readonly rows: readonly { readonly label: string; readonly values: readonly string[] }[];
 }
 
