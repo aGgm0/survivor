@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.4.0 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.5.0 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -721,7 +721,8 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 - [x] Étape 4 (2026-12-23) : onglet « Déblocages » du Profil (`ui/FeatsPanel.ts` : ce que fait la règle, sa condition, avancement « 1 / 3 ») ; règles débloquées par la partie annoncées sur l'écran de fin, sous le bilan (`newlyUnlocked`, calculé sur une copie du profil : une victoire n'est inscrite qu'en quittant l'écran ; jamais pour une partie de test). Icônes provisoires : Raven 108, 668, 106. **Le bloc E est fini**
 
 **Sortie**
-- [ ] Version 0.5.0 (`package.json`, `CHANGELOG.md`), zip testé sur itch, tag `v0.5.0`
+- [x] Version 0.5.0 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.5.0-itch.zip` (2026-12-23)
+- [x] Zip testé sur itch, tag `v0.5.0` poussé (2026-12-23)
 - **Finie quand :** une sauvegarde 0.4 se charge sans perte ; chaque perso a une raison d'être joué.
 
 ### 0.5.1 — Malédictions et apparences `[petite]`

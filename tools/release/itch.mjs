@@ -32,6 +32,7 @@ const REQUIRED = [
   'assets/ui/darkages/panel-red.png', // node tools/ui/red-ornate-frame.mjs (cartes de super mutation)
   'assets/ui/darkages/panel-violet.png', // node tools/ui/red-ornate-frame.mjs (cartes d'enchantement)
   'assets/ui/raven/sword.png',
+  'assets/ui/raven/rule-banish.png', // icône ajoutée en dernier : relancer copy-raven.mjs sinon
   'assets/sprites/pixel-spells/flame-nova/sprite-sheet.png', // node tools/vfx/import-pixel-spells.mjs
   'assets/sprites/pixel-spells/fireball-blast/sprite-sheet.png',
   'assets/sprites/pixel-spells/immolate/sprite-sheet.png',

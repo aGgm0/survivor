@@ -2,6 +2,27 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.5.0] — 2026-12-23
+
+Chaque perso a maintenant ses propres stats, ses bonus et un **ulti**. Les persos et les armes s'achètent avec l'or, tu choisis ton arme de départ, et un **Bestiaire** garde tout ce que tu as découvert. Les sauvegardes de la 0.4 sont reprises.
+
+### Ajouté
+
+- **Ultis** : un par perso, lancé avec Espace ou le bouton en bas à gauche. La jauge se remplit avec le temps, plus vite avec les kills. Barrage arcanique, Nova solaire, Rempart runique, Danse des lames, Ciel de flèches, Rage, Champ de mines et Jugement.
+- **Stats et bonus par perso** : PV, vitesse, armure, résistance magique, un bonus de type (physique ou magique) et un bonus de famille d'armes, affichés sur sa carte.
+- **Arme de départ au choix** : 4 armes parmi celles que tu as débloquées, dont celle de prédilection du perso.
+- **Bestiaire** au menu principal : ennemis, armes (avec mutations et super mutations) et passifs (avec enchantements), révélés au fil des parties.
+- **Règles débloquées par des exploits** : **Bannir** (tuer la Bête de feu : retire une carte du tirage, 2 fois par partie), **Relance bonus** (gagner un duel) et **4e carte** au level up (gagner avec 3 persos différents ; se coupe dans les Options). À suivre dans l'onglet « Déblocages » du Profil, annoncées sur l'écran de fin.
+- **6 bonus de Boutique** : relances, régénération, armure, résistance magique, Ferveur (ulti plus rapide) et Fortune (plus d'or).
+- **Sauvegarde** : onglet du Profil pour copier ta sauvegarde, en charger une ou revenir à la précédente.
+
+### Modifié
+
+- **Les persos et les armes s'achètent avec l'or** ; les défis sont retirés. Les persos déjà débloqués et les armes déjà jouées le restent.
+- Une arme pas encore débloquée ne sort plus au level up.
+- **Pyromancien**, **Runiste** et **Tempêtiste** ont leurs propres couleurs.
+- Les dégâts que tu reçois sont physiques ou magiques : ton armure et ta résistance magique les réduisent.
+
 ## [0.4.0] — 2026-12-04
 
 La partie dure maintenant **20 minutes** (les 10 premières ne changent pas) : nouveaux ennemis, 2 nouveaux boss, un duel facultatif à 15:00 qui donne une **super mutation**, les **enchantements**, des objets rares dans les coffres, et le build visible dans le menu pause.

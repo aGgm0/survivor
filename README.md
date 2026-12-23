@@ -1,6 +1,6 @@
 # Survivor
 
-Jeu navigateur de type **Survivor / bullet heaven** : un mage survit 10 minutes à des hordes de démons dans un donjon. Il se déplace, ses armes tirent toutes seules, et il choisit une amélioration à chaque niveau.
+Jeu navigateur de type **Survivor / bullet heaven** : un héros survit 20 minutes à des hordes de démons dans un donjon. Il se déplace, ses armes tirent toutes seules, et il choisit une amélioration à chaque niveau.
 
 **▶ [Jouer dans le navigateur (itch.io)](https://agemo0.itch.io/survivor)**
 
@@ -8,13 +8,13 @@ Projet perso pour apprendre l'architecture d'un jeu : boucle de jeu, rendu, coll
 
 ## Contenu
 
-- 4 armes automatiques (projectile, aura, orbes, épée), 5 niveaux chacune, puis une mutation au choix au niveau 6
-- 9 passifs, 4 emplacements d'arme et 4 de passif
-- Vagues sur 10 minutes, rushs, mini-boss, 2 boss avec capacités annoncées (charge, invocation), mode sans fin
-- 4 persos à débloquer par des défis, or, boutique de bonus permanents, profil et statistiques
+- 8 armes automatiques, physiques ou magiques, avec 2 mutations au choix chacune, puis une super mutation à gagner en duel
+- 10 passifs, chacun avec son enchantement ; 5 emplacements d'arme et 5 de passif
+- 20 minutes de vagues, 9 types d'ennemis, des élites, des boss aux attaques annoncées, un duel facultatif, un mode sans fin
+- 8 persos avec leurs stats et leur ulti, or, boutique, règles à débloquer, bestiaire, profil et statistiques
 - Pixel art, effets (tremblement de l'écran, particules), bruitages générés par script, musique
 
-Contrôles : **ZQSD / WASD / flèches** pour se déplacer, **Échap / P** pour la pause, **1-2-3** ou clic pour choisir une amélioration.
+Contrôles : **ZQSD / WASD / flèches** pour se déplacer, **Échap / P** pour la pause, **Espace** pour l'ulti, **1-2-3** ou clic pour choisir une amélioration.
 
 ## Technique
 
