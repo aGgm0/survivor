@@ -1,0 +1,201 @@
+<!doctype html>
+<!--
+  Apparences des persos (0.5.1) : aujourd'hui, A recoloration, B sprite amélioré.
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/sprites/skins-preview.html
+  Dessins : tools/sprites/skins.mjs.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Apparences des persos</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 24px;
+        font-family: 'DungeonMode', monospace;
+        -webkit-font-smoothing: none;
+      }
+      h1 {
+        font-size: 24px;
+        color: #e8c25a;
+        margin-bottom: 8px;
+      }
+      h2 {
+        font-size: 16px;
+        color: #e8c25a;
+        margin: 28px 0 12px;
+      }
+      p {
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        color: #a89f8c;
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin: 16px 0 100px;
+        max-width: 1240px;
+      }
+      section {
+        background: #1d1a24;
+        border: 2px solid #3a3446;
+        padding: 10px 12px;
+      }
+      section h2 {
+        margin: 0 0 8px;
+      }
+      .looks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: #15131b;
+        border: 2px solid #3a3446;
+        padding: 6px;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      button.on {
+        border-color: #e8c25a;
+      }
+      button b {
+        display: block;
+        font-size: 12px;
+        font-weight: normal;
+        color: #e8c25a;
+        margin-top: 6px;
+      }
+      button span {
+        font-family: 'Monogram', monospace;
+        font-size: 20px;
+        line-height: 1;
+        color: #a89f8c;
+      }
+      canvas {
+        image-rendering: pixelated;
+        width: 160px;
+        height: 116px;
+        display: block;
+        margin: 0 auto;
+      }
+      #choice {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 12px 24px;
+        background: #0e0c12;
+        border-top: 2px solid #e8c25a;
+        color: #ece6d6;
+        user-select: text;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Apparences des persos</h1>
+    <p>
+      À gauche, le perso au repos en gros plan. À droite, en course, à la taille du jeu. Clique sur
+      ta préférée.
+    </p>
+    <div id="grid"></div>
+    <p id="choice"></p>
+    <script type="module">
+      import { SKINS, SKIN_W, SKIN_H, skinFrame } from './skins.mjs';
+      const atlas = new Image();
+      atlas.src = '/assets/sprites/0x72/0x72_DungeonTilesetII_v1.7.png';
+      await atlas.decode();
+      const read = document.createElement('canvas');
+      read.width = 128;
+      read.height = 28;
+      const readCtx = read.getContext('2d', { willReadFrequently: true });
+
+      function toCanvas(image) {
+        const c = document.createElement('canvas');
+        c.width = image.width;
+        c.height = image.height;
+        c.getContext('2d').putImageData(new ImageData(image.data, image.width, image.height), 0, 0);
+        return c;
+      }
+
+      const animated = [];
+      const choice = new Map();
+      const showChoice = () => {
+        document.getElementById('choice').textContent =
+          'Mon choix : ' + SKINS.map((s) => `${s.name} ${choice.get(s.id) ?? '?'}`).join(' · ');
+      };
+      for (const skin of SKINS) {
+        readCtx.clearRect(0, 0, 128, 28);
+        readCtx.drawImage(atlas, 128, skin.y, 128, 28, 0, 0, 128, 28);
+        const heroes = Array.from({ length: 8 }, (_, n) => readCtx.getImageData(n * 16, 0, 16, 28));
+        const section = document.createElement('section');
+        const title = document.createElement('h2');
+        title.textContent = skin.name;
+        const looks = document.createElement('div');
+        looks.className = 'looks';
+        section.append(title, looks);
+        document.getElementById('grid').append(section);
+        const add = (letter, look, name, sub) => {
+          const button = document.createElement('button');
+          const canvas = document.createElement('canvas');
+          canvas.width = 160;
+          canvas.height = 116;
+          const b = document.createElement('b');
+          b.textContent = letter ? `${letter} · ${name}` : name;
+          const span = document.createElement('span');
+          span.textContent = sub;
+          button.append(canvas, b, span);
+          looks.append(button);
+          const frames = Array.from({ length: 8 }, (_, n) => toCanvas(skinFrame(heroes, look, n)));
+          animated.push({ ctx: canvas.getContext('2d'), frames });
+          if (!letter) return;
+          button.onclick = () => {
+            choice.set(skin.id, letter);
+            for (const other of looks.children) other.classList.toggle('on', other === button);
+            showChoice();
+          };
+        };
+        add('', { map: skin.today }, 'Aujourd’hui', '');
+        add('A', skin.recolor, skin.recolor.name, 'recoloration');
+        add('B', skin.upgrade, skin.upgrade.name, skin.upgrade.sub);
+      }
+      showChoice();
+
+      const tick = (now) => {
+        const n = Math.floor(now / 130) % 4;
+        for (const { ctx, frames } of animated) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.fillStyle = '#2b2630';
+          ctx.fillRect(0, 0, 160, 116);
+          ctx.fillStyle = '#231f28';
+          for (let x = 0; x < 160; x += 32) ctx.fillRect(x, 0, 1, 116);
+          for (let y = 16; y < 116; y += 32) ctx.fillRect(0, y, 160, 1);
+          ctx.drawImage(frames[n], 4, 4, SKIN_W * 3, SKIN_H * 3);
+          // Taille en jeu : 1 pixel du sprite = 2 pixels (canvas affiché sans mise à l'échelle)
+          ctx.drawImage(frames[4 + n], 96, 40, SKIN_W * 2, SKIN_H * 2);
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>
