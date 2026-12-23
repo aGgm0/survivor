@@ -3485,6 +3485,7 @@ button.profile-weapon:focus-visible {
 
 .bestiary-stats td {
   padding: 3px 22px 3px 0;
+  white-space: nowrap; /* « 1,8 s » d'un seul tenant */
 }
 
 .bestiary-stats td:first-child {
@@ -3515,4 +3516,96 @@ button.profile-weapon:focus-visible {
 
 .bestiary-resist .icon:not(:first-child) {
   margin-left: 8px;
+}
+
+/* Onglet Armes : la fiche tient sur une colonne (nom, cases des variantes, détail ouvert) */
+.bestiary-weapon {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bestiary-weapon-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bestiary-variants {
+  display: flex;
+  gap: 8px;
+}
+
+.bestiary-thumb .icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* Silhouette de l'icône, comme celles des ennemis inconnus */
+.bestiary-thumb.is-hidden .icon {
+  filter: brightness(0) invert(0.29);
+}
+
+.bestiary-variant {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ui-charcoal);
+}
+
+.bestiary-variant-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bestiary-variant-name {
+  font-size: 16px;
+  color: var(--ui-text);
+}
+
+.bestiary-variant-kind {
+  font-size: 12px;
+  color: var(--ui-tan);
+}
+
+.bestiary-variant.is-mutation .bestiary-variant-kind {
+  color: var(--ui-gold);
+}
+
+.bestiary-variant.is-super .bestiary-variant-kind {
+  color: #ff6a55;
+}
+
+.bestiary-note {
+  color: var(--ui-tan);
+}
+
+.bestiary-bonus {
+  color: var(--ui-green);
+}
+
+.bestiary-variant-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.bestiary-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.bestiary-level {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: baseline;
+}
+
+.bestiary-levels .bestiary-when {
+  font-family: var(--ui-font);
 }

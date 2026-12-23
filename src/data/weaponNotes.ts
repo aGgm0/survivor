@@ -1,0 +1,78 @@
+// Bestiaire, onglet Armes : ce que les cartes de level up ne disent pas (elles ne montrent que des
+// stats) : comportement et exceptions. Clé : id de l'arme ou de la mutation, `superKey` pour une
+// super mutation. Les chiffres viennent de weapons.ts, jamais recopiés.
+
+import { superKey } from './profile';
+import { WEAPON_LIST, type SuperMutationDef } from './weapons';
+
+/** Super mutation d'une mutation, par id (pour lire ses chiffres) */
+function superOf(mutationId: string): SuperMutationDef | undefined {
+  return WEAPON_LIST.flatMap((w) => w.mutations ?? []).find((m) => m.id === mutationId)
+    ?.superMutation;
+}
+
+const eliteThreshold = Math.round((superOf('executionerAxe')?.execute?.eliteThreshold ?? 0) * 100);
+const lanceMax = superOf('piercingBolt')?.lance?.maxMult ?? 1;
+
+export const WEAPON_NOTES: Readonly<Record<string, string>> = {
+  arcaneBolt: 'S’arrête au premier ennemi touché. Sans cible à portée, il attend.',
+  bow: 'Lent, mais frappe fort et de loin.',
+  caltrops:
+    'Blesse dès l’entrée, puis en continu. Juste avant de disparaître, un grand pic frappe très fort ; les mutations ne l’ont pas.',
+  throwingAxe: 'Touche chaque ennemi à l’aller, puis au retour. Elle revient là où tu es.',
+  chainLightning:
+    'Une chaîne ne touche jamais deux fois le même ennemi. La Taille allonge les sauts.',
+  burningAura:
+    'Brûle dès qu’un ennemi entre, puis tant qu’il reste dedans. Le Duplicateur ne lui fait rien.',
+  runicOrbs:
+    'Chaque orbe a son propre délai avant de retoucher un ennemi : contre un boss, tous comptent. La Hâte ne leur fait rien.',
+  sword: 'À l’arrêt, elle garde ta dernière direction. Le Duplicateur ne lui fait rien.',
+
+  piercingBolt: 'Le trait ne perd pas de dégâts en traversant.',
+  burstBolt: 'Explose sur l’ennemi touché et blesse ses voisins.',
+  heavyArrow: 'Perce une bonne partie de l’armure : Blindés, Chargeurs, boss.',
+  volley: 'Les flèches partent en éventail : forte contre la horde, moins sur une cible seule.',
+  mines:
+    'Une fois armée, saute au premier contact. Les coffres ne la déclenchent pas. Le Duplicateur n’ajoute que la moitié des mines.',
+  brambles: 'Ni les élites ni les boss ne sont ralentis.',
+  twinAxes: 'Une hache vise l’ennemi le plus proche, les autres partent tout autour.',
+  executionerAxe: 'Lente et énorme : elle balaie large, à l’aller comme au retour.',
+  thunderstorm:
+    'En plus de la chaîne normale, des foudres tombent sur des ennemis au hasard, sans sauter.',
+  unbrokenArc: 'Plus le saut est long, plus il perd : redoutable dans une horde serrée.',
+  frostAura: 'Ni les élites ni les boss ne sont ralentis.',
+  furnace:
+    'Chaque onde touche un ennemi une seule fois. Faite pour les gros : tanks, Blindés, élites et boss.',
+  giantOrbs: 'Perce presque toute la résistance à la magie.',
+  orbStorm: 'Repousse très peu : la horde vient se faire broyer par les orbes.',
+  whirlwind: 'Plus besoin de viser : elle sert à te dégager.',
+  thrust: 'Vise l’ennemi le plus proche au lieu de ta direction, et attend s’il n’y en a pas.',
+
+  [superKey('piercingBolt')]: `Chaque ennemi traversé augmente les dégâts, jusqu’à ×${lanceMax}.`,
+  [superKey('burstBolt')]:
+    'Une étincelle éclate au premier ennemi, ou en fin de vol sans rien toucher.',
+  [superKey('heavyArrow')]:
+    'Les embrochés sont traînés sans pouvoir frapper. Il explose sur une élite ou un boss, qui ne s’embrochent pas.',
+  [superKey('volley')]:
+    'En plus des tirs de la Volée. Chaque flèche vise un ennemi de la zone, sans le repousser.',
+  [superKey('mines')]:
+    'Une seule Ogive à la fois. Si personne ne la touche, elle explose toute seule.',
+  [superKey('brambles')]:
+    'Ni les élites ni les boss ne sont enracinés. Une ronce qui a repoussé n’en fait pas pousser d’autre.',
+  [superKey('twinAxes')]:
+    'Chaque ricochet vise un ennemi pas encore touché, puis la hache revient vers toi.',
+  [superKey('executionerAxe')]: `Élites : sous ${eliteThreshold} % de leurs PV. Jamais les boss.`,
+  [superKey('thunderstorm')]:
+    'Un nuage te suit et frappe au hasard, en plus des foudres de l’Orage.',
+  [superKey('unbrokenArc')]: 'Les dégâts montent à chaque saut au lieu de baisser.',
+  [superKey('frostAura')]:
+    'Un gelé tué, par n’importe quelle arme, éclate et gèle ses voisins, en chaîne. Ni les élites ni les boss ne gèlent.',
+  [superKey('furnace')]:
+    'Au retour, l’onde ramène les ennemis vers toi. L’anneau de flammes reste sur place.',
+  [superKey('giantOrbs')]: 'Les lunes comblent le vide entre toi et tes orbes.',
+  [superKey('orbStorm')]: 'Un second anneau fait l’aller-retour, le premier reste autour de toi.',
+  [superKey('whirlwind')]:
+    'La tornade part dans ta direction de marche. Elle n’aspire pas les boss.',
+  [superKey('thrust')]:
+    'Chaque ennemi tué relance un estoc vers le plus proche, qui ne repousse pas.',
+};

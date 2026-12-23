@@ -14,6 +14,8 @@ import type { Resistances } from '../data/enemies';
 import type { Profile } from '../data/profile';
 import { enemySprite } from '../data/sprites';
 import type { StageDef } from '../data/stages';
+import { BestiaryWeapons } from './BestiaryWeapons';
+import { element } from './dom';
 import { formatNumber } from './formatNumber';
 import { formatTime } from './formatTime';
 import { iconElement } from './icons';
@@ -31,9 +33,11 @@ interface Portrait {
   readonly known: boolean;
 }
 
+export type BestiaryTab = 'enemies' | 'weapons';
+
 /**
- * Bestiaire (0.5, mise en page A) : grille de tous les ennemis à gauche, fiche de celui qui est
- * choisi à droite. Choisir une fiche ne change rien au jeu : c'est fait ici, sans passer par la
+ * Bestiaire (0.5, mise en page A), en onglets Ennemis et Armes (ui/BestiaryWeapons.ts) : grille à
+ * gauche, fiche de ce qui est choisi à droite. Choisir une fiche ne change rien au jeu : c'est fait ici, sans passer par la
  * scène ; elle lit seulement le bouton Retour et anime les sprites (`draw`).
  */
 export class BestiaryOverlay {
@@ -45,6 +49,9 @@ export class BestiaryOverlay {
   private readonly thumbs: HTMLButtonElement[] = [];
   private thumbPortraits: Portrait[] = [];
   private portrait: Portrait | null = null;
+  private tab: BestiaryTab = 'enemies';
+  private profile: Readonly<Profile> | null = null;
+  private readonly weapons: BestiaryWeapons;
 
   constructor(
     private readonly el: HTMLElement,
@@ -53,7 +60,12 @@ export class BestiaryOverlay {
     private readonly sheetEl: HTMLElement,
     backButton: HTMLButtonElement,
     private readonly stage: StageDef,
+    private readonly tabButtons: Readonly<Record<BestiaryTab, HTMLButtonElement>>,
   ) {
+    this.weapons = new BestiaryWeapons(listEl, sheetEl);
+    for (const tab of Object.keys(tabButtons) as BestiaryTab[]) {
+      tabButtons[tab].addEventListener('click', () => this.showTab(tab));
+    }
     backButton.addEventListener('click', () => (this.backClicked = true));
   }
 
@@ -61,11 +73,30 @@ export class BestiaryOverlay {
     this.backClicked = false;
     this.enemyKills = profile.enemyKills;
     this.revealAll = revealAll;
+    this.profile = profile;
+    this.showTab(this.tab);
+    this.el.hidden = false;
+  }
+
+  /** Change d'onglet : purement visuel, fait ici sans passer par la scène. */
+  private showTab(tab: BestiaryTab): void {
+    if (!this.profile) return;
+    this.tab = tab;
+    for (const key of Object.keys(this.tabButtons) as BestiaryTab[]) {
+      this.tabButtons[key].classList.toggle('is-active', key === tab);
+    }
+    if (tab === 'weapons') {
+      // Plus aucun sprite d'ennemi à animer
+      this.thumbPortraits = [];
+      this.portrait = null;
+      this.countEl.textContent = this.weapons.countText(this.profile, this.revealAll);
+      this.weapons.show(this.profile, this.revealAll);
+      return;
+    }
     const found = BESTIARY.filter((e) => this.knows(e)).length;
     this.countEl.textContent = `${found} / ${BESTIARY.length} découverts`;
     this.buildList();
     this.select(this.selected);
-    this.el.hidden = false;
   }
 
   hide(): void {
@@ -81,6 +112,7 @@ export class BestiaryOverlay {
 
   /** Fiche suivante (1) ou précédente (-1), sans boucler (flèches gauche / droite). */
   move(step: number): void {
+    if (this.tab === 'weapons') return this.weapons.move(step);
     this.select(Math.min(BESTIARY.length - 1, Math.max(0, this.selected + step)));
   }
 
@@ -255,15 +287,4 @@ function drawPortrait(sprites: SpriteAtlas, p: Portrait, time: number): void {
     false,
     p.known ? def.tint : HIDDEN_TINT,
   );
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  ...children: (string | Node)[]
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  el.append(...children);
-  return el;
 }

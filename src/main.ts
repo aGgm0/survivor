@@ -128,6 +128,10 @@ const bestiaryOverlay = new BestiaryOverlay(
   getElement('bestiary-sheet', HTMLDivElement),
   getElement('bestiary-back', HTMLButtonElement),
   DEFAULT_STAGE,
+  {
+    enemies: getElement('bestiary-tab-enemies', HTMLButtonElement),
+    weapons: getElement('bestiary-tab-weapons', HTMLButtonElement),
+  },
 );
 const shopOverlay = new ShopOverlay(
   getElement('shop-overlay', HTMLDivElement),
