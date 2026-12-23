@@ -135,6 +135,8 @@ export interface SuperMutationDef {
     readonly ringDamageRatio: number;
     /** s entre deux brûlures d'un même ennemi (une horloge pour tous les anneaux) */
     readonly ringInterval: number;
+    /** Visuel propre à la Nova solaire (weapons/solarNova.ts) ; absent : celui de la Fournaise */
+    readonly look?: 'eclipse';
   };
   /**
    * Zéro absolu (Aura de givre) : au `freezeHits`-ième coup d'affilée de l'aura, l'ennemi est gelé

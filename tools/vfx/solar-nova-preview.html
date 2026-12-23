@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nova solaire : comparaison</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 12px 16px 24px;
+        background: #15111a;
+        color: #e8dcc8;
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 10px;
+        color: #b3a593;
+        max-width: 1280px;
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        background: #15111a;
+      }
+      button {
+        font: inherit;
+        color: #e8dcc8;
+        background: #2b2333;
+        border: 1px solid #4a3d55;
+        padding: 5px 10px;
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #6b4a18;
+        border-color: #ffd35a;
+      }
+      input[type='range'] {
+        flex: 1 1 220px;
+        accent-color: #ffd35a;
+      }
+      #clock {
+        font-variant-numeric: tabular-nums;
+        min-width: 270px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .grid.solo {
+        grid-template-columns: minmax(0, 1280px);
+      }
+      .grid.solo figure:not(.picked) {
+        display: none;
+      }
+      figure {
+        margin: 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        cursor: zoom-in;
+        border: 1px solid #3a3028;
+        box-sizing: border-box;
+      }
+      .solo canvas {
+        cursor: zoom-out;
+      }
+      figcaption {
+        padding: 6px 2px;
+      }
+      figcaption b {
+        color: #ffd35a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Nova solaire (ulti du Pyromancien)</h1>
+    <p>
+      Écran du jeu (1280 × 720), même horde et même instant partout. Les règles sont celles du jeu :
+      onde de 0 à 700 px en 0,6 s, retour en 0,5 s, anneau de 3 s. Clic sur une image : la voir
+      seule, à taille réelle. Joueur immobile, l'anneau (700 px) tombe hors de l'écran, sauf dans
+      les coins : c'est pour ça que le joueur marche vers lui par défaut.
+    </p>
+    <div class="bar">
+      <button id="pause" aria-pressed="false">Pause (espace)</button>
+      <button id="slow" aria-pressed="false">Ralenti ×0,25 (S)</button>
+      <button id="prev" aria-label="Image précédente">◀ image</button>
+      <button id="next" aria-label="Image suivante">image ▶</button>
+      <input id="seek" type="range" min="0" value="0" aria-label="Instant" />
+      <span id="clock"></span>
+      <button id="walk" aria-pressed="true">Le joueur marche</button>
+      <button id="wide" aria-pressed="false">Toute la zone</button>
+      <button id="guide" aria-pressed="false">Montrer la zone touchée</button>
+      <button id="many" aria-pressed="true">500 ennemis</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <script type="module">
+      import { EffectSheet, clipFrameIndex } from '/src/core/EffectSheet.ts';
+      import { Rng } from '/src/core/math.ts';
+      import { SpriteAtlas, frameAt } from '/src/core/SpriteAtlas.ts';
+      import {
+        ATLAS_URLS,
+        CHARACTER_SPRITES,
+        EFFECT_DIRS,
+        ENEMY_SPRITES,
+        HEROES_ATLAS_URLS,
+        HIT_FLASH_TINT,
+        MONSTERS_ATLAS_URLS,
+      } from '/src/data/sprites.ts';
+      import { ULTIS } from '/src/data/ultis.ts';
+      import { buildFloor } from '/src/scenes/floor.ts';
+      import { AURA_BEHAVIOR } from '/src/weapons/aura.ts';
+
+      // ------------------------------------------------------------ règles, lues dans le jeu
+      const FX = ULTIS.solarNova.effect;
+      const REACH = FX.weapon.radius * FX.mutation.pulse.reachMult;
+      const OUT = FX.mutation.pulse.travel;
+      const { returnTravel: BACK, ringDuration, ringWidth } = FX.superMutation.sunCore;
+      const HALF = ringWidth / 2;
+      const RING_END = OUT + ringDuration;
+      const FPS = 60;
+      const LEAD = 18; // images avant le lancement
+      const FRAMES = LEAD + Math.ceil((RING_END + 0.5) * FPS);
+      const TAU = Math.PI * 2;
+
+      /** Rayon du front à `t` s : l'aller, puis le retour. null : pas de front. */
+      function frontAt(t) {
+        if (t < 0 || t > OUT + BACK) return null;
+        return t <= OUT ? (REACH * t) / OUT : REACH * (1 - (t - OUT) / BACK);
+      }
+
+      // ------------------------------------------------------------ images
+      const load = async (u) => SpriteAtlas.load(u.image, u.list);
+      let sprites = await load(ATLAS_URLS);
+      for (const u of [MONSTERS_ATLAS_URLS, HEROES_ATLAS_URLS])
+        sprites = await load(u)
+          .then((a) => SpriteAtlas.stack(sprites, a))
+          .catch(() => sprites);
+      const [nova, immolate] = await Promise.all(
+        ['nova', 'immolate'].map((n) => EffectSheet.load(EFFECT_DIRS[n]).catch(() => undefined)),
+      );
+      const floor = buildFloor(sprites, new Rng(7));
+
+      // ------------------------------------------------------------ horde (enregistrée une fois)
+      const TYPES = [
+        { look: ENEMY_SPRITES.basic, radius: 14, speed: 110, mass: 1, hits: 1.4 },
+        { look: ENEMY_SPRITES.fast, radius: 10, speed: 150, mass: 0.6, hits: 0.6 },
+        { look: ENEMY_SPRITES.tank, radius: 24, speed: 90, mass: 3, hits: 4 },
+      ];
+      const playerX = (frame, walk) => (walk ? (Math.max(0, frame - LEAD) / FPS) * 190 : 0);
+
+      /** Joue la horde image par image et garde tout : on peut reculer comme avancer. */
+      function record(count, walk) {
+        const rng = new Rng(42);
+        const n = count;
+        const kind = new Uint8Array(n);
+        const x = new Float32Array(n);
+        const y = new Float32Array(n);
+        const kx = new Float32Array(n);
+        const ky = new Float32Array(n);
+        const hp = new Float32Array(n);
+        const flash = new Float32Array(n).fill(-9);
+        const hitOut = new Uint8Array(n);
+        const hitBack = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          const roll = rng.next();
+          kind[i] = roll < 0.6 ? 0 : roll < 0.9 ? 1 : 2;
+          const r = 60 + Math.sqrt(rng.next()) * 760;
+          const a = rng.next() * TAU;
+          x[i] = Math.cos(a) * r;
+          y[i] = Math.sin(a) * r;
+          hp[i] = TYPES[kind[i]].hits + rng.next() * 0.9;
+        }
+        // x, y, état (0 mort, 1 normal, 2 flash)
+        const out = new Float32Array(FRAMES * n * 3);
+        for (let f = 0; f < FRAMES; f++) {
+          const t = (f - LEAD) / FPS;
+          const px = playerX(f, walk);
+          for (let i = 0; i < n; i++) {
+            if (hp[i] <= 0) continue;
+            const T = TYPES[kind[i]];
+            const dx = px - x[i];
+            const dy = -y[i];
+            const d = Math.hypot(dx, dy) || 1;
+            const go = d > T.radius + 18 ? T.speed / FPS : 0;
+            let vx = (dx / d) * go + kx[i] / FPS;
+            let vy = (dy / d) * go + ky[i] / FPS;
+            for (let j = 0; j < n; j++) {
+              if (j === i || hp[j] <= 0) continue;
+              const ex = x[i] - x[j];
+              if (ex > 48 || ex < -48) continue;
+              const ey = y[i] - y[j];
+              const min = T.radius + TYPES[kind[j]].radius;
+              const q = ex * ex + ey * ey;
+              if (q >= min * min || q === 0) continue;
+              const e = Math.sqrt(q);
+              const push = ((min - e) / e) * 0.18;
+              vx += ex * push;
+              vy += ey * push;
+            }
+            x[i] += vx;
+            y[i] += vy;
+            kx[i] *= 0.9;
+            ky[i] *= 0.9;
+          }
+          const front = frontAt(t);
+          for (let i = 0; i < n; i++) {
+            if (hp[i] <= 0) continue;
+            const T = TYPES[kind[i]];
+            const dx = x[i] - px;
+            const dy = y[i];
+            const d = Math.hypot(dx, dy) || 1;
+            let hit = 0;
+            // Mêmes tests que updateFireWave et updateSunReturn (src/weapons/aura.ts)
+            if (front !== null && t <= OUT && !hitOut[i] && d - T.radius <= front) {
+              hitOut[i] = 1;
+              hit = 1;
+            } else if (
+              front !== null &&
+              t > OUT &&
+              !hitBack[i] &&
+              d - T.radius <= REACH &&
+              d + T.radius >= front
+            ) {
+              hitBack[i] = 1;
+              hit = -0.5;
+            }
+            if (hit) {
+              hp[i] -= 1;
+              flash[i] = t;
+              kx[i] += ((dx / d) * hit * 420) / T.mass;
+              ky[i] += ((dy / d) * hit * 420) / T.mass;
+            }
+            const o = (f * n + i) * 3;
+            out[o] = x[i];
+            out[o + 1] = y[i];
+            // Un mort reste une image en blanc, comme le flash du jeu
+            out[o + 2] = t - flash[i] < 0.08 ? 2 : 1;
+          }
+        }
+        return { n, kind, out };
+      }
+      const tapes = new Map();
+      function tape() {
+        const key = `${ui.many ? 500 : 150}-${ui.walk}`;
+        if (!tapes.has(key)) tapes.set(key, record(ui.many ? 500 : 150, ui.walk));
+        return tapes.get(key);
+      }
+
+      // ------------------------------------------------------------ tampon de gros pixels
+      // Les propositions sont peintes case par case dans une petite image (1 case = PX px), agrandie
+      // sans lissage : tous les pixels ont la même taille et les bords sont nets. La grille est
+      // calée sur le monde : rien ne grouille quand la caméra avance.
+      const PX = 4;
+      const C = (hex, a = 1) => {
+        const v = parseInt(hex.slice(1), 16);
+        return ((Math.round(a * 255) << 24) | ((v & 255) << 16) | (v & 0xff00) | (v >> 16)) >>> 0;
+      };
+      const small = document.createElement('canvas');
+      const sctx = small.getContext('2d');
+      let img, buf, cols, rows;
+      function sizeBuffer(w, h) {
+        const c = Math.ceil(w / PX) + 1;
+        const r = Math.ceil(h / PX) + 1;
+        if (c === cols && r === rows) return;
+        cols = small.width = c;
+        rows = small.height = r;
+        img = sctx.createImageData(c, r);
+        buf = new Uint32Array(img.data.buffer);
+      }
+
+      // Distance et angle de chaque case autour du centre, calculés une fois.
+      const N = Math.ceil((REACH + 60) / PX);
+      const SIDE = N * 2 + 1;
+      const ANG = 2048;
+      const TR = new Float32Array(SIDE * SIDE);
+      const TA = new Uint16Array(SIDE * SIDE);
+      for (let j = 0; j < SIDE; j++)
+        for (let i = 0; i < SIDE; i++) {
+          const x = i - N;
+          const y = j - N;
+          TR[j * SIDE + i] = Math.hypot(x, y) * PX;
+          TA[j * SIDE + i] = Math.floor(((Math.atan2(y, x) + TAU) / TAU) * ANG) % ANG;
+        }
+
+      /** Appelle `paint(r, angle, gx, gy)` → couleur (0 : rien) pour les cases entre r0 et r1. */
+      function polar(cam, cx, cy, r0, r1, paint) {
+        const gx0 = Math.floor(cam.left / PX);
+        const gy0 = Math.floor(cam.top / PX);
+        const pcx = Math.floor(cx / PX);
+        const pcy = Math.floor(cy / PX);
+        const reach = Math.min(N, Math.ceil(r1 / PX) + 1);
+        const j0 = Math.max(0, pcy - reach - gy0);
+        const j1 = Math.min(rows - 1, pcy + reach - gy0);
+        const i0 = Math.max(0, pcx - reach - gx0);
+        const i1 = Math.min(cols - 1, pcx + reach - gx0);
+        for (let j = j0; j <= j1; j++) {
+          const gy = gy0 + j;
+          const row = (gy - pcy + N) * SIDE - pcx + N;
+          for (let i = i0; i <= i1; i++) {
+            const gx = gx0 + i;
+            const r = TR[row + gx];
+            if (r < r0 || r > r1) continue;
+            const c = paint(r, TA[row + gx], gx, gy);
+            if (c) buf[j * cols + i] = c;
+          }
+        }
+      }
+
+      // ------------------------------------------------------------ bruits (tables fixes)
+      const seedRng = new Rng(99);
+      const LAT = Float32Array.from({ length: 4096 }, () => seedRng.next());
+      /** Bruit qui fait le tour du cercle sans raccord : `k` bosses, qui changent avec `time`. */
+      function around(a, k, time, salt) {
+        // Décalage par bruit : sinon leurs bosses s'alignent toutes à 3 h et y font une pointe
+        const p = (((a + salt * 397) % ANG) / ANG) * k;
+        const i = Math.floor(p);
+        const u = p - i;
+        const s = u * u * (3 - 2 * u);
+        const ti = Math.floor(time);
+        const tu = time - ti;
+        const at = (q, z) => LAT[((q % k) * 37 + z * 101 + salt * 613) & 4095];
+        const v0 = at(i, ti) + (at(i + 1, ti) - at(i, ti)) * s;
+        const v1 = at(i, ti + 1) + (at(i + 1, ti + 1) - at(i, ti + 1)) * s;
+        return v0 + (v1 - v0) * tu;
+      }
+      // Bruit 2D qui se répète (128 × 128 cases), pour casser les bords et brûler le sol
+      const M = 128;
+      const NOISE = new Float32Array(M * M);
+      for (const [step, w] of [
+        [16, 0.5],
+        [8, 0.3],
+        [4, 0.2],
+      ]) {
+        const g = M / step;
+        const lat = Float32Array.from({ length: g * g }, () => seedRng.next());
+        for (let y = 0; y < M; y++)
+          for (let x = 0; x < M; x++) {
+            const gx = Math.floor(x / step);
+            const gy = Math.floor(y / step);
+            const u = (x % step) / step;
+            const v = (y % step) / step;
+            const q = (a, b) => lat[(b % g) * g + (a % g)];
+            const top = q(gx, gy) + (q(gx + 1, gy) - q(gx, gy)) * u;
+            const bot = q(gx, gy + 1) + (q(gx + 1, gy + 1) - q(gx, gy + 1)) * u;
+            NOISE[y * M + x] += (top + (bot - top) * v) * w;
+          }
+      }
+      const noise = (gx, gy) => NOISE[(gy & (M - 1)) * M + (gx & (M - 1))];
+
+      // Dalles (Voronoï qui se répète) : distance à la fissure la plus proche, et n° de dalle
+      const EDGE = new Float32Array(M * M);
+      const SLAB = new Float32Array(M * M);
+      {
+        const step = 16;
+        const g = M / step;
+        const pts = Array.from({ length: g * g }, () => [
+          seedRng.range(0.12, 0.88),
+          seedRng.range(0.12, 0.88),
+          seedRng.next(),
+        ]);
+        for (let y = 0; y < M; y++)
+          for (let x = 0; x < M; x++) {
+            let f1 = 1e9;
+            let f2 = 1e9;
+            let id = 0;
+            const gx = Math.floor(x / step);
+            const gy = Math.floor(y / step);
+            for (let b = gy - 2; b <= gy + 2; b++)
+              for (let a = gx - 2; a <= gx + 2; a++) {
+                const p = pts[((b + g) % g) * g + ((a + g) % g)];
+                const d = Math.hypot((a + p[0]) * step - x, (b + p[1]) * step - y);
+                if (d < f1) {
+                  f2 = f1;
+                  f1 = d;
+                  id = p[2];
+                } else if (d < f2) f2 = d;
+              }
+            EDGE[y * M + x] = f2 - f1;
+            SLAB[y * M + x] = id;
+          }
+      }
+
+      /** Carré de `size` px calé sur la grille de 2 px (étincelles, gouttes) */
+      function dot(ctx, x, y, size, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          Math.round((x - size / 2) / 2) * 2,
+          Math.round((y - size / 2) / 2) * 2,
+          size,
+          size,
+        );
+      }
+      const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+      // ============================================================ A. Éruption (flammes)
+      const FIRE = {
+        white: C('#fff8d8'),
+        yellow: C('#ffd84a'),
+        orange: C('#ff8f1f'),
+        red: C('#d93a16'),
+        dark: C('#7a1a12'),
+        soot: C('#120808', 0.45),
+        ember: C('#a82a14'),
+      };
+      const LEN = new Float32Array(ANG);
+      function flameColor(h) {
+        if (h > 0.84) return FIRE.white;
+        if (h > 0.64) return FIRE.yellow;
+        if (h > 0.4) return FIRE.orange;
+        if (h > 0.17) return FIRE.red;
+        return h > 0 ? FIRE.dark : 0;
+      }
+      const eruption = {
+        ground(cam, t, px, py, ringX, ringY) {
+          const front = frontAt(t);
+          const going = t <= OUT;
+          // Sol noirci là où le feu est passé, qui s'efface par plaques
+          const burnt = going ? front : REACH;
+          const burnX = going ? px : ringX;
+          const fade = clamp01((t - 0.9) / 1.6);
+          if (burnt && fade < 1)
+            polar(cam, burnX, ringY, 0, burnt, (r, a, gx, gy) => {
+              const n = noise(gx, gy);
+              if (n < 0.44 + fade * 0.4) return 0;
+              const age = t - (r / REACH) * OUT;
+              return Math.abs(n - 0.56) < 0.012 && age < 0.45 ? FIRE.ember : FIRE.soot;
+            });
+          if (front === null) return;
+          // Longueur des langues de feu derrière le front : énormes au départ, puis plus courtes
+          const burst = going ? 1 - clamp01((t - 0.05) / 0.3) : 0;
+          const base = going ? 18 + burst * 14 : 16;
+          const amp = going ? 130 + burst * 70 : 170;
+          const big = clamp01(front / 400);
+          for (let a = 0; a < ANG; a++) {
+            const n =
+              around(a, 22, t * 9, 1) * (0.55 - big * 0.2) +
+              around(a, 61, t * 13, 2) * 0.35 +
+              around(a, 149, t * 16, 3) * (0.1 + big * 0.2);
+            // Contraste poussé : de vraies langues séparées par des creux, pas une bande régulière
+            const m = clamp01((n - 0.32) / 0.42);
+            LEN[a] = base + amp * m * m;
+          }
+          if (going)
+            polar(cam, px, py, Math.max(0, front - 260), front, (r, a, gx, gy) => {
+              const d = front - r;
+              if (d < PX * 1.5) return FIRE.white;
+              const h = 1 - d / LEN[a];
+              return h > 0 ? flameColor(h - noise(gx + 40, gy) * 0.35 * (1 - h)) : 0;
+            });
+          else
+            polar(cam, px, py, front, Math.min(REACH, front + 260), (r, a, gx, gy) => {
+              const d = r - front;
+              if (d < PX * 1.5) return FIRE.white;
+              const h = 1 - d / LEN[a];
+              return h > 0 ? flameColor(h - noise(gx + 40, gy) * 0.35 * (1 - h)) : 0;
+            });
+          // Le soleil sous le joueur : se gonfle, éclate, puis se reforme au retour
+          const close = clamp01((t - OUT - BACK + 0.18) / 0.18);
+          const size =
+            t < 0.3
+              ? 30 + 60 * clamp01(t / 0.08) * (1 - clamp01((t - 0.1) / 0.2))
+              : 26 + close * 26;
+          polar(cam, px, py, 0, going ? Math.min(front, size + 170) : size + 24, (r, a) => {
+            const spike = around(a, 18, t * 14, 5);
+            const edge = size + (spike - 0.4) * 26 + (going ? burst * spike ** 3 * 150 : 0);
+            if (r > edge) return 0;
+            if (r > edge - 6) return FIRE.red;
+            if (r > edge - 16) return FIRE.orange;
+            return r > edge * 0.62 - 6 ? FIRE.yellow : FIRE.white;
+          });
+          // Charge : la chaleur est aspirée vers le joueur, devant le front, sans le retarder
+          if (t < 0.1) {
+            const k = t / 0.1;
+            polar(cam, px, py, front + 4, 240, (r, a) => {
+              // 28 traits fins (2 cases de large) qui convergent
+              const step = ANG / 28;
+              const id = Math.floor(a / step);
+              const off = (((a % step) - step / 2) / ANG) * TAU * r;
+              if (Math.abs(off) > 4) return 0;
+              const tail = (150 + LAT[id + 60] * 70) * (1 - k) + 10;
+              return r > tail && r < tail + 26 + LAT[id + 90] * 30 ? FIRE.yellow : 0;
+            });
+          }
+        },
+        ringOnGround(ctx, cam, t, x, y) {
+          // Même matière que le front : une couronne solaire posée au sol. Le pied des flammes est
+          // au bord intérieur de la bande qui brûle, seules les pointes en sortent un peu.
+          const left = RING_END - t;
+          const life = clamp01((t - OUT) / 0.12 + 0.3) * clamp01(left / 0.5);
+          const inner = REACH - HALF;
+          for (let a = 0; a < ANG; a++) {
+            const n = around(a, 83, t * 6, 11) * 0.6 + around(a, 211, t * 9, 12) * 0.4;
+            const m = clamp01((n - 0.3) / 0.45);
+            LEN[a] = (32 + 34 * m) * life - (1 - clamp01(left / 0.5)) * 22 * around(a, 40, 0, 13);
+          }
+          polar(cam, x, y, inner, REACH + HALF + 24, (r, a, gx, gy) => {
+            const h = 1 - (r - inner) / LEN[a];
+            if (LEN[a] < 4 || h <= 0) return 0;
+            return flameColor(h * 0.92 - noise(gx + 40, gy - Math.floor(t * 12)) * 0.3 * (1 - h));
+          });
+        },
+        above(ctx, cam, t, px, py) {
+          const front = frontAt(t);
+          if (front === null) return;
+          // Braises arrachées au front ; au retour, elles filent vers le joueur
+          for (let k = 0; k < 70; k++) {
+            const a = LAT[k * 3] * TAU;
+            const lag = LAT[k * 3 + 1];
+            const r = t <= OUT ? front - lag * 90 : front + lag * 200;
+            if (r < 40 || r > REACH) continue;
+            const c = Math.cos(a);
+            const s = Math.sin(a);
+            const lift = t <= OUT ? lag * 34 : 0;
+            dot(
+              ctx,
+              px + c * r,
+              py + s * r - lift,
+              lag < 0.5 ? 4 : 2,
+              lag < 0.4 ? '#fff8d8' : '#ffd84a',
+            );
+          }
+        },
+      };
+
+      // ============================================================ B. Éclipse (lumière, géométrie)
+      const GOLD = {
+        white: C('#fffbe6'),
+        light: C('#ffe07a'),
+        gold: C('#f2a62e'),
+        deep: C('#b8601a'),
+        red: C('#e2502a'),
+        night: C('#0d0716', 0.62),
+        disc: C('#0d0716'),
+      };
+      const RAYS = 24;
+      /** Rayon à facettes (moitié claire, moitié sombre), un sur deux ondulé comme un soleil d'alchimie */
+      function ray(r, a, s, len, turn) {
+        const step = ANG / RAYS;
+        const q = (a + turn + step / 2) % ANG;
+        const k = Math.floor(q / step);
+        const wavy = k % 2 === 1;
+        const l = wavy ? len * 0.68 : len;
+        if (s > l) return 0;
+        let off = (((q % step) - step / 2) / ANG) * TAU * r;
+        if (wavy) off += Math.sin(r / 17) * 7;
+        const w =
+          (wavy ? 9 : 15) * (s < l * 0.22 ? s / (l * 0.22) : 1 - (s - l * 0.22) / (l * 0.78));
+        if (Math.abs(off) > w) return 0;
+        if (wavy) return off < 0 ? GOLD.gold : GOLD.red;
+        return off < 0 ? GOLD.light : GOLD.gold;
+      }
+      const eclipse = {
+        ground(cam, t, px, py) {
+          const front = frontAt(t);
+          if (front === null) return;
+          const going = t <= OUT;
+          // La nuit s'étend avec le front et se referme avec lui ; les ennemis restent clairs dessus
+          polar(cam, px, py, 0, front, () => GOLD.night);
+          const turn = Math.floor(t * 15) * 6;
+          if (going) {
+            const len = Math.min(front * 0.8, 250);
+            polar(cam, px, py, Math.max(0, front - 252), front, (r, a) => {
+              const d = front - r;
+              if (d < 6) return GOLD.white;
+              if (d < 12) return GOLD.gold;
+              if (d >= 18 && d < 22) return GOLD.deep;
+              return ray(r, a, d, len, turn);
+            });
+          } else {
+            const len = 60 + 190 * clamp01(front / REACH + 0.25);
+            polar(cam, px, py, front, Math.min(REACH, front + 252), (r, a) => {
+              const d = r - front;
+              if (d < 6) return GOLD.white;
+              if (d < 12) return GOLD.gold;
+              return ray(r, a, d, len, turn);
+            });
+          }
+          // Disque noir bordé d'or sous le joueur (la charge : il se contracte d'un coup)
+          const charge = clamp01(t / 0.08);
+          const pop = t < 0.08 ? 92 - charge * 48 : 44 + 18 * (1 - clamp01((t - 0.08) / 0.12));
+          const size = pop * (1 - clamp01((t - OUT - BACK + 0.06) / 0.06) * 0.6);
+          polar(cam, px, py, 0, size + 20, (r, a) => {
+            if (r < size - 6) return GOLD.disc;
+            if (r < size) return GOLD.white;
+            const tooth = (a + turn * 2) % (ANG / 16) < ANG / 32;
+            return tooth && r < size + 14 ? GOLD.gold : 0;
+          });
+        },
+        ringOnGround(ctx, cam, t, x, y) {
+          const age = t - OUT;
+          const left = RING_END - t;
+          const teeth = 96;
+          const step = ANG / teeth;
+          const chase = Math.floor(t * 12);
+          polar(cam, x, y, REACH - HALF, REACH + HALF, (r, a) => {
+            const k = Math.floor(a / step);
+            // La couronne se pose dent après dent, et s'éteint de même
+            const order = ((k * 5) % 12) / 12;
+            const grow = clamp01((age - order * 0.2) / 0.1) * clamp01((left - order * 0.3) / 0.15);
+            if (grow <= 0) return 0;
+            const h = r - (REACH - HALF);
+            if (h < 5) return GOLD.white;
+            if (h < 10) return GOLD.deep;
+            const beat = LAT[(k * 7 + chase * 31) & 4095];
+            const tall = (k % 2 ? 0.45 + beat * 0.25 : 0.7 + beat * 0.3) * (ringWidth - 10) * grow;
+            const sway = Math.sin(h / 7 + chase * 1.1 + k) * 0.35 * clamp01((h - 10) / 20);
+            const off = (((a % step) - step / 2) / step) * 2 + sway;
+            if (Math.abs(off) > 1 - (h - 10) / tall) return GOLD.night;
+            if ((k + chase) % 8 === 0) return GOLD.white;
+            return off < 0 ? (k % 2 ? GOLD.gold : GOLD.light) : k % 2 ? GOLD.red : GOLD.gold;
+          });
+        },
+        above(ctx, cam, t, px, py) {
+          const front = frontAt(t);
+          if (front === null) return;
+          for (let k = 0; k < 48; k++) {
+            const a = ((k + 0.5) / 48) * TAU;
+            const r = t <= OUT ? front - 30 - LAT[k] * 60 : front + 30 + LAT[k] * 120;
+            if (r < 60 || r > REACH) continue;
+            const x = px + Math.cos(a) * r;
+            const y = py + Math.sin(a) * r;
+            dot(ctx, x, y, 6, '#f2a62e');
+            dot(ctx, x, y, 2, '#fffbe6');
+          }
+        },
+      };
+
+      // ============================================================ C. Croûte de lave (le sol)
+      const LAVA = {
+        white: C('#fff4c0'),
+        yellow: C('#ffc83a'),
+        orange: C('#ff7a1a'),
+        red: C('#cf3414'),
+        dark: C('#6e1a12'),
+        crust: C('#1a0d0e', 0.72),
+        crust2: C('#2a1413', 0.72),
+        lip: C('#4a2018'),
+      };
+      const lava = {
+        ground(cam, t, px, py, ringX, ringY, backX) {
+          const front = frontAt(t);
+          const going = t <= OUT;
+          const cx = going ? px : ringX;
+          const cy = going ? py : ringY;
+          const limit = going ? front : REACH;
+          if (limit !== null && t < 2.6)
+            polar(cam, cx, cy, 0, limit, (r, a, gx, gy) => {
+              const q = (gy & (M - 1)) * M + (gx & (M - 1));
+              const slab = SLAB[q];
+              const edge = EDGE[q];
+              // s depuis le dernier passage du front sur cette case
+              let since = t - (r / REACH) * OUT;
+              // (le retour se referme sur le joueur, qui a marché depuis l'aller)
+              const dx = (gx + 0.5) * PX - backX;
+              const dy = (gy + 0.5) * PX - py;
+              const back = t - OUT - (1 - Math.sqrt(dx * dx + dy * dy) / REACH) * BACK;
+              const second = back >= 0;
+              if (second) since = back;
+              const gone = second ? since - 0.5 - slab * 0.8 : -1;
+              if (gone > 0) return 0;
+              // La dalle entière rougit au passage, puis refroidit chacune à son rythme
+              const cool = 0.03 + slab * 0.07;
+              if (since < 0.022) return LAVA.yellow;
+              if (since < cool * 0.55) return slab > 0.5 ? LAVA.orange : LAVA.yellow;
+              if (since < cool) return LAVA.red;
+              const crack = since < 0.13 ? 2.4 : 1.2;
+              if (edge < crack) {
+                if (since < 0.11) return LAVA.yellow;
+                if (since < 0.22) return LAVA.orange;
+                return since < 0.45 ? LAVA.red : LAVA.dark;
+              }
+              return slab > 0.5 ? LAVA.crust : LAVA.crust2;
+            });
+          if (front === null) return;
+          if (going) polar(cam, px, py, front - 8, front, () => LAVA.white);
+          else polar(cam, px, py, front, front + 8, () => LAVA.white);
+          // Cratère en fusion sous le joueur
+          const size =
+            t < 0.08
+              ? 24 + 40 * (t / 0.08)
+              : 46 + 18 * (1 - clamp01((t - 0.08) / 0.2)) - 30 * clamp01((t - 1) / 0.1);
+          polar(cam, px, py, 0, size + 16, (r, a, gx, gy) => {
+            const e = size + (around(a, 11, 0, 4) - 0.5) * 22;
+            if (r > e) return 0;
+            if (r > e - 6) return LAVA.lip;
+            const n = noise(gx + Math.floor(t * 20), gy);
+            return n > 0.55 ? LAVA.yellow : n > 0.42 ? LAVA.orange : LAVA.red;
+          });
+        },
+        ringOnGround(ctx, cam, t, x, y) {
+          const age = t - OUT;
+          const left = RING_END - t;
+          const open = clamp01(age / 0.15) * clamp01(left / 0.4);
+          const flow = Math.floor(t * 10);
+          polar(cam, x, y, REACH - HALF, REACH + HALF, (r, a, gx, gy) => {
+            const wob = (around(a, 90, 0, 6) - 0.5) * 10;
+            const d = Math.abs(r - REACH + wob * 0.5);
+            const w = (HALF - 5) * open;
+            if (d > w + 5) return 0;
+            if (d > w) return LAVA.lip;
+            if (d > w - 5) return LAVA.red;
+            const n = noise(gx + flow, gy + (flow >> 1));
+            return n > 0.6 ? LAVA.white : n > 0.5 ? LAVA.yellow : n > 0.38 ? LAVA.orange : LAVA.red;
+          });
+        },
+        ringAbove(ctx, cam, t, x, y) {
+          // Jets de lave qui sautent de la fissure
+          const age = t - OUT;
+          for (let k = 0; k < 96; k++) {
+            const period = 0.7 + LAT[k + 200] * 0.6;
+            const at = age / period + LAT[k + 300];
+            const u = at % 1;
+            if (RING_END - t < (1 - u) * period || age < u * period) continue;
+            const a = ((k + LAT[(k * 7 + Math.floor(at) * 13) & 4095]) / 96) * TAU;
+            const bx = x + Math.cos(a) * REACH;
+            const by = y + Math.sin(a) * REACH;
+            if (
+              bx < cam.left - 40 ||
+              bx > cam.right + 40 ||
+              by < cam.top - 40 ||
+              by > cam.bottom + 90
+            )
+              continue;
+            for (let g = 0; g < 5; g++) {
+              const v = u - g * 0.05;
+              if (v < 0) continue;
+              const h = 4 * v * (1 - v) * (46 + LAT[k + 400] * 34);
+              const drift = (LAT[k + 500] - 0.5) * 50 * v;
+              dot(
+                ctx,
+                bx + drift,
+                by - h,
+                g === 0 ? 8 : g < 3 ? 6 : 4,
+                g === 0 ? '#fff4c0' : g < 3 ? '#ffc83a' : '#ff7a1a',
+              );
+            }
+          }
+        },
+        above(ctx, cam, t, px, py) {
+          const front = frontAt(t);
+          if (front === null) return;
+          // Éclats de roche soulevés juste derrière le front
+          for (let k = 0; k < 90; k++) {
+            const a = LAT[k * 5] * TAU;
+            const lag = LAT[k * 5 + 1];
+            const r = t <= OUT ? front - lag * 110 : front + lag * 110;
+            if (r < 40 || r > REACH) continue;
+            if (k % 3) continue;
+            const h = 4 * lag * (1 - lag) * 40;
+            dot(
+              ctx,
+              px + Math.cos(a) * r,
+              py + Math.sin(a) * r - h,
+              lag < 0.4 ? 6 : 4,
+              lag < 0.3 ? '#fff4c0' : '#ff7a1a',
+            );
+          }
+        },
+      };
+
+      // ============================================================ Actuel : le code du jeu, tel quel
+      const zero = () => new Float64Array(6);
+      const weapon = {
+        def: FX.weapon,
+        color: FX.mutation.color ?? '#ff5a1f',
+        mutation: FX.mutation,
+        superMutation: {
+          ...FX.superMutation,
+          sunCore: { ...FX.superMutation.sunCore, look: undefined },
+        },
+        radius: FX.weapon.radius,
+        cooldown: FX.weapon.cooldown,
+        lastPulseAt: 0,
+        sunRingX: zero(),
+        sunRingY: zero(),
+        sunRingRadius: zero(),
+        sunRingUntil: zero(),
+      };
+      const current = {
+        raw(ctx, cam, t, px, py, ringX, ringY) {
+          if (t < 0) return;
+          weapon.sunRingX[0] = ringX;
+          weapon.sunRingY[0] = ringY;
+          weapon.sunRingRadius[0] = REACH;
+          weapon.sunRingUntil[0] = t >= OUT ? RING_END : 0;
+          AURA_BEHAVIOR.renderGround(ctx, weapon, FX.weapon, {
+            playerX: px,
+            playerY: py,
+            time: t,
+            effects: { nova, immolate },
+          });
+        },
+      };
+
+      // ============================================================ Retenue : le code du jeu
+      const kept = {
+        raw(ctx, cam, t, px, py, ringX, ringY) {
+          if (t < 0) return;
+          const w = { ...weapon, superMutation: FX.superMutation, lastPulseAt: 0 };
+          w.sunRingX[0] = ringX;
+          w.sunRingY[0] = ringY;
+          w.sunRingRadius[0] = REACH;
+          w.sunRingUntil[0] = t >= OUT ? RING_END : 0;
+          AURA_BEHAVIOR.renderGround(ctx, w, FX.weapon, { playerX: px, playerY: py, time: t });
+        },
+        above(ctx, cam, t, px, py) {
+          const w = { ...weapon, superMutation: FX.superMutation, lastPulseAt: 0 };
+          AURA_BEHAVIOR.renderAbove(ctx, w, FX.weapon, { playerX: px, playerY: py, time: t });
+        },
+      };
+
+      const VARIANTS = [
+        {
+          id: 'retenue',
+          name: 'Retenue : Éclipse aux bords de feu',
+          text: 'Choisie le 2026-12-23, en jeu : la nuit et le soleil noir de B, les flammes de A (départ, front, retour, anneau). Dessinée par le code du jeu, à la taille de l’écran : en vue « Toute la zone », ses bords sont coupés.',
+          fx: kept,
+        },
+        {
+          id: 'actuel',
+          name: 'Ancienne',
+          text: 'La Flame Nova de la Fournaise : 1 pixel du pack fait environ 12 × 16 px à l’écran, et son ellipse ne suit pas la zone touchée en haut et en bas.',
+          fx: current,
+        },
+        {
+          id: 'A',
+          name: 'A. Éruption',
+          text: 'Des flammes. Le soleil gonfle et crève, un mur de langues de feu part, le sol fume derrière. Au retour les langues s’étirent vers l’extérieur, aspirées. Anneau : une couronne solaire qui brûle au sol.',
+          fx: eruption,
+        },
+        {
+          id: 'B',
+          name: 'B. Éclipse',
+          text: 'De la lumière. La nuit tombe avec le front, un soleil d’alchimie ouvre ses 24 rayons d’or, puis les rayons se retournent en lames et la nuit se referme sur le joueur. Anneau : couronne de flammes d’or, taillées comme des dents.',
+          fx: eclipse,
+        },
+        {
+          id: 'C',
+          name: 'C. Croûte de lave',
+          text: 'Le sol. Les dalles rougissent d’un coup, refroidissent une à une, les fissures restent en fusion et se rallument au retour. Anneau : une faille de lave qui crache.',
+          fx: lava,
+        },
+      ];
+
+      // ------------------------------------------------------------ dessin d'une image
+      function drawPanel(p, frame) {
+        const { ctx, canvas } = p;
+        const w = ui.wide ? 1520 : 1280;
+        const h = ui.wide ? 1520 : 720;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.imageSmoothingEnabled = false;
+        const t = (frame - LEAD) / FPS;
+        const px = playerX(frame, ui.walk);
+        const py = 0;
+        const ringX = playerX(LEAD + OUT * FPS, ui.walk);
+        const ringY = 0;
+        const midX = ui.wide ? ringX * 0.5 : px;
+        const cam = { left: Math.round(midX - w / 2), top: -h / 2 };
+        cam.right = cam.left + w;
+        cam.bottom = cam.top + h;
+        ctx.save();
+        ctx.translate(-cam.left, -cam.top);
+        p.floor ??= ctx.createPattern(floor, 'repeat');
+        ctx.fillStyle = p.floor;
+        ctx.fillRect(cam.left, cam.top, w, h);
+
+        const fx = p.v.fx;
+        const ringOn = t >= OUT && t < RING_END;
+        const start = performance.now();
+        if (fx.raw) fx.raw(ctx, cam, t, px, py, ringX, ringY);
+        else if (t >= 0) {
+          sizeBuffer(w, h);
+          buf.fill(0);
+          fx.ground(
+            cam,
+            t,
+            px,
+            py,
+            ringX,
+            ringY,
+            playerX(Math.min(frame, LEAD + (OUT + BACK) * FPS), ui.walk),
+          );
+          if (ringOn) fx.ringOnGround(ctx, cam, t, ringX, ringY);
+          sctx.putImageData(img, 0, 0);
+          ctx.drawImage(
+            small,
+            Math.floor(cam.left / PX) * PX,
+            Math.floor(cam.top / PX) * PX,
+            cols * PX,
+            rows * PX,
+          );
+          if (ringOn) fx.ringAbove?.(ctx, cam, t, ringX, ringY);
+        }
+        let ms = performance.now() - start;
+
+        const { n, kind, out } = tape();
+        for (let i = 0; i < n; i++) {
+          const o = (frame * n + i) * 3;
+          const state = out[o + 2];
+          if (!state) continue;
+          const T = TYPES[kind[i]];
+          const x = out[o];
+          const y = out[o + 1];
+          if (x < cam.left - 40 || x > cam.right + 40 || y < cam.top - 40 || y > cam.bottom + 60)
+            continue;
+          const img = frameAt(
+            sprites.animation(T.look.run),
+            frame / FPS + i * 0.137,
+            T.look.frameTime,
+          );
+          if (!img) continue;
+          sprites.draw(ctx, img, x, y + T.radius, T.look.scale, x > px);
+          if (state === 2) {
+            ctx.globalAlpha = 0.65;
+            sprites.draw(ctx, img, x, y + T.radius, T.look.scale, x > px, HIT_FLASH_TINT);
+            ctx.globalAlpha = 1;
+          }
+        }
+        const hero = CHARACTER_SPRITES.pyromancer;
+        const anim = sprites.animation(ui.walk && t > 0 ? hero.run : hero.idle);
+        const heroFrame = frameAt(anim, frame / FPS, hero.frameTime);
+        if (heroFrame) sprites.draw(ctx, heroFrame, px, py + 16, hero.scale, false);
+        const start2 = performance.now();
+        if (t >= 0) fx.above?.(ctx, cam, t, px, py);
+        ms += performance.now() - start2;
+        if (t >= 0 && t < RING_END) p.ms += (ms - p.ms) * 0.05;
+
+        if (ui.guide) {
+          ctx.lineWidth = 2;
+          const front = frontAt(t);
+          ctx.strokeStyle = '#00e5ff';
+          ctx.beginPath();
+          if (front !== null) ctx.arc(px, py, front, 0, TAU);
+          if (ringOn)
+            for (const r of [REACH - HALF, REACH + HALF]) {
+              ctx.moveTo(ringX + r, ringY);
+              ctx.arc(ringX, ringY, r, 0, TAU);
+            }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // ------------------------------------------------------------ commandes
+      const query = new URLSearchParams(location.search);
+      const ui = {
+        paused: query.has('image'),
+        slow: false,
+        walk: !query.has('immobile'),
+        wide: query.has('zone'),
+        guide: query.has('touche'),
+        many: true,
+      };
+      let clock = Number(query.get('image') ?? 0);
+      const grid = document.getElementById('grid');
+      const panels = VARIANTS.map((v) => {
+        const fig = document.createElement('figure');
+        fig.innerHTML = `<canvas></canvas><figcaption><b>${v.name}</b> <span></span><br>${v.text}</figcaption>`;
+        grid.append(fig);
+        const canvas = fig.querySelector('canvas');
+        const pick = () => {
+          grid.classList.toggle('solo');
+          for (const f of grid.children) f.classList.toggle('picked', f === fig);
+        };
+        canvas.addEventListener('click', pick);
+        if (query.get('seul') === v.id) pick();
+        return {
+          v,
+          fig,
+          canvas,
+          ctx: canvas.getContext('2d'),
+          cost: fig.querySelector('span'),
+          ms: 0,
+        };
+      });
+      const $ = (id) => document.getElementById(id);
+      $('seek').max = FRAMES - 1;
+      function phase(t) {
+        if (t < 0) return 'avant';
+        if (t <= OUT) return `aller, front à ${Math.round(frontAt(t))} px`;
+        if (t <= OUT + BACK) return `retour, front à ${Math.round(frontAt(t))} px`;
+        return t < RING_END ? 'anneau' : 'fini';
+      }
+      function sync() {
+        for (const [id, key] of [
+          ['pause', 'paused'],
+          ['slow', 'slow'],
+          ['walk', 'walk'],
+          ['wide', 'wide'],
+          ['guide', 'guide'],
+          ['many', 'many'],
+        ])
+          $(id).setAttribute('aria-pressed', String(ui[key]));
+      }
+      const toggle = (key) => {
+        ui[key] = !ui[key];
+        sync();
+      };
+      $('pause').onclick = () => toggle('paused');
+      $('slow').onclick = () => toggle('slow');
+      $('walk').onclick = () => toggle('walk');
+      $('wide').onclick = () => toggle('wide');
+      $('guide').onclick = () => toggle('guide');
+      $('many').onclick = () => toggle('many');
+      const stepBy = (d) => {
+        ui.paused = true;
+        clock = (Math.floor(clock) + d + FRAMES) % FRAMES;
+        sync();
+      };
+      $('prev').onclick = () => stepBy(-1);
+      $('next').onclick = () => stepBy(1);
+      $('seek').oninput = (e) => {
+        ui.paused = true;
+        clock = Number(e.target.value);
+        sync();
+      };
+      addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          toggle('paused');
+          e.preventDefault();
+        } else if (e.code === 'KeyS') toggle('slow');
+        else if (e.code === 'ArrowLeft' && e.target.id !== 'seek') stepBy(-1);
+        else if (e.code === 'ArrowRight' && e.target.id !== 'seek') stepBy(1);
+      });
+      sync();
+
+      let last = performance.now();
+      let ticks = 0;
+      function loop(now) {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        if (!ui.paused) clock = (clock + dt * FPS * (ui.slow ? 0.25 : 1)) % FRAMES;
+        const frame = Math.floor(clock);
+        for (const p of panels) if (p.fig.offsetParent) drawPanel(p, frame);
+        $('seek').value = frame;
+        const t = (frame - LEAD) / FPS;
+        $('clock').textContent =
+          `image ${frame} · ${t.toFixed(3).replace('.', ',')} s · ${phase(t)}`;
+        if (++ticks % 30 === 0)
+          for (const p of panels)
+            p.cost.textContent = `(dessin : ${p.ms.toFixed(1).replace('.', ',')} ms)`;
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+      // Pour vérifier la planche image par image depuis la console
+      window.__nova = {
+        go: (f) => {
+          ui.paused = true;
+          clock = f;
+          sync();
+        },
+        ui,
+        FRAMES,
+        LEAD,
+        panels,
+        drawPanel,
+      };
+    </script>
+  </body>
+</html>

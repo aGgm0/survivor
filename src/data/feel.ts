@@ -669,3 +669,42 @@ export const TORNADO_LOOK = {
   color: '#d8ecff',
   spin: 9,
 };
+
+/**
+ * Nova solaire (ulti du Pyromancien), choisie le 2026-12-23 sur `tools/vfx/solar-nova-preview.html` :
+ * l'Éclipse (nuit et soleil noir) avec les bords de feu de l'Éruption. Longueurs en px, durées en s.
+ * Le front lui-même (`frontWidth`, blanc) est toujours exactement là où l'onde touche.
+ */
+export const SOLAR_NOVA_LOOK = {
+  /** Taille d'un pixel de l'effet */
+  pixel: 4,
+  /** Du pied à la pointe d'une flamme */
+  flameColors: ['#fff8d8', '#ffd84a', '#ff8f1f', '#d93a16', '#7a1a12'],
+  /** Nuit derrière le front : opaque dans le soleil noir, le sol se voit encore ailleurs */
+  nightColor: '#0d0716',
+  nightAlpha: 0.62,
+  frontWidth: 6,
+  /** Langues de feu : longueur minimum, et en plus pour les plus grandes */
+  out: { base: 18, amp: 130 },
+  back: { base: 16, amp: 170 },
+  /** Départ : ce que gagnent les flammes et la couronne du soleil, perdu en `time` s */
+  burst: { start: 0.05, time: 0.3, base: 14, amp: 70, spike: 170 },
+  /**
+   * Soleil noir sous le joueur : `chargeRadius` → `radius` en `chargeTime` s, rebond de `bounce`,
+   * fermeture pendant les `closeTime` dernières s du retour ; bord blanc `rim`, flammes autour.
+   */
+  core: {
+    chargeRadius: 92,
+    chargeTime: 0.08,
+    radius: 44,
+    bounce: 18,
+    bounceTime: 0.12,
+    closeTime: 0.06,
+    rim: 6,
+    corona: 12,
+    spike: 60,
+  },
+  /** Couronne au bout de l'onde : flammes en part de l'épaisseur de la bande qui brûle */
+  ring: { base: 0.8, amp: 0.85, rise: 0.12, fade: 0.5 },
+  embers: { count: 70, trailOut: 90, trailBack: 200, lift: 34 },
+} as const;

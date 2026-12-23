@@ -47,6 +47,7 @@ import type { GemSystem } from '../../systems/GemSystem';
 import type { ParticleSystem } from '../../systems/ParticleSystem';
 import type { PickupSystem } from '../../systems/PickupSystem';
 import { behaviorOf } from '../../weapons/registry';
+import { prepareSolarNova } from '../../weapons/solarNova';
 import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
 import { drawEmberRing } from './embers';
 import type { Duel } from './Duel';
@@ -153,6 +154,7 @@ export class WorldRenderer {
     this.floorTiles = deps.sprites
       ? buildFloor(deps.sprites, new Rng(seed ^ FLOOR_SEED_SALT), deps.floor)
       : null;
+    prepareSolarNova();
     this.weaponContext = {
       alpha: 0,
       playerX: 0,

@@ -18,8 +18,9 @@ import { canFreeze, damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { applyPoison, applySlow } from '../systems/status';
 import { formatNumber } from '../ui/formatNumber';
+import { prepareSolarNova, solarFront, type SolarNovaFrame } from './solarNova';
 import { cooldownStat, FLOAT_EPSILON, scaledCooldown } from './shared';
-import type { WeaponBehavior, WeaponUpdateContext } from './WeaponBehavior';
+import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
 /** Opacité du disque de l'aura (le contour est plus marqué) */
 const AURA_FILL_ALPHA = 0.12;
@@ -339,6 +340,43 @@ function updateSunRings(
   }
 }
 
+/** Onde de la Nova solaire à dessiner : un seul objet, rempli à chaque rendu */
+const novaFrame: SolarNovaFrame = { playerX: 0, playerY: 0, age: 0, reach: 0, travel: 1, back: 1 };
+
+/** Remplit `novaFrame` ; null si l'arme n'a pas le visuel de la Nova solaire. */
+function solarNovaFrame(w: Weapon, rc: WeaponRenderContext): SolarNovaFrame | null {
+  const pulse = w.mutation?.pulse;
+  const sun = w.superMutation?.sunCore;
+  if (!pulse || sun?.look !== 'eclipse') return null;
+  novaFrame.playerX = rc.playerX;
+  novaFrame.playerY = rc.playerY;
+  novaFrame.age = rc.time - w.lastPulseAt;
+  novaFrame.reach = w.radius * pulse.reachMult;
+  novaFrame.travel = pulse.travel;
+  novaFrame.back = sunReturnTravel(w, pulse.travel, sun.returnTravel);
+  return novaFrame;
+}
+
+/** Nova solaire au sol : l'onde, puis les couronnes posées. false : dessin de secours. */
+function drawSolarNova(ctx: CanvasRenderingContext2D, w: Weapon, rc: WeaponRenderContext): boolean {
+  const frame = solarNovaFrame(w, rc);
+  const painter = frame && prepareSolarNova();
+  const sun = w.superMutation?.sunCore;
+  if (!painter || !sun) return false;
+  painter.begin(rc.playerX, rc.playerY);
+  const front = solarFront(frame);
+  if (front >= 0) painter.wave(frame, front);
+  for (let k = 0; k < MAX_SUN_RINGS; k++) {
+    const left = (w.sunRingUntil[k] ?? 0) - rc.time;
+    if (left <= 0) continue;
+    const x = w.sunRingX[k] ?? 0;
+    const y = w.sunRingY[k] ?? 0;
+    painter.ring(x, y, w.sunRingRadius[k] ?? 0, sun.ringWidth, sun.ringDuration - left, left);
+  }
+  painter.end(ctx);
+  return true;
+}
+
 export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
   init(weapon, def) {
     weapon.cooldown = def.cooldown;
@@ -402,6 +440,7 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
    * qui tourne et scintille (voir AURA_LOOKS). Rien n'est modifié ici : tout dépend du temps.
    */
   renderGround(ctx, w, _def, rc) {
+    if (drawSolarNova(ctx, w, rc)) return;
     const px = rc.playerX;
     const py = rc.playerY;
     const look = AURA_LOOKS[w.mutation?.id ?? w.def.id];
@@ -458,6 +497,14 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
         sincePulse <= pulse.travel ? 1 : 1 - (sincePulse - pulse.travel) / AURA_PULSE.fade;
       drawEmberRing(ctx, px, py, r, AURA_PULSE_RING, rc.time, opacity);
     }
+  },
+
+  /** Braises de la Nova solaire, par-dessus la horde ; les autres auras n'ont rien ici. */
+  renderAbove(ctx, w, _def, rc) {
+    const frame = solarNovaFrame(w, rc);
+    if (!frame) return;
+    const front = solarFront(frame);
+    if (front >= 0) prepareSolarNova()?.embers(ctx, frame, front);
   },
 
   cardStats(weapon) {

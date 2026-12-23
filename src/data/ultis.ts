@@ -140,6 +140,7 @@ export const ULTIS = {
           ringWidth: 40,
           ringDamageRatio: 0.15,
           ringInterval: 0.5,
+          look: 'eclipse',
         },
       },
     },
