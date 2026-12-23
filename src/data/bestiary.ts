@@ -1,6 +1,7 @@
 // Bestiaire (0.5, bloc D) : nom, groupe et comportement de chaque ennemi. Les chiffres sont lus
 // dans enemies.ts et stages.ts, jamais recopiés : ils suivent l'équilibrage tout seuls.
 
+import { PRINCE } from './abyss';
 import { ENEMY_TYPES, type EnemyType, type Resistances } from './enemies';
 import { QUEST } from './quest';
 import type { StageDef } from './stages';
@@ -189,6 +190,20 @@ export const BESTIARY: readonly BestiaryEntry[] = [
       { name: 'Écrasement', damage: `${T.eyeBoss.slam.damage}` },
     ],
   },
+  {
+    type: T.demonPrince,
+    name: 'Prince des démons',
+    group: 'boss',
+    text: 'Attend dans l’autre monde, au bout du rituel de la crypte (cran IV). Deux fois, l’île s’effondre et il gagne une attaque.',
+    attacks: [
+      { name: 'Griffes', damage: `${PRINCE.claws.damage}` },
+      { name: 'Orbes d’abîme', damage: `${PRINCE.orbs.shot.damage}` },
+      {
+        name: 'Failles',
+        damage: `${PRINCE.rifts.damage}, puis ${PRINCE.rifts.burnDamage} / ${comma(PRINCE.rifts.tick)} s`,
+      },
+    ],
+  },
 ];
 
 function comma(n: number): string {
@@ -207,6 +222,8 @@ export function arrivalOf(stage: StageDef, type: EnemyType): number | null {
   if (type === ENEMY_TYPES.champion && stage.duelAt !== undefined) times.push(stage.duelAt);
   // La Mimique non plus : elle attend dans la Tanière (cran IV)
   if (type === ENEMY_TYPES.mimic) times.push(QUEST.at);
+  // Le Prince des démons : après la victoire, au bout du rituel
+  if (type === ENEMY_TYPES.demonPrince) times.push(stage.duration);
   return times.length > 0 ? Math.min(...times) : null;
 }
 

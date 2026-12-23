@@ -888,6 +888,25 @@ export const ENEMY_TYPES = {
     phase2: { below: 0.5, rate: 0.7, chain: 4, fanCount: 9 },
     preview: true,
   },
+  /**
+   * Prince des démons, boss secret du cran IV (0.5.2) : dans l'autre monde. Ses attaques sont dans
+   * data/abyss.ts.
+   */
+  demonPrince: {
+    id: 'demonPrince',
+    boss: true,
+    big: true,
+    hp: 80000,
+    speed: 150,
+    contactDamage: 35,
+    xp: 0, // la récompense est l'or et l'apparence
+    radius: 52,
+    color: '#a01428',
+    knockbackImmune: true,
+    slowResist: 1,
+    resistances: { physical: 60, magical: 60 },
+    ownAbilities: true,
+  },
   /** Mobilier cassable (voir data/furniture.ts) : apparaît hors écran, ne bouge pas. */
   crate: {
     id: 'crate',

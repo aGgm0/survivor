@@ -544,6 +544,51 @@ export const RITUAL_LOOK = {
   flash: 1,
 } as const;
 
+/** L'autre monde : l'île qui s'effondre, les annonces du Prince des démons */
+export const ABYSS_LOOK = {
+  embers: 90,
+  /** s de chute de l'anneau perdu */
+  fall: 1.6,
+  lostColor: '#ff2a1c',
+  lostAlpha: 0.3,
+  /** ms par image pour peindre l'île pendant le rituel */
+  prepareBudget: 4,
+  edge: {
+    colors: ['#ffe0a0', '#ff6a2a', '#8a1a10'],
+    fillAlpha: 0,
+    emberSpacing: 10,
+    emberSize: 6,
+    emberInset: 6,
+    spin: 0.3,
+    sparksPerSecond: 0,
+    sparkColor: '#ff6a2a',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  },
+} as const satisfies { edge: AuraLook } & Record<string, unknown>;
+
+export const PRINCE_LOOK = {
+  danger: '#ff3a2c',
+  slash: '#ff9a80',
+  slashFor: 0.3,
+  flameStep: 44,
+  eclipseRadius: 60,
+  look: {
+    colors: ['#ffd0a0', '#ff3a4c', '#6a0a1a'],
+    fillAlpha: 0,
+    emberSpacing: 9,
+    emberSize: 4,
+    emberInset: 5,
+    spin: 1.2,
+    sparksPerSecond: 0,
+    sparkColor: '#ff6a2a',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  },
+} as const satisfies { look: AuraLook } & Record<string, unknown>;
+
 /** Bâtiments de la quête du cran IV */
 export const QUEST_LOOK = {
   /** Pixels du pack × 2, comme les persos et le sol */

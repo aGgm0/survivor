@@ -82,7 +82,8 @@ export class MovementSystem {
       e.gazeState !== 'none' ||
       e.slamState !== 'none' ||
       e.leapState === 'crouch' ||
-      e.breathState !== 'none'
+      e.breathState !== 'none' ||
+      e.held
     ) {
       this.nextVx[index] = 0;
       this.nextVy[index] = 0;

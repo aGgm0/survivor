@@ -101,7 +101,8 @@
     <div id="grid"></div>
     <script type="module">
       import { SpriteAtlas } from '/src/core/SpriteAtlas.ts';
-      import { buildAbyss, drawAbyss } from './abyss.mjs';
+      import { AbyssRenderer } from '/src/scenes/game/abyssRender.ts';
+      import { ABYSS } from '/src/data/abyss.ts';
       import { CryptRenderer } from '/src/scenes/game/cryptRender.ts';
       const DIR = '/assets/sprites/0x72/';
       const SCALE = 2;
@@ -226,7 +227,7 @@
         atlas.draw(cryptCtx, atlas.animation('wizzard_m_idle_anim')[0], seen.x, seen.y, 2, false);
       };
 
-      const abyss = buildAbyss();
+      const abyss = new AbyssRenderer();
       const abyssCanvas = document.getElementById('abyss');
       const abyssCtx = abyssCanvas.getContext('2d');
       let cam = { x: 0, y: 160 };
@@ -240,8 +241,26 @@
           phaseAt = performance.now() / 1000;
         };
       const drawWorld = (time) => {
-        const view = { w: 1280, h: 720, camX: cam.x, camY: cam.y };
-        drawAbyss(abyssCtx, abyss, view, phase, Math.min(1, (time - phaseAt) / 1.6), time);
+        const left = ABYSS.x + cam.x - 640;
+        const top = ABYSS.y + cam.y - 360;
+        const since = time - phaseAt;
+        const collapse = Math.min(1, since / ABYSS.collapse);
+        const from = ABYSS.radii[phase - 1] ?? ABYSS.radii[phase];
+        abyssCtx.save();
+        abyssCtx.translate(-left, -top);
+        abyss.render(
+          abyssCtx,
+          { left, top, right: left + 1280, bottom: top + 720 },
+          {
+            phase,
+            collapse,
+            radius: from + (ABYSS.radii[phase] - from) * collapse,
+            collapseAt: phaseAt,
+            time,
+          },
+          time,
+        );
+        abyssCtx.restore();
         const boss = atlas.animation('big_demon_idle_anim');
         const at = (x, y) => [640 - cam.x + x, 360 - cam.y + y];
         abyssCtx.fillStyle = 'rgba(0,0,0,.4)';

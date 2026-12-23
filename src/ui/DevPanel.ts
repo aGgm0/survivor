@@ -55,6 +55,8 @@ export type DevAction =
   | { readonly kind: 'chests' }
   /** 3 bougies et la clé, devant la crypte ; `eyeDead` : le rituel est prêt aussi */
   | { readonly kind: 'questKey'; readonly eyeDead: boolean }
+  /** L'autre monde, contre le Prince des démons */
+  | { readonly kind: 'abyss' }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
   | { readonly kind: 'rare'; readonly item: RareKind; readonly drop: boolean }
   | { readonly kind: 'close' };
@@ -205,6 +207,7 @@ export class DevPanel {
       this.button('Coffres scellés', { kind: 'chests' }),
       this.button('Clé de la crypte', { kind: 'questKey', eyeDead: false }),
       this.button('Rituel prêt', { kind: 'questKey', eyeDead: true }),
+      this.button('Prince des démons', { kind: 'abyss' }),
     );
 
     const rares = this.section('Objets rares');

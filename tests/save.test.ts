@@ -61,7 +61,8 @@ describe('sauvegarde de la 0.4.0', () => {
     // Bestiaire (v3) : tout ce qui arrive avant 23:36 est révélé, sauf le Champion
     expected.enemyKills = Object.fromEntries(
       ENEMY_TYPE_LIST.filter(
-        (t) => !t.prop && t.id !== 'champion' && !t.id.startsWith('mimic'),
+        (t) =>
+          !t.prop && t.id !== 'champion' && t.id !== 'demonPrince' && !t.id.startsWith('mimic'),
       ).map((t) => [t.id, 0]),
     );
     // Victoires par perso (0.5, bloc E) : retrouvées dans l'historique

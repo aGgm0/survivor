@@ -64,10 +64,13 @@ import { BossAbilitySystem } from '../systems/BossAbilitySystem';
 import { FuseSystem, blastHits } from '../systems/FuseSystem';
 import { EnemyShotSystem } from '../systems/EnemyShotSystem';
 import { FireAbilitySystem } from '../systems/FireAbilitySystem';
+import { PrinceAbilitySystem } from '../systems/PrinceAbilitySystem';
 import { DuelAbilitySystem } from '../systems/DuelAbilitySystem';
+import { ABYSS } from '../data/abyss';
 import { ARENA_POOL_SIZE, DUEL_ARENA, DUEL_REWARD } from '../data/duel';
 import { Quest, type ChallengeEvent } from './game/Quest';
 import { CHALLENGES, KEY_CHESTS, SHRINES } from '../data/quest';
+import { Abyss } from './game/Abyss';
 import { Duel, insideArena, keepInArena } from './game/Duel';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
@@ -234,6 +237,10 @@ export class GameScene implements Scene, Build {
   private duelRewardPick: { index: number; at: number } | null = null;
   /** Le Champion vient de tomber : écran de récompense à la fin de cette update */
   private championDown = false;
+  /** L'autre monde et les attaques du Prince des démons (cran IV) */
+  readonly abyss = new Abyss();
+  readonly prince = new PrinceAbilitySystem();
+  private princeDown = false;
   private readonly rng: Rng;
   private readonly spawner: SpawnSystem;
   private readonly collisions = new CollisionSystem(ENEMY_POOL_SIZE);
@@ -506,7 +513,7 @@ export class GameScene implements Scene, Build {
    * trouvent leurs cibles dans la grille, reconstruite avec cette réserve) : elle est gelée.
    */
   get enemies(): Pool<Enemy> {
-    return this.duel.inArena ? this.arenaEnemies : this.hordeEnemies;
+    return this.isAway ? this.arenaEnemies : this.hordeEnemies;
   }
 
   /**
@@ -514,7 +521,16 @@ export class GameScene implements Scene, Build {
    * dans l'arène. `elapsed` continue pendant le duel : les armes et les ennemis en ont besoin.
    */
   get stageTime(): number {
-    return this.elapsed - this.duel.time;
+    return this.elapsed - this.awayTime;
+  }
+
+  /** Dans l'arène du duel ou dans l'autre monde : dehors, tout est figé */
+  get isAway(): boolean {
+    return this.duel.inArena || this.abyss.inside;
+  }
+
+  private get awayTime(): number {
+    return this.duel.time + this.abyss.time;
   }
 
   /**
@@ -678,16 +694,18 @@ export class GameScene implements Scene, Build {
     }
 
     this.elapsed += dt;
-    if (this.duel.inArena) this.duel.time += dt; // dehors, le temps est figé
+    // dehors, le temps est figé
+    if (this.duel.inArena) this.duel.time += dt;
+    if (this.abyss.inside) this.abyss.time += dt;
     // Tremblement de l'écran (option) : purement visuel, il ne touche qu'au dessin.
     if (this.deps.settings.screenShake) this.camera.updateShake(dt, this.elapsed, SHAKE);
     else this.camera.resetShake();
     // Victoire (timer atteint, plus de boss) : tout se fige, écran de victoire. Jamais dans l'arène.
     const bossLeft = this.isBossAlive() || this.spawner.bossPending(this.stageTime);
-    if (!this.duel.inArena && this.flow.reachedVictory(this.stageTime, bossLeft)) {
+    if (!this.isAway && this.flow.reachedVictory(this.stageTime, bossLeft)) {
       // Victoire pile au timer : on affiche 10:00, pas l'arrondi du dernier pas fixe.
       if (this.stageTime - dt < this.flow.duration)
-        this.elapsed = this.flow.duration + this.duel.time;
+        this.elapsed = this.flow.duration + this.awayTime;
       this.setPaused(false);
       this.flow.end(true);
       return;
@@ -701,9 +719,11 @@ export class GameScene implements Scene, Build {
 
     // Le portail d'abord : si le joueur vient d'entrer, la horde ne doit plus bouger (sinon le
     // spawner la replacerait autour de lui, dans l'arène)
-    if (!this.duel.inArena) this.updatePortal();
+    if (!this.isAway) this.updatePortal();
     if (this.duel.inArena) {
       keepInArena(this.player, this.player.radius);
+    } else if (this.abyss.inside) {
+      this.abyss.keepIn(this.player, this.player.radius);
     } else {
       this.quest.keepOut(this.player, this.player.radius);
       if (input.wasPressed(CONTROLS.debugSpawn)) {
@@ -720,7 +740,7 @@ export class GameScene implements Scene, Build {
     // Musique du boss tant qu'un boss est en vie (le lecteur ne fait rien si elle joue déjà), et
     // dans l'arène. Parcourir le pool à chaque update est bon marché : ~900 cases, aucune allocation.
     this.deps.music?.play(
-      this.duel.inArena || this.isBossAlive() ? this.stage.music.boss : this.stage.music.run,
+      this.isAway || this.isBossAlive() ? this.stage.music.boss : this.stage.music.run,
     );
     const charges = this.bossAbilities.update(
       this.enemies,
@@ -753,6 +773,7 @@ export class GameScene implements Scene, Build {
     }
     this.updateFireAbilities();
     this.updateDuelAbilities();
+    if (this.abyss.inside) this.updatePrince(dt);
     this.enemyShots.updateCasters(this.enemies, this.elapsed, this.player);
     if (this.enemyShots.castWarnings > 0) this.feedback.castWarning(this.enemyShots.castWarner);
     this.collisions.rebuild(this.enemies);
@@ -762,6 +783,12 @@ export class GameScene implements Scene, Build {
       // Les lames du Champion s'arrêtent au mur
       for (const shot of this.enemyShots.shots.items) {
         if (shot.active && !insideArena(shot.x, shot.y)) this.enemyShots.shots.release(shot);
+      }
+    } else if (this.abyss.inside) {
+      for (const e of this.arenaEnemies.items) if (e.active) this.abyss.keepIn(e, e.type.radius);
+      for (const shot of this.enemyShots.shots.items) {
+        if (shot.active && !this.abyss.contains(shot.x, shot.y))
+          this.enemyShots.shots.release(shot);
       }
     }
     this.touchingCount = this.collisions.pushOutOfPlayer(this.enemies, this.player, this.touching);
@@ -825,6 +852,11 @@ export class GameScene implements Scene, Build {
     this.effects.update(dt);
     this.feedback.update(dt, this.weapons, this.player.x, this.player.y);
     this.particles.update(dt);
+    if (this.princeDown) {
+      this.princeDown = false;
+      this.princeDefeated();
+    }
+    if (this.abyss.isLeaving) this.leaveAbyss();
     if (this.championDown) {
       this.championDown = false;
       this.duelWon(); // les level up éventuels suivront, une fois la récompense choisie
@@ -1147,6 +1179,7 @@ export class GameScene implements Scene, Build {
     }
     // Champion tué : la récompense attend la fin de l'update (on est au milieu des armes)
     if (this.duel.inArena && e.type === ENEMY_TYPES.champion) this.championDown = true;
+    if (this.abyss.inside && e.type === ENEMY_TYPES.demonPrince) this.princeDown = true;
     if (e.type.boss) this.gold += FURNITURE.bossGold;
     if (e.type.elite) this.gold += BOSS_ABILITIES.eliteGold;
     // Objets lâchés en plus de la gemme : écartés de part et d'autre (sinon ils se superposent).
@@ -1488,8 +1521,60 @@ export class GameScene implements Scene, Build {
   private updateRitual(dt: number): void {
     if (this.flow.isEndless) this.quest.eyeDead = true;
     const event = this.quest.updateRitual(dt, this.player, this.elapsed);
-    // TODO(0.5.2, étape 4) : 'done' téléporte dans l'autre monde, contre le Prince des démons
     if (event) this.feedback.ritual(event);
+    if (event === 'done') this.enterAbyss();
+  }
+
+  /** Rituel accompli : l'autre monde, seul contre le Prince des démons. */
+  private enterAbyss(): void {
+    if (!this.abyss.enter(this.player)) return;
+    this.afterTeleport();
+    this.clearShots();
+    this.prince.start();
+    const { x, y, bossStart } = ABYSS;
+    this.arenaEnemies.acquire()?.spawn(ENEMY_TYPES.demonPrince, x + bossStart.x, y + bossStart.y);
+  }
+
+  private clearShots(): void {
+    for (const s of this.enemyShots.shots.items) if (s.active) this.enemyShots.shots.release(s);
+  }
+
+  /** Attaques du Prince des démons : dégâts au joueur et ressenti. */
+  private updatePrince(dt: number): void {
+    let boss: Enemy | null = null;
+    for (const e of this.arenaEnemies.items) {
+      if (e.active && e.type === ENEMY_TYPES.demonPrince) boss = e;
+    }
+    const { prince, player } = this;
+    prince.update(dt, this.elapsed, boss, player, this.abyss, this.enemyShots);
+    for (const event of prince.events) {
+      if (event === 'phase') this.clearShots(); // l'île tombe : on n'a que ça à regarder
+      this.feedback.prince(event, boss?.x ?? player.x, boss?.y ?? player.y);
+    }
+    const { physicalDamage, magicalDamage } = prince;
+    if (physicalDamage + magicalDamage <= 0 || this.god || player.isDead) return;
+    if (physicalDamage > 0) player.takeHit(physicalDamage, 'physical');
+    if (magicalDamage > 0) player.takeHit(magicalDamage, 'magical');
+    this.feedback.playerHit();
+  }
+
+  /** Boss secret tué : l'or, puis quelques secondes avant le retour devant le cercle rituel. */
+  private princeDefeated(): void {
+    this.clearShots();
+    this.abyss.win();
+    this.gold += ABYSS.gold;
+    this.quest.announce(
+      `Prince des démons vaincu · +${Math.floor(ABYSS.gold * this.goldMult)} or`,
+      this.elapsed,
+    );
+    this.feedback.princeDefeated(this.player.x, this.player.y);
+  }
+
+  private leaveAbyss(): void {
+    for (const e of this.arenaEnemies.items) if (e.active) this.arenaEnemies.release(e);
+    this.clearShots();
+    this.abyss.leave(this.player);
+    this.afterTeleport();
   }
 
   /** Portail du duel ouvert : le joueur entre en le touchant ; sinon il se referme. */
@@ -1792,12 +1877,12 @@ export class GameScene implements Scene, Build {
           return;
         break;
       case 'time':
-        this.elapsed = action.seconds + this.duel.time;
+        this.elapsed = action.seconds + this.awayTime;
         this.spawner.jumpTo(action.seconds);
         return;
       case 'endless':
         if (this.flow.isEndless) return;
-        this.elapsed = Math.max(this.stageTime, this.flow.duration) + this.duel.time;
+        this.elapsed = Math.max(this.stageTime, this.flow.duration) + this.awayTime;
         this.flow.startEndless();
         return;
       case 'spawn':
@@ -1846,6 +1931,10 @@ export class GameScene implements Scene, Build {
         return;
       case 'leaveArena':
         if (this.duel.inArena) this.leaveArena();
+        if (this.abyss.inside) this.leaveAbyss();
+        return;
+      case 'abyss':
+        if (!this.isAway) this.enterAbyss();
         return;
       case 'rare':
         if (!action.drop) {

@@ -55,7 +55,7 @@ export function breathHits(
 
 /** Bête de feu cabrée (bond, souffle) ou enragée : pose cabrée. */
 export function isRearing(e: Enemy): boolean {
-  return e.leapState !== 'none' || e.breathState !== 'none' || e.enraged;
+  return e.leapState !== 'none' || e.breathState !== 'none' || (e.enraged && !!e.type.breath);
 }
 
 /**

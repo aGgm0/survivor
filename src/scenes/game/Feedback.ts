@@ -2,6 +2,7 @@
 // touchés, nombres de dégâts. Écoute les événements de partie (RunEvents) ; ne change jamais une
 // règle. Tout son aléatoire est séparé de celui du jeu : il ne change pas le déroulement.
 
+import type { PrinceEvent } from '../../systems/PrinceAbilitySystem';
 import type { SoundPlayer } from '../../core/AudioEngine';
 import type { Camera } from '../../core/Camera';
 import { Rng } from '../../core/math';
@@ -270,6 +271,34 @@ export class Feedback implements RunEvents {
     if (event !== 'done') return;
     this.sound('duel-teleport');
     this.shake('bossKill');
+  }
+
+  /** Prince des démons : annonces, coups, effondrement de l'île */
+  prince(event: PrinceEvent, x: number, y: number): void {
+    if (event === 'claws') this.sound('champion-dash');
+    if (event === 'orbs') this.sound('gaze-aim');
+    if (event === 'ring') this.sound('blade-fan');
+    if (event === 'rifts') this.sound('eye-slam-warn');
+    if (event === 'eclipse') this.sound('duel-teleport');
+    if (event === 'slash') {
+      this.sound('blade-land');
+      this.shake('playerHit');
+    }
+    if (event === 'burst') {
+      this.sound('beast-land');
+      this.shake('mineBlast');
+    }
+    if (event !== 'phase') return;
+    this.sound('beast-roar');
+    this.sound('ogive-boom');
+    this.shake('bossKill');
+    this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ff4a3c', PARTICLES.levelUp.count, true);
+  }
+
+  princeDefeated(x: number, y: number): void {
+    this.sound('duel-victory');
+    this.shake('bossKill');
+    this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ffd54f', PARTICLES.levelUp.count, true);
   }
 
   duelTeleport(): void {

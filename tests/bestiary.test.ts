@@ -10,7 +10,7 @@ describe('bestiaire', () => {
     const shown = BESTIARY.flatMap((e) => (e.child ? [e.type.id, e.child.id] : [e.type.id]));
     const all = ENEMY_TYPE_LIST.filter((t) => !t.prop).map((t) => t.id);
     expect([...shown].sort()).toEqual([...all].sort());
-    expect(BESTIARY).toHaveLength(20);
+    expect(BESTIARY).toHaveLength(21);
   });
 
   it('le groupe suit les données, et chaque fiche a un sprite et une heure d’arrivée', () => {

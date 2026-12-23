@@ -59,7 +59,7 @@ export class CollisionSystem {
     for (let i = 0; i < items.length; i++) {
       const e = items[i];
       // En plein bond (Bête de feu), elle passe au-dessus du joueur
-      if (!e?.active || e.airborne) continue;
+      if (!e?.active || e.airborne || e.hidden) continue;
       const dx = e.x - player.x;
       const dy = e.y - player.y;
       const minDist = player.radius + e.type.radius;

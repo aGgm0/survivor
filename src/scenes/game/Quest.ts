@@ -231,6 +231,12 @@ export class Quest {
     return null;
   }
 
+  /** Message affiché quelques secondes en bas de l'écran */
+  announce(message: string, time: number): void {
+    this.message = message;
+    this.messageAt = time;
+  }
+
   private site(id: SiteId): Point {
     return this.sites.find((s) => s.id === id) ?? { x: 0, y: 0 };
   }

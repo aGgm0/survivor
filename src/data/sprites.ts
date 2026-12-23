@@ -70,14 +70,18 @@ export interface SpriteDef {
   readonly fallback?: SpriteDef;
   /** Pose enragée, à la place de `idle` / `run` pendant l'annonce et la charge (boss à l'œil) */
   readonly rage?: { readonly idle: string; readonly run: string };
+  /** Marche en dernière phase (Prince des démons), à la place de `idle` / `run` */
+  readonly lastPhase?: { readonly idle: string; readonly run: string };
 }
 
 /** Animations à jouer : la pose enragée pendant une charge (annonce comprise), sinon la normale. */
 export function poseOf(
   look: SpriteDef,
   charging: boolean,
+  enraged = false,
 ): { readonly idle: string; readonly run: string } {
-  return charging && look.rage ? look.rage : look;
+  if (charging && look.rage) return look.rage;
+  return enraged && look.lastPhase ? look.lastPhase : look;
 }
 
 export const PLAYER_SPRITE: SpriteDef = {
@@ -295,6 +299,17 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     frameTime: 0.14,
     rage: { idle: 'fire_beast_rage_idle_anim', run: 'fire_beast_rage_run_anim' },
     fallback: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 3, frameTime: 0.13 },
+  },
+  // Prince des démons (tools/sprites/demon-prince.mjs) : griffes levées puis abattues pendant ses
+  // attaques (image choisie par PrinceAbilitySystem), flammes en dernière phase.
+  demonPrince: {
+    idle: 'demon_prince_idle_anim',
+    run: 'demon_prince_run_anim',
+    scale: 3,
+    frameTime: 0.12,
+    rage: { idle: 'demon_prince_attack_idle_anim', run: 'demon_prince_attack_run_anim' },
+    lastPhase: { idle: 'demon_prince_rage_idle_anim', run: 'demon_prince_rage_run_anim' },
+    fallback: { idle: 'big_demon_idle_anim', run: 'big_demon_run_anim', scale: 5, frameTime: 0.12 },
   },
   // Champion du duel (tools/sprites/champion.mjs) : épée levée pendant l'annonce de ses attaques ;
   // le grand démon du pack en secours.

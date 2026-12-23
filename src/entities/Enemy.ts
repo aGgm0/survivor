@@ -172,8 +172,15 @@ export class Enemy implements Poolable {
    * projectiles le traversent. Kamikaze mèche allumée : il explose forcément.
    */
   get untouchable(): boolean {
-    return this.fuseAt > 0 || this.airborne;
+    return this.fuseAt > 0 || this.airborne || this.shielded || this.hidden;
   }
+
+  /** Prince des démons : immobile (il attaque), intouchable (changement de phase), disparu */
+  held = false;
+  shielded = false;
+  hidden = false;
+  /** Image imposée de sa pose d'attaque (-1 : l'animation tourne toute seule) */
+  attackFrame = -1;
 
   /**
    * Figé par le Sablier (ou embroché par la Baliste) : ne bouge pas, n'attaque pas, ne frappe
@@ -296,6 +303,10 @@ export class Enemy implements Poolable {
     this.homeX = x;
     this.homeY = y;
     this.fleeStart = 0;
+    this.held = false;
+    this.shielded = false;
+    this.hidden = false;
+    this.attackFrame = -1;
     this.summoned = false;
     this.chargeWindup = 0;
     this.dashSpeedMult = 0;

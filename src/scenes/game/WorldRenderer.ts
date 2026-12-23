@@ -7,7 +7,7 @@ import { clamp, lerp, Rng } from '../../core/math';
 import type { Pool } from '../../core/Pool';
 import { frameAt, type SpriteAtlas } from '../../core/SpriteAtlas';
 import { DAMAGE_TYPES, type DamageType } from '../../data/combat';
-import { ENEMY_TYPE_LIST } from '../../data/enemies';
+import { ENEMY_TYPES, ENEMY_TYPE_LIST } from '../../data/enemies';
 import {
   CHARGE_TELEGRAPH,
   FUSE_TELEGRAPH,
@@ -18,6 +18,7 @@ import {
   SUMMON_TELEGRAPH,
   TIME_STOP_LOOK,
   ROOT_LOOK,
+  ABYSS_LOOK,
 } from '../../data/feel';
 import {
   ENEMY_ANIM_OFFSET,
@@ -50,6 +51,9 @@ import { behaviorOf } from '../../weapons/registry';
 import { prepareSolarNova } from '../../weapons/solarNova';
 import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
 import { drawEmberRing } from './embers';
+import type { PrinceAbilitySystem } from '../../systems/PrinceAbilitySystem';
+import type { Abyss } from './Abyss';
+import { AbyssRenderer, renderPrinceAbove, renderPrinceGround } from './abyssRender';
 import type { Duel } from './Duel';
 import { renderArena, renderPortal } from './duelRender';
 import type { Quest } from './Quest';
@@ -120,6 +124,11 @@ export interface WorldView {
   readonly runTime: number;
   /** Donjon du duel (portail, arène) et temps de partie sans le duel (fermeture du portail) */
   readonly duel: Duel;
+  /** Autre monde du cran IV, et les attaques de son boss */
+  readonly abyss: Abyss;
+  readonly prince: PrinceAbilitySystem;
+  /** Dans l'arène ou l'autre monde : rien du donjon n'est dessiné */
+  readonly isAway: boolean;
   /** Crypte et sanctuaires (cran IV) */
   readonly quest: Quest;
   readonly stageTime: number;
@@ -156,6 +165,7 @@ export class WorldRenderer {
   /** Motif répété tiré de `floorTiles`, créé au premier rendu (il faut le contexte du canvas) */
   private floorPattern: CanvasPattern | null = null;
   private crypt: CryptRenderer | null = null;
+  private abyssWorld: AbyssRenderer | null = null;
   /** Contexte de dessin passé aux armes : un seul objet, mis à jour à chaque rendu */
   private readonly weaponContext: WeaponRenderContext;
 
@@ -189,15 +199,31 @@ export class WorldRenderer {
 
     this.world.camera.begin(ctx);
     this.renderGrid(ctx);
-    if (!this.world.duel.inArena) {
+    if (!this.world.isAway) {
       const { camera, quest, runTime } = this.world;
       const { sprites } = this.deps;
       // Peinte à son apparition seulement : la plupart des parties n'ont pas de crypte
       if (quest.isOpen && sprites) this.crypt ??= new CryptRenderer(sprites);
       renderBuildings(ctx, camera, quest, sprites, this.crypt, runTime);
+      // L'autre monde se peint pendant le rituel : pas d'à-coup à la téléportation
+      if (quest.ritualProgress > 0 && sprites) {
+        this.abyssWorld ??= new AbyssRenderer();
+        this.abyssWorld.prepare(ABYSS_LOOK.prepareBudget);
+      }
+    }
+    if (this.world.abyss.inside && this.deps.sprites) {
+      this.abyssWorld ??= new AbyssRenderer();
+      this.abyssWorld.render(ctx, this.world.camera, this.world.abyss, this.world.runTime);
     }
     if (this.world.duel.inArena) renderArena(ctx, this.world.camera, this.world.runTime);
-    renderPortal(ctx, this.world.camera, this.world.duel, this.world.stageTime, this.world.runTime);
+    if (!this.world.isAway)
+      renderPortal(
+        ctx,
+        this.world.camera,
+        this.world.duel,
+        this.world.stageTime,
+        this.world.runTime,
+      );
     // Les gemmes sont au sol : dessinées sous les ennemis.
     this.world.gems.render(ctx, alpha, this.world.camera, this.deps.fx);
     this.world.pickups.render(ctx, alpha, this.world.camera, this.deps.sprites, this.world.runTime);
@@ -213,13 +239,16 @@ export class WorldRenderer {
     );
     this.world.duelAbilities.render(ctx, this.world.camera, this.world.runTime);
     this.renderFuseTelegraphs(ctx, alpha);
+    const boss = this.princeAt(alpha);
+    if (boss) renderPrinceGround(ctx, this.world.prince, this.deps, boss, this.world.runTime);
     this.renderEnemies(ctx, alpha);
+    if (boss) renderPrinceAbove(ctx, this.world.prince, boss, this.world.runTime);
     this.renderCasts(ctx, alpha); // orbe au bout du bâton, par-dessus le Chaman
     this.renderGazes(ctx, alpha); // le regard part de l'œil : par-dessus le corps du boss
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
     this.renderEliteRings(ctx, alpha);
     this.renderEliteBars(ctx, alpha);
-    if (!this.world.duel.inArena) {
+    if (!this.world.isAway) {
       const { camera, quest, player, runTime } = this.world;
       renderCryptRoof(ctx, camera, quest, this.crypt, player, runTime);
     }
@@ -240,17 +269,28 @@ export class WorldRenderer {
     this.world.effects.render(ctx, this.world.camera);
     this.world.damageNumbers.render(ctx, alpha, this.world.camera);
     // Par-dessus tout : on doit les voir à travers la horde
-    if (!this.world.duel.inArena) {
+    if (!this.world.isAway) {
       const { camera, quest, stageTime, runTime } = this.world;
       renderQuestArrows(ctx, camera, quest, stageTime, runTime);
       renderQuestText(ctx, camera, quest, this.world.player, runTime);
-      renderRitualVeil(ctx, camera, quest, runTime);
     }
+    if (this.world.abyss.state === 'won')
+      renderQuestText(ctx, this.world.camera, quest, player, runTime);
+    renderRitualVeil(ctx, this.world.camera, quest, runTime); // le flash continue de l'autre côté
     if (this.deps.showHitboxes()) this.renderHitboxes(ctx, alpha);
     this.world.camera.end(ctx);
   }
 
-  /** Barre de PV au-dessus des mini-boss : on suit leur combat au milieu de la horde. */
+  /** Le Prince des démons là où il est dessiné, null hors de l'autre monde. */
+  private princeAt(alpha: number): { x: number; y: number; shielded: boolean } | null {
+    if (!this.world.abyss.inside) return null;
+    for (const e of this.world.enemies.items) {
+      if (e.active && e.type === ENEMY_TYPES.demonPrince)
+        return { x: e.renderX(alpha), y: e.renderY(alpha), shielded: e.shielded };
+    }
+    return null;
+  }
+
   /** Voile bleu de l'arrêt du temps, sur tout ce qui est déjà dessiné (pas sur le joueur). */
   private renderTimeStop(ctx: CanvasRenderingContext2D): void {
     const left = this.world.timeStopLeft;
@@ -263,6 +303,7 @@ export class WorldRenderer {
     ctx.restore();
   }
 
+  /** Barre de PV au-dessus des mini-boss : on suit leur combat au milieu de la horde. */
   private renderEliteBars(ctx: CanvasRenderingContext2D, alpha: number): void {
     const skin = this.deps.hpBars;
     const items = this.world.enemies.items;
@@ -679,7 +720,7 @@ export class WorldRenderer {
     const items = this.world.enemies.items;
     for (let i = 0; i < items.length; i++) {
       const e = items[i];
-      if (!e?.active || (type && e.type !== type)) continue;
+      if (!e?.active || e.hidden || (type && e.type !== type)) continue;
       if (this.deps.sprites && this.enemyLook(e.type.id, this.deps.sprites)) continue; // déjà dessiné en sprite
       if (e.flashUntil > this.world.runTime !== flashing) continue;
       const r = e.type.radius;
@@ -704,7 +745,7 @@ export class WorldRenderer {
     const items = this.world.enemies.items;
     for (let i = 0; i < items.length; i++) {
       const e = items[i];
-      if (!e?.active) continue;
+      if (!e?.active || e.hidden) continue;
       const look = this.enemyLook(e.type.id, sprites);
       if (!look) continue;
       const x = e.renderX(alpha);
@@ -718,16 +759,19 @@ export class WorldRenderer {
       // de feu cabrée ; Champion épée levée pendant ses annonces (éventail, pluie de lames)
       const pose = poseOf(
         look,
-        e.chargeState !== 'none' ||
+        e.held ||
+          e.chargeState !== 'none' ||
           e.slamState !== 'none' ||
           isRearing(e) ||
           e.castAt > 0 ||
           e.rainLeft > 0,
+        e.enraged,
       );
       const anim = sprites.animation(moving ? pose.run : pose.idle);
       // Décalage par ennemi : sinon toute la horde pose le pied au même moment.
       const animTime = frozen ? e.frozenAt : this.world.runTime;
-      const frame = frameAt(anim, animTime + e.id * ENEMY_ANIM_OFFSET, look.frameTime);
+      const frame =
+        anim?.[e.attackFrame] ?? frameAt(anim, animTime + e.id * ENEMY_ANIM_OFFSET, look.frameTime);
       if (!frame) continue;
       // Le sprite dépasse la hitbox vers le haut : marge de sa hauteur pour ne pas le couper au bord.
       if (!this.isOnScreen(x, y, r + frame.h * look.scale)) continue;
