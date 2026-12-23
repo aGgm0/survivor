@@ -16,6 +16,8 @@ export class UltiState {
   constructor(
     readonly def: UltiDef | null,
     fill: number = ULTI_GAUGE.startFill,
+    /** Vitesse de recharge (Ferveur, Boutique) : 1.1 = 10 % plus vite */
+    private readonly rate = 1,
   ) {
     this.fill = fill;
   }
@@ -43,7 +45,7 @@ export class UltiState {
       kills * ULTI_GAUGE.secondsPerKill,
       dt * ULTI_GAUGE.maxKillSecondsPerSecond,
     );
-    const fill = this.fill + (dt + fromKills) / ULTI_GAUGE.chargeTime;
+    const fill = this.fill + ((dt + fromKills) * this.rate) / ULTI_GAUGE.chargeTime;
     // Arrondi : 5 400 pas de 1/60 s n'additionnent pas pile 1 en virgule flottante
     this.fill = fill > 1 - 1e-9 ? 1 : fill;
   }

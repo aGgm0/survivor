@@ -62,6 +62,8 @@ describe('sauvegarde de la 0.4.0', () => {
     expected.enemyKills = Object.fromEntries(
       ENEMY_TYPE_LIST.filter((t) => !t.prop && t.id !== 'champion').map((t) => [t.id, 0]),
     );
+    // Victoires par perso (0.5, bloc E) : retrouvées dans l'historique
+    expected.characterVictories = { arcanist: 1 };
     expected.unlockedCharacters = ['arcanist', 'pyromancer', 'bladeMage', 'runist', 'berserker'];
     expected.unlockedWeapons = [
       'arcaneBolt',

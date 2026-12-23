@@ -86,6 +86,8 @@ export interface Profile {
   /** Parties terminées (mort ou victoire). Une partie quittée en cours ne compte pas. */
   runs: number;
   victories: number;
+  /** Victoires par perso (id), depuis la 0.5 ; un perso jamais gagnant est absent */
+  characterVictories: Record<string, number>;
   /** s : plus longue survie (sans fin compris : au-delà du dernier boss, c'est forcément du sans fin) */
   bestTime: number;
   /** s : temps survécu, toutes parties confondues */
@@ -116,6 +118,7 @@ export function emptyProfile(): Profile {
   return {
     runs: 0,
     victories: 0,
+    characterVictories: {},
     bestTime: 0,
     totalTime: 0,
     totalKills: 0,
@@ -136,7 +139,10 @@ export function emptyProfile(): Profile {
  */
 export function recordRun(profile: Profile, report: RunReport, now = Date.now()): Profile {
   profile.runs++;
-  if (report.victory) profile.victories++;
+  if (report.victory) {
+    profile.victories++;
+    addCharacterVictory(profile.characterVictories, report.character);
+  }
   profile.bestTime = Math.max(profile.bestTime, report.time);
   profile.totalTime += report.time;
   profile.totalKills += report.kills;
@@ -215,6 +221,11 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
   });
   profile.history.length = Math.min(profile.history.length, HISTORY_SIZE);
   return profile;
+}
+
+/** Compte une victoire pour un perso (rien s'il est inconnu : tests, bot). */
+export function addCharacterVictory(into: Record<string, number>, characterId: string): void {
+  if (characterId) into[characterId] = (into[characterId] ?? 0) + 1;
 }
 
 /** Ajoute une partie à une ligne de détail (variante ou enchantement). */

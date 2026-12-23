@@ -5,6 +5,7 @@ import { ENCHANTMENTS } from '../data/enchantments';
 import {
   HISTORY_SIZE,
   NO_MUTATION,
+  addCharacterVictory,
   emptyProfile,
   superKey,
   type EnchantStats,
@@ -186,6 +187,19 @@ export function parseProfile(
     for (const item of raw.history) {
       const entry = parseHistoryEntry(item);
       if (entry && profile.history.length < HISTORY_SIZE) profile.history.push(entry);
+    }
+  }
+  if (isRecord(raw.characterVictories)) {
+    for (const [id, wins] of Object.entries(raw.characterVictories)) {
+      const n = Math.floor(count(wins));
+      if (KNOWN_CHARACTER_IDS.has(id) && n > 0) profile.characterVictories[id] = n;
+    }
+  } else {
+    // Sauvegarde d'avant ce compteur : on retrouve au moins les victoires encore dans l'historique
+    for (const entry of profile.history) {
+      if (entry.victory && KNOWN_CHARACTER_IDS.has(entry.character)) {
+        addCharacterVictory(profile.characterVictories, entry.character);
+      }
     }
   }
   return profile;

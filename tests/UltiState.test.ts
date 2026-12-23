@@ -23,6 +23,12 @@ describe('UltiState (jauge de l’ulti)', () => {
     expect(many.fill).toBeCloseTo(2 / 90);
   });
 
+  it('Ferveur : 15 % plus vite, temps et kills compris', () => {
+    const u = new UltiState(RAGE, 0, 1.15);
+    u.charge(1, 3, 0);
+    expect(u.fill).toBeCloseTo((1.3 * 1.15) / 90);
+  });
+
   it('lancer vide la jauge, dure 8 s, et la jauge ne remonte pas pendant ce temps', () => {
     const u = new UltiState(RAGE, 1);
     expect(u.cast(10)).toBe(true);

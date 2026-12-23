@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_BASE } from '../src/data/player';
 import { emptyProfile } from '../src/data/profile';
 import { parseProfile, serializeProfile } from '../src/save/profileSave';
-import { SHOP_ITEMS, applyShopBonuses, buyShopItem, nextPrice } from '../src/data/shop';
+import { SHOP_ITEMS, applyShopBonuses, buyShopItem, nextPrice, shopTotal } from '../src/data/shop';
 
 describe('boutique — données', () => {
   it('rangs et effets validés (réduits)', () => {
@@ -58,25 +58,39 @@ describe('boutique — achat', () => {
 });
 
 describe('boutique — bonus de départ', () => {
-  it('appliqués aux stats de base, et renvoie le bonus d’XP', () => {
+  it('appliqués aux stats de base du joueur', () => {
     const target = {
       base: PLAYER_BASE,
       maxHp: PLAYER_BASE.maxHp,
       speed: PLAYER_BASE.speed,
       pickupRadius: PLAYER_BASE.pickupRadius,
       damageMult: 1,
+      regen: 0.1,
+      physicalResist: 20,
+      magicalResist: 0,
     };
-    const xp = applyShopBonuses(target, {
+    applyShopBonuses(target, {
       startVitality: 5,
       startPower: 2,
       startSwiftness: 3,
       startAttraction: 1,
-      wisdom: 4,
+      startRegen: 3,
+      startArmor: 2,
+      startWard: 1,
     });
     expect(target.maxHp).toBe(PLAYER_BASE.maxHp + 25);
     expect(target.damageMult).toBeCloseTo(1.06);
     expect(target.speed).toBeCloseTo(PLAYER_BASE.speed * 1.06);
     expect(target.pickupRadius).toBeCloseTo(PLAYER_BASE.pickupRadius * 1.1);
-    expect(xp).toBeCloseTo(1.12);
+    expect(target.regen).toBeCloseTo(0.4);
+    expect(target.physicalResist).toBe(30);
+    expect(target.magicalResist).toBe(5);
+  });
+
+  it('bonus de partie : total d’une stat, borné au rang max', () => {
+    expect(shopTotal({}, 'rerolls')).toBe(0);
+    expect(shopTotal({ startReroll: 99 }, 'rerolls')).toBe(2);
+    expect(shopTotal({ wisdom: 4 }, 'xpPct')).toBeCloseTo(0.12);
+    expect(shopTotal({ fervor: 3 }, 'ultiPct')).toBeCloseTo(0.15);
   });
 });

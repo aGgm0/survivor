@@ -956,6 +956,21 @@ describe('GameScene — bonus de boutique', () => {
     expect(scene.player.damageMult).toBeCloseTo(1.03);
   });
 
+  it('relances, défenses et or : appliqués à la partie', () => {
+    const ctx = makeDeps();
+    const scene = new GameScene(ctx.deps, 1, {
+      shopRanks: { startReroll: 2, startArmor: 3, startRegen: 1, fortune: 3 },
+    });
+    expect(scene.rerollsLeft).toBe(REROLLS_PER_RUN + 2);
+    expect(scene.player.physicalResist).toBe(15);
+    expect(scene.player.regen).toBeCloseTo(PLAYER_BASE.regen + 0.1);
+    // Fortune sur le total : 10 pièces à +15 % = 11,5 → 11 (et pas 10 fois 1 pièce arrondie)
+    scene.gold = 10;
+    expect(scene.goldEarned).toBe(11);
+    scene.gold = 20;
+    expect(scene.goldEarned).toBe(23);
+  });
+
   it('menu de test : baisser un passif garde les bonus de boutique', () => {
     const ctx = makeDeps();
     const scene = new GameScene(ctx.deps, 1, { shopRanks: { startVitality: 2 } });

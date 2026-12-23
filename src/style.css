@@ -734,6 +734,7 @@ body {
 
 .shop-buy {
   padding: 6px;
+  white-space: nowrap;
   font-size: 15px;
 }
 
@@ -2948,15 +2949,17 @@ body {
 
 /* Une ligne par bonus : icône dans sa case, nom et effet, crans des rangs, prix */
 .shop-list {
-  width: 900px;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  width: 1160px;
 }
 
 /* Sans cadre sombre par ligne (comme le Profil) : 5 lignes de 96 px dépassaient des 720 px */
 .shop-row {
-  grid-template-columns: 52px 1fr 110px 150px;
-  gap: 16px;
-  padding: 6px 12px;
+  grid-template-columns: 52px 1fr 140px;
+  gap: 14px;
+  padding: 2px 12px; /* 6 lignes de bonus doivent tenir sous le titre */
   border: none;
   border-image: none;
   border-left: 4px solid var(--ui-tan);
@@ -2981,6 +2984,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.shop-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .shop-pips {

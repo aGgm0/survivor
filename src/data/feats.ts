@@ -1,0 +1,69 @@
+// Exploits (0.5, bloc E) : l'or achète de la puissance (Boutique), les exploits débloquent des
+// règles de partie. Rien n'est sauvegardé en plus : chaque condition se lit dans les statistiques
+// du profil, donc un exploit déjà fait avant cette version compte.
+
+import { superKey, type Profile } from './profile';
+import { WEAPON_LIST } from './weapons';
+
+export type RuleId = 'banish' | 'bonusReroll' | 'fourthCard';
+
+export interface FeatProgress {
+  readonly done: number;
+  readonly goal: number;
+}
+
+export interface RuleDef {
+  readonly id: RuleId;
+  readonly name: string;
+  /** Ce que la règle change en partie */
+  readonly description: string;
+  /** Ce qu'il faut faire pour la débloquer */
+  readonly condition: string;
+  readonly progress: (profile: Readonly<Profile>) => FeatProgress;
+}
+
+/** Persos différents avec lesquels il faut gagner pour la 4e carte */
+const FOURTH_CARD_CHARACTERS = 3;
+
+/** Duel gagné : le Champion compté comme tué (0.5), ou une super mutation déjà portée (0.4) */
+function hasWonDuel(profile: Readonly<Profile>): boolean {
+  if ((profile.enemyKills.champion ?? 0) > 0) return true;
+  return WEAPON_LIST.some((w) =>
+    (w.mutations ?? []).some(
+      (m) => (profile.weapons[w.id]?.variants[superKey(m.id)]?.runs ?? 0) > 0,
+    ),
+  );
+}
+
+export const RULES: readonly RuleDef[] = [
+  {
+    id: 'banish',
+    name: 'Bannir',
+    description: '2 fois par partie, retire une carte du tirage jusqu’à la fin',
+    condition: 'Tuer la Bête de feu',
+    // Un compte de 0 = seulement croisée (sauvegarde d'avant la 0.5) : elle reste à tuer
+    progress: (p) => ({ done: Math.min(1, p.enemyKills.fireBeast ?? 0), goal: 1 }),
+  },
+  {
+    id: 'bonusReroll',
+    name: 'Relance bonus',
+    description: '+1 relance par partie',
+    condition: 'Gagner un duel',
+    progress: (p) => ({ done: hasWonDuel(p) ? 1 : 0, goal: 1 }),
+  },
+  {
+    id: 'fourthCard',
+    name: '4e carte',
+    description: '4 choix au level up au lieu de 3',
+    condition: `Gagner avec ${FOURTH_CARD_CHARACTERS} persos différents`,
+    progress: (p) => ({
+      done: Math.min(FOURTH_CARD_CHARACTERS, Object.keys(p.characterVictories).length),
+      goal: FOURTH_CARD_CHARACTERS,
+    }),
+  },
+];
+
+export function isRuleUnlocked(rule: RuleDef, profile: Readonly<Profile>): boolean {
+  const { done, goal } = rule.progress(profile);
+  return done >= goal;
+}

@@ -260,6 +260,11 @@ Les ennemis spawn **hors écran**, en cercle autour du joueur. Un ennemi resté 
 | Célérité de départ | +2 % vitesse | 3 | 60 → 180 |
 | Attraction de départ | +10 % aimant | 3 | 40 → 120 |
 | Sagesse | +3 % d'XP gagnée | 5 | 100 → 500 |
+| Relances de départ | +1 relance | 2 | 200 → 400 |
+| Régénération de départ | +0,1 PV/s | 3 | 80 → 240 |
+| Armure / Résistance de départ | +5 armure / +5 résistance magique | 3 chacune | 80 → 240 |
+| Ferveur | ulti rechargé 5 % plus vite | 3 | 120 → 360 |
+| Fortune | +5 % d'or gagné (calculé sur le total de la partie) | 3 | 100 → 300 |
 
 <!-- TODO: monnaie gagnée par run → upgrades permanentes en menu ? déblocage de persos/armes ? -->
 
@@ -709,12 +714,19 @@ But : passer de 10 à **20 min** sans temps mort (30 min jusqu'au 2026-12-01 : l
 - [x] Étape 4 (2026-12-23) : onglet Armes (`ui/BestiaryWeapons.ts`) : 8 armes en grille ; dans la fiche, une case par variante (arme, 2 mutations, 2 super mutations), chacune révélée une fois jouée dans une partie terminée (« x / 40 découvertes » : toutes les variantes comptent). Stats calculées par l'arme elle-même, sans passifs ni bonus de perso, aux niveaux 1 et 5, ou 6 et 8 une fois mutée (`systems/weaponSheet.ts`), recul et pénétration compris ; comportements et exceptions dans `data/weaponNotes.ts`. Limite : une mutation jouée seulement avant la 0.3.7 reste cachée (pas enregistrée à l'époque)
 - [x] Étape 5 (2026-12-23) : onglet Passifs (`ui/BestiaryPassives.ts`) : 10 passifs toujours visibles (leurs cartes les montrent dès les premiers level up), bonus total aux niveaux 1, 5 et 8 (Duplicateur : 1 et 4), exceptions dans `data/passiveNotes.ts` ; dessous, l'enchantement du passif, révélé une fois porté dans une partie terminée (« x / 10 enchantements découverts »). Rien de nouveau dans la sauvegarde (`systems/passiveSheet.ts`). **Le bloc D est fini**
 
-**Bloc E — ~30 déblocages** (peut sortir à part en 0.5.x) : écran « Déblocages » du Profil, chaque déblocage avec sa condition ; tableau détaillé à valider au début du bloc
-- [ ] ~~7 persos~~ (s'achètent à l'or depuis le bloc B) · 8 apparences (gagner avec le perso, variantes du pack 0x72) · 6 lignes de Boutique (relance de départ, régénération, résistances, recharge de l'ulti…) · 4 crans de difficulté (« Malédiction ») · 3 règles (Bannir, +1 relance, 4e carte au level up) · 2 à décider
+**Bloc E — Déblocages** (fiche validée le 2026-12-23, « ok reco ») : l'or achète de la **puissance**, les **exploits** débloquent des règles, de la difficulté et du style. 21 nouveaux + les 11 persos et armes à l'or. Boutique, règles et écran en 0.5.0 ; malédictions et apparences en 0.5.1
+- [x] Étape 1 (2026-12-23) : victoires par perso (`Profile.characterVictories` ; sauvegarde d'avant : celles de l'historique) et conditions des règles (`data/feats.ts`, lues dans les statistiques du profil, rien de plus à sauvegarder : un exploit déjà fait compte, un duel gagné en 0.4 aussi)
+- [x] Étape 2 (2026-12-23) : 6 nouveaux bonus de Boutique (§ 5.9), 3 360 or en tout ; `shopTotal(rangs, stat)` pour ceux qui touchent la partie (XP, or, relances, ulti) ; onglet Bonus sur 2 colonnes
+- [ ] Étape 3 : règles **Bannir** (tuer la Bête de feu : 2 fois par partie, retire une carte du tirage), **Relance bonus** (gagner un duel : +1 relance), **4e carte** (gagner avec 3 persos différents : 4 choix au level up, désactivable)
+- [ ] Étape 4 : onglet « Déblocages » du Profil (condition et avancement), nouveautés annoncées sur l'écran de fin
 
 **Sortie**
 - [ ] Version 0.5.0 (`package.json`, `CHANGELOG.md`), zip testé sur itch, tag `v0.5.0`
 - **Finie quand :** une sauvegarde 0.4 se charge sans perte ; chaque perso a une raison d'être joué.
+
+### 0.5.1 — Malédictions et apparences `[petite]`
+- [ ] **Malédictions** (fiche du bloc E), 4 crans choisis avant la partie, effets cumulés : I PV des ennemis +20 %, or +15 % (gagner une partie, les victoires passées comptent) ; II dégâts +25 %, or +30 % (gagner au cran I) ; III vitesse +10 %, or +50 % (gagner au cran II) ; IV PV des boss +50 %, or +75 % (gagner au cran III)
+- [ ] **8 apparences**, une par perso (gagner une partie avec lui, visuel seulement) : **recoloration ou sprite amélioré du perso lui-même**, à comparer sur une planche. Les 5 héros du pack pas encore utilisés (`knight_f`, `dwarf_f`, `doc`, `pumpkin_dude`, `angel`) sont **gardés pour la suite** (choix de l'utilisateur)
 
 ### 0.6 — Fin de l'arsenal `[moyenne]`
 - [ ] **Piste : mutation personnalisée** (idée de l'utilisateur, à concevoir ; reportée de la 0.4) : après la mutation (niv 6), les niveaux 7 et 8 deviennent des choix, et le dernier donne une **mutation améliorée** qui dépend de ces choix <!-- TODO: forme des choix, nombre de versions finales, et si on garde aussi les enchantements ; les super mutations du donjon remplissent déjà ce rôle : à garder seulement si ça apporte autre chose -->
@@ -1107,6 +1119,7 @@ Format : date — décision — raison.
 | 2026-12-10 | Ultis : une arme temporaire faite d'une arme existante (et de sa mutation ou super mutation) plutôt qu'un code à part par ulti ; dégâts × PV de la vague au lancement, boss ×0,25 ; jauge en 90 s accélérée par les kills, à moitié pleine au départ | « ok reco » sur la fiche. L'arme temporaire réutilise comportement, dessin et sons déjà testés (7 ultis sans nouveau système). × PV de la vague : un ulti reste utile toute la partie sans dépendre du build. Le bot lance l'ulti dès qu'il est prêt, sinon `npm run sim` mesurerait un jeu sans ulti |
 | 2026-12-23 | Nova solaire : visuel à elle (Éclipse + bords de feu de l'Éruption), peint case par case dans une image de 4 px par pixel, plutôt que la Flame Nova agrandie | Choix de l'utilisateur sur la planche. La Flame Nova avait des pixels de 12 × 16 px et ne suivait pas le cercle touché. Une petite image agrandie donne des pixels nets à toutes les portées (bonus de zone, Taille), pour un coût fixe : celui de l'écran, pas du rayon |
 | 2026-12-23 | Bestiaire : écran à part au menu principal, mise en page A ; fiche révélée par un kill dans une partie terminée ; sauvegarde v3 qui révèle les ennemis arrivés avant le meilleur temps | « ok reco » + « La A ». Grille + fiche : toute la collection visible, et la même mise en page servira aux armes. Kills jamais comptés par type avant : partir de zéro aurait caché des ennemis déjà connus |
+| 2026-12-23 | Déblocages : l'or donne de la puissance (6 bonus de Boutique en plus), les exploits donnent des règles, des malédictions et des apparences ; apparences = recoloration ou sprite amélioré du perso, les 5 héros inutilisés du pack gardés pour la suite ; malédictions et apparences en 0.5.1 | « ok reco » + choix de l'utilisateur pour les apparences. Conditions lues dans les statistiques déjà sauvegardées : rien à migrer, et les exploits passés comptent |
 | 2026-12-06 | Calendrier des ennemis refait : un nouveau à la fois dès 2:00 (tank à 4:00, Blindé et Chargeur à 10:00), Chamans et Kamikazes par fenêtres d'une minute, rushs réduits ; revient sur « les 10 premières minutes ne changent pas » | « ok reco » + demandes de l'utilisateur. 0-10 min n'avait que 3 ennemis, puis tout arrivait entre 10:00 et 15:00. Fenêtres plutôt que présence continue : un tireur ou une bombe en permanence devient pénible (« relou »), par moments c'est un temps fort. Ennemis tanky plus tard : avant 4:00, on a souvent une seule arme |
 | 2026-12-04 | Œil renforcé : 45 000 PV, vitesse 130, 60 / 60, coups à 30, charge et regard plus fréquents, 3 rayons en éventail sous 50 % ; pas d'invocation | « ok reco » sans l'invocation (choix de l'utilisateur : une attaque au corps à corps à la place). En boss de fin, il tombait trop vite face à un build complet avec super mutation. La rage change sa façon de se battre au lieu de seulement le rendre plus résistant |
 | 2026-12-04 | Écrasement de l'Œil : cercle de 160 px annoncé 0,6 s autour de lui quand le joueur est à moins de 140 px, 35 dégâts ; en rage, un 2e de 220 px | « ok reco ». Le regard et la charge visent de loin : rester collé à lui (Épée, Aura, Orbes) n'était jamais puni. Cercle centré sur lui (pas sur le joueur) : on sait où aller, on s'éloigne. Le 2e coup plus large de la rage oblige à vraiment fuir, pas juste à faire un pas |

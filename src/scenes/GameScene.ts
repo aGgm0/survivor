@@ -51,7 +51,7 @@ import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
-import { applyShopBonuses } from '../data/shop';
+import { applyShopBonuses, shopTotal } from '../data/shop';
 import type { PlayerBaseStats } from '../data/player';
 import { applyCharacterStats } from '../systems/playerStats';
 import { PickupSystem } from '../systems/PickupSystem';
@@ -238,6 +238,8 @@ export class GameScene implements Scene, Build {
   /** Rangs de boutique de cette partie, et le bonus d'XP qu'ils donnent (Sagesse) */
   private readonly shopRanks: Readonly<Record<string, number>>;
   private readonly xpGainMult: number;
+  /** Fortune : l'or gagné est multiplié une seule fois, au moment de l'afficher ou de l'inscrire */
+  private readonly goldMult: number;
   private readonly bossAbilities = new BossAbilitySystem();
   private readonly fuses = new FuseSystem(ENEMY_POOL_SIZE);
   /** Sorts des Chamans et projectiles ennemis (lus par le rendu) */
@@ -250,7 +252,7 @@ export class GameScene implements Scene, Build {
   readonly duelAbilities = new DuelAbilitySystem();
   /** Pièces d'or et nourriture lâchées par le mobilier */
   readonly pickups = new PickupSystem();
-  /** Or gagné pendant cette partie (ajouté au total du profil à la fin) */
+  /** Or gagné pendant cette partie, sans le bonus de Fortune (voir `goldEarned`) */
   gold = 0;
   readonly effects: EffectsSystem;
   readonly progression = new XpSystem();
@@ -263,7 +265,7 @@ export class GameScene implements Scene, Build {
   /** Choix affichés à l'écran ; null = pas de level up en cours */
   private choices: UpgradeChoice[] | null = null;
   /** Relances de cartes restantes pour cette partie (une scène neuve à chaque partie) */
-  rerollsLeft: number = REROLLS_PER_RUN;
+  rerollsLeft: number;
   /** Augmente à chaque upgrade choisi : le HUD ne redessine l'inventaire que quand il change. */
   private buildVersion = 0;
   private paused = false;
@@ -343,12 +345,19 @@ export class GameScene implements Scene, Build {
     if (options.sprite) this.player.sprite = options.sprite;
     this.characterId = options.characterId ?? '';
     this.lockedWeapons = options.lockedWeapons ?? new Set();
-    this.ulti = new UltiState(options.ulti ?? null);
+    this.shopRanks = options.shopRanks ?? {};
+    this.ulti = new UltiState(
+      options.ulti ?? null,
+      undefined,
+      1 + shopTotal(this.shopRanks, 'ultiPct'),
+    );
     this.autoUlti = options.autoUlti ?? false;
     // Stats de base du perso, puis bonus de boutique par-dessus (sans emplacement de passif).
     if (options.baseStats) applyCharacterStats(this.player, options.baseStats);
-    this.shopRanks = options.shopRanks ?? {};
-    this.xpGainMult = applyShopBonuses(this.player, this.shopRanks);
+    applyShopBonuses(this.player, this.shopRanks);
+    this.xpGainMult = 1 + shopTotal(this.shopRanks, 'xpPct');
+    this.goldMult = 1 + shopTotal(this.shopRanks, 'goldPct');
+    this.rerollsLeft = REROLLS_PER_RUN + shopTotal(this.shopRanks, 'rerolls');
     this.player.hp = this.player.maxHp;
     // L'arme de départ dépend du perso choisi (Trait arcanique par défaut).
     this.weapons = [new Weapon(options.startWeapon ?? WEAPONS.arcaneBolt)];
@@ -455,6 +464,14 @@ export class GameScene implements Scene, Build {
    */
   get stageTime(): number {
     return this.elapsed - this.duel.time;
+  }
+
+  /**
+   * Or de la partie, Fortune comprise, arrondi en dessous (HUD, bilan, profil). Calculé sur le
+   * total : +5 % sur chaque pièce d'une unité serait perdu à l'arrondi.
+   */
+  get goldEarned(): number {
+    return Math.floor(this.gold * this.goldMult + 1e-9);
   }
 
   /** Vrai pendant l'écran de choix d'upgrade (le jeu est figé). */
@@ -1433,7 +1450,7 @@ export class GameScene implements Scene, Build {
       time: this.stageTime,
       kills: this.killCount,
       enemyKills: Object.fromEntries(this.killsByType),
-      gold: this.gold,
+      gold: this.goldEarned,
       level: this.progression.level,
       character: this.characterId,
       maxedAt: this.maxedAt,
@@ -1475,7 +1492,7 @@ export class GameScene implements Scene, Build {
     this.deps.hud.setProgress(this.progression.level, this.progression.progress);
     this.deps.hud.setHp(this.player.hp, this.player.maxHp);
     this.deps.hud.setKills(this.killCount);
-    this.deps.hud.setGold(this.gold);
+    this.deps.hud.setGold(this.goldEarned);
     this.deps.hud.setInventory(this.buildVersion, this.weapons, this.passiveLevels);
     this.deps.ultiButton?.set(
       this.ulti.def,

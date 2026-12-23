@@ -58,6 +58,12 @@ export const ICON_GROUPS = {
     startSwiftness: 667, // botte ailée (Célérité)
     startAttraction: 118, // aimant (Attraction)
     wisdom: 101, // livre bleu fermé (la Hâte a le grimoire rouge ouvert)
+    startReroll: 668, // trèfle : la chance
+    startRegen: 1042, // cœur doré (le rouge est la Vitalité)
+    startArmor: 597, // bouclier gris (comme l'armure des ennemis)
+    startWard: 598, // bouclier bleu (comme leur résistance magique)
+    fervor: 993, // flamme
+    fortune: 131, // pièce d'or
   },
   // Ultis (0.5, 2026-12-10, reco sur tools/ui/ulti-icons-preview.html) : « ulti-<id> » (data/ultis.ts)
   Ultis: {

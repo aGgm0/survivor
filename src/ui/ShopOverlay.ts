@@ -23,8 +23,8 @@ const FAMILY_NAMES: Readonly<Record<WeaponFamily, string>> = {
 };
 
 /**
- * Boutique : une ligne par bonus (icône, nom, effet, crans des rangs achetés, prix du rang
- * suivant). L'icône est celle du passif correspondant (pack Raven, copiée sous l'id du bonus).
+ * Boutique : une case par bonus, sur 2 colonnes (icône, nom, effet, crans des rangs achetés, prix
+ * du rang suivant). L'icône est celle du passif correspondant (pack Raven, copiée sous l'id du bonus).
  * Comme les autres menus, le clic est seulement mémorisé ; la scène achète et sauvegarde.
  */
 export class ShopOverlay {
@@ -95,7 +95,7 @@ export class ShopOverlay {
     if (this.hintEl) {
       this.hintEl.textContent =
         this.tab === 'bonus'
-          ? 'Bonus permanents, appliqués au début de chaque partie'
+          ? 'Bonus permanents, à chaque rang acheté'
           : 'Une arme débloquée peut sortir au level up';
     }
     this.refreshWeapons(profile);
@@ -117,8 +117,7 @@ export class ShopOverlay {
         name.textContent = item.name;
         const effect = document.createElement('span');
         effect.className = 'shop-effect';
-        const total = rank > 0 ? ` · ${rank} / ${item.prices.length} achetés` : '';
-        effect.textContent = `${item.description} par rang${total}`;
+        effect.textContent = item.description;
         // Crans : un par rang, pleins pour ceux achetés.
         const pips = document.createElement('span');
         pips.className = 'choice-pips shop-pips';
@@ -127,7 +126,10 @@ export class ShopOverlay {
           pip.className = i < rank ? 'pip pip-on' : 'pip';
           pips.append(pip);
         }
-        body.append(name, effect);
+        const line = document.createElement('span');
+        line.className = 'shop-line';
+        line.append(effect, pips);
+        body.append(name, line);
 
         const button = document.createElement('button');
         button.type = 'button';
@@ -140,7 +142,7 @@ export class ShopOverlay {
           button.disabled = profile.gold < price;
           button.addEventListener('click', () => (this.action = { kind: 'buy', id: item.id }));
         }
-        row.append(icon, body, pips, button);
+        row.append(icon, body, button);
         return row;
       }),
     );
