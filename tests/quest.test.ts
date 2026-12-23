@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeCanvasContext } from '../sim/fakeCanvas';
 import { makeHeadlessDeps } from '../sim/headlessDeps';
 import { Rng } from '../src/core/math';
-import { CHALLENGES, QUEST, SHRINES, SITES } from '../src/data/quest';
+import { CHALLENGES, KEY_CHESTS, QUEST, SHRINES, SITES } from '../src/data/quest';
 import { roofOpacity } from '../src/scenes/game/cryptRender';
 import { Quest } from '../src/scenes/game/Quest';
 import { GameScene } from '../src/scenes/GameScene';
@@ -196,6 +196,55 @@ describe('défis', () => {
     if (!last) throw new Error();
     expect(late.updateChallenges(DT, at(last), 0)).toBeNull(); // pas la suivante
     expect(late.updateChallenges(CHALLENGES.slabs.time, at(last), 0)).toBe('failed');
+  });
+
+  it('coffres scellés : après les 3 défis, un seul a la clé, les autres mordent', () => {
+    const keys = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const q = open(seed);
+      const crypt = q.crypt;
+      if (!crypt) throw new Error();
+      expect(q.chests).toHaveLength(KEY_CHESTS.count);
+      const first = q.chests[0];
+      if (!first) throw new Error();
+      expect(q.openChest(first, 0)).toBeNull(); // pas encore là
+      for (const id of SHRINES) q.done.add(id);
+      let opened = 0;
+      for (const chest of q.chests) {
+        expect(Math.hypot(chest.x - crypt.x, chest.y - crypt.y)).toBeCloseTo(KEY_CHESTS.distance);
+        const found = q.openChest(chest, 5);
+        if (found === 'key') {
+          keys.add(opened);
+          break;
+        }
+        expect(found).toBe(chest);
+        expect(q.openChest(chest, 5)).toBeNull(); // une seule fois
+        opened++;
+      }
+      expect(q.hasKey).toBe(true);
+      expect(q.chestsOut).toBe(false);
+      expect(q.keyHolder).toBe(q.chests[opened]);
+    }
+    expect(keys.size).toBe(KEY_CHESTS.count); // jamais toujours le même
+  });
+
+  it('un faux coffre lâche une Mimique qui attaque', () => {
+    const scene = new GameScene(makeHeadlessDeps().deps, 7, {});
+    scene.enter();
+    scene.applyDevAction({ kind: 'chests' });
+    const { quest, player } = scene;
+    let traps = 0;
+    for (const chest of quest.chests) {
+      if (quest.hasKey) break;
+      player.x = chest.x;
+      player.y = chest.y;
+      scene.update(DT);
+      if (!quest.hasKey) traps++;
+      const biters = scene.enemies.items.filter((e) => e.active && e.type.id === 'mimicBiter');
+      expect(biters).toHaveLength(traps);
+      expect(() => scene.render(fakeCanvasContext(), 1)).not.toThrow();
+    }
+    expect(quest.hasKey).toBe(true);
   });
 
   it('Mimique : elle fuit, on la rattrape ; ratée, elle rentre ; tuée, une bougie', () => {

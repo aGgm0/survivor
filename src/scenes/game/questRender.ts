@@ -5,12 +5,13 @@ import { QUEST_LOOK, RITUAL_LOOK } from '../../data/feel';
 import {
   BLOOD_FOUNTAIN,
   CHALLENGES,
+  SEALED_CHEST,
   SHRINES,
   SITES,
   type ShrineId,
   type SiteDef,
 } from '../../data/quest';
-import type { CryptRenderer } from './cryptRender';
+import { drawBits, type CryptRenderer } from './cryptRender';
 import { drawLabel, renderEdgeArrow } from './edgeArrow';
 import type { Quest } from './Quest';
 
@@ -24,6 +25,7 @@ export function renderBuildings(
   time: number,
 ): void {
   if (!quest.isOpen) return;
+  const t = QUEST_LOOK;
   for (const site of quest.sites) {
     const isCrypt = site.id === 'crypt';
     const reach = isCrypt ? QUEST_LOOK.cryptReach : QUEST_LOOK.reach;
@@ -43,6 +45,19 @@ export function renderBuildings(
     drawBuilding(ctx, def, blood.x, blood.y, sprites, time);
   }
   renderSlabs(ctx, camera, quest, sprites, time);
+  if (quest.chestsOut || quest.hasKey) {
+    for (const chest of quest.chests) {
+      if (!isNear(camera, chest.x, chest.y, 120)) continue;
+      // Ouvert : vide (la clé), ou plus là du tout (c'était une Mimique)
+      const taken = chest === quest.keyHolder;
+      if (!chest.opened && quest.hasKey) continue; // les autres s'effacent avec le mystère
+      drawBuilding(ctx, SEALED_CHEST, chest.x, chest.y, sprites, time);
+      if (chest.opened && !taken) continue;
+      const frames = sprites?.animation(taken ? 'chest_empty_open_anim' : 'chest_full_open_anim');
+      const frame = taken ? frames?.[frames.length - 1] : frames?.[0];
+      if (sprites && frame) sprites.draw(ctx, frame, chest.x, chest.y + 16, t.scale, false);
+    }
+  }
   // Coffre de la Tanière : endormi, ou vide une fois la Mimique tuée ; parti pendant le défi
   if (quest.active !== 'lair' && sprites) {
     const { x, y } = quest.chest;
@@ -68,7 +83,7 @@ function drawBuilding(
   sprites: SpriteAtlas | null,
   time: number,
 ): void {
-  const { scale, frameTime, nameUp } = QUEST_LOOK;
+  const { scale, frameTime } = QUEST_LOOK;
   if (sprites) {
     for (const [name, tx, ty] of def.tiles) {
       const frame = frameAt(sprites.animation(name), time, frameTime);
@@ -82,7 +97,7 @@ function drawBuilding(
     ctx.fillRect(x - 80, y - 96, 160, 96);
   }
   ctx.textAlign = 'center';
-  drawLabel(ctx, def.name, x, y - nameUp, def.color);
+  drawLabel(ctx, def.name, x, y - (def.nameUp ?? QUEST_LOOK.nameUp), def.color);
 }
 
 /** Dalles : bleues une fois touchées ; celle à atteindre porte un anneau qui pulse. */
@@ -115,7 +130,7 @@ function renderSlabs(
   }
 }
 
-/** Fiole d'eau pure au-dessus de la tête du porteur. */
+/** Au-dessus de la tête : la fiole d'eau pure, ou la clé qu'on vient de trouver. */
 export function renderCarriedWater(
   ctx: CanvasRenderingContext2D,
   quest: Quest,
@@ -124,6 +139,14 @@ export function renderCarriedWater(
   y: number,
   time: number,
 ): void {
+  if (time - quest.keyAt < QUEST_LOOK.keyFor) {
+    const { keyBits, keyColor, keyShade } = QUEST_LOOK;
+    const ky = y - 52 + Math.round(Math.sin(time * 5)) * 2;
+    ctx.fillStyle = keyShade;
+    drawBits(ctx, keyBits, x + 2, ky + 2, 3);
+    ctx.fillStyle = keyColor;
+    drawBits(ctx, keyBits, x, ky, 3);
+  }
   if (quest.active !== 'fountains') return;
   const frame = sprites?.animation('flask_big_blue')[0];
   const top = y - 40 + Math.round(Math.sin(time * 5)) * 2;
@@ -182,7 +205,20 @@ function hintText(quest: Quest, player: { readonly x: number; readonly y: number
     const { x, y } = quest.startOf(id);
     if (Math.hypot(player.x - x, player.y - y) < CHALLENGES.hintDistance) return HINTS[id];
   }
-  return '';
+  return cryptHint(quest, player);
+}
+
+/** Devant la crypte : ce qu'il manque pour aller plus loin. */
+function cryptHint(quest: Quest, player: { readonly x: number; readonly y: number }): string {
+  const crypt = quest.crypt;
+  if (!crypt || quest.ritualDone) return '';
+  if (Math.hypot(player.x - crypt.x, player.y - crypt.y) > CHALLENGES.hintDistance) return '';
+  if (quest.candles < SHRINES.length) {
+    return `Scellée · réussis les défis (${quest.candles} / ${SHRINES.length})`;
+  }
+  if (!quest.hasKey) return 'La clé est dans un des coffres scellés';
+  if (!quest.eyeDead) return 'Le rituel attend la mort du boss de 20:00';
+  return quest.ritualProgress > 0 ? 'Reste dans le cercle' : 'Entre dans le cercle';
 }
 
 /** Toit de la crypte : appelé après les ennemis, qui passent dessous. */
@@ -238,6 +274,12 @@ export function renderQuestArrows(
     const def = quest.active === 'fountains' ? BLOOD_FOUNTAIN : SITES[quest.active];
     if (to) renderEdgeArrow(ctx, camera, to.x, to.y, time, def.color);
     return;
+  }
+  if (quest.chestsOut) {
+    for (const chest of quest.chests) {
+      if (!chest.opened) renderEdgeArrow(ctx, camera, chest.x, chest.y, time, SEALED_CHEST.color);
+    }
+    return; // la crypte est encore fermée : seulement les coffres
   }
   for (const site of quest.sites) {
     if (site.id === 'crypt') {

@@ -3,6 +3,7 @@ import { CRYPT, type CellRect } from '../../data/crypt';
 import {
   CHALLENGES,
   CHEST_OFFSET_Y,
+  KEY_CHESTS,
   QUEST,
   SHRINES,
   SLAB_OFFSET_Y,
@@ -68,6 +69,12 @@ export class Quest {
   /** Dernier résultat, à afficher quelques secondes */
   message = '';
   messageAt = -Infinity;
+  /** Coffres scellés, sortis après les 3 défis */
+  chests: readonly (Point & { opened: boolean })[] = [];
+  /** Celui de la clé */
+  private keyChest = 0;
+  /** Temps de partie où la clé a été trouvée (affichage) */
+  keyAt = -Infinity;
   /** Clé trouvée : la porte de la crypte est ouverte */
   hasKey = false;
   /** Boss de fin tué (la partie continue en sans fin) : le rituel peut commencer */
@@ -183,6 +190,45 @@ export class Quest {
     }
     this.slabs = path;
     this.mimic = this.chest;
+    const { count, distance: far } = KEY_CHESTS;
+    const first = rng.range(0, Math.PI * 2);
+    this.chests = Array.from({ length: count }, (_, i) => {
+      const a = first + (i / count) * Math.PI * 2;
+      return { x: cryptX + Math.cos(a) * far, y: cryptY + Math.sin(a) * far, opened: false };
+    });
+    this.keyChest = rng.int(0, count - 1);
+  }
+
+  /** Les coffres scellés sont là : 3 défis réussis, clé pas encore trouvée */
+  get chestsOut(): boolean {
+    return this.done.size >= SHRINES.length && !this.hasKey;
+  }
+
+  /** Coffre où était la clé, une fois trouvée */
+  get keyHolder(): Point | null {
+    return this.hasKey && this.chests[this.keyChest]?.opened
+      ? (this.chests[this.keyChest] ?? null)
+      : null;
+  }
+
+  /** Ouvre le coffre que le joueur touche : la clé, ou un piège (sa place, pour la Mimique). */
+  openChest(player: Point, time: number): 'key' | Point | null {
+    if (!this.chestsOut) return null;
+    for (let i = 0; i < this.chests.length; i++) {
+      const chest = this.chests[i];
+      if (!chest || chest.opened || distance(player, chest) > KEY_CHESTS.reach) continue;
+      chest.opened = true;
+      this.messageAt = time;
+      if (i !== this.keyChest) {
+        this.message = 'C’était une Mimique !';
+        return chest;
+      }
+      this.message = 'La clé ! La crypte est ouverte';
+      this.hasKey = true;
+      this.keyAt = time;
+      return 'key';
+    }
+    return null;
   }
 
   private site(id: SiteId): Point {

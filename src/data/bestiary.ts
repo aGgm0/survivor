@@ -24,6 +24,8 @@ export interface BestiaryEntry {
   readonly attacks?: readonly { readonly name: string; readonly damage: string }[];
   /** Type montré sur la même fiche (les petits du Diviseur) */
   readonly child?: EnemyType;
+  /** Nom de sa ligne ; absent : « Petits » */
+  readonly childLabel?: string;
 }
 
 const T = ENEMY_TYPES;
@@ -52,7 +54,9 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     type: T.mimic,
     name: 'Mimique',
     group: 'ordinary',
-    text: `Un coffre qui s’enfuit, plus vite que toi, mais il souffle ${T.mimic.flees.rest} s toutes les ${T.mimic.flees.run} s. Il se cache dans la Tanière, au cran IV des malédictions.`,
+    text: `Un coffre qui s’enfuit, plus vite que toi, mais il souffle ${T.mimic.flees.rest} s toutes les ${T.mimic.flees.run} s. Il se cache dans la Tanière, au cran IV des malédictions. Trois autres attendent dans les coffres scellés : celles-là attaquent.`,
+    child: T.mimicBiter,
+    childLabel: 'Coffres',
   },
   {
     type: T.tank,

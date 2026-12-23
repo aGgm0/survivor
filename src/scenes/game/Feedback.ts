@@ -251,6 +251,18 @@ export class Feedback implements RunEvents {
     this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ffd54f');
   }
 
+  /** Coffre scellé ouvert : la clé, ou une Mimique */
+  chestOpened(key: boolean, x: number, y: number): void {
+    this.sound('crate-break');
+    if (!key) {
+      this.sound('champion-roar');
+      this.shake('playerHit');
+      return;
+    }
+    this.sound('duel-victory');
+    this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ffd54f');
+  }
+
   /** Rituel de la crypte : grondement au début, tremblement tant qu'on tient, puis le départ */
   ritual(event: 'started' | 'running' | 'cancelled' | 'done'): void {
     if (event === 'started') this.sound('storm-cloud');

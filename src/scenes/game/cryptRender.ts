@@ -326,7 +326,13 @@ function fillDisc(ctx: Ctx, x: number, y: number, r: number, color: string): voi
 }
 
 /** Petit dessin : une chaîne par ligne, `#` = pixel ; centré sur (x, y). */
-function drawBits(ctx: Ctx, rows: readonly string[], x: number, y: number, size: number): void {
+export function drawBits(
+  ctx: Ctx,
+  rows: readonly string[],
+  x: number,
+  y: number,
+  size: number,
+): void {
   const left = Math.round(x - ((rows[0]?.length ?? 0) * size) / 2);
   const top = Math.round(y - (rows.length * size) / 2);
   for (let j = 0; j < rows.length; j++) {

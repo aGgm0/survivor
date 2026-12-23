@@ -49,6 +49,17 @@ export const CHALLENGES = {
   },
 } as const;
 
+/** Coffres scellés, une fois les 3 défis réussis : la clé dans un, une Mimique dans les autres */
+export const KEY_CHESTS = {
+  count: 4,
+  /** px autour de la crypte */
+  distance: 1200,
+  /** px : on l'ouvre en s'en approchant */
+  reach: 44,
+  /** s avant la 1re morsure de la Mimique : elle surgit sous les pieds du joueur */
+  biteDelay: 0.6,
+} as const;
+
 export type ShrineId = Exclude<SiteId, 'crypt'>;
 
 export const SHRINES: readonly ShrineId[] = ['fountains', 'slabs', 'lair'];
@@ -60,6 +71,8 @@ export const SHRINES: readonly ShrineId[] = ['fountains', 'slabs', 'lair'];
 export type BuildingTile = readonly [name: string, x: number, y: number];
 
 export interface SiteDef {
+  /** px du nom au-dessus de sa position ; absent : celui des bâtiments (QUEST_LOOK.nameUp) */
+  readonly nameUp?: number;
   readonly name: string;
   /** Couleur de sa flèche et de son nom */
   readonly color: string;
@@ -96,6 +109,18 @@ export const BLOOD_FOUNTAIN = {
   color: '#ff4a5c',
   tiles: fountain('red'),
 } as const satisfies SiteDef;
+
+/** Décor d'un coffre scellé ; le coffre lui-même est au milieu (questRender) */
+export const SEALED_CHEST: SiteDef = {
+  name: 'Coffre scellé',
+  color: '#ffd54f',
+  nameUp: 84,
+  tiles: [
+    ['column', -40, -36],
+    ['column', 24, -36],
+    ['skull', -26, 10],
+  ],
+};
 
 /** Milieu de la 1re dalle et du coffre, depuis la position de leur sanctuaire (px) */
 export const SLAB_OFFSET_Y = -64;

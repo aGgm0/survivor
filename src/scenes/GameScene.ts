@@ -67,7 +67,7 @@ import { FireAbilitySystem } from '../systems/FireAbilitySystem';
 import { DuelAbilitySystem } from '../systems/DuelAbilitySystem';
 import { ARENA_POOL_SIZE, DUEL_ARENA, DUEL_REWARD } from '../data/duel';
 import { Quest, type ChallengeEvent } from './game/Quest';
-import { CHALLENGES, SHRINES } from '../data/quest';
+import { CHALLENGES, KEY_CHESTS, SHRINES } from '../data/quest';
 import { Duel, insideArena, keepInArena } from './game/Duel';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
 import { Enemy } from '../entities/Enemy';
@@ -712,6 +712,7 @@ export class GameScene implements Scene, Build {
       this.spawner.update(dt, this.stageTime, this.player.x, this.player.y);
       if (this.quest.isDue(this.curse, this.stageTime)) this.openQuest();
       this.updateChallenges(dt);
+      this.updateChests();
       this.updateRitual(dt);
     }
     this.freezeNewcomers();
@@ -1458,6 +1459,18 @@ export class GameScene implements Scene, Build {
     }
   }
 
+  /** Coffres scellés : la clé dans un, une Mimique qui mord dans les autres. */
+  private updateChests(): void {
+    const found = this.quest.openChest(this.player, this.elapsed);
+    if (!found) return;
+    this.feedback.chestOpened(found === 'key', this.player.x, this.player.y);
+    if (found === 'key') return;
+    const e = this.enemies.acquire();
+    if (!e) return;
+    e.spawn(ENEMY_TYPES.mimicBiter, found.x, found.y, this.spawner.hpMultAt(this.stageTime));
+    e.nextContactHitAt = this.elapsed + KEY_CHESTS.biteDelay;
+  }
+
   private wakeMimic(): void {
     const e = this.enemies.acquire();
     if (!e) return; // réserve pleine : à la prochaine update
@@ -1799,6 +1812,17 @@ export class GameScene implements Scene, Build {
       case 'quest':
         this.openQuest();
         return;
+      case 'chests': {
+        this.openQuest();
+        for (const id of SHRINES) this.quest.done.add(id);
+        this.quest.active = null;
+        const chest = this.quest.chests.find((c) => !c.opened);
+        if (!chest || this.quest.hasKey) return;
+        player.x = chest.x;
+        player.y = chest.y + 200;
+        this.afterTeleport();
+        return;
+      }
       case 'shrine': {
         this.openQuest();
         const start = this.quest.startOf(action.id);

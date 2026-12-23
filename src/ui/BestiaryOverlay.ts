@@ -240,7 +240,9 @@ export class BestiaryOverlay {
     for (const a of entry.attacks ?? []) row(a.name, [a.damage], 'is-attack');
     if (entry.child) {
       const c = entry.child;
-      row('Petits', [`${c.hp} PV · vitesse ${c.speed} · contact ${c.contactDamage}`]);
+      row(entry.childLabel ?? 'Petits', [
+        `${c.hp} PV · vitesse ${c.speed} · contact ${c.contactDamage}`,
+      ]);
     }
     return table;
   }

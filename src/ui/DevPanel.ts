@@ -51,6 +51,8 @@ export type DevAction =
   | { readonly kind: 'quest' }
   /** Devant un sanctuaire, prêt à commencer son défi */
   | { readonly kind: 'shrine'; readonly id: ShrineId }
+  /** 3 défis réussis, devant un coffre scellé */
+  | { readonly kind: 'chests' }
   /** 3 bougies et la clé, devant la crypte ; `eyeDead` : le rituel est prêt aussi */
   | { readonly kind: 'questKey'; readonly eyeDead: boolean }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
@@ -200,6 +202,7 @@ export class DevPanel {
       this.button('Fontaines', { kind: 'shrine', id: 'fountains' }),
       this.button('Dalles', { kind: 'shrine', id: 'slabs' }),
       this.button('Tanière', { kind: 'shrine', id: 'lair' }),
+      this.button('Coffres scellés', { kind: 'chests' }),
       this.button('Clé de la crypte', { kind: 'questKey', eyeDead: false }),
       this.button('Rituel prêt', { kind: 'questKey', eyeDead: true }),
     );

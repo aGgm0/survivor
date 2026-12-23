@@ -441,6 +441,20 @@ export const ENEMY_TYPES = {
     shoves: true,
     flees: { run: 3, rest: 1, leash: 900 },
   },
+  /** Mimique des coffres scellés (0.5.2) : celle-là ne fuit pas, elle mord. */
+  mimicBiter: {
+    id: 'mimicBiter',
+    hp: 250,
+    speed: 160,
+    contactDamage: 15,
+    xp: 8,
+    radius: 16,
+    color: '#c8863c',
+    knockbackFactor: 0.4,
+    maxSpeedMult: 1.1,
+    goldChance: 1,
+    shoves: true,
+  },
   /**
    * Blindé (0.4, bloc B, fiche validée le 2026-11-27) : l'inverse du tank. Lent et costaud,
    * armure physique : −33 % contre l'Arc, la Hache, les Chausse-trapes et l'Épée ; la magie le fait

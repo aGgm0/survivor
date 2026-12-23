@@ -565,7 +565,11 @@ export const QUEST_LOOK = {
   messageColor: '#ffd54f',
   /** s d'affichage de « Défi réussi » */
   messageFor: 3.5,
-  waterColor: '#8fd0ff',
+  /** Clé trouvée : montrée au-dessus de la tête, s */
+  keyFor: 3.5,
+  keyColor: '#ffd54f',
+  keyShade: '#1a1018',
+  keyBits: ['.###.......', '#...#......', '#...#######', '#...#...#.#', '.###....#.#'],
   slabNext: '#ffd54f',
   slabRest: '#a04a3c',
   /** s pendant lesquelles les flèches portent le nom des bâtiments */

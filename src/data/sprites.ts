@@ -219,6 +219,12 @@ export const ENEMY_SPRITES: Partial<Record<keyof typeof ENEMY_TYPES, SpriteDef>>
     scale: 2,
     frameTime: 0.09,
   },
+  mimicBiter: {
+    idle: 'chest_mimic_open_anim',
+    run: 'chest_mimic_open_anim',
+    scale: 2,
+    frameTime: 0.09,
+  },
   swarm: {
     idle: 'swarm_demon_idle_anim',
     run: 'swarm_demon_run_anim',
