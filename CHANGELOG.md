@@ -2,6 +2,22 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.5.2] — 2026-12-23
+
+De quoi relancer des parties une fois le jeu gagné : 4 **malédictions**, une **apparence** par perso, et au dernier cran une **crypte** qui mène au plus gros boss du jeu. Contient la 0.5.1, jamais publiée seule. Les sauvegardes de la 0.5.0 sont reprises.
+
+### Ajouté
+
+- **Malédictions** : 4 crans à choisir avant la partie, qui s'additionnent (ennemis plus résistants, coups plus forts, ennemis plus rapides, boss plus résistants) et rapportent plus d'or, jusqu'à +75 %. Gagner à un cran débloque le suivant ; tes victoires passées comptent pour le premier.
+- **8 apparences**, une par perso : gagne une partie avec lui, puis choisis-la sous sa carte. Visuel seulement.
+- **La crypte** (malédiction IV) : elle apparaît à 6:00, une flèche y mène. Réussis les défis des 3 sanctuaires, trouve la clé dans un des coffres scellés, puis reviens faire le rituel en sans fin, une fois l'Œil vaincu.
+- **Prince des démons** : le boss secret, en 3 phases, sur une île qui s'effondre. Le combat vient après la victoire : mourir contre lui ne te la retire pas. +500 or si tu le bats.
+- **Mimique** : un nouvel ennemi, caché dans des coffres. Sa fiche et celle du Prince sont au Bestiaire.
+
+### Modifié
+
+- L'écran « Choisis ton perso » est un peu resserré pour laisser la place aux apparences.
+
 ## [0.5.0] — 2026-12-23
 
 Chaque perso a maintenant ses propres stats, ses bonus et un **ulti**. Les persos et les armes s'achètent avec l'or, tu choisis ton arme de départ, et un **Bestiaire** garde tout ce que tu as découvert. Les sauvegardes de la 0.4 sont reprises.

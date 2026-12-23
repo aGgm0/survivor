@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.5.0 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.5.2 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -744,7 +744,9 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
 - [x] Étape 1 (2026-12-23) : crypte et sanctuaires (`data/quest.ts`, `scenes/game/Quest.ts`, `questRender.ts`), place tirée à part (empreinte inchangée) ; une flèche de couleur par bâtiment, avec son nom les 15 premières secondes (`edgeArrow.ts`, partagé avec le portail) ; bouton F2 « Crypte (cran IV) »
 - [x] Étape 4 (2026-12-23) : combat, et sprite dessiné par l'utilisateur (`tools/sprites/demon-prince.mjs` : marche, attaque, enragé ; l'image de l'attaque suit l'annonce puis le coup, `Enemy.attackFrame`). Bouton F2 « Prince des démons »
 - [x] **Sons du Prince** (2026-12-23) : 10 bruitages (`prince-claws`, `prince-slash`, `prince-orbs`, `prince-ring`, `prince-rifts`, `prince-burst`, `prince-eclipse`, `prince-roar` à son arrivée et à chaque phase, `abyss-collapse`, `prince-death`), un par événement (`PRINCE_SOUNDS`, data/audio.ts) ; chaque annonce dure son `windup`, le choc de `abyss-collapse` tombe quand le bord de l'île tombe (testé) ; ajoutés en bas de `build-sfx.mjs`
-- [ ] Reste : une vraie partie au cran IV pour régler PV et dégâts
+- [ ] Une vraie partie au cran IV pour régler PV et dégâts. Mesuré sans esquive ni coup reçu (5 passifs au max, 1 super mutation, 120 000 PV, 12 builds) : 26 à 86 s au contact, 35 à 185 s à 250 px ; PV gardés en attendant
+- [x] Version 0.5.2 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.5.2-itch.zip` (2026-12-23) : la 0.5.1 sort avec elle
+- [ ] Zip testé sur itch, tag `v0.5.2` poussé
 - [x] **Prince des démons** (fiche validée le 2026-12-23, « ok reco » ; type `demonPrince`, `PRINCE` dans `data/abyss.ts`, `systems/PrinceAbilitySystem.ts` ; tué : +500 or, puis retour devant le cercle) : 80 000 PV (×1,5 au cran IV = 120 000 ; l'Œil : 67 500), 150 px/s, 35 au contact, 60 / 60, rayon 52, ni recul ni ralentissement ; bord de l'île = mur. Phase 1 : **Griffes** (demi-cercle de 180 px devant lui, 0,5 s d'annonce, 35) et **Orbes d'abîme** (3 anneaux de 12 boules décalés, 20). Phase 2 (66 %) : + **Failles** (5 fissures de lui jusqu'au bord, 0,9 s, 25, puis flammes 3 s). Phase 3 (33 %) : + **Éclipse** (disparaît, réapparaît dans le dos du joueur, un cercle l'annonce 0,7 s, puis Griffes), délais ×0,75. Entre deux phases : intouchable 2,5 s pendant que le bord de l'île tremble puis tombe
 
 ### 0.6 — Fin de l'arsenal `[moyenne]`
