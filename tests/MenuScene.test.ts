@@ -40,6 +40,11 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     playedWeapon: null as WeaponDef | null,
     buyAnswer: null as 'buy' | 'cancel' | null,
     shopVisible: false,
+    bestiaryVisible: false,
+    bestiaryBack: false,
+    /** Somme des pas demandés aux flèches */
+    bestiaryMoves: 0,
+    bestiaryRevealAll: false,
     shopRefreshes: 0,
     profileSaves: 0,
     saveClick: null as SavePanelAction | null,
@@ -185,6 +190,20 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
         ui.shopClick = null;
         return a;
       },
+    },
+    bestiaryOverlay: {
+      show: (_profile, revealAll = false) => {
+        ui.bestiaryVisible = true;
+        ui.bestiaryRevealAll = revealAll;
+      },
+      hide: () => (ui.bestiaryVisible = false),
+      takeBack: () => {
+        const b = ui.bestiaryBack;
+        ui.bestiaryBack = false;
+        return b;
+      },
+      move: (step) => (ui.bestiaryMoves += step),
+      draw: () => undefined,
     },
     hud: { setVisible: (v) => (ui.hudVisible = v) },
     settings,
@@ -515,6 +534,43 @@ describe('MenuScene — boutique', () => {
     scene.update();
     press('Escape');
     expect(scene.currentScreen).toBe('main');
+  });
+});
+
+describe('MenuScene — bestiaire', () => {
+  it('s’ouvre depuis le menu, les flèches changent de fiche, Échap et Retour reviennent', () => {
+    const { scene, ui, press } = newMenu();
+    ui.menuClick = 'bestiary';
+    scene.update();
+    expect(scene.currentScreen).toBe('bestiary');
+    expect(ui.bestiaryVisible).toBe(true);
+    expect(ui.menuVisible).toBe(false);
+    expect(ui.bestiaryRevealAll).toBe(false);
+
+    press('ArrowRight');
+    expect(ui.bestiaryMoves).toBe(1);
+    press('ArrowLeft');
+    expect(ui.bestiaryMoves).toBe(0);
+
+    press('Escape');
+    expect(scene.currentScreen).toBe('main');
+    expect(ui.bestiaryVisible).toBe(false);
+
+    ui.menuClick = 'bestiary';
+    scene.update();
+    ui.bestiaryBack = true;
+    scene.update();
+    expect(scene.currentScreen).toBe('main');
+  });
+
+  it('ne modifie jamais le profil, même avec tout révélé (?tout)', () => {
+    const profile = emptyProfile();
+    const { scene, ui } = newMenu(profile, true);
+    ui.menuClick = 'bestiary';
+    scene.update();
+    expect(ui.bestiaryRevealAll).toBe(true);
+    expect(profile).toEqual(emptyProfile());
+    expect(ui.profileSaves).toBe(0);
   });
 });
 

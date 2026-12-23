@@ -20,6 +20,7 @@ function report(overrides: Partial<RunReport> = {}): RunReport {
     endless: false,
     time: 300,
     kills: 1000,
+    enemyKills: { basic: 900, tank: 100 },
     gold: 0,
     level: 20,
     maxedAt: null,
@@ -263,6 +264,39 @@ describe('parseProfile', () => {
       'throwingAxe',
     ]);
     expect('challenges' in profile).toBe(false);
+  });
+
+  it('kills par type : cumulés, un type jamais tué reste absent', () => {
+    const profile = emptyProfile();
+    recordRun(profile, report());
+    recordRun(profile, report({ enemyKills: { basic: 10, champion: 1 } }));
+    expect(profile.enemyKills).toEqual({ basic: 910, tank: 100, champion: 1 });
+  });
+
+  it('kills par type relus sans confiance : mobilier, inconnus et valeurs abîmées', () => {
+    const profile = parseProfile({
+      version: PROFILE_VERSION,
+      enemyKills: { basic: 12, tank: 0, fast: 'x', crate: 5, dragon: 3 },
+    });
+    expect(profile.enemyKills).toEqual({ basic: 12, tank: 0, fast: 0 });
+  });
+
+  it('migration v2 → v3 : les ennemis arrivés avant le meilleur temps sont révélés, à 0', () => {
+    const profile = parseProfile({ version: 2, runs: 4, bestTime: 310 });
+    expect(profile.enemyKills).toEqual({
+      basic: 0,
+      fast: 0,
+      swarm: 0,
+      fastElite: 0,
+      tank: 0,
+      shaman: 0,
+      boss: 0,
+    });
+    // Jamais joué : rien ; même après 20 min, pas le Champion (duel facultatif)
+    expect(parseProfile({ version: 2 }).enemyKills).toEqual({});
+    const long = parseProfile({ version: 2, bestTime: 1300 }).enemyKills;
+    expect(long.eyeBoss).toBe(0);
+    expect('champion' in long).toBe(false);
   });
 
   it('version plus récente que le jeu : profil vide', () => {

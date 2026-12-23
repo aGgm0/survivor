@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   frameAt,
   groupAnimations,
+  measureBox,
   mirroredX,
   parseTileList,
   stackAnimations,
@@ -14,6 +15,20 @@ describe('parseTileList', () => {
     );
     expect([...frames.keys()]).toEqual(['crate', 'imp_run_anim_f0']);
     expect(frames.get('crate')).toEqual({ x: 288, y: 408, w: 16, h: 24 });
+  });
+});
+
+describe('measureBox', () => {
+  it('serre les pixels visibles et recentre dessus', () => {
+    // Image de 4 × 4 avec 2 pixels visibles : (2, 1) et (3, 2)
+    const rgba = new Uint8ClampedArray(4 * 4 * 4);
+    rgba[(1 * 4 + 2) * 4 + 3] = 255;
+    rgba[(2 * 4 + 3) * 4 + 3] = 255;
+    expect(measureBox(rgba, 4, 4)).toEqual({ w: 2, h: 2, offsetX: -1, offsetBottom: 2 });
+  });
+
+  it('image vide : l’image entière', () => {
+    expect(measureBox(new Uint8ClampedArray(16), 2, 2)).toMatchObject({ w: 2, h: 2, offsetX: 0 });
   });
 });
 

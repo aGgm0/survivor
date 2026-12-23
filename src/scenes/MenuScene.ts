@@ -14,6 +14,7 @@ import {
 } from '../data/unlocks';
 import type { Profile } from '../data/profile';
 import type { CharacterOverlay } from '../ui/CharacterOverlay';
+import type { BestiaryOverlay } from '../ui/BestiaryOverlay';
 import type { ShopOverlay } from '../ui/ShopOverlay';
 import { buyShopItem } from '../data/shop';
 import type { Settings } from '../data/settings';
@@ -63,6 +64,7 @@ export interface MenuSceneDeps {
     'show' | 'hide' | 'takeChoice' | 'takeBack' | 'askBuy' | 'closeConfirm' | 'takeAnswer'
   >;
   shopOverlay: Pick<ShopOverlay, 'show' | 'hide' | 'refresh' | 'takeAction'>;
+  bestiaryOverlay: Pick<BestiaryOverlay, 'show' | 'hide' | 'takeBack' | 'move' | 'draw'>;
   hud: Pick<Hud, 'setVisible'>;
   /** Réglages partagés par tout le jeu : la scène les modifie sur place. */
   settings: Settings;
@@ -124,7 +126,8 @@ const CHARACTER_KEYS = [
   CONTROLS.choice8,
 ] as const;
 
-export type MenuScreen = 'main' | 'characters' | 'weapons' | 'options' | 'profile' | 'shop';
+export type MenuScreen =
+  'main' | 'characters' | 'weapons' | 'options' | 'profile' | 'shop' | 'bestiary';
 
 /** Écran d'accueil, choix du perso, Options et Profil. Tout est en HTML : la scène lit les clics et les touches. */
 export class MenuScene implements Scene {
@@ -163,6 +166,7 @@ export class MenuScene implements Scene {
     this.deps.profileOverlay.hide();
     this.deps.characterOverlay.hide();
     this.deps.shopOverlay.hide();
+    this.deps.bestiaryOverlay.hide();
     this.deps.startWeaponOverlay.hide();
   }
 
@@ -184,6 +188,8 @@ export class MenuScene implements Scene {
         return this.updateProfile();
       case 'shop':
         return this.updateShop();
+      case 'bestiary':
+        return this.updateBestiary();
     }
   }
 
@@ -212,6 +218,8 @@ export class MenuScene implements Scene {
     this.vignette ??= makeVignette(ctx);
     ctx.fillStyle = this.vignette;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    if (sprites && this.screen === 'bestiary')
+      this.deps.bestiaryOverlay.draw(sprites, this.elapsed);
   }
 
   /** Démons qui traversent l'écran en boucle, chacun à sa vitesse et sur sa ligne. */
@@ -238,7 +246,7 @@ export class MenuScene implements Scene {
     menuOverlay.setPlayReady(ready);
     // `takeAction` d'abord : il vide le clic mémorisé même si on joue au clavier.
     const action = menuOverlay.takeAction();
-    if (action === 'options' || action === 'profile' || action === 'shop') this.open(action);
+    if (action !== null && action !== 'play') this.open(action);
     else if (ready && (action === 'play' || input.wasPressed(CONTROLS.confirm)))
       this.open('characters');
   }
@@ -335,6 +343,14 @@ export class MenuScene implements Scene {
     }
   }
 
+  /** Bestiaire : flèches gauche / droite pour changer de fiche. Échap ou Retour = menu. */
+  private updateBestiary(): void {
+    const { input, bestiaryOverlay } = this.deps;
+    if (bestiaryOverlay.takeBack() || input.wasPressed(CONTROLS.back)) this.open('main');
+    else if (input.wasPressed(CONTROLS.left)) bestiaryOverlay.move(-1);
+    else if (input.wasPressed(CONTROLS.right)) bestiaryOverlay.move(1);
+  }
+
   private updateProfile(): void {
     const { profileOverlay, input } = this.deps;
     const back = profileOverlay.takeBack();
@@ -422,6 +438,7 @@ export class MenuScene implements Scene {
     profileOverlay.hide();
     characterOverlay.hide();
     shopOverlay.hide();
+    this.deps.bestiaryOverlay.hide();
     this.deps.startWeaponOverlay.hide();
     if (screen === 'main') menuOverlay.show();
     else if (screen === 'weapons' && this.chosen)
@@ -430,6 +447,8 @@ export class MenuScene implements Scene {
         this.chosen.name,
       );
     else if (screen === 'shop') shopOverlay.show(this.deps.profile);
+    else if (screen === 'bestiary')
+      this.deps.bestiaryOverlay.show(this.deps.profile, this.deps.unlockAll);
     else if (screen === 'characters')
       characterOverlay.show(CHARACTERS, this.deps.profile, this.deps.unlockAll);
     else if (screen === 'options') optionsOverlay.show(this.deps.settings);

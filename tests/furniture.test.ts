@@ -91,6 +91,7 @@ describe('or au profil', () => {
       endless: false,
       time: 100,
       kills: 0,
+      enemyKills: {},
       gold: 42,
       level: 1,
       maxedAt: null,

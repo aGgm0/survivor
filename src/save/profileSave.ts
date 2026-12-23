@@ -13,6 +13,7 @@ import {
   type Profile,
   type VariantStats,
 } from '../data/profile';
+import { ENEMY_BY_ID } from '../data/enemies';
 import { SHOP_ITEMS } from '../data/shop';
 import { PASSIVES } from '../data/upgrades';
 import { KNOWN_CHARACTER_IDS } from '../data/unlocks';
@@ -28,8 +29,9 @@ export const PROFILE_KEY = 'survivor.profile';
  * `PROFILE_MIGRATIONS` (save/migrations.ts) : une ancienne sauvegarde doit toujours se relire.
  * Un champ seulement ajouté n'a pas besoin de nouvelle version (absent = vide).
  * v2 (0.5) : déblocages à l'or (`unlockedCharacters`, `unlockedWeapons`) à la place des défis.
+ * v3 (0.5) : `enemyKills` (bestiaire), rempli d'après le meilleur temps pour les anciennes parties.
  */
-export const PROFILE_VERSION = 2;
+export const PROFILE_VERSION = 3;
 
 const KNOWN_WEAPON_IDS = new Set(WEAPON_LIST.map((w) => w.id));
 const ENCHANT_IDS = new Set(ENCHANTMENTS.map((e) => e.id));
@@ -112,6 +114,13 @@ export function parseProfile(
   profile.totalKills = count(raw.totalKills);
   profile.bestLevel = count(raw.bestLevel);
   profile.gold = count(raw.gold);
+  if (isRecord(raw.enemyKills)) {
+    for (const [id, kills] of Object.entries(raw.enemyKills)) {
+      // 0 est gardé : l'ennemi est connu, sans compte. Mobilier et types inconnus ignorés.
+      const type = ENEMY_BY_ID.get(id);
+      if (type && !type.prop) profile.enemyKills[id] = Math.floor(count(kills));
+    }
+  }
   if (isRecord(raw.shop)) {
     for (const [id, rank] of Object.entries(raw.shop)) {
       // Un bonus retiré du jeu (ou inventé) est ignoré ; le rang est borné au maximum.

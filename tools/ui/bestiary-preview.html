@@ -1,0 +1,289 @@
+<!doctype html>
+<!--
+  Planche du Bestiaire (0.5, bloc D, 2026-12-23) : 3 mises en page de l'onglet Ennemis.
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/bestiary-preview.html
+  Vraies données (data/bestiary.ts, enemies.ts, stages.ts) et vrai style.css ; découvertes fictives.
+  Choix du 2026-12-23 : mise en page A, en jeu (ui/BestiaryOverlay.ts).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bestiaire : mises en page</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html, body { overflow: auto; height: auto; background: #0b0a0e; color: var(--ui-text); font-family: var(--ui-font); -webkit-font-smoothing: none; }
+      body { padding: 24px; --k: 0.8; }
+      h1 { font-size: 24px; color: var(--ui-gold); margin: 0 0 8px; }
+      h2 { font-size: 16px; color: var(--ui-gold); margin: 28px 0 6px; }
+      .note { font-family: var(--ui-font-text); font-size: 24px; line-height: 20px; color: var(--ui-tan); margin: 0 0 8px; max-width: 1000px; }
+      .frame { width: calc(1280px * var(--k)); height: calc(720px * var(--k)); overflow: hidden; border: 2px solid #2e322a; }
+      .stage { position: relative; width: 1280px; height: 720px; transform: scale(var(--k)); transform-origin: 0 0; background: #14121a; }
+
+      /* ---------------------------------------------------------------- commun */
+      .b-overlay { gap: 12px; justify-content: flex-start; padding-top: 20px; }
+      .b-overlay .overlay-title { font-size: 40px; }
+      .b-tabs { display: flex; gap: 12px; }
+      .b-tab { min-width: 200px; opacity: 0.6; }
+      .b-tab.is-active { opacity: 1; color: var(--ui-gold); }
+      .b-count { font-size: 12px; color: var(--ui-tan); }
+      .b-foot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; }
+      .b-overlay canvas { image-rendering: pixelated; display: block; }
+      .b-text { font-family: var(--ui-font-text); font-size: 24px; line-height: 20px; color: #d8cfbd; }
+      .b-name { color: var(--ui-gold); font-size: 16px; }
+      .b-name.is-hidden { color: var(--ui-tan); }
+      .b-slot { border: 8px solid var(--ui-charcoal); border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch; image-rendering: pixelated; display: grid; place-items: center; }
+      button.b-pick { font: inherit; color: inherit; background: none; padding: 0; cursor: pointer; outline: 2px solid transparent; }
+      button.b-pick:hover { outline-color: var(--ui-gold-dark); }
+      button.b-pick.is-active { outline-color: var(--ui-gold); }
+      .b-res { display: inline-flex; align-items: center; gap: 4px; }
+      .b-res .icon { width: 24px; height: 24px; }
+      .b-traits { display: flex; flex-wrap: wrap; gap: 6px; }
+      .b-trait { font-family: var(--ui-font-text); font-size: 24px; line-height: 20px; padding: 2px 8px; background: rgb(0 0 0 / 0.4); color: var(--ui-tan); }
+      .b-group { font-size: 12px; letter-spacing: 1px; color: var(--ui-tan); }
+
+      /* tableau de stats (A et C) */
+      .b-stats { border-collapse: collapse; font-size: 16px; }
+      .b-stats td { padding: 3px 0; }
+      .b-stats td:first-child { font-family: var(--ui-font-text); font-size: 24px; line-height: 20px; color: var(--ui-tan); padding-right: 24px; }
+      .b-stats .b-when { font-size: 12px; color: var(--ui-tan); }
+      .b-stats td + td { padding-right: 22px; }
+      .b-stats .is-attack td:last-child { color: #f07384; }
+
+      /* ---------------------------------------------------------------- A : grille + fiche */
+      .va { display: grid; grid-template-columns: 470px 660px; gap: 20px; width: 1150px; height: 500px; }
+      .va-list { display: flex; flex-direction: column; gap: 8px; }
+      .va-row { display: grid; grid-template-columns: repeat(6, 72px); gap: 6px; }
+      .va-row .b-slot { width: 72px; height: 72px; }
+      .va-sheet { background: rgb(0 0 0 / 0.35); border-left: 4px solid var(--ui-gold-dark); padding: 16px 20px; display: grid; grid-template-columns: 180px 1fr; grid-template-rows: auto auto 1fr; gap: 14px 22px; }
+      .va-sheet .b-slot { width: 180px; height: 180px; }
+      .va-side { display: flex; flex-direction: column; gap: 6px; }
+      .va-side .b-name { font-size: 24px; }
+      .va-wide { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+
+      /* ---------------------------------------------------------------- B : cartes par groupe */
+      .vb { display: grid; grid-template-columns: repeat(3, 392px); gap: 10px; }
+      .vb.is-big { grid-template-columns: repeat(2, 594px); }
+      .vb-card { background: rgb(0 0 0 / 0.35); border-left: 4px solid var(--ui-gold-dark); padding: 8px 12px; display: grid; grid-template-columns: 68px 1fr; gap: 4px 12px; height: 148px; align-content: start; }
+      .vb-card.is-hidden { border-left-color: var(--ui-charcoal); }
+      .vb.is-big .vb-card { height: 227px; grid-template-columns: 112px 1fr; }
+      .vb-card .b-slot { width: 68px; height: 68px; }
+      .vb.is-big .vb-card .b-slot { width: 112px; height: 112px; }
+      .vb-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
+      .vb-line { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; font-size: 12px; }
+      .vb-line .b-res .icon { width: 20px; height: 20px; }
+      .vb-card .b-text { grid-column: 1 / -1; }
+      .vb-info { display: flex; flex-direction: column; gap: 5px; }
+      .vb-attack { color: #f07384; }
+
+      /* ---------------------------------------------------------------- C : grande page + frise */
+      .vc { width: 1150px; display: flex; flex-direction: column; gap: 12px; }
+      .vc-page { display: grid; grid-template-columns: 400px 1fr; gap: 28px; height: 400px; background: rgb(0 0 0 / 0.35); border-left: 4px solid var(--ui-gold-dark); padding: 16px 20px; }
+      .vc-art { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 80%, #2c2536 0%, #17141f 70%); }
+      .vc-side { display: flex; flex-direction: column; gap: 10px; }
+      .vc-side .b-name { font-size: 32px; }
+      .vc-strip { display: grid; grid-template-columns: repeat(19, 1fr); gap: 4px; }
+      .vc-strip .b-slot { width: 100%; height: 56px; border-width: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>Bestiaire : 3 mises en page</h1>
+    <p class="note">
+      Découvertes fictives : 13 fiches sur 19. Tout se clique : essaie une fiche révélée, une cachée
+      et un boss. Les noms, textes et chiffres sont les vrais.
+    </p>
+    <h2>A · Grille à gauche, fiche à droite</h2>
+    <div class="frame"><div class="stage" id="a"></div></div>
+    <h2>B · Un groupe par page, toutes ses fiches d'un coup</h2>
+    <div class="frame"><div class="stage" id="b"></div></div>
+    <h2>C · Une grande page par ennemi, frise en bas</h2>
+    <div class="frame"><div class="stage" id="c"></div></div>
+
+    <script type="module">
+      import { BESTIARY, BESTIARY_GROUPS, arrivalOf, isDiscovered, statsOf, traitsOf } from '/src/data/bestiary.ts';
+      import { RESIST_ICONS } from '/src/data/combat.ts';
+      import { DUNGEON } from '/src/data/stages.ts';
+      import { ATLAS_URLS, MONSTERS_ATLAS_URLS, GOLEM_ATLAS_URLS, enemySprite } from '/src/data/sprites.ts';
+      import { SpriteAtlas, frameAt } from '/src/core/SpriteAtlas.ts';
+      import { iconElement } from '/src/ui/icons.ts';
+      import { formatNumber } from '/src/ui/formatNumber.ts';
+      import { formatTime } from '/src/ui/formatTime.ts';
+
+      const KILLS = { basic: 18420, fast: 15210, swarm: 3120, tank: 1840, shaman: 212, splitter: 640, splitterChild: 1180, kamikaze: 96, armored: 154, fastElite: 21, basicElite: 34, shamanElite: 4, boss: 15, fireBeast: 2 };
+
+      const optional = (u) => SpriteAtlas.load(u.image, u.list).catch(() => null);
+      const [pack, ...extras] = await Promise.all([
+        SpriteAtlas.load(ATLAS_URLS.image, ATLAS_URLS.list),
+        optional(MONSTERS_ATLAS_URLS),
+        ...GOLEM_ATLAS_URLS.map(optional),
+      ]);
+      const atlas = extras.reduce((all, x) => (x ? SpriteAtlas.stack(all, x) : all), pack);
+      const HIDDEN = { color: '#4a4356', mode: 'silhouette' };
+
+      function el(tag, cls, ...kids) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        e.append(...kids);
+        return e;
+      }
+
+      /** Zone vraiment dessinée d'une animation (les images du pack ont du vide autour) */
+      const boxes = new Map();
+      function visibleBox(name) {
+        const cached = boxes.get(name);
+        if (cached) return cached;
+        const anim = atlas.animation(name);
+        const { w, h } = anim[0];
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        for (const f of anim) atlas.draw(ctx, f, w / 2, h, 1, false);
+        const px = ctx.getImageData(0, 0, w, h).data;
+        let [x0, y0, x1, y1] = [w, h, 0, 0];
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++)
+            if (px[(y * w + x) * 4 + 3] > 0) {
+              x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
+              y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+            }
+        const box = { w: x1 - x0, h: y1 - y0, dx: w / 2 - (x0 + x1) / 2, dy: h - (y0 + y1) / 2 };
+        boxes.set(name, box);
+        return box;
+      }
+
+      /** Sprites animés à l'écran ; les anciens s'en vont avec leur canvas */
+      let live = [];
+      function sprite(type, size, known) {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        let def = enemySprite(type.id);
+        if (!atlas.animation(def.idle).length) def = { ...def.fallback, tint: def.tint };
+        const box = visibleBox(def.idle);
+        // Échelle entière : pixels nets, quelle que soit la case
+        const scale = Math.max(1, Math.floor(size / Math.max(box.w, box.h)));
+        live.push({ c, def, box, scale, tint: known ? def.tint : HIDDEN });
+        return c;
+      }
+      function frame(t) {
+        live = live.filter((s) => s.c.isConnected);
+        for (const s of live) {
+          const ctx = s.c.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, s.c.width, s.c.height);
+          const anim = atlas.animation(s.def.idle);
+          const f = frameAt(anim, s.tint === HIDDEN ? 0 : t / 1000, s.def.frameTime);
+          atlas.draw(ctx, f, s.c.width / 2 + s.box.dx * s.scale, s.c.height / 2 + s.box.dy * s.scale, s.scale, false, s.tint);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      const known = (e) => isDiscovered(KILLS, e.type);
+      const arrives = (e) => `Arrive à ${formatTime(arrivalOf(DUNGEON, e.type))}`;
+      const killed = (e) => `${formatNumber(KILLS[e.type.id])} tués`;
+      const res = (r, t) => el('span', 'b-res', iconElement(RESIST_ICONS[t], t[0]), String(r[t] ?? 0));
+
+      function table(e) {
+        const lines = statsOf(DUNGEON, e.type);
+        const tb = el('table', 'b-stats');
+        const row = (label, cells, cls = '') => tb.append(el('tr', cls, el('td', '', label), ...cells.map((c) => el('td', '', c))));
+        if (lines.length > 1) row('', lines.map((l) => el('span', 'b-when', `à ${formatTime(l.time)}`)));
+        const suffix = e.type.boss ? '' : ' × la vague';
+        row('PV', lines.map((l) => formatNumber(l.hp) + suffix));
+        row('Vitesse', lines.map((l) => `${Math.round(l.speed)}`));
+        row('Résistances', lines.map((l) => el('span', 'b-res', res(l.resistances, 'physical'), ' ', res(l.resistances, 'magical'))));
+        row('XP', [formatNumber(e.type.xp, 1)]);
+        if (e.type.contactDamage) row('Contact', [`${e.type.contactDamage}`], 'is-attack');
+        for (const a of e.attacks ?? []) row(a.name, [a.damage], 'is-attack');
+        if (e.child) row('Petits', [`${e.child.hp} PV · vitesse ${e.child.speed} · contact ${e.child.contactDamage}`]);
+        return tb;
+      }
+      function traits(e) {
+        return el('div', 'b-traits', ...traitsOf(e.type).map((t) => el('span', 'b-trait', t)));
+      }
+
+      function shell(root, count, ...body) {
+        const tab = (t, on) => el('button', 'menu-button b-tab' + (on ? ' is-active' : ''), t);
+        root.replaceChildren(
+          el('div', 'overlay overlay-menu b-overlay',
+            el('p', 'overlay-title', 'BESTIAIRE'),
+            el('div', 'b-tabs', tab('Ennemis', true), tab('Armes', false)),
+            el('p', 'b-count', count),
+            ...body,
+            el('div', 'b-foot', el('button', 'menu-button', 'Retour'))),
+        );
+      }
+      const TOTAL = `${BESTIARY.filter(known).length} / ${BESTIARY.length} découverts`;
+      const groups = Object.entries(BESTIARY_GROUPS);
+
+      // ------------------------------------------------------------------ A
+      function drawA(sel) {
+        const list = el('div', 'va-list');
+        for (const [g, label] of groups) {
+          const row = el('div', 'va-row');
+          for (const e of BESTIARY.filter((x) => x.group === g)) {
+            const b = el('button', 'b-slot b-pick' + (e === sel ? ' is-active' : ''), sprite(e.type, 56, known(e)));
+            b.onclick = () => drawA(e);
+            row.append(b);
+          }
+          list.append(el('p', 'b-group', label), row);
+        }
+        const k = known(sel);
+        const side = el('div', 'va-side', el('p', 'b-name' + (k ? '' : ' is-hidden'), k ? sel.name : '???'), el('p', 'b-text', arrives(sel)));
+        if (k) side.append(el('p', 'b-text', killed(sel)), traits(sel));
+        const sheet = el('div', 'va-sheet', el('div', 'b-slot', sprite(sel.type, 164, k)), side);
+        sheet.append(el('div', 'va-wide', el('p', 'b-text', k ? sel.text : 'Tue-le dans une partie terminée pour révéler sa fiche.')));
+        if (k) sheet.append(el('div', 'va-wide', table(sel)));
+        shell(document.getElementById('a'), TOTAL, el('div', 'va', list, sheet));
+      }
+
+      // ------------------------------------------------------------------ B
+      function drawB(group) {
+        const tabs = el('div', 'b-tabs');
+        for (const [g, label] of groups) {
+          const all = BESTIARY.filter((x) => x.group === g);
+          const b = el('button', 'menu-button b-tab' + (g === group ? ' is-active' : ''), `${label} ${all.filter(known).length}/${all.length}`);
+          b.onclick = () => drawB(g);
+          tabs.append(b);
+        }
+        const big = group === 'boss';
+        const grid = el('div', 'vb' + (big ? ' is-big' : ''));
+        for (const e of BESTIARY.filter((x) => x.group === group)) {
+          const k = known(e);
+          const info = el('div', 'vb-info', el('div', 'vb-head', el('span', 'b-name' + (k ? '' : ' is-hidden'), k ? e.name : '???'), el('span', 'b-count', k ? killed(e) : '')));
+          if (k) {
+            for (const l of statsOf(DUNGEON, e.type))
+              info.append(el('div', 'vb-line', l.time === null ? '' : `${formatTime(l.time)} :`, `${formatNumber(l.hp)} PV`, el('span', '', `Vit. ${Math.round(l.speed)}`), res(l.resistances, 'physical'), res(l.resistances, 'magical')));
+            const hits = [...(e.type.contactDamage ? [`Contact ${e.type.contactDamage}`] : []), ...(e.attacks ?? []).map((a) => `${a.name} ${a.damage}`)];
+            info.append(el('div', 'vb-line vb-attack', ...hits.map((h) => el('span', '', h))));
+          } else info.append(el('span', 'b-text', arrives(e)));
+          const card = el('div', 'vb-card' + (k ? '' : ' is-hidden'), el('div', 'b-slot', sprite(e.type, big ? 96 : 52, k)), info);
+          if (k) card.append(el('p', 'b-text', e.text));
+          grid.append(card);
+        }
+        shell(document.getElementById('b'), TOTAL, tabs, grid);
+      }
+
+      // ------------------------------------------------------------------ C
+      function drawC(sel) {
+        const k = known(sel);
+        const side = el('div', 'vc-side', el('p', 'b-group', BESTIARY_GROUPS[sel.group]), el('p', 'b-name' + (k ? '' : ' is-hidden'), k ? sel.name : '???'), el('p', 'b-text', arrives(sel) + (k ? ` · ${killed(sel)}` : '')));
+        side.append(el('p', 'b-text', k ? sel.text : 'Tue-le dans une partie terminée pour révéler sa fiche.'));
+        if (k) side.append(table(sel), traits(sel));
+        const strip = el('div', 'vc-strip');
+        for (const e of BESTIARY) {
+          const b = el('button', 'b-slot b-pick' + (e === sel ? ' is-active' : ''), sprite(e.type, 44, known(e)));
+          b.onclick = () => drawC(e);
+          strip.append(b);
+        }
+        shell(document.getElementById('c'), TOTAL, el('div', 'vc', el('div', 'vc-page', el('div', 'vc-art', sprite(sel.type, 340, k)), side), strip));
+      }
+
+      const by = (id) => BESTIARY.find((e) => e.type.id === id);
+      window.draw = { a: (id) => drawA(by(id)), b: drawB, c: (id) => drawC(by(id)) };
+      drawA(by('kamikaze'));
+      drawB('ordinary');
+      drawC(by('fireBeast'));
+    </script>
+  </body>
+</html>

@@ -275,6 +275,8 @@ export class GameScene implements Scene, Build {
   /** secondes de survie (n'avance pas pendant la pause) */
   private elapsed = 0;
   private killCount = 0;
+  /** Kills par type d'ennemi (id), pour le bestiaire */
+  private readonly killsByType = new Map<string, number>();
   /** s passées sur l'écran de fin (temps réel : `elapsed` y est figé) */
   /** s depuis la mort du joueur, pendant l'animation (null : vivant ou partie finie) */
   /** s : moment où plus rien n'était améliorable ; null = build pas encore complet */
@@ -1027,6 +1029,7 @@ export class GameScene implements Scene, Build {
       this.pickups.drop('gold', 1, e.x + sx, e.y + sy);
     }
     this.splitEnemy(e);
+    this.killsByType.set(e.type.id, (this.killsByType.get(e.type.id) ?? 0) + 1);
     this.enemies.release(e);
     this.killCount++;
   }
@@ -1429,6 +1432,7 @@ export class GameScene implements Scene, Build {
     return {
       time: this.stageTime,
       kills: this.killCount,
+      enemyKills: Object.fromEntries(this.killsByType),
       gold: this.gold,
       level: this.progression.level,
       character: this.characterId,

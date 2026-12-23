@@ -16,6 +16,7 @@ import {
   serializeProfile,
 } from '../src/save/profileSave';
 import { EXPORT_PREFIX, exportProfile, importProfile } from '../src/save/transfer';
+import { ENEMY_TYPE_LIST } from '../src/data/enemies';
 import save040 from './fixtures/profile-0.4.0.json';
 
 /** Faux localStorage en mémoire : les tests ne touchent jamais la vraie sauvegarde. */
@@ -57,6 +58,10 @@ describe('sauvegarde de la 0.4.0', () => {
     // kills, Runiste et Berserker par leurs défis de boss ; l'Éclair a été joué, la Hache vient
     // du Berserker.
     delete expected.challenges;
+    // Bestiaire (v3) : tout ce qui arrive avant 23:36 est révélé, sauf le Champion
+    expected.enemyKills = Object.fromEntries(
+      ENEMY_TYPE_LIST.filter((t) => !t.prop && t.id !== 'champion').map((t) => [t.id, 0]),
+    );
     expected.unlockedCharacters = ['arcanist', 'pyromancer', 'bladeMage', 'runist', 'berserker'];
     expected.unlockedWeapons = [
       'arcaneBolt',
@@ -72,7 +77,7 @@ describe('sauvegarde de la 0.4.0', () => {
   it('se recharge par le jeu à l’identique et repart telle quelle à l’écriture', () => {
     const { storage, save } = setup(JSON.stringify(save040));
     const profile = save.loadProfile();
-    expect(save.profileStatus).toBe('migrated'); // v1 → v2
+    expect(save.profileStatus).toBe('migrated'); // v1 → v3
     save.saveProfile(profile);
     const again = new GameSave(new SaveStore(storage)).loadProfile();
     expect(again).toEqual(profile);

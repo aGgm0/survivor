@@ -11,6 +11,8 @@ import { EndOverlay } from './ui/EndOverlay';
 import { Hud } from './ui/Hud';
 import { UltiButton } from './ui/UltiButton';
 import { LevelUpOverlay } from './ui/LevelUpOverlay';
+import { BestiaryOverlay } from './ui/BestiaryOverlay';
+import { DEFAULT_STAGE } from './data/stages';
 import { MenuOverlay } from './ui/MenuOverlay';
 import { MenuScene } from './scenes/MenuScene';
 import { OptionsOverlay } from './ui/OptionsOverlay';
@@ -117,7 +119,16 @@ const menuOverlay = new MenuOverlay(getElement('menu-overlay', HTMLDivElement), 
   options: getElement('menu-options', HTMLButtonElement),
   profile: getElement('menu-profile', HTMLButtonElement),
   shop: getElement('menu-shop', HTMLButtonElement),
+  bestiary: getElement('menu-bestiary', HTMLButtonElement),
 });
+const bestiaryOverlay = new BestiaryOverlay(
+  getElement('bestiary-overlay', HTMLDivElement),
+  getElement('bestiary-count', HTMLParagraphElement),
+  getElement('bestiary-list', HTMLDivElement),
+  getElement('bestiary-sheet', HTMLDivElement),
+  getElement('bestiary-back', HTMLButtonElement),
+  DEFAULT_STAGE,
+);
 const shopOverlay = new ShopOverlay(
   getElement('shop-overlay', HTMLDivElement),
   getElement('shop-gold', HTMLParagraphElement),
@@ -439,6 +450,7 @@ function showMenu(): void {
       },
       characterOverlay,
       startWeaponOverlay,
+      bestiaryOverlay,
       shopOverlay,
       hud,
       settings,

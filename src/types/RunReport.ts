@@ -59,6 +59,8 @@ export interface RunReport {
   /** s survécues */
   readonly time: number;
   readonly kills: number;
+  /** Kills par type d'ennemi (id de data/enemies.ts) : bestiaire */
+  readonly enemyKills: Readonly<Record<string, number>>;
   /** Or gagné pendant la partie */
   readonly gold: number;
   readonly level: number;

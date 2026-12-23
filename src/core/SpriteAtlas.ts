@@ -9,6 +9,17 @@ export interface SpriteFrame {
 /** Une animation = ses images dans l'ordre (une seule pour un sprite fixe). */
 export type SpriteAnimation = readonly SpriteFrame[];
 
+/**
+ * Zone vraiment dessinée d'une animation (les images d'un pack ont du vide autour), et de combien
+ * décaler le point de `draw` (milieu, bas) pour que le centre de cette zone tombe sur un point.
+ */
+export interface VisibleBox {
+  readonly w: number;
+  readonly h: number;
+  readonly offsetX: number;
+  readonly offsetBottom: number;
+}
+
 /** Une image de l'atlas et sa version miroir (pour les sprites tournés vers la gauche). */
 interface Sheet {
   readonly normal: CanvasImageSource;
@@ -103,6 +114,30 @@ export function mirroredX(frame: SpriteFrame, atlasWidth: number): number {
   return atlasWidth - frame.x - frame.w;
 }
 
+/** Plus petit rectangle qui contient tous les pixels visibles (RGBA) ; l'image entière si vide. */
+export function measureBox(rgba: ArrayLike<number>, w: number, h: number): VisibleBox {
+  let left = w;
+  let top = h;
+  let right = 0;
+  let bottom = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if ((rgba[(y * w + x) * 4 + 3] ?? 0) === 0) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  if (right === 0) [left, top, right, bottom] = [0, 0, w, h];
+  return {
+    w: right - left,
+    h: bottom - top,
+    offsetX: w / 2 - (left + right) / 2,
+    offsetBottom: h - (top + bottom) / 2,
+  };
+}
+
 /**
  * Atlas de sprites : une seule grande image qui contient tous les sprites, et la liste de leurs
  * rectangles. Dessiner un sprite = copier son rectangle (`drawImage`), ce qui reste rapide même
@@ -115,6 +150,8 @@ export class SpriteAtlas {
   /** Copies teintées, retrouvées par l'objet `SpriteTint` lui-même (constantes : rien n'est alloué). */
   private readonly tints = new Map<SpriteTint, Sheet>();
   private readonly base: Sheet;
+  /** Zones visibles déjà mesurées, par animation */
+  private readonly boxes = new Map<string, VisibleBox>();
 
   private constructor(
     private readonly image: HTMLImageElement | HTMLCanvasElement,
@@ -151,6 +188,27 @@ export class SpriteAtlas {
   /** Animation par son nom (sans `_fN`). Vide si elle n'existe pas : rien ne sera dessiné. */
   animation(name: string): SpriteAnimation {
     return this.anims.get(name) ?? [];
+  }
+
+  /**
+   * Zone visible d'une animation, toutes images réunies, mesurée une seule fois (lecture des
+   * pixels : pour les menus, pas pour la boucle de jeu).
+   */
+  visibleBox(name: string): VisibleBox {
+    const cached = this.boxes.get(name);
+    if (cached) return cached;
+    const anim = this.animation(name);
+    const w = Math.max(1, ...anim.map((f) => f.w));
+    const h = Math.max(1, ...anim.map((f) => f.h));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D non supporté');
+    for (const frame of anim) this.draw(ctx, frame, w / 2, h, 1, false);
+    const box = measureBox(ctx.getImageData(0, 0, w, h).data, w, h);
+    this.boxes.set(name, box);
+    return box;
   }
 
   /**

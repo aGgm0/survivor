@@ -7,6 +7,7 @@ const STATS: RunStats = {
   character: '',
   time: 600,
   kills: 0,
+  enemyKills: {},
   gold: 0,
   level: 1,
   maxedAt: null,

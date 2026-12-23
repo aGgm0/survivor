@@ -64,8 +64,45 @@ const toV2: Migration = (raw) => {
   return { ...rest, unlockedCharacters: characters, unlockedWeapons: [...unlockedWeapons] };
 };
 
+/*
+ * v2 → v3 (0.5, 2026-12-23) : le bestiaire. Les kills n'étaient pas comptés par type : un ennemi
+ * arrivé avant le meilleur temps du joueur est révélé, avec un compte de 0. Heures d'arrivée (s)
+ * recopiées telles qu'elles étaient ce jour-là. Pas le Champion : le duel est facultatif.
+ */
+const V2_ARRIVALS: Readonly<Record<string, number>> = {
+  basic: 0,
+  fast: 0,
+  swarm: 120,
+  fastElite: 180,
+  tank: 240,
+  shaman: 240,
+  boss: 300,
+  basicElite: 420,
+  splitter: 450,
+  splitterChild: 450,
+  kamikaze: 480,
+  armored: 600,
+  charger: 600,
+  shamanElite: 660,
+  fireBeast: 750,
+  chargerElite: 840,
+  kamikazeElite: 1020,
+  splitterElite: 1110,
+  eyeBoss: 1200,
+};
+
+const toV3: Migration = (raw) => {
+  const best = count(raw.bestTime);
+  const enemyKills: Record<string, number> = {};
+  for (const [id, time] of Object.entries(V2_ARRIVALS)) if (best > time) enemyKills[id] = 0;
+  return { ...raw, enemyKills };
+};
+
 /** Étapes du profil : `PROFILE_MIGRATIONS[n]` passe de la version n à n + 1. */
-export const PROFILE_MIGRATIONS: Readonly<Record<number, Migration>> = { 1: toV2 };
+export const PROFILE_MIGRATIONS: Readonly<Record<number, Migration>> = {
+  1: toV2,
+  2: toV3,
+};
 
 /**
  * Amène `raw` (écrite en version `from`) jusqu'à la version `to`, ou null s'il manque une étape

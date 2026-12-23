@@ -3346,3 +3346,173 @@ button.profile-weapon:focus-visible {
     box-shadow: 0 0 0 4px var(--ui-gold);
   }
 }
+
+/* ------------------------------------------- Bestiaire (0.5, bloc D, mise en page A, 2026-12-23) */
+#bestiary-overlay {
+  gap: 12px;
+}
+
+#bestiary-overlay .overlay-title {
+  font-size: 40px;
+}
+
+.bestiary-count {
+  font-size: 12px;
+  color: var(--ui-tan);
+}
+
+/* Hauteur fixe : l'écran ne bouge pas quand on passe d'une fiche courte à une longue */
+.bestiary-body {
+  display: grid;
+  grid-template-columns: 470px 660px;
+  gap: 20px;
+  height: 510px;
+}
+
+.bestiary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bestiary-group {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--ui-tan);
+}
+
+.bestiary-row {
+  display: grid;
+  grid-template-columns: repeat(6, 72px);
+  gap: 6px;
+}
+
+.bestiary-slot {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 8px solid var(--ui-charcoal);
+  border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
+  image-rendering: pixelated;
+}
+
+.bestiary-slot canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.bestiary-thumb {
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  outline: 2px solid transparent;
+}
+
+.bestiary-thumb:hover,
+.bestiary-thumb:focus-visible {
+  outline-color: var(--ui-gold-dark);
+}
+
+.bestiary-thumb.is-active {
+  outline-color: var(--ui-gold);
+}
+
+.bestiary-sheet {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  grid-template-rows: auto auto 1fr;
+  gap: 14px 22px;
+  padding: 16px 20px;
+  background: rgba(0, 0, 0, 0.35);
+  border-left: 4px solid var(--ui-gold-dark);
+}
+
+.bestiary-portrait {
+  width: 180px;
+  height: 180px;
+}
+
+.bestiary-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bestiary-wide {
+  grid-column: 1 / -1;
+}
+
+.bestiary-name {
+  font-size: 24px;
+  color: var(--ui-gold);
+}
+
+.bestiary-name.is-hidden {
+  color: var(--ui-tan);
+}
+
+.bestiary-text,
+.bestiary-trait,
+.bestiary-stats td:first-child {
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-small);
+  line-height: var(--ui-text-small-line);
+}
+
+.bestiary-text {
+  color: #d8cfbd;
+}
+
+.bestiary-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bestiary-trait {
+  padding: 2px 8px;
+  color: var(--ui-tan);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.bestiary-stats {
+  align-self: start;
+  justify-self: start;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.bestiary-stats td {
+  padding: 3px 22px 3px 0;
+}
+
+.bestiary-stats td:first-child {
+  min-width: 150px;
+  color: var(--ui-tan);
+}
+
+.bestiary-stats .is-attack td:last-child {
+  color: var(--ui-red-light);
+}
+
+.bestiary-when {
+  font-size: 12px;
+  color: var(--ui-tan);
+}
+
+.bestiary-resist {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bestiary-resist .icon,
+.bestiary-resist .icon-fallback {
+  width: 24px;
+  height: 24px;
+}
+
+.bestiary-resist .icon:not(:first-child) {
+  margin-left: 8px;
+}

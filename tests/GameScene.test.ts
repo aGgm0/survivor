@@ -260,6 +260,9 @@ describe('GameScene — combat', () => {
     killPlayer(scene);
     expect(scene.isOver).toBe(true);
     expect(ui.end?.kills).toBe(scene.kills);
+    // Le détail par type (bestiaire) retombe sur le total
+    const byType = Object.values(ui.end?.enemyKills ?? {});
+    expect(byType.reduce((a, b) => a + b, 0)).toBe(scene.kills);
   });
 });
 

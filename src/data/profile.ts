@@ -91,6 +91,11 @@ export interface Profile {
   /** s : temps survécu, toutes parties confondues */
   totalTime: number;
   totalKills: number;
+  /**
+   * Ennemis tués, par id de type : le bestiaire. Un id présent = fiche révélée, même à 0 (révélée
+   * par la migration v2 → v3 : l'ennemi a été croisé avant que le jeu ne compte par type).
+   */
+  enemyKills: Record<string, number>;
   /** Plus haut niveau atteint */
   bestLevel: number;
   /** Par id d'arme de base */
@@ -114,6 +119,7 @@ export function emptyProfile(): Profile {
     bestTime: 0,
     totalTime: 0,
     totalKills: 0,
+    enemyKills: {},
     bestLevel: 0,
     weapons: {},
     unlockedCharacters: [STARTER_CHARACTER_ID],
@@ -134,6 +140,9 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
   profile.bestTime = Math.max(profile.bestTime, report.time);
   profile.totalTime += report.time;
   profile.totalKills += report.kills;
+  for (const [id, kills] of Object.entries(report.enemyKills)) {
+    profile.enemyKills[id] = (profile.enemyKills[id] ?? 0) + kills;
+  }
   profile.gold += report.gold;
   profile.bestLevel = Math.max(profile.bestLevel, report.level);
   for (const w of report.weapons) {

@@ -1,5 +1,5 @@
 /** Ce que le joueur peut demander depuis le menu principal. */
-export type MenuAction = 'play' | 'options' | 'profile' | 'shop';
+export type MenuAction = 'play' | 'options' | 'profile' | 'shop' | 'bestiary';
 
 /**
  * Menu principal en HTML. Comme pour le level up, un clic est seulement mémorisé :
@@ -20,6 +20,7 @@ export class MenuOverlay {
     buttons.options.addEventListener('click', () => (this.action = 'options'));
     buttons.profile.addEventListener('click', () => (this.action = 'profile'));
     buttons.shop.addEventListener('click', () => (this.action = 'shop'));
+    buttons.bestiary.addEventListener('click', () => (this.action = 'bestiary'));
   }
 
   show(): void {
