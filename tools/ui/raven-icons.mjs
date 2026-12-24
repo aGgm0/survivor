@@ -137,6 +137,7 @@ export const ICON_GROUPS = {
     'rule-banish': 108, // page déchirée
     'rule-bonusReroll': 668, // trèfle, comme les Relances de départ
     'rule-fourthCard': 106, // page écrite
+    'rule-awakening': 991, // silhouette qui rayonne (Éveil)
     'rule-curse': 225, // crâne (malédictions)
   },
   // Cartes de fin de build (tout est au maximum)

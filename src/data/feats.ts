@@ -10,7 +10,7 @@ import { BANISHES_PER_RUN, BONUS_REROLLS, FOURTH_CARD_CHOICE_COUNT } from './pro
 import { SKIN_NAMES, isSkinUnlocked } from './skins';
 import { WEAPON_LIST } from './weapons';
 
-export type RuleId = 'banish' | 'bonusReroll' | 'fourthCard';
+export type RuleId = 'banish' | 'bonusReroll' | 'fourthCard' | 'awakening';
 
 export interface FeatProgress {
   readonly done: number;
@@ -72,6 +72,14 @@ export const RULES: readonly RuleDef[] = [
       done: Math.min(FOURTH_CARD_CHARACTERS, Object.keys(p.characterVictories).length),
       goal: FOURTH_CARD_CHARACTERS,
     }),
+  },
+  {
+    id: 'awakening',
+    name: 'Éveil',
+    description: 'Une super mutation au niveau max et enchantée gagne une règle en plus',
+    // Pas le nom du boss : il reste une surprise
+    condition: 'Vaincre ce qui dort sous la crypte',
+    progress: (p) => ({ done: Math.min(1, p.enemyKills.demonPrince ?? 0), goal: 1 }),
   },
 ];
 

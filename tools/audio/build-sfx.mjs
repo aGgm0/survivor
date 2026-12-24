@@ -1197,13 +1197,51 @@ const SOUNDS = {
       vol: 0.25,
     },
   ],
-  // Arme rare lâchée par un boss : quatre notes qui montent, la dernière tenue.
-  'rare-weapon': [
-    { wave: 'square', duty: 0.25, freq: 392, dur: 0.14, curve: 1.6, vol: 0.45 },
-    { wave: 'square', duty: 0.25, freq: 523, dur: 0.14, delay: 0.11, curve: 1.6, vol: 0.45 },
-    { wave: 'square', duty: 0.25, freq: 659, dur: 0.14, delay: 0.22, curve: 1.6, vol: 0.45 },
-    { wave: 'square', duty: 0.25, freq: 1047, dur: 0.6, delay: 0.33, curve: 1.6, vol: 0.5 },
-    { wave: 'triangle', freq: 523, dur: 0.6, delay: 0.33, curve: 1.6, vol: 0.6 },
+  // Zéro absolu éveillé (0.6) : choc de glace, puis glissade qui file.
+  'ice-bowl': [
+    { wave: 'triangle', freq: 1400, to: 500, dur: 0.09, curve: 2, vol: 0.9 },
+    { wave: 'noise', freq: 5200, to: 1500, dur: 0.42, attack: 0.03, curve: 1.6, vol: 0.6 },
+    { wave: 'sine', freq: 170, to: 80, dur: 0.16, curve: 2, vol: 0.8 },
+  ],
+  // Ogive éveillée (0.6) : souffle qui monte et se referme, 0,5 s.
+  'ogive-pull': [
+    { wave: 'noise', freq: 200, to: 3200, dur: 0.5, attack: 0.42, curve: 1.2, vol: 0.8 },
+    { wave: 'triangle', freq: 60, to: 420, dur: 0.5, attack: 0.4, curve: 1.2, vol: 0.7 },
+  ],
+  // Arme rare qui tombe (0.6) : le grand rayon frappe le sol, gronde et vibre pendant qu'il est
+  // plein (RELIC_LOOK.pillar : 0,12 s d'ouverture, 1 s plein, 0,5 s pour se resserrer).
+  'relic-beam': [
+    // Impact : claquement, puis coup très grave
+    { wave: 'noise', freq: 11000, to: 900, dur: 0.3, curve: 1.8, vol: 1 },
+    { wave: 'square', duty: 0.5, freq: 420, to: 45, dur: 0.4, curve: 1.6, vol: 0.8 },
+    { wave: 'sine', freq: 130, to: 38, dur: 0.6, curve: 1.4, vol: 1 },
+    // Le rayon : deux dents de scie presque à l'unisson (elles battent) et un carré rugueux
+    {
+      wave: 'saw',
+      freq: 98,
+      to: 88,
+      dur: 1.6,
+      attack: 0.04,
+      hold: 0.62,
+      curve: 1.8,
+      vol: 0.65,
+      vib: { depth: 0.16, rate: 28 },
+    },
+    { wave: 'saw', freq: 149, to: 131, dur: 1.6, attack: 0.04, hold: 0.62, curve: 1.8, vol: 0.45 },
+    {
+      wave: 'square',
+      duty: 0.25,
+      freq: 392,
+      to: 330,
+      dur: 1.5,
+      attack: 0.06,
+      hold: 0.6,
+      curve: 2,
+      vol: 0.28,
+      vib: { depth: 0.09, rate: 37 },
+    },
+    { wave: 'noise', freq: 3400, to: 1100, dur: 1.6, hold: 0.6, curve: 1.8, vol: 0.5 },
+    { wave: 'sine', freq: 49, dur: 1.6, attack: 0.03, hold: 0.62, curve: 1.8, vol: 0.6 },
   ],
 };
 

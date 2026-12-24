@@ -4,18 +4,20 @@
 
 import { lerp } from '../core/math';
 import { frameAt, type SpriteAtlas, type SpriteFrame } from '../core/SpriteAtlas';
-import { BELT_RING } from '../data/feel';
+import { BELT_BOLT_LOOK, BELT_RING } from '../data/feel';
 import { ORB_SPRITE } from '../data/sprites';
 import { SIZE_ORBIT_SHARE } from '../data/upgrades';
-import { MAX_MOONS, MAX_ORBS, type OrbitWeaponDef } from '../data/weapons';
+import { MAX_MOONS, MAX_ORBS, type AwakeningDef, type OrbitWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
+import { SPLINTER } from '../entities/Projectile';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
 import { weaponTint } from './shared';
-import type { WeaponBehavior, WeaponUpdateContext } from './WeaponBehavior';
+import { landRush, RUSH_ANGLES, rushProgress, startRush } from './rush';
+import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
 type BeltDef = NonNullable<NonNullable<Weapon['superMutation']>['belt']>;
 
@@ -86,6 +88,15 @@ function updateMoons(weapon: Weapon, rehit: number, ctx: WeaponUpdateContext, or
   if (!moons) return;
   weapon.prevMoonAngle = weapon.moonAngle;
   weapon.moonAngle += moons.angularSpeed * ctx.dt;
+  // Éveillées : toutes les 6 s, chacune fonce sur un ennemi ; en route, elles ne frappent pas
+  const total = Math.min(orbs * moons.perOrb, MAX_MOONS);
+  landRush(weapon, ctx);
+  if (weapon.awakening?.rush && weapon.rushLanded) {
+    for (let k = 0; k < total; k++)
+      RUSH_ANGLES[k] = weapon.angle + (Math.floor(k / moons.perOrb) / orbs) * Math.PI * 2;
+    startRush(weapon, ctx, total);
+  }
+  if (rushProgress(weapon, ctx.now) >= 0) return;
   const damage = weapon.damage * moons.damageMult;
   for (let o = 0; o < orbs; o++) {
     const ox = orbX(ctx.x, weapon.angle, o, orbs, weapon.orbitDistance);
@@ -126,6 +137,7 @@ function updateBelt(weapon: Weapon, rehit: number, ctx: WeaponUpdateContext, orb
     return;
   }
   if (weapon.beltClock === 0) ctx.events.onFire?.(weapon);
+  const before = weapon.beltClock;
   weapon.beltClock += ctx.dt;
   if (weapon.beltClock >= belt.period) weapon.beltClock = 0;
   const f = beltFactor(weapon.beltClock, belt);
@@ -138,12 +150,69 @@ function updateBelt(weapon: Weapon, rehit: number, ctx: WeaponUpdateContext, orb
   // par-dessus les ennemis)
   const angular = Math.min(weapon.angularSpeed, belt.maxLinearSpeed / Math.max(1, weapon.beltX));
   weapon.beltAngle += angular * ctx.dt;
+  const bolts = weapon.awakening?.beltBolts;
+  if (bolts && before < belt.out && weapon.beltClock >= belt.out)
+    fireBeltBolts(weapon, ctx, orbs, bolts);
   if (f <= 0) return;
   const damage = weapon.damage * belt.damageMult;
   for (let o = 0; o < orbs; o++) {
     const bx = orbX(ctx.x, weapon.beltAngle, o, orbs, weapon.beltX);
     const by = orbY(ctx.y, weapon.beltAngle, o, orbs, weapon.beltY);
     hitAround(weapon, ctx, bx, by, weapon.beltOrbRadius, MAX_ORBS + o, rehit, damage, 1);
+  }
+}
+
+/**
+ * Ceinture runique éveillée : arrivé au bord, chaque orbe tire un trait qui passe par le joueur
+ * et ressort de l'autre côté (vers l'extérieur, on ne le verrait pas : le bord de l'écran est là).
+ */
+function fireBeltBolts(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  orbs: number,
+  bolts: NonNullable<AwakeningDef['beltBolts']>,
+): void {
+  for (let o = 0; o < orbs; o++) {
+    const x = orbX(ctx.x, weapon.beltAngle, o, orbs, weapon.beltX);
+    const y = orbY(ctx.y, weapon.beltAngle, o, orbs, weapon.beltY);
+    const d = Math.hypot(ctx.x - x, ctx.y - y) || 1;
+    const p = ctx.projectiles.acquire();
+    if (!p) return;
+    const dirX = (ctx.x - x) / d;
+    const dirY = (ctx.y - y) / d;
+    const damage = weapon.damage * bolts.damageMult;
+    p.launch(weapon, (d * 2) / bolts.speed, x, y, dirX, dirY, damage, bolts.pierce);
+    p.vx = dirX * bolts.speed;
+    p.vy = dirY * bolts.speed;
+    p.radius = bolts.radius;
+    p.generation = SPLINTER;
+    p.knockbackMult = 0; // sinon il ramènerait la horde sur le joueur
+  }
+}
+
+/** Traits de la Ceinture éveillée : barre violette à cœur blanc, dans le sens du vol. */
+function renderBeltBolts(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+): void {
+  const { length, width, core } = BELT_BOLT_LOOK;
+  for (const p of rc.projectiles.items) {
+    if (!p.active || p.source !== weapon) continue;
+    const x = p.renderX(rc.alpha);
+    const y = p.renderY(rc.alpha);
+    if (!rc.isOnScreen(x, y, length)) continue;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    ctx.fillStyle = weapon.color;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(-length, -width / 2, length, width);
+    ctx.globalAlpha = 1;
+    ctx.fillRect(-length / 2, -width / 2, length / 2 + width / 2, width);
+    ctx.fillStyle = core;
+    ctx.fillRect(-length / 3, -width / 4, length / 3 + width / 2, width / 2);
+    ctx.restore();
   }
 }
 
@@ -289,10 +358,21 @@ export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
     const moons = w.superMutation?.moons;
     if (moons) {
       const moonAngle = lerp(w.prevMoonAngle, w.moonAngle, rc.alpha);
+      const rush = rushProgress(w, rc.time);
       for (let o = 0; o < orbs; o++) {
         const ox = orbX(px, angle, o, orbs, w.orbitDistance);
         const oy = orbY(py, angle, o, orbs, w.orbitDistance);
         const d = w.moonDistance;
+        for (let k = 0; rush >= 0 && k < moons.perOrb; k++) {
+          // En ruée : chaque lune entre sa place et sa cible (un « anneau » d'une seule lune)
+          const t = (o * moons.perOrb + k) * 2;
+          const mx = orbX(ox, moonAngle, k, moons.perOrb, d);
+          const my = orbY(oy, moonAngle, k, moons.perOrb, d);
+          const x = lerp(mx, w.rushTargets[t] ?? mx, rush);
+          const y = lerp(my, w.rushTargets[t + 1] ?? my, rush);
+          renderRing(ctx, fx, frame, x, y, 0, 1, 0, 0, w.moonRadius, moons.color);
+        }
+        if (rush >= 0) continue;
         renderRing(
           ctx,
           fx,
@@ -308,6 +388,7 @@ export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
         );
       }
     }
+    if (w.awakening?.beltBolts) renderBeltBolts(ctx, w, rc);
     const d = w.orbitDistance;
     renderRing(ctx, fx, frame, px, py, angle, w.count, d, d, w.orbRadius, w.color);
   },

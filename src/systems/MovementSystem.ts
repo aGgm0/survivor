@@ -249,6 +249,12 @@ export class MovementSystem {
     }
 
     // 4. Accélération limitée vers la vitesse voulue.
+    let maxAcceleration: number = CROWD.maxAcceleration;
+    if (speed > CROWD.fastSpeed) {
+      maxAcceleration *= (speed / CROWD.fastSpeed) ** 2;
+      // Et il s'arrête sur le joueur au lieu de sauter par-dessus en une seule update
+      speed = Math.min(speed, distToTarget / dt);
+    }
     const desire =
       speed *
       (1 - Math.min(1, yieldAmount * CROWD.yieldStrength)) *
@@ -256,7 +262,7 @@ export class MovementSystem {
     let dvx = px * desire + sepX - e.vx;
     let dvy = py * desire + sepY - e.vy;
     const dvLen = Math.hypot(dvx, dvy);
-    const maxDv = CROWD.maxAcceleration * dt;
+    const maxDv = maxAcceleration * dt;
     if (dvLen > maxDv) {
       dvx *= maxDv / dvLen;
       dvy *= maxDv / dvLen;

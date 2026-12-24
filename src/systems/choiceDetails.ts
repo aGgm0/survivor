@@ -153,6 +153,11 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
         changes: [],
         scope: weaponScope(choice.weapon.def),
       };
+    case 'awakening':
+      return {
+        changes: [],
+        scope: 'Une règle en plus · un seul par partie',
+      };
     case 'rareWeapon':
       return {
         changes: newWeaponStats(choice.def, build, RARE_WEAPON.level),

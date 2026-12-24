@@ -5,7 +5,7 @@
 import { clipFrameIndex } from '../core/EffectSheet';
 import { CHAIN_LOOK, JUDGEMENT_LOOK } from '../data/feel';
 import { CHAIN_FX, STORM_FIELD_FX } from '../data/sprites';
-import type { ChainWeaponDef } from '../data/weapons';
+import type { AwakeningDef, ChainWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
@@ -136,8 +136,10 @@ function runChain(
   let damage = weapon.damage;
   const overload = weapon.superMutation?.overload;
   const maxJumps = overload ? overload.maxJumps : weapon.jumps;
+  let struck = 0;
   for (let j = 0; j <= maxJumps && target && hitCount < MAX_HITS; j++) {
     hit[hitCount++] = target;
+    struck++;
     if (overload) {
       damage = weapon.damage * (1 + overload.gainPerJump * j);
       if (j >= overload.sparksFrom) {
@@ -160,6 +162,38 @@ function runChain(
       const jump = Math.hypot(target.x - px, target.y - py);
       damage *= Math.max(0, 1 - weapon.falloff - weapon.falloffPerPx * jump);
     }
+  }
+  // Surcharge éveillée : arrivée au dernier saut, la chaîne explose sur place
+  const blast = weapon.awakening?.overloadBlast;
+  if (blast && struck > maxJumps) overloadBlast(weapon, ctx, px, py, blast);
+}
+
+function overloadBlast(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  x: number,
+  y: number,
+  blast: NonNullable<AwakeningDef['overloadBlast']>,
+): void {
+  const radius = blast.radius * weapon.explosionRadius; // explosionRadius = Taille du joueur
+  ctx.events.onOverloadBlast?.(x, y, radius);
+  const { candidates } = ctx;
+  const count = ctx.collisions.queryNeighbors(
+    x,
+    y,
+    radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
+    candidates,
+  );
+  for (let i = 0; i < count; i++) {
+    const e = candidates[i];
+    if (!e?.active || e.untouchable) continue;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius + e.type.radius) continue;
+    const nx = d > 0 ? dx / d : 1;
+    const ny = d > 0 ? dy / d : 0;
+    damageEnemy(weapon, e, weapon.damage * blast.damageMult, ctx.events, nx, ny);
   }
 }
 
@@ -348,6 +382,41 @@ function updateCloud(weapon: Weapon, ctx: WeaponUpdateContext): void {
     damageEnemy(weapon, target, weapon.damage, ctx.events, 0, 0);
     weapon.cloudFlashAt = ctx.now;
     weapon.cloudTimer += 1 / judgement.strikesPerSecond;
+    weapon.cloudStrikes++;
+  }
+  const burst = weapon.awakening?.stormBurst;
+  if (burst && weapon.cloudStrikes >= burst.every) {
+    weapon.cloudStrikes = 0;
+    stormBurst(weapon, ctx, storm.field.radius * weapon.explosionRadius, burst.damageMult);
+  }
+}
+
+/** Jugement éveillé : la foudre tombe sur toutes les zones électriques en même temps. */
+function stormBurst(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  radius: number,
+  damageMult: number,
+): void {
+  const f = weapon.fields;
+  if (!f) return;
+  ctx.events.onStormBurst?.();
+  const { candidates } = ctx;
+  for (let i = 0; i < MAX_FIELDS; i++) {
+    const o = i * FIELD_STRIDE;
+    if (ctx.now >= (f[o + 3] ?? 0)) continue;
+    const x = f[o] ?? 0;
+    const y = f[o + 1] ?? 0;
+    ctx.events.onEffect?.('strike', x, y, STRIKE_SIZE);
+    const reach = radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
+    const count = ctx.collisions.queryNeighbors(x, y, reach, candidates);
+    for (let k = 0; k < count; k++) {
+      const e = candidates[k];
+      if (!e?.active || e.untouchable) continue;
+      const touch = radius + e.type.radius;
+      if ((e.x - x) ** 2 + (e.y - y) ** 2 > touch * touch) continue;
+      damageEnemy(weapon, e, weapon.damage * damageMult, ctx.events, 0, 0);
+    }
   }
 }
 

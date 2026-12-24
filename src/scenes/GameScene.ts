@@ -1,4 +1,5 @@
 import { Camera } from '../core/Camera';
+import { sacrificeSoul, soulCount } from '../weapons/scythe';
 import type { DebugOverlay } from '../core/DebugOverlay';
 import type { Input } from '../core/Input';
 import { Rng } from '../core/math';
@@ -25,6 +26,7 @@ import { WorldRenderer } from './game/WorldRenderer';
 import {
   buildDevView,
   devSetMutation,
+  devPrepareAwakening,
   devSetSuperMutation,
   devSetPassive,
   devSetWeaponLevel,
@@ -51,7 +53,8 @@ import { ENEMY_POOL_SIZE, SPAWN } from '../data/spawn';
 import { ENEMY_BY_ID, ENEMY_TYPE_LIST, ENEMY_TYPES } from '../data/enemies';
 import { DEFAULT_STAGE, type StageDef } from '../data/stages';
 import { BOSS_ABILITIES } from '../data/waves';
-import { RARE_WEAPON, RARE_WEAPONS } from '../data/rareWeapons';
+import { RARE_RELIC, RARE_WEAPON, RARE_WEAPONS } from '../data/rareWeapons';
+import { RareRelic } from './game/RareRelic';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
@@ -87,6 +90,7 @@ import { EffectsSystem } from '../systems/EffectsSystem';
 import { GemSystem } from '../systems/GemSystem';
 import { MovementSystem } from '../systems/MovementSystem';
 import { ProjectileSystem } from '../systems/ProjectileSystem';
+import { IceBowlSystem } from '../systems/IceBowlSystem';
 import { ShatterSystem } from '../systems/ShatterSystem';
 import { SpawnSystem } from '../systems/SpawnSystem';
 import { StatusSystem } from '../systems/status';
@@ -97,6 +101,7 @@ import { XpSystem } from '../systems/XpSystem';
 import {
   applyUpgrade,
   availableUpgrades,
+  awakeningChoice,
   choiceIconId,
   choiceKey,
   enchantWeaponChoices,
@@ -246,6 +251,8 @@ export class GameScene implements Scene, Build {
   /** Armes rares : tirage à part, celle qui attend son écran, déjà proposée cette partie */
   private readonly rareRng: Rng;
   private rarePending: WeaponDef | null = null;
+  /** Arme rare au sol (lue par le dessin) */
+  readonly relic = new RareRelic();
   private rareOffered = false;
   /** Arme échangée contre une arme rare : ses dégâts restent dans le bilan */
   private readonly replacedWeapons: Weapon[] = [];
@@ -269,6 +276,7 @@ export class GameScene implements Scene, Build {
   private readonly projectileSystem: ProjectileSystem;
   /** Zéro absolu : éclats des ennemis gelés tués */
   private readonly shatters: ShatterSystem;
+  private readonly iceBowl: IceBowlSystem;
   /** Vampirisme et Moisson : kills des armes enchantées */
   private readonly killEnchants = new KillEnchantments();
   private readonly statusSystem: StatusSystem;
@@ -352,6 +360,7 @@ export class GameScene implements Scene, Build {
   /** Coups reçus et blocages déjà rendus par le ressenti (son, tremblement) */
   private hitsFelt = 0;
   private blocksFelt = 0;
+  private soulBlocksFelt = 0;
   /** Effets de l'ulti en cours appliqués au joueur (à retirer à sa fin) */
   private ultiApplied = false;
   /** Arme temporaire de l'ulti en cours (null : aucune), et fin de sa vie (durée + `linger`) */
@@ -470,8 +479,15 @@ export class GameScene implements Scene, Build {
       onBallista: (x, y, r) => this.feedback.ballista(x, y, r),
       onRicochet: () => this.feedback.ricochet(),
       onTornado: () => this.feedback.tornado(),
+      onTornadoMerge: (x, y, r) => this.feedback.tornadoMerge(x, y, r),
+      onLightBurst: (x, y, r) => this.feedback.lightBurst(x, y, r),
       onComet: () => this.feedback.cometCrash(),
       onHydraHead: (x, y) => this.feedback.hydraHead(x, y),
+      onOgivePull: () => this.feedback.ogivePull(),
+      onRushHit: (x, y, r, fx) => this.feedback.rushHit(x, y, r, fx),
+      onThorns: (x, y) => this.feedback.thorns(x, y),
+      onStormBurst: () => this.feedback.stormBurst(),
+      onOverloadBlast: (x, y, r) => this.feedback.overloadBlast(x, y, r),
       onChasmClose: () => this.feedback.chasmClosed(),
       onZenith: (x, y, r) => this.feedback.zenith(x, y, r),
       onSoul: () => this.feedback.soulFreed(),
@@ -531,6 +547,13 @@ export class GameScene implements Scene, Build {
     this.projectileSystem = new ProjectileSystem(ENEMY_POOL_SIZE, this.collisions, hitEvents);
     this.shatters = new ShatterSystem(ENEMY_POOL_SIZE, this.collisions, hitEvents, (x, y, r) =>
       this.feedback.shatter(x, y, r),
+    );
+    this.iceBowl = new IceBowlSystem(
+      ENEMY_POOL_SIZE,
+      this.collisions,
+      hitEvents,
+      (x, y) => this.feedback.iceBowl(x, y),
+      (e) => this.shatters.burst(e),
     );
     this.statusSystem = new StatusSystem(hitEvents);
     this.recomputeWeapons();
@@ -745,6 +768,11 @@ export class GameScene implements Scene, Build {
     const bossLeft = this.isBossAlive() || this.spawner.bossPending(this.stageTime);
     if (!this.isAway && this.flow.reachedVictory(this.stageTime, bossLeft)) {
       // Victoire pile au timer : on affiche 10:00, pas l'arrondi du dernier pas fixe.
+      // Relique jamais ramassée (l'Œil tué, par exemple) : sa carte d'abord, rien n'est perdu
+      if (this.relic.def) {
+        this.openRareWeapon(this.relic.def);
+        return;
+      }
       if (this.stageTime - dt < this.flow.duration)
         this.elapsed = this.flow.duration + this.awayTime;
       this.setPaused(false);
@@ -833,6 +861,14 @@ export class GameScene implements Scene, Build {
       }
     }
     this.touchingCount = this.collisions.pushOutOfPlayer(this.enemies, this.player, this.touching);
+    this.iceBowl.update(
+      this.enemies,
+      this.touching,
+      this.touchingCount,
+      this.player,
+      dt,
+      this.elapsed,
+    );
     this.updateFuses();
     this.applyShotDamage(dt);
     this.applyContactDamage();
@@ -904,22 +940,39 @@ export class GameScene implements Scene, Build {
       return;
     }
     // Arme rare avant les level up en attente ; pas dans une arène (on en sort d'abord)
-    if (this.rarePending && !this.isAway) this.openRareWeapon(this.rarePending);
+    if (this.rarePending && !this.isAway) {
+      const { x, y, facingX, facingY } = this.player;
+      const { ahead } = RARE_RELIC;
+      this.dropRelic(this.rarePending, x + facingX * ahead, y + facingY * ahead);
+    }
+    const found = this.isAway ? null : this.relic.touchedBy(this.player, this.elapsed);
+    if (found) this.openRareWeapon(found);
     else if (this.pendingLevelUps > 0) this.openLevelUp();
   }
 
   /** Boss tué : une chance d'arme rare, une seule par partie. Tirage à part de ceux du jeu. */
-  private rollRareWeapon(): void {
+  private rollRareWeapon(x: number, y: number): void {
     if (this.rareOffered || this.rareRng.next() >= RARE_WEAPON.bossChance) return;
     const def = RARE_WEAPONS[this.rareRng.int(0, RARE_WEAPONS.length - 1)];
     if (!def) return;
     this.rareOffered = true;
-    this.rarePending = def;
+    // Dans une arène, on n'a plus rien à y faire : elle attend dehors, devant le joueur
+    if (this.isAway) this.rarePending = def;
+    else this.dropRelic(def, x, y);
+  }
+
+  /** Pose la relique en (x, y), écartée d'un bâtiment fermé. */
+  private dropRelic(def: WeaponDef, x: number, y: number): void {
+    this.rarePending = null;
+    const point = { x, y }; // une fois par partie
+    this.quest.keepReachable(point);
+    this.relic.place(def, point.x, point.y, this.elapsed);
+    this.feedback.relicDropped(point.x, point.y, def.damageType === 'light');
   }
 
   /** Écran de l'arme rare : sa carte, ou « Refuser ». */
   private openRareWeapon(def: WeaponDef): void {
-    this.rarePending = null;
+    this.relic.clear();
     this.feedback.rareWeaponFound();
     this.choices = rareWeaponChoices(def);
     this.showChoices(0, 'ARME RARE', 'Lâchée par le boss');
@@ -960,6 +1013,11 @@ export class GameScene implements Scene, Build {
     this.progression.xpMult = maxedOut ? MAXED_XP_MULT : 1;
     // Noté une seule fois, pour l'équilibrage : à quel moment le build a été complet.
     if (maxedOut && this.maxedAt === null) this.maxedAt = this.stageTime;
+  }
+
+  /** Lu par `availableUpgrades` : les cartes Éveil sont dans le tirage */
+  get awakeningUnlocked(): boolean {
+    return this.rules.has('awakening');
   }
 
   /** 3 cartes, ou 4 avec la règle débloquée (et pas coupée dans les Options) */
@@ -1073,10 +1131,13 @@ export class GameScene implements Scene, Build {
           kind: c.kind === 'weaponLevel' && mutation ? 'mutationLevel' : c.kind,
           iconId: choiceIconId(c),
           weaponName:
-            mutation && (c.kind === 'mutation' || c.kind === 'weaponLevel')
+            c.kind === 'awakening'
               ? c.weapon.def.name
-              : undefined,
+              : mutation && (c.kind === 'mutation' || c.kind === 'weaponLevel')
+                ? c.weapon.def.name
+                : undefined,
           accent: mutation?.color,
+          rareType: c.kind === 'rareWeapon' ? c.def.damageType : undefined,
         };
       }),
       title,
@@ -1168,12 +1229,18 @@ export class GameScene implements Scene, Build {
 
   /** Garde : le bouclier suit l'arme enchantée et le temps de partie (avant tout coup reçu). */
   private updateGuard(): void {
-    const { guard } = this.player;
-    guard.now = this.elapsed;
-    guard.effect = null;
+    const { guard, soulGuard } = this.player;
+    guard.now = soulGuard.now = this.elapsed;
+    guard.effect = soulGuard.effect = null;
     for (const w of this.weapons) {
       const effect = w.enchantment?.effect;
       if (effect?.kind === 'guard') guard.effect = effect;
+      // Armée des morts éveillée : prêt tant qu'il reste une âme
+      const souls = w.awakening?.soulGuard;
+      if (!souls) continue;
+      soulGuard.effect = souls;
+      if (soulCount(w) > 0) soulGuard.hit();
+      else soulGuard.drain();
     }
   }
 
@@ -1185,6 +1252,12 @@ export class GameScene implements Scene, Build {
     const { player } = this;
     if (player.hitsTaken > this.hitsFelt) this.feedback.playerHit();
     if (player.guard.blocked > this.blocksFelt) this.feedback.guardBlocked(player.x, player.y);
+    if (player.soulGuard.blocked > this.soulBlocksFelt) {
+      const army = this.weapons.find((w) => w.awakening?.soulGuard);
+      const o = army ? sacrificeSoul(army, player.x, player.y) : -1;
+      this.feedback.soulSacrificed(army?.souls?.[o] ?? player.x, army?.souls?.[o + 1] ?? player.y);
+    }
+    this.soulBlocksFelt = player.soulGuard.blocked;
     this.hitsFelt = player.hitsTaken;
     this.blocksFelt = player.guard.blocked;
   }
@@ -1306,7 +1379,7 @@ export class GameScene implements Scene, Build {
     if (this.abyss.inside && e.type === ENEMY_TYPES.demonPrince) this.princeDown = true;
     if (e.type.boss) {
       this.gold += FURNITURE.bossGold;
-      this.rollRareWeapon();
+      this.rollRareWeapon(drop.x, drop.y);
     }
     if (e.type.elite) this.gold += BOSS_ABILITIES.eliteGold;
     // Objets lâchés en plus de la gemme : écartés de part et d'autre (sinon ils se superposent).
@@ -2003,6 +2076,19 @@ export class GameScene implements Scene, Build {
       case 'superMutation':
         if (!devSetSuperMutation(this.weapons, action.id)) return;
         break;
+      case 'awakening': {
+        const weapon = devPrepareAwakening(this.weapons, action.id);
+        if (!weapon) return;
+        // Prête : sa vraie carte, comme à un level up
+        if (weapon.canAwaken && !this.choices) {
+          this.progression.level++;
+          this.pendingLevelUps++;
+          this.recomputeWeapons();
+          this.choices = [awakeningChoice(weapon)];
+          this.showLevelUp();
+        }
+        break;
+      }
       case 'passive':
         if (!devSetPassive(player, this.passiveLevels, this.shopRanks, action.id, action.delta))
           return;
@@ -2019,7 +2105,13 @@ export class GameScene implements Scene, Build {
       case 'rareWeapon':
         if (!this.choices && !this.isAway) {
           const def = RARE_WEAPONS.find((w) => w.id === action.id);
-          if (def) this.openRareWeapon(def);
+          const ahead = RARE_RELIC.ahead;
+          if (def)
+            this.dropRelic(
+              def,
+              player.x + player.facingX * ahead,
+              player.y + player.facingY * ahead,
+            );
         }
         return;
       case 'spawn':

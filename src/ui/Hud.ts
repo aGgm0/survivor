@@ -129,9 +129,14 @@ export class Hud {
         if (w.mutation) {
           box.classList.add('slot-mutated');
           const lvl = box.querySelector('.slot-level');
-          if (lvl) lvl.textContent = w.level > 6 ? `★${w.level}` : '★';
+          if (lvl) lvl.textContent = w.awakened ? '★★★' : w.level > 6 ? `★${w.level}` : '★';
         }
         // Arme enchantée : icône de l'enchantement dans le coin, et son nom au survol
+        // Arme éveillée : bordure à elle
+        if (w.awakened) {
+          box.classList.add('slot-awakened');
+          box.title += ' · Éveil';
+        }
         if (w.enchantment) {
           box.append(enchantBadge(w.enchantment.id));
           box.title += ` · ${w.enchantment.name}`;

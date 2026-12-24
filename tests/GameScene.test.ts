@@ -1,3 +1,4 @@
+import { RARE_RELIC } from '../src/data/rareWeapons';
 import { ENCHANTMENTS } from '../src/data/enchantments';
 import { describe, expect, it } from 'vitest';
 import { FURNITURE } from '../src/data/furniture';
@@ -1187,10 +1188,23 @@ describe('GameScene — arme rare d’un boss', () => {
     scene.update(DT);
   }
 
+  /** La relique est au sol, sans couper le combat : on attend qu'elle se pose, puis on la prend. */
+  function takeRelic(scene: GameScene) {
+    expect(scene.relic.def).not.toBeNull();
+    Object.assign(scene, { xpGainMult: 0 }); // pas de level up entre-temps
+    for (let t = 0; t < RARE_RELIC.wake + 0.1 && !scene['choices']; t += DT) {
+      scene.player.x = scene.relic.x;
+      scene.player.y = scene.relic.y;
+      scene.update(DT);
+    }
+  }
+
   it('écran avec une seule carte ; prise : arme en plus au niveau 5, la partie reprend', () => {
     const { scene, ui } = newScene();
     scene.weapons[0] = new Weapon(WEAPONS.runicOrbs);
     killBoss(scene);
+    expect(ui.levelUpShown).toBeNull();
+    takeRelic(scene);
     expect(ui.levelUpShown?.titles).toHaveLength(1);
     ui.click = 0;
     scene.update(DT);
@@ -1201,6 +1215,7 @@ describe('GameScene — arme rare d’un boss', () => {
     for (let n = 0; n < 40; n++) {
       killBoss(scene);
       expect(ui.levelUpShown).toBeNull();
+      expect(scene.relic.def).toBeNull();
     }
   });
 
@@ -1216,6 +1231,7 @@ describe('GameScene — arme rare d’un boss', () => {
     ])
       scene.weapons.push(new Weapon(def));
     killBoss(scene);
+    takeRelic(scene);
     ui.click = 0;
     scene.update(DT);
     expect(ui.levelUpShown?.titles).toEqual([
@@ -1240,6 +1256,8 @@ describe('GameScene — arme rare d’un boss', () => {
     const { scene, ui } = newScene();
     scene.weapons[0] = new Weapon(WEAPONS.runicOrbs);
     killBoss(scene);
+    takeRelic(scene);
+    expect(ui.levelUpShown).not.toBeNull();
     ui.rerollClick = true;
     scene.update(DT);
     expect(ui.levelUpShown).toBeNull();

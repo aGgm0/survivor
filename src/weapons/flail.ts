@@ -22,8 +22,10 @@ import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
+import { landRush, RUSH_ANGLES, rushProgress, startRush, wrapAngle } from './rush';
 import { nearestBigFirst } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
+import { renderCarpet } from './zone';
 
 // Rangement d'une boule dans `Weapon.flails` : un bloc de FLAIL_STRIDE valeurs. Les positions
 // « précédentes » (index 1 et 3) sont recopiées par `Weapon.syncPrevious` quand le jeu est figé.
@@ -46,13 +48,9 @@ const STILL_STEP = 0.05;
 /** rad : un changement de direction plus petit ne compte pas (erreurs d'arrondi) */
 const MIN_TURN = 0.05;
 
-/** Écart d'angle ramené entre -π et π */
-function wrap(a: number): number {
-  return a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
-}
-
 /** Nombre de boules en ce moment (Hydre : têtes en plus encore en vie) */
 export function flailHeads(weapon: Weapon, now: number): number {
+  if (rushProgress(weapon, now) >= 0) return weapon.rushHeads;
   let n = weapon.count;
   const hydra = weapon.superMutation?.hydra;
   if (hydra) for (const until of weapon.hydraUntil) if (until > now) n++;
@@ -68,7 +66,7 @@ function chainOf(weapon: Weapon, i: number): number {
 /** Hydre : une tête de plus tous les `kills` kills (toutes prises : la plus vieille est prolongée). */
 function growHeads(weapon: Weapon, ctx: WeaponUpdateContext): void {
   const hydra = weapon.superMutation?.hydra;
-  if (!hydra) {
+  if (!hydra || rushProgress(weapon, ctx.now) >= 0) {
     weapon.hydraKills = weapon.kills;
     return;
   }
@@ -105,7 +103,7 @@ function swing(weapon: Weapon, def: FlailWeaponDef, ctx: WeaponUpdateContext, he
   weapon.flailWhip *= Math.exp(-def.whipFade * dt);
   if (moving) {
     const heading = Math.atan2(stepY, stepX);
-    const turn = weapon.flailMoved ? Math.abs(wrap(heading - weapon.flailHeading)) : 0;
+    const turn = weapon.flailMoved ? Math.abs(wrapAngle(heading - weapon.flailHeading)) : 0;
     weapon.flailHeading = heading;
     weapon.flailMoved = true;
     if (turn > MIN_TURN)
@@ -131,7 +129,7 @@ function swing(weapon: Weapon, def: FlailWeaponDef, ctx: WeaponUpdateContext, he
     f[PREV_LENGTH + o] = length;
     // Une boule un peu plus molle que la précédente : elles ne fouettent pas toutes ensemble
     const stiffness = def.swing.stiffness * (1 - (i % 3) * def.softer);
-    omega += (stiffness * wrap(target - angle) + def.swing.damping * (spin - omega)) * dt;
+    omega += (stiffness * wrapAngle(target - angle) + def.swing.damping * (spin - omega)) * dt;
     const maxOmega = def.maxSpeed / Math.max(chain, 1);
     omega = Math.max(-maxOmega, Math.min(maxOmega, omega));
     angle += omega * dt;
@@ -168,6 +166,7 @@ function bendChains(weapon: Weapon, ctx: WeaponUpdateContext, heads: number, res
   if (!f || !rope) return;
   const { ropeKeep, ropePasses, ropeSlack } = FLAIL_LOOK;
   const comet = cometBusy(weapon, ctx.now) ? weapon.superMutation?.comet : undefined;
+  const rush = rushProgress(weapon, ctx.now);
   for (let i = 0; i < heads; i++) {
     const o = i * FLAIL_STRIDE;
     const length = f[LENGTH + o] ?? 0;
@@ -181,7 +180,11 @@ function bendChains(weapon: Weapon, ctx: WeaponUpdateContext, heads: number, res
       endX = lerp(weapon.cometX, endX, Math.min(1, back));
       endY = lerp(weapon.cometY, endY, Math.min(1, back));
     }
-    if (reset || flying || (f[PREV_LENGTH + o] ?? 0) === 0) {
+    if (rush >= 0) {
+      endX = lerp(endX, weapon.rushTargets[i * 2] ?? 0, rush);
+      endY = lerp(endY, weapon.rushTargets[i * 2 + 1] ?? 0, rush);
+    }
+    if (reset || flying || rush >= 0 || (f[PREV_LENGTH + o] ?? 0) === 0) {
       for (let k = 0; k < FLAIL_ROPE_NODES; k++) {
         const n = ropeAt(i, k);
         const t = (k + 1) / (FLAIL_ROPE_NODES + 1);
@@ -232,7 +235,7 @@ function bendChains(weapon: Weapon, ctx: WeaponUpdateContext, heads: number, res
 /** Chaque boule frappe ce qu'elle touche, avec son propre délai de re-touche par ennemi. */
 function hit(weapon: Weapon, def: FlailWeaponDef, ctx: WeaponUpdateContext, heads: number): void {
   const f = weapon.flails;
-  if (!f) return;
+  if (!f || rushProgress(weapon, ctx.now) >= 0) return; // en pleine ruée : elles frappent à l'arrivée
   const { candidates, now } = ctx;
   const radius = weapon.orbRadius;
   const first = cometBusy(weapon, now) ? 1 : 0; // la boule de la Comète est en l'air
@@ -283,6 +286,23 @@ function cometBusy(weapon: Weapon, now: number): boolean {
   return comet !== undefined && now - weapon.cometAt < comet.fall + comet.back;
 }
 
+/** Comète éveillée : le cratère brûle tout ce qui se tient dedans, sans recul. */
+function updateCrater(weapon: Weapon, ctx: WeaponUpdateContext): void {
+  const crater = weapon.awakening?.crater;
+  if (!crater || ctx.now >= weapon.craterUntil || ctx.now < weapon.craterTickAt) return;
+  weapon.craterTickAt = ctx.now + crater.tick;
+  const { craterX: x, craterY: y } = weapon;
+  const radius = weapon.cometRadius * crater.radiusMult;
+  const reach = radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
+  const count = ctx.collisions.queryNeighbors(x, y, reach, ctx.candidates);
+  for (let i = 0; i < count; i++) {
+    const e = ctx.candidates[i];
+    if (!e?.active || e.untouchable) continue;
+    if (Math.hypot(e.x - x, e.y - y) > radius + e.type.radius) continue;
+    damageEnemy(weapon, e, weapon.damage * crater.damageMult, ctx.events, 0, 0, 'direct', 0);
+  }
+}
+
 function updateComet(weapon: Weapon, ctx: WeaponUpdateContext): void {
   const comet = weapon.superMutation?.comet;
   if (!comet) return;
@@ -290,7 +310,10 @@ function updateComet(weapon: Weapon, ctx: WeaponUpdateContext): void {
   weapon.cometTimer -= ctx.dt;
   if (weapon.cometTimer <= 0 && !cometBusy(weapon, now)) {
     const target = nearestBigFirst(ctx, comet.range);
-    if (!target) return; // personne : elle reste prête
+    if (!target) {
+      updateCrater(weapon, ctx);
+      return; // personne : elle reste prête
+    }
     weapon.cometTimer = comet.period;
     weapon.cometAt = now;
     weapon.cometLanded = false;
@@ -299,8 +322,16 @@ function updateComet(weapon: Weapon, ctx: WeaponUpdateContext): void {
     const size = weapon.cometRadius * 2 * METEOR_FX.cover;
     ctx.events.onEffect?.(METEOR_FX.effect, target.x, target.y, size);
   }
+  updateCrater(weapon, ctx);
   if (weapon.cometLanded || now - weapon.cometAt < comet.fall) return;
   weapon.cometLanded = true;
+  const crater = weapon.awakening?.crater;
+  if (crater) {
+    weapon.craterX = weapon.cometX;
+    weapon.craterY = weapon.cometY;
+    weapon.craterUntil = now + crater.duration;
+    weapon.craterTickAt = now + crater.tick;
+  }
   const { cometX: x, cometY: y, cometRadius: radius } = weapon;
   ctx.events.onComet?.(x, y, radius);
   const reach = radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
@@ -316,6 +347,19 @@ function updateComet(weapon: Weapon, ctx: WeaponUpdateContext): void {
     const nx = dist > 0 ? dx / dist : 1;
     const ny = dist > 0 ? dy / dist : 0;
     damageEnemy(weapon, e, damage, ctx.events, nx, ny, 'direct', comet.knockbackMult);
+  }
+}
+
+/** Hydre éveillée : toutes les têtes poussées, chaque boule se jette sur un ennemi différent. */
+function updateRush(weapon: Weapon, ctx: WeaponUpdateContext, heads: number): void {
+  const f = weapon.flails;
+  const maxHeads = weapon.superMutation?.hydra?.maxHeads;
+  if (!f || !weapon.awakening?.rush || maxHeads === undefined) return;
+  // Les têtes en plus ont servi : elles repoussent à partir de zéro
+  if (landRush(weapon, ctx)) weapon.hydraUntil.fill(0);
+  else if (heads >= maxHeads) {
+    for (let h = 0; h < heads; h++) RUSH_ANGLES[h] = f[ANGLE + h * FLAIL_STRIDE] ?? 0;
+    startRush(weapon, ctx, heads);
   }
 }
 
@@ -362,12 +406,25 @@ export const FLAIL_BEHAVIOR: WeaponBehavior<FlailWeaponDef> = {
     swing(weapon, def, ctx, heads);
     hit(weapon, def, ctx, heads);
     updateComet(weapon, ctx);
+    updateRush(weapon, ctx, heads);
+  },
+
+  /** Comète éveillée : cratère en feu, sous la horde (les flammes de l'Ogive) */
+  renderGround(ctx, weapon, _def, rc) {
+    const crater = weapon.awakening?.crater;
+    const left = weapon.craterUntil - rc.time;
+    if (!crater || left <= 0) return;
+    const radius = weapon.cometRadius * crater.radiusMult;
+    const { craterX: x, craterY: y } = weapon;
+    if (rc.isOnScreen(x, y, radius))
+      renderCarpet(ctx, rc, x, y, radius, crater.duration - left, left, 0);
   },
 
   renderAbove(ctx, weapon, def, rc) {
     const f = weapon.flails;
     if (!f) return;
     const heads = flailHeads(weapon, rc.time);
+    const rush = rushProgress(weapon, rc.time);
     for (let i = 0; i < heads; i++) {
       const o = i * FLAIL_STRIDE;
       const length = lerp(f[PREV_LENGTH + o] ?? 0, f[LENGTH + o] ?? 0, rc.alpha);
@@ -382,6 +439,9 @@ export const FLAIL_BEHAVIOR: WeaponBehavior<FlailWeaponDef> = {
         const back = (age - comet.fall) / comet.back;
         x = lerp(weapon.cometX, x, back);
         y = lerp(weapon.cometY, y, back);
+      } else if (rush >= 0) {
+        x = lerp(x, weapon.rushTargets[i * 2] ?? x, rush);
+        y = lerp(y, weapon.rushTargets[i * 2 + 1] ?? y, rush);
       } else {
         renderTrail(ctx, weapon, f, o, angle, length, def, rc);
       }

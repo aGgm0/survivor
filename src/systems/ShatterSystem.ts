@@ -34,10 +34,15 @@ export class ShatterSystem {
   enemyDied(e: Enemy, now: number): void {
     const source = e.shatterBy;
     if (!source?.superMutation?.absoluteZero || !e.isFrozen(now)) return;
+    this.burst(e);
+  }
+
+  /** Met en file l'éclat d'un ennemi gelé par le Zéro absolu, mort ou vif (bout d'une glissade). */
+  burst(e: Enemy): void {
     if (this.count >= MAX_SHATTERS) return;
     this.xs[this.count] = e.x;
     this.ys[this.count] = e.y;
-    this.sources[this.count] = source;
+    this.sources[this.count] = e.shatterBy;
     this.count++;
   }
 

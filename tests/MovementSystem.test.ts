@@ -46,6 +46,17 @@ describe('MovementSystem — poursuite', () => {
     expect(e.vx).toBeLessThan(0); // vers le joueur
   });
 
+  it('sans fin : même à 4 000 px/s, il fonce sur le joueur et reste sur lui', () => {
+    const { enemies, run } = setup([[ENEMY_TYPES.basic, 800, 300]]);
+    const e = enemies[0] as Enemy;
+    e.speedMult = 4000 / ENEMY_TYPES.basic.speed;
+    run(1);
+    for (let i = 0; i < 60; i++) {
+      run(DT);
+      expect(dist(e, PLAYER)).toBeLessThan(60);
+    }
+  });
+
   it('la vitesse ne change jamais plus vite que l’accélération max (pas de saut)', () => {
     const spawns: [EnemyType, number, number][] = [];
     for (let i = 0; i < 40; i++) {

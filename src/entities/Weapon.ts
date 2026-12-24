@@ -8,11 +8,14 @@ import {
   FLAIL_ROPE_STRIDE,
   FLAIL_STRIDE,
   MAX_FLAIL_HEADS,
+  MAX_MOONS,
   MAX_REBOUNDS,
   MAX_TORNADOES,
   MAX_SUN_RINGS,
   POST_MUTATION_LEVELS,
+  weaponFinalLevel,
   weaponMaxLevel,
+  type AwakeningDef,
   type MutationDef,
   type SuperMutationDef,
   type WeaponDef,
@@ -91,6 +94,10 @@ export class Weapon {
   enchantment: EnchantDef | null = null;
   /** Super mutation gagnée au donjon du duel (null : aucune) */
   superMutation: SuperMutationDef | null = null;
+  /** Éveil pris (voir AwakeningDef) */
+  awakened = false;
+  /** Ennemis exécutés par cette arme (Guillotine) */
+  executions = 0;
   /** s avant de pouvoir tirer / frapper ; ≤ 0 = prête (projectile) */
   cooldownTimer = 0;
   /** Angle actuel des orbes (orbite), et celui de l'update précédente pour l'interpolation */
@@ -99,6 +106,9 @@ export class Weapon {
   lastPulseAt = -Infinity;
   /** N° de l'onde en cours (compare à `Enemy.waveHit`) */
   pulseIndex = 0;
+  /** Cœur de soleil éveillé : départ de la 2e onde (elle porte le n° de la 1re) */
+  echoPulseAt = -Infinity;
+  echoPulse = -1;
   /** Cœur de soleil : n° de la dernière onde qui a posé son anneau de flammes */
   ringPulse = 0;
   /** Cœur de soleil : anneaux de flammes posés (centre, rayon, fin), tableaux fixes */
@@ -161,6 +171,21 @@ export class Weapon {
     this.mutation = mutation;
   }
 
+  /** Règles de l'Éveil, null tant qu'il n'est pas pris */
+  get awakening(): AwakeningDef | null {
+    return this.awakened ? (this.superMutation?.awakening ?? null) : null;
+  }
+
+  /** Prête à s'éveiller : super mutation (dont l'Éveil existe), niveau max et enchantée */
+  get canAwaken(): boolean {
+    return (
+      !this.awakened &&
+      this.superMutation?.awakening !== undefined &&
+      this.enchantment !== null &&
+      this.level >= weaponFinalLevel(this.def)
+    );
+  }
+
   /**
    * Donne la super mutation (récompense du duel), ou la retire avec null. Pas encore codée : le
    * ×2 dégâts provisoire à la place de son effet. Appeler `recompute` ensuite.
@@ -171,6 +196,7 @@ export class Weapon {
       this.killsAtSuper = this.kills;
     }
     this.superMutation = superMutation;
+    this.awakened = false;
     this.superDamageMult = superMutation && !superMutation.coded ? DUEL_REWARD.damageMult : 1;
   }
 
@@ -241,6 +267,8 @@ export class Weapon {
   /** Ciel de flèches : pluie en cours (flèches qui restent à lâcher, prochaine, centre) */
   rainLeft = 0;
   rainNextAt = 0;
+  /** Ciel de flèches éveillé : quand les flèches plantées repartent */
+  rainRecallAt = Infinity;
   rainX = 0;
   rainY = 0;
   /** Percée céleste : ricochets en attente (x, y en boucle), premier, nombre, prochain départ */
@@ -257,6 +285,10 @@ export class Weapon {
   readonly tornadoes = new Float64Array(MAX_TORNADOES * 7).fill(-Infinity);
   /** Ouragan d'acier : pas de nouvelle tornade avant cet instant (écart minimum) */
   tornadoReadyAt = 0;
+  /** Ouragan éveillé : 1 = tornade géante (même index que `tornadoes`) */
+  readonly tornadoGiant = new Uint8Array(MAX_TORNADOES);
+  /** Percée céleste éveillée : temps de partie du prochain coup gratuit possible */
+  followUpAt = 0;
   /** Onde de choc : ondes et crevasses (voir src/weapons/shockwave.ts) ; null pour les autres types */
   quakes: Float64Array | null = null;
   /** N° de la dernière onde lancée (compare à `Enemy.quakeHit`) */
@@ -280,9 +312,20 @@ export class Weapon {
   cometY = 0;
   cometLanded = true;
   cometRadius = 0;
+  /** Comète éveillée : cratère en feu (fin, prochaine brûlure) */
+  craterUntil = -Infinity;
+  craterTickAt = 0;
+  craterX = 0;
+  craterY = 0;
   /** Hydre : fin de chaque tête en plus, et kills déjà comptés */
   readonly hydraUntil = new Float64Array(MAX_FLAIL_HEADS);
   hydraKills = 0;
+  /** Hydre et Système solaire éveillés : ruée en cours (départ, boules, points visés x / y), et la prochaine possible */
+  rushAt = -Infinity;
+  rushHeads = 0;
+  rushLanded = true;
+  rushReadyAt = 0;
+  readonly rushTargets = new Float64Array(MAX_MOONS * 2);
   /** Rayon : ses cibles et sa charge (voir src/weapons/beam.ts) ; null pour les autres types */
   beam: BeamState | null = null;
   /** Rayon : distance d'une division (px), charge max (× les dégâts) et s pour l'atteindre */
@@ -305,6 +348,8 @@ export class Weapon {
   cloudFlashAt = -Infinity;
   /** Jugement : le nuage s'est annoncé (grondement une seule fois) */
   cloudShown = false;
+  /** Jugement éveillé : foudres du nuage depuis le dernier embrasement */
+  cloudStrikes = 0;
   /** Boomerang : ids des ennemis déjà touchés par chaque arme en vol, pendant l'aller ou le retour */
   flightHits: Int32Array | null = null;
   /** Mêlée : coups du combo en cours qui restent à porter, et quand porter le prochain */
@@ -360,10 +405,16 @@ export class Weapon {
     // La Comète en l'air est rattrapée aussi : son point d'impact est resté de l'autre côté
     this.cometAt = -Infinity;
     this.cometLanded = true;
+    this.rushAt = -Infinity;
+    this.rushLanded = true;
+    // Ciel de flèches éveillé : les flèches plantées ne traversent pas les mondes
+    if (this.rainRecallAt !== Infinity) this.rainArrows.fill(-Infinity);
+    this.rainRecallAt = Infinity;
     // Le Rayon lâche sa cible, les âmes de la Faux disparaissent : restées de l'autre côté
     if (this.beam) {
       releaseBeam(this.beam);
       this.beam.zenithLanded = true;
+      this.beam.zenithAt = -Infinity;
     }
     clearSouls(this);
     const f = this.flights;

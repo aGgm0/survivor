@@ -4,7 +4,7 @@
 // Zénith : une colonne de lumière à pleine charge).
 
 import { BEAM_LOOK } from '../data/feel';
-import { ZENITH_FX } from '../data/sprites';
+import { ZENITH_COLUMN_FX, ZENITH_FX } from '../data/sprites';
 import { MAX_BEAM_TARGETS, type BeamWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
@@ -30,6 +30,8 @@ export interface BeamState {
   zenithX: number;
   zenithY: number;
   zenithLanded: boolean;
+  /** Zénith éveillé : prochaine frappe de la colonne qui reste */
+  zenithTickAt: number;
 }
 
 export function createBeam(): BeamState {
@@ -43,6 +45,7 @@ export function createBeam(): BeamState {
     zenithX: 0,
     zenithY: 0,
     zenithLanded: true,
+    zenithTickAt: 0,
   };
 }
 
@@ -137,14 +140,78 @@ function burn(weapon: Weapon, def: BeamWeaponDef, ctx: WeaponUpdateContext): voi
   const firstRing = beam.size;
   if (aurora) for (let i = 1; i < firstRing; i++) split(weapon, ctx, i, aurora.splits);
   const damage = weapon.damage * (1 + (weapon.beamRampMax - 1) * chargeOf(weapon, beam));
+  const light = weapon.awakening?.lightBurst;
+  let bursts = 0;
   for (let i = 0; i < beam.size; i++) {
     const e = beam.targets[i];
     if (!e?.active) continue; // tué entre-temps (écho, éclat d'un gelé...)
     const dx = e.x - ctx.x;
     const dy = e.y - ctx.y;
     const d = Math.hypot(dx, dy) || 1;
+    const { x, y } = e;
+    const kills = weapon.kills;
     damageEnemy(weapon, e, damage * (i === 0 ? 1 : splitRatio), ctx.events, dx / d, dy / d);
+    // Aurore éveillée : les tués par un éclat n'éclatent pas, sinon toute la horde y passerait
+    if (light && weapon.kills > kills && bursts < light.max) {
+      bursts++;
+      ctx.events.onLightBurst?.(x, y, light.radius);
+      strikeArea(weapon, ctx, x, y, light.radius, damage * light.damageMult, 0);
+    }
   }
+}
+
+/** Touche chaque ennemi du disque, poussé vers l'extérieur. */
+function strikeArea(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  x: number,
+  y: number,
+  radius: number,
+  damage: number,
+  knockbackMult: number,
+): void {
+  const { candidates } = ctx;
+  const reach = radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
+  const count = ctx.collisions.queryNeighbors(x, y, reach, candidates);
+  for (let i = 0; i < count; i++) {
+    const e = candidates[i];
+    if (!e?.active) continue;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius + e.type.radius) continue;
+    const nx = d > 0 ? dx / d : 1;
+    const ny = d > 0 ? dy / d : 0;
+    damageEnemy(weapon, e, damage, ctx.events, nx, ny, 'direct', knockbackMult);
+  }
+}
+
+/** Zénith éveillé : la colonne glisse vers l'ennemi le plus proche d'elle et frappe à chaque tick. */
+function updateColumn(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  beam: BeamState,
+  fall: number,
+): void {
+  const column = weapon.awakening?.column;
+  const age = ctx.now - beam.zenithAt - fall;
+  if (!column || !beam.zenithLanded || age >= column.stay) return;
+  // La cible du rayon d'abord (le gros qu'il vise), sinon le plus proche de la colonne
+  const held = beam.targets[0];
+  const target = held?.active ? held : ctx.findNearest(beam.zenithX, beam.zenithY, column.range);
+  if (target) {
+    const dx = target.x - beam.zenithX;
+    const dy = target.y - beam.zenithY;
+    const d = Math.hypot(dx, dy);
+    const step = d > 0 ? Math.min(1, (column.speed * ctx.dt) / d) : 0;
+    beam.zenithX += dx * step;
+    beam.zenithY += dy * step;
+  }
+  if (ctx.now < beam.zenithTickAt - FLOAT_EPSILON) return;
+  beam.zenithTickAt = ctx.now + column.tick;
+  const damage = weapon.damage * weapon.beamRampMax * column.damageMult;
+  // Sans recul : elle les pousserait hors d'elle-même
+  strikeArea(weapon, ctx, beam.zenithX, beam.zenithY, weapon.radius, damage, 0);
 }
 
 /** Zénith : à pleine charge, une colonne de lumière tombe sur la cible, puis frappe la zone. */
@@ -160,29 +227,17 @@ function updateZenith(weapon: Weapon, ctx: WeaponUpdateContext, target: Enemy | 
     beam.zenithX = target.x;
     beam.zenithY = target.y;
     beam.zenithLanded = false;
-    ctx.events.onEffect?.(ZENITH_FX.effect, target.x, target.y, radius * 2 * ZENITH_FX.cover);
+    // Éveillé : la colonne bouge, c'est le rayon qui la dessine (`renderColumn`)
+    if (!weapon.awakening?.column)
+      ctx.events.onEffect?.(ZENITH_FX.effect, target.x, target.y, radius * 2 * ZENITH_FX.cover);
   }
+  updateColumn(weapon, ctx, beam, zenith.fall);
   if (beam.zenithLanded || ctx.now - beam.zenithAt < zenith.fall - FLOAT_EPSILON) return;
   beam.zenithLanded = true;
+  beam.zenithTickAt = ctx.now + (weapon.awakening?.column?.tick ?? 0);
   const { zenithX: x, zenithY: y } = beam;
   ctx.events.onZenith?.(x, y, radius);
-  const { candidates } = ctx;
-  const count = ctx.collisions.queryNeighbors(
-    x,
-    y,
-    radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
-    candidates,
-  );
-  const damage = weapon.damage * weapon.beamRampMax * zenith.damageMult;
-  for (let i = 0; i < count; i++) {
-    const e = candidates[i];
-    if (!e?.active) continue;
-    const dx = e.x - x;
-    const dy = e.y - y;
-    const d = Math.hypot(dx, dy);
-    if (d > radius + e.type.radius) continue;
-    damageEnemy(weapon, e, damage, ctx.events, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0);
-  }
+  strikeArea(weapon, ctx, x, y, radius, weapon.damage * weapon.beamRampMax * zenith.damageMult, 1);
 }
 
 export const BEAM_BEHAVIOR: WeaponBehavior<BeamWeaponDef> = {
@@ -238,6 +293,7 @@ export const BEAM_BEHAVIOR: WeaponBehavior<BeamWeaponDef> = {
   renderAbove(ctx, weapon, _def, rc) {
     const beam = weapon.beam;
     if (!beam) return;
+    renderColumn(ctx, weapon, beam, rc);
     const charge = chargeOf(weapon, beam);
     const maxLink = weapon.beamSplitRange + MAX_ENEMY_RADIUS * 2;
     // Les divisions d'abord : le rayon principal reste par-dessus
@@ -274,6 +330,42 @@ export const BEAM_BEHAVIOR: WeaponBehavior<BeamWeaponDef> = {
     return stats;
   },
 };
+
+/**
+ * Zénith éveillé : la colonne du pack s'allume, tourne sur ses images pleines tant qu'elle reste,
+ * puis s'éteint. Sans le pack : une bande de lumière.
+ */
+function renderColumn(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  beam: BeamState,
+  rc: WeaponRenderContext,
+): void {
+  const zenith = weapon.superMutation?.zenith;
+  const column = weapon.awakening?.column;
+  const age = rc.time - beam.zenithAt;
+  if (!zenith || !column || !(age >= 0)) return;
+  const { lit, loop, fps, height } = ZENITH_COLUMN_FX;
+  const end = zenith.fall + column.stay;
+  const sheet = rc.effects?.[ZENITH_FX.effect];
+  const { zenithX: x, zenithY: y } = beam;
+  if (!sheet) {
+    if (age >= end) return;
+    ctx.globalAlpha = age < zenith.fall ? 0.25 : 0.6;
+    ctx.fillStyle = weapon.color;
+    ctx.fillRect(x - weapon.radius / 2, y - height, weapon.radius, height);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  let index: number;
+  if (age < zenith.fall) index = Math.floor((age / zenith.fall) * lit);
+  else if (age < end) index = lit + (Math.floor((age - zenith.fall) * fps) % loop);
+  else index = lit + loop + Math.floor((age - end) * fps);
+  if (index >= sheet.clip.frames.length) return;
+  const [x0, , x1] = sheet.clip.bounds;
+  const scale = (weapon.radius * 2 * ZENITH_FX.cover) / (x1 - x0 || 1);
+  sheet.drawAtPivot(ctx, index, x, y, scale, scale);
+}
 
 /** Un rayon : halo de couleur, corps, cœur blanc, grains de lumière qui filent, éclat à l'impact. */
 function drawBeam(

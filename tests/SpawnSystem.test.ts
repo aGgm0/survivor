@@ -280,8 +280,8 @@ describe('mode sans fin', () => {
     expect(w.weights).toBe(last.weights);
   });
 
-  it('toutes les 2 min : PV, dégâts, vitesse et apparitions +50 %, cumulés', () => {
-    const slow = { ...last, speedMult: 1 }; // sous le plafond de vitesse
+  it('toutes les 2 min : PV, dégâts et apparitions +50 %, cumulés', () => {
+    const slow = { ...last, speedMult: 1 };
     for (const [minutes, growth] of [
       [2, 1.5],
       [4, 2.25],
@@ -290,20 +290,27 @@ describe('mode sans fin', () => {
       expect(w.hpMult).toBeCloseTo(slow.hpMult * growth);
       expect(w.damageMult).toBeCloseTo(growth);
       expect(w.perSecond).toBeCloseTo(slow.perSecond * growth);
-      expect(w.speedMult).toBeCloseTo(growth);
     }
     const w = endlessWave(slow, 2, out());
     expect(w.knockbackResist).toBeCloseTo(0.16);
     expect(w.slowResist).toBeCloseTo(0.2); // +10 % par minute
   });
 
+  it('vitesse : ×1,5 à 2 min, puis de moins en moins vite, sans jamais s’arrêter', () => {
+    const at = (m: number) => endlessWave(last, m, out()).speedMult / last.speedMult;
+    expect(at(2)).toBeCloseTo(1.5, 1);
+    expect(at(14)).toBeGreaterThan(2.5);
+    expect(at(14)).toBeLessThan(3.2);
+    expect(at(4) - at(2)).toBeLessThan(at(2) - at(0));
+    expect(at(40)).toBeGreaterThan(at(30));
+  });
+
   it('la montée est continue : quelques % après 10 s', () => {
     expect(endlessWave(last, 10 / 60, out()).damageMult).toBeCloseTo(1.034, 2);
   });
 
-  it('vitesse plafonnée à ×3, résistance au recul à 80 %', () => {
-    const w = endlessWave(last, 200, out());
-    expect(w.speedMult).toBe(3);
+  it('résistances au recul et au ralentissement plafonnées à 80 %', () => {
+    const w = endlessWave(last, 20, out());
     expect(w.perSecond).toBe(ENDLESS.maxPerSecond);
     expect(w.knockbackResist).toBe(0.8);
     expect(w.slowResist).toBe(0.8); // plafond, comme le recul

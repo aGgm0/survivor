@@ -38,6 +38,8 @@ export type UpgradeChoice = {
   | { readonly kind: 'enchant'; readonly passive: PassiveDef; readonly enchant: EnchantDef }
   /** 2e écran d'un enchantement : l'arme qui le reçoit */
   | { readonly kind: 'enchantWeapon'; readonly weapon: Weapon; readonly enchant: EnchantDef }
+  /** Éveil d'une super mutation (arme au niveau max et enchantée) */
+  | { readonly kind: 'awakening'; readonly weapon: Weapon }
   /** Arme rare lâchée par un boss, puis (build plein) l'arme qu'elle remplace */
   | { readonly kind: 'rareWeapon'; readonly def: WeaponDef }
   | { readonly kind: 'replaceWeapon'; readonly weapon: Weapon; readonly def: WeaponDef }
@@ -60,6 +62,7 @@ export function choiceIconId(choice: UpgradeChoice): string | undefined {
     case 'enchant':
       return enchantIconId(choice.enchant.id);
     case 'enchantWeapon':
+    case 'awakening':
     case 'replaceWeapon':
       return choice.weapon.iconId;
     case 'rareWeapon':
@@ -91,6 +94,8 @@ export interface Build {
   readonly lockedWeapons?: ReadonlySet<string>;
   /** Cartes bannies pour cette partie (`choiceKey`) : jamais reproposées (absent : aucune) */
   readonly banished?: ReadonlySet<string>;
+  /** Règle « Éveil » débloquée (Prince des démons tué) */
+  readonly awakeningUnlocked?: boolean;
 }
 
 /**
@@ -162,6 +167,9 @@ export function availableUpgrades(build: Build, stageTime = Infinity): UpgradeCh
     });
   }
   options.push(...enchantChoices(build));
+  if (build.awakeningUnlocked) {
+    options.push(...build.weapons.filter((w) => w.canAwaken).map(awakeningChoice));
+  }
   const { banished } = build;
   return banished?.size ? options.filter((c) => !banished.has(choiceKey(c))) : options;
 }
@@ -187,6 +195,17 @@ function enchantChoices(build: Build): UpgradeChoice[] {
     });
   }
   return choices;
+}
+
+/** Carte d'Éveil d'une arme : la règle qu'il ajoute. */
+export function awakeningChoice(weapon: Weapon): UpgradeChoice {
+  return {
+    kind: 'awakening',
+    weapon,
+    title: weapon.displayName,
+    description: weapon.superMutation?.awakening?.description ?? '',
+    levelText: '',
+  };
 }
 
 /** 2e écran d'un enchantement : une carte par arme qui n'en a pas encore. */
@@ -464,6 +483,9 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
       return; // rien encore : l'arme se choisit sur le 2e écran (GameScene)
     case 'enchantWeapon':
       choice.weapon.setEnchantment(choice.enchant);
+      return;
+    case 'awakening':
+      choice.weapon.awakened = true;
       return;
     case 'rareWeapon':
       build.weapons.push(rareWeapon(choice.def));

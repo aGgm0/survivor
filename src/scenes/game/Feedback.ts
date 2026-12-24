@@ -23,8 +23,10 @@ import {
   SLAM_TELEGRAPH,
   BALLISTA_LOOK,
   PARTICLES,
+  RELIC_LOOK,
   RESISTED_NUMBERS,
   SHAKE_EVENTS,
+  THORN_LOOK,
 } from '../../data/feel';
 import type { Settings } from '../../data/settings';
 import { STATUS } from '../../data/status';
@@ -48,6 +50,8 @@ const AURA_SEED_SALT = 0x27d4eb2f;
 const BOMB_BLAST_SIZE = 480;
 /** px : tentacules d'une tête de l'Hydre qui pousse */
 const HYDRA_HEAD_SIZE = 90;
+/** px : éclat d'une âme qui se sacrifie */
+const SOUL_SACRIFICE_SIZE = 90;
 
 export interface FeedbackDeps {
   readonly camera: Camera;
@@ -360,6 +364,19 @@ export class Feedback implements RunEvents {
     this.sound('tornado-gust');
   }
 
+  /** Ouragan éveillé : deux tornades n'en font plus qu'une, géante */
+  tornadoMerge(x: number, y: number, radius: number): void {
+    this.deps.effects.explosion(x, y, radius, '#b0e0ff');
+    this.sound('tornado-gust');
+    this.shake('chasm');
+  }
+
+  /** Aurore éveillée : un ennemi tué éclate en lumière */
+  lightBurst(x: number, y: number, radius: number): void {
+    this.deps.effects.explosion(x, y, radius, '#fff2c0');
+    this.deps.particles.burst(x, y, PARTICLES.overloadSpark, '#ffe27a');
+  }
+
   /** Garde : le bouclier vient de bloquer un coup */
   guardBlocked(x: number, y: number): void {
     this.deps.effects.play('shockRing', x, y, GUARD_LOOK.blockSize);
@@ -376,6 +393,50 @@ export class Feedback implements RunEvents {
   hydraHead(x: number, y: number): void {
     this.deps.effects.play('tendrils', x, y, HYDRA_HEAD_SIZE);
     this.sound('hydra-grow');
+  }
+
+  /** Ogive éveillée : elle aspire tout avant d'exploser */
+  ogivePull(): void {
+    this.sound('ogive-pull');
+  }
+
+  /** Forêt vivante éveillée : une ronce éclate */
+  thorns(x: number, y: number): void {
+    this.deps.particles.burst(x, y, PARTICLES.shatter, THORN_LOOK.light);
+    this.sound('spike-place');
+  }
+
+  /** Jugement éveillé : toutes les zones frappées à la fois */
+  stormBurst(): void {
+    this.sound('thunder');
+    this.shake('comet');
+  }
+
+  /** Hydre, Système solaire éveillés : une boule s'écrase au bout de sa ruée */
+  rushHit(x: number, y: number, radius: number, fx: OneShotName): void {
+    this.deps.effects.play(fx, x, y, radius * 2);
+    this.sound('flail-hit');
+    this.shake('explosion');
+  }
+
+  /** Surcharge éveillée : la foudre tombe là où la chaîne s'arrête */
+  overloadBlast(x: number, y: number, radius: number): void {
+    this.deps.effects.play('strike', x, y, radius);
+    this.deps.effects.play('shockRing', x, y, radius * 2);
+    this.sound('thunder');
+    this.shake('comet');
+  }
+
+  /** Armée des morts éveillée : une âme encaisse le coup à la place du joueur */
+  soulSacrificed(x: number, y: number): void {
+    this.deps.effects.play('shadowBurst', x, y, SOUL_SACRIFICE_SIZE);
+    this.sound('guard-block');
+  }
+
+  /** Zéro absolu éveillé : un ennemi gelé part en glissade */
+  iceBowl(x: number, y: number): void {
+    this.deps.particles.burst(x, y, PARTICLES.shatter, PARTICLES.shatterColor);
+    this.sound('ice-bowl');
   }
 
   /** Zénith : la colonne de lumière touche le sol (l'effet du pack est parti avant elle) */
@@ -404,7 +465,16 @@ export class Feedback implements RunEvents {
 
   /** Un boss lâche une arme rare */
   rareWeaponFound(): void {
-    this.sound('rare-weapon');
+    this.sound('card-reveal');
+  }
+
+  /** Une relique se pose : colonne de lumière, ou explosion d'ombre */
+  relicDropped(x: number, y: number, light: boolean): void {
+    const { beamSize, shadowSize } = RELIC_LOOK;
+    if (light) this.deps.effects.play('divineBeam', x, y, beamSize);
+    else this.deps.effects.play('shadowBurst', x, y, shadowSize);
+    this.sound('relic-beam');
+    this.shake('eliteKill');
   }
 
   /** Gouffre : la crevasse se referme */

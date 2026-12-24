@@ -19,6 +19,7 @@ import {
   SUMMON_TELEGRAPH,
   TIME_STOP_LOOK,
   ROOT_LOOK,
+  ICE_SLIDE_LOOK,
   ABYSS_LOOK,
 } from '../../data/feel';
 import {
@@ -56,6 +57,7 @@ import type { PrinceAbilitySystem } from '../../systems/PrinceAbilitySystem';
 import type { Abyss } from './Abyss';
 import { AbyssRenderer, renderPrinceAbove, renderPrinceGround } from './abyssRender';
 import type { Duel } from './Duel';
+import type { RareRelic } from './RareRelic';
 import { renderArena, renderPortal } from './duelRender';
 import type { Quest } from './Quest';
 import { CryptRenderer } from './cryptRender';
@@ -130,6 +132,8 @@ export interface WorldView {
   readonly prince: PrinceAbilitySystem;
   /** Dans l'arène ou l'autre monde : rien du donjon n'est dessiné */
   readonly isAway: boolean;
+  /** Arme rare lâchée par un boss, au sol */
+  readonly relic: RareRelic;
   /** Crypte et sanctuaires (cran IV) */
   readonly quest: Quest;
   readonly stageTime: number;
@@ -252,6 +256,10 @@ export class WorldRenderer {
     if (!this.world.isAway) {
       const { camera, quest, player, runTime } = this.world;
       renderCryptRoof(ctx, camera, quest, this.crypt, player, runTime);
+    }
+    if (!this.world.isAway) {
+      const { relic, camera, runTime } = this.world;
+      relic.render(ctx, camera, this.deps.weaponIcons ?? null, runTime);
     }
     this.renderTimeStop(ctx);
     this.renderGuard(ctx, alpha);
@@ -803,6 +811,7 @@ export class WorldRenderer {
       // Tournés vers le joueur (et non selon leur vitesse, qui change de signe dans la mêlée).
       const mirrored = frozen && e.frozenFacing !== 0 ? e.frozenFacing > 0 : x > px;
       const feet = y + r - this.leapLift(ctx, e, x, y + r);
+      if (e.slideUntil !== -Infinity) this.drawIceTrail(ctx, e, x, y);
       sprites.draw(ctx, frame, x, feet, look.scale, mirrored, look.tint);
       // Zéro absolu : gelé par l'aura (pas par le Sablier, qui a son voile sur tout le monde)
       if (e.shatterBy && frozen) {
@@ -819,6 +828,24 @@ export class WorldRenderer {
         ctx.globalAlpha = 1;
       }
     }
+  }
+
+  /** Bowling de glace : sillage de carrés, de plus en plus petits, derrière un ennemi lancé. */
+  private drawIceTrail(ctx: CanvasRenderingContext2D, e: Enemy, x: number, y: number): void {
+    const { steps, gap, colors, alpha } = ICE_SLIDE_LOOK;
+    for (let k = steps; k >= 1; k--) {
+      const left = 1 - k / (steps + 1);
+      const size = Math.max(4, Math.round(e.type.radius * 2 * ICE_SLIDE_LOOK.size * left));
+      ctx.globalAlpha = alpha * left;
+      ctx.fillStyle = colors[k % colors.length] ?? '';
+      ctx.fillRect(
+        Math.round(x - e.slideVx * gap * k - size / 2),
+        Math.round(y - e.slideVy * gap * k - size / 2),
+        size,
+        size,
+      );
+    }
+    ctx.globalAlpha = 1;
   }
 
   /**

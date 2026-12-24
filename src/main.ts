@@ -20,6 +20,7 @@ import { SaveStore } from './core/SaveStore';
 import { Wardrobe } from './data/skins';
 import { RULES, newlyUnlocked, unlockedRules, type RuleId } from './data/feats';
 import { recordRun } from './data/profile';
+import { RARE_WEAPONS } from './data/rareWeapons';
 import { GameSave } from './save/GameSave';
 import { exportProfile, importProfile } from './save/transfer';
 import { SavePanel } from './ui/SavePanel';
@@ -338,12 +339,15 @@ const resistIconsLoading = Promise.all(
 // le sprite du pack de la super mutation.
 const weaponIcons = new Map<string, CanvasImageSource>();
 const weaponIconsLoading = Promise.all(
-  WEAPON_LIST.flatMap((w) => w.mutations ?? [])
-    .filter((m) => m.superMutation.iconSprite)
-    .map(async (m) => {
-      const id = weaponIconId(m.id, true);
-      weaponIcons.set(id, await loadImage(ravenIconUrl(id)));
-    }),
+  [
+    ...WEAPON_LIST.flatMap((w) => w.mutations ?? [])
+      .filter((m) => m.superMutation.iconSprite)
+      .map((m) => weaponIconId(m.id, true)),
+    // Reliques des armes rares
+    ...RARE_WEAPONS.map((w) => w.id),
+  ].map(async (id) => {
+    weaponIcons.set(id, await loadImage(ravenIconUrl(id)));
+  }),
 ).catch((error: unknown) => {
   console.warn("Icônes d'armes non chargées, sprites du pack à la place :", error);
 });

@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { Pool } from '../src/core/Pool';
 import { DUEL_REWARD } from '../src/data/duel';
+import { ENCHANTMENTS } from '../src/data/enchantments';
 import { ENEMY_TYPES, type EnemyType } from '../src/data/enemies';
 import { WEAPONS, type MutationDef, type SuperMutationDef } from '../src/data/weapons';
 import { Enemy } from '../src/entities/Enemy';
+import { Player } from '../src/entities/Player';
+import { Projectile } from '../src/entities/Projectile';
 import { Weapon } from '../src/entities/Weapon';
+import { CollisionSystem } from '../src/systems/CollisionSystem';
 import { damageEnemy, type HitEvents } from '../src/systems/damage';
+import { applyUpgrade, availableUpgrades, awakeningChoice } from '../src/systems/upgrades';
+import { WeaponSystem } from '../src/systems/WeaponSystem';
 
 /** Hache du bourreau mutée, avec ou sans sa super mutation (la Guillotine) */
 function axe(guillotine: boolean): Weapon {
@@ -86,5 +93,63 @@ describe('Guillotine (super mutation de la Hache du bourreau)', () => {
     const uncoded: SuperMutationDef = { name: 'Essai', description: 'pas codée' };
     bolt.setSuperMutation(uncoded);
     expect(bolt.superDamageMult).toBe(DUEL_REWARD.damageMult);
+  });
+});
+
+describe('Guillotine éveillée', () => {
+  /** Une rangée d'ennemis presque morts ; renvoie l'arme après `seconds` s */
+  function play(awakened: boolean, seconds: number): Weapon {
+    const w = axe(true);
+    w.awakened = awakened;
+    w.level = 8;
+    w.recompute(new Player());
+    w.cooldown = 999; // un seul lancer : le reste vient des haches relancées
+    const pool = new Pool(20, (i) => new Enemy(i));
+    // Zigzag : une hache qui file droit n'en touche qu'un
+    for (let i = 0; i < 8; i++) {
+      const e = pool.acquire()!;
+      e.spawn(ENEMY_TYPES.basic, 150 + i * 90, i % 2 ? 230 : 0);
+      e.maxHp = 1000;
+      e.hp = w.damage + 100;
+    }
+    const collisions = new CollisionSystem(20);
+    const system = new WeaponSystem(20, collisions, new Pool(1, () => new Projectile()), {
+      onHit: () => {},
+      onKill: (e) => pool.release(e),
+    });
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      collisions.rebuild(pool);
+      w.syncPrevious();
+      system.update(1 / 60, [w], 0, 0, t);
+    }
+    return w;
+  }
+
+  it('une exécution relance une hache vers un autre ennemi, 5 fois à la suite au plus', () => {
+    const plain = play(false, 4).executions;
+    const awake = play(true, 4).executions;
+    expect(plain).toBeGreaterThan(0);
+    expect(awake).toBeGreaterThan(plain);
+  });
+
+  it('prête seulement au niveau max, enchantée, avec sa super mutation ; perdue avec elle', () => {
+    const w = axe(true);
+    w.level = 8;
+    expect(w.canAwaken).toBe(false);
+    w.setEnchantment(ENCHANTMENTS[0]!);
+    expect(w.canAwaken).toBe(true);
+    w.level = 7;
+    expect(w.canAwaken).toBe(false);
+    w.level = 8;
+    const build = { player: new Player(), weapons: [w], passiveLevels: new Map<string, number>() };
+    const kinds = (awakeningUnlocked: boolean) =>
+      availableUpgrades({ ...build, awakeningUnlocked }).map((c) => c.kind);
+    expect(kinds(false)).not.toContain('awakening');
+    expect(kinds(true)).toContain('awakening');
+    applyUpgrade(awakeningChoice(w), build);
+    expect(w.awakening?.rethrow?.chain).toBe(5);
+    expect(kinds(true)).not.toContain('awakening');
+    w.setSuperMutation(null);
+    expect(w.awakened).toBe(false);
   });
 });

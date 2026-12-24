@@ -19,6 +19,12 @@ const MAX_FLIGHTS = 32; // Tempête de fer : 12 haches + Duplicateur, et celles 
 const MAX_FLIGHT_HITS = 48;
 /** px : la hache est rattrapée quand elle arrive à cette distance du joueur */
 const CATCH_DISTANCE = 16;
+/** Haches en vol au-delà desquelles plus rien n'est relancé : le lancer normal garde sa place */
+const MAX_RETHROW_FLIGHTS = 24;
+/** Exécutions retenues par hache et par update (Guillotine éveillée) */
+const MAX_EXECUTED = 8;
+const executedX = new Float64Array(MAX_EXECUTED);
+const executedY = new Float64Array(MAX_EXECUTED);
 
 // Rangement d'une hache dans `Weapon.flights` : un bloc de STRIDE valeurs.
 const STATE = 0; // 0 : libre, 1 : aller, 2 : retour
@@ -31,7 +37,8 @@ const DIR_Y = 6;
 const TRAVELED = 7;
 const HIT_COUNT = 8;
 const BOUNCES = 9; // Tempête de fer : ricochets déjà faits
-const STRIDE = 10;
+const RETHROWN = 10; // Guillotine éveillée : combientième hache relancée à la suite (0 : lancée)
+const STRIDE = 11;
 /** Valeurs par hache dans `Weapon.flights` (lu par Weapon.syncPrevious) */
 export const FLIGHT_STRIDE = STRIDE;
 
@@ -40,7 +47,7 @@ const OUT = 1;
 const BACK = 2;
 
 /** Lance une hache depuis (x, y) dans la direction `angle` ; faux si toutes sont en vol. */
-function launch(weapon: Weapon, x: number, y: number, angle: number): boolean {
+function launch(weapon: Weapon, x: number, y: number, angle: number, rethrown = 0): boolean {
   const f = weapon.flights;
   if (!f) return false;
   for (let i = 0; i < MAX_FLIGHTS; i++) {
@@ -56,6 +63,7 @@ function launch(weapon: Weapon, x: number, y: number, angle: number): boolean {
     f[o + TRAVELED] = 0;
     f[o + HIT_COUNT] = 0;
     f[o + BOUNCES] = 0;
+    f[o + RETHROWN] = rethrown;
     return true;
   }
   return false;
@@ -113,6 +121,8 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
   const candidates = ctx.candidates;
   const outbound = f[o + STATE] === OUT;
   let struck = false;
+  const rethrow = weapon.awakening?.rethrow;
+  let executed = 0;
   const count = ctx.collisions.queryNeighbors(
     x,
     y,
@@ -135,12 +145,45 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
     const ey = e.y - ctx.y;
     const d = Math.hypot(ex, ey) || 1;
     const push = storm && bounced > 0 ? storm.knockbackMult : 1;
+    const executions = weapon.executions;
     damageEnemy(weapon, e, weapon.damage, ctx.events, ex / d, ey / d, 'direct', push);
     struck = true;
+    if (rethrow && weapon.executions > executions && executed < MAX_EXECUTED) {
+      executedX[executed] = ctx.x + ex; // sa position d'avant : sa place peut déjà resservir
+      executedY[executed++] = ctx.y + ey;
+    }
+  }
+  // Guillotine éveillée : après la boucle, la recherche de cible réutilise la liste de candidats
+  const chain = (f[o + RETHROWN] ?? 0) + 1;
+  if (rethrow && chain <= rethrow.chain) {
+    for (let k = 0; k < executed; k++) {
+      rethrowFrom(weapon, executedX[k] ?? 0, executedY[k] ?? 0, chain, rethrow.range, ctx);
+    }
   }
   // Tempête de fer : à l'aller, un coup la fait ricocher (après la boucle : la recherche du
   // prochain ennemi réutilise la même liste de candidats)
   if (storm && outbound && struck) ricochet(weapon, i, ctx, storm.bounces, storm.range);
+}
+
+/** Guillotine éveillée : une hache part du mort vers l'ennemi le plus proche de lui. */
+function rethrowFrom(
+  weapon: Weapon,
+  x: number,
+  y: number,
+  chain: number,
+  range: number,
+  ctx: WeaponUpdateContext,
+): void {
+  const f = weapon.flights;
+  if (!f) return;
+  let flying = 0;
+  for (let i = 0; i < MAX_FLIGHTS; i++) if (f[i * STRIDE + STATE] !== FREE) flying++;
+  if (flying >= MAX_RETHROW_FLIGHTS) return;
+  const target = ctx.findNearest(x, y, range);
+  if (!target) return;
+  if (!launch(weapon, x, y, Math.atan2(target.y - y, target.x - x), chain)) return;
+  ctx.events.onEffect?.('clang', x, y, weapon.radius * 2);
+  ctx.events.onRicochet?.();
 }
 
 /**
@@ -193,6 +236,33 @@ function ricochet(
   ctx.events.onRicochet?.();
 }
 
+/** Tempête de fer éveillée : des haches tournent sans arrêt autour du joueur. */
+function guardAxes(weapon: Weapon, ctx: WeaponUpdateContext): void {
+  const guard = weapon.awakening?.guardAxes;
+  if (!guard) return;
+  weapon.prevAngle = weapon.angle;
+  weapon.angle += guard.spin * ctx.dt;
+  const { candidates } = ctx;
+  const reach = weapon.radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
+  for (let i = 0; i < guard.count; i++) {
+    const a = weapon.angle + (i / guard.count) * Math.PI * 2;
+    const dirX = Math.cos(a);
+    const dirY = Math.sin(a);
+    const x = ctx.x + dirX * guard.distance;
+    const y = ctx.y + dirY * guard.distance;
+    const count = ctx.collisions.queryNeighbors(x, y, reach, candidates);
+    for (let k = 0; k < count; k++) {
+      const e = candidates[k];
+      if (!e?.active || ctx.now < e.nextAxeHitAt) continue;
+      const touch = weapon.radius + e.type.radius;
+      if ((e.x - x) ** 2 + (e.y - y) ** 2 > touch * touch) continue;
+      e.nextAxeHitAt = ctx.now + guard.rehit;
+      const damage = weapon.damage * guard.damageMult;
+      damageEnemy(weapon, e, damage, ctx.events, dirX, dirY, 'direct', guard.knockbackMult);
+    }
+  }
+}
+
 export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
   init(weapon, def) {
     weapon.cooldown = def.cooldown;
@@ -228,6 +298,7 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     for (let i = 0; i < MAX_FLIGHTS; i++) {
       if (f[i * STRIDE + STATE] !== FREE) fly(weapon, i, ctx);
     }
+    guardAxes(weapon, ctx);
     weapon.cooldownTimer -= ctx.dt;
     if (weapon.cooldownTimer > 0) return;
     const target = ctx.findNearest(ctx.x, ctx.y, weapon.range);
@@ -276,6 +347,14 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
       : weapon.mutation && !own
         ? weaponTint(weapon.color)
         : undefined;
+    const guard = weapon.awakening?.guardAxes;
+    for (let i = 0; guard && frame && rc.sprites && i < guard.count; i++) {
+      const a = lerp(weapon.prevAngle, weapon.angle, rc.alpha) + (i / guard.count) * Math.PI * 2;
+      const x = rc.playerX + Math.cos(a) * guard.distance;
+      const y = rc.playerY + Math.sin(a) * guard.distance;
+      const spin = rc.time * THROWING_AXE_SPRITE.spin + i;
+      rc.sprites.drawRotated(ctx, frame, x, y, scale, spin, frame.w / 2, tint);
+    }
     for (let i = 0; i < MAX_FLIGHTS; i++) {
       const o = i * STRIDE;
       if (f[o + STATE] === FREE) continue;

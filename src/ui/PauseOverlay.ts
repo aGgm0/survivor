@@ -93,7 +93,10 @@ function weaponCard(w: WeaponView): HTMLElement {
   head.append(slotOf(w.iconId, w.short, `slot-${w.damageType}`, w.enchantmentId), names);
 
   const tags = el('div', 'pause-tags');
-  if (w.mutation === 'super') tags.append(el('span', 'pause-tag tag-super', '★★ Super mutation'));
+  if (w.mutation === 'super') {
+    const text = w.awakened ? '★★★ Éveil' : '★★ Super mutation';
+    tags.append(el('span', `pause-tag ${w.awakened ? 'tag-awakened' : 'tag-super'}`, text));
+  }
   if (w.mutation === 'mutation') tags.append(el('span', 'pause-tag tag-mutation', '★ Mutation'));
   tags.append(
     w.enchantment

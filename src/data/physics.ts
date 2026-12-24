@@ -18,6 +18,11 @@ export const CROWD = {
    */
   maxAcceleration: 900,
   /**
+   * px/s : au-delà (sans fin seulement), l'accélération suit le carré de la vitesse. Sinon les
+   * ennemis très rapides tourneraient au large du joueur sans jamais le toucher.
+   */
+  fastSpeed: 400,
+  /**
    * Quand un plus gros le pousse par derrière, un ennemi réduit son envie d'avancer de
    * (pression × ce facteur). La pression dépend du chevauchement et de l'écart de masse.
    * 0 = jamais ; plus haut = les petits laissent passer les gros plus facilement.

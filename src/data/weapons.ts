@@ -1,11 +1,12 @@
 import type { DamageType } from './combat';
+import type { EnchantEffect } from './enchantments';
 import type { OneShotName } from './sprites';
 
 /** Baliste : ennemis embrochés au plus par carreau (tableau fixe de chaque projectile) */
 export const MAX_SKEWERED = 8;
 
 /** Marteau sismique : ondes et crevasses au plus en même temps (tableau fixe de l'arme) */
-export const MAX_QUAKES = 12;
+export const MAX_QUAKES = 24; // 12 → 24 : le Cataclysme éveillé en lance 6 par coup
 
 /** Fléau : boules au plus (tableau fixe de l'arme), et valeurs par boule (src/weapons/flail.ts) */
 export const MAX_FLAIL_HEADS = 9;
@@ -52,12 +53,164 @@ export interface WeaponLevelBonus {
  * carte, et ses effets une fois codée. Tant que `coded` est absent, la récompense reste le ×2
  * dégâts provisoire (`DUEL_REWARD`).
  */
+export interface AwakeningDef {
+  /** Stats de la carte, séparées par « · » */
+  readonly description: string;
+  /**
+   * Guillotine : chaque exécution relance une hache depuis le mort vers l'ennemi le plus proche
+   * (à `range` px au plus), `chain` fois à la suite au plus.
+   */
+  readonly rethrow?: { readonly chain: number; readonly range: number };
+  /** Lance du néant : demi-tour en fin de course, elle retraverse tout avec son bonus de dégâts */
+  readonly turnBack?: true;
+  /** Surcharge : la chaîne arrivée au dernier saut explose (px, × les dégâts de l'arme) */
+  readonly overloadBlast?: { readonly radius: number; readonly damageMult: number };
+  /** Forêt vivante : une ronce qui disparaît éclate en épines (px depuis son bord) */
+  readonly thorns?: {
+    readonly reach: number;
+    readonly damageMult: number;
+    readonly knockbackMult: number;
+    /** s de vol des épines (dessin : les dégâts tombent au départ) */
+    readonly flight: number;
+  };
+  /** Jugement : toutes les `every` foudres du nuage, la foudre frappe toutes les zones à la fois */
+  readonly stormBurst?: { readonly every: number; readonly damageMult: number };
+  /** Cœur de soleil : quand l'onde est revenue, une 2e repart aussitôt */
+  readonly echoWave?: { readonly damageMult: number };
+  /** Ceinture runique : au bord, chaque orbe tire un trait qui traverse l'écran */
+  readonly beltBolts?: {
+    readonly speed: number;
+    readonly damageMult: number;
+    readonly pierce: number;
+    readonly radius: number;
+  };
+  /**
+   * Hydre (toutes ses têtes poussées) et Système solaire : chaque boule ou lune se jette sur un ennemi à `range` px (`out` s
+   * d'aller, `back` s de retour) et y explose ; les têtes en plus disparaissent ensuite.
+   */
+  readonly rush?: {
+    /** s au moins entre deux ruées */
+    readonly gap: number;
+    readonly range: number;
+    readonly out: number;
+    readonly back: number;
+    readonly radius: number;
+    readonly damageMult: number;
+    readonly knockbackMult: number;
+    /** Effet du pack à l'arrivée */
+    readonly fx: OneShotName;
+  };
+  /** Ouragan d'acier : deux tornades qui se touchent fusionnent en une géante (qui avale les autres) */
+  readonly merge?: {
+    /** px/s : deux tornades ordinaires se rapprochent (à l'arrêt, elles partent trop espacées) */
+    readonly attract: number;
+    readonly attractRange: number;
+    readonly radiusMult: number;
+    readonly damageMult: number;
+    readonly duration: number;
+  };
+  /** Percée céleste : un coup qui tue `kills` ennemis fait partir le suivant `delay` s après */
+  readonly followUp?: { readonly kills: number; readonly delay: number; readonly gap: number };
+  /** Cataclysme : les cercles se referment, du plus grand au plus petit, et touchent de nouveau */
+  readonly ringsReturn?: { readonly damageMult: number; readonly gap: number };
+  /** Gouffre : en se refermant, la crevasse en ouvre une petite de chaque côté */
+  readonly sideRifts?: { readonly lengthMult: number; readonly widthMult: number };
+  /** Comète : l'impact laisse un cratère en feu */
+  readonly crater?: {
+    readonly duration: number;
+    readonly radiusMult: number;
+    readonly damageMult: number;
+    readonly tick: number;
+  };
+  /** Aurore : un ennemi tué par le rayon éclate en lumière (`max` éclats par brûlure) */
+  readonly lightBurst?: {
+    readonly radius: number;
+    readonly damageMult: number;
+    readonly max: number;
+  };
+  /** Zénith : la colonne reste, suit l'ennemi le plus proche d'elle et frappe à chaque `tick` */
+  readonly column?: {
+    readonly stay: number;
+    readonly speed: number;
+    readonly tick: number;
+    readonly damageMult: number;
+    readonly range: number;
+  };
+  /** La Faucheuse : les tués de la faux géante libèrent des âmes, pas comptées pour la suivante */
+  readonly reaperSouls?: true;
+  /** Armée des morts : une âme se sacrifie pour bloquer un coup (même bouclier que Garde) */
+  readonly soulGuard?: Extract<EnchantEffect, { kind: 'guard' }>;
+  /**
+   * Feu d'artifice : un ennemi tué par une étincelle en relance une (comme celles de la 1re
+   * gerbe, sans gerbe à elle), `max` par trait au plus
+   */
+  readonly sparkChain?: { readonly max: number; readonly color: string };
+  /** Baliste : l'explosion lance des flèches en étoile, qui traversent */
+  readonly starArrows?: {
+    /** s de vol du carreau : plus court, sinon l'étoile éclate hors de l'écran */
+    readonly flight: number;
+    readonly count: number;
+    readonly damageMult: number;
+    readonly speed: number;
+    readonly lifetime: number;
+    readonly pierce: number;
+  };
+  /** Ciel de flèches : `delay` s après la dernière, les flèches plantées reviennent au joueur */
+  readonly recall?: {
+    readonly delay: number;
+    /** s : une flèche reste plantée au plus ce temps en attendant de repartir */
+    readonly hold: number;
+    readonly speed: number;
+    readonly damageMult: number;
+    readonly pierce: number;
+  };
+  /** Ogive : pendant `duration` s avant d'exploser, elle aspire (px/s ; élites × `eliteMult`) */
+  readonly implode?: {
+    readonly duration: number;
+    readonly speed: number;
+    readonly eliteMult: number;
+  };
+  /** Tempête de fer : des haches tournent en permanence autour du joueur */
+  readonly guardAxes?: {
+    readonly count: number;
+    readonly distance: number;
+    /** rad/s */
+    readonly spin: number;
+    readonly damageMult: number;
+    readonly knockbackMult: number;
+    /** s avant de pouvoir retoucher le même ennemi (une horloge pour toutes) */
+    readonly rehit: number;
+  };
+  /** Zéro absolu : marcher dans un ennemi gelé le lance (voir systems/IceBowlSystem.ts) */
+  readonly bowling?: {
+    /** px/s et s de glissade */
+    readonly speed: number;
+    readonly duration: number;
+    /** Part de la direction du choc dans celle du lancer (le reste : direction de marche) */
+    readonly angle: number;
+    /** Zone qui touche, × son rayon */
+    readonly radiusMult: number;
+    readonly damageMult: number;
+    /** Dégâts que le lancé prend au bout de sa course, avant d'éclater */
+    readonly endMult: number;
+    /** s de gel de ceux qu'il touche */
+    readonly freeze: number;
+    /** s avant qu'un même ennemi puisse être touché de nouveau */
+    readonly rehit: number;
+  };
+}
+
 export interface SuperMutationDef {
   readonly name: string;
   /** Stats de la carte, séparées par « · » */
   readonly description: string;
   /** Effet codé : remplace le ×2 provisoire */
   readonly coded?: true;
+  /**
+   * Éveil (0.6) : une règle en plus, prise au level up une fois l'arme au niveau max et enchantée
+   * (débloqué en tuant le Prince des démons). Absent : pas encore codé, jamais proposé.
+   */
+  readonly awakening?: AwakeningDef;
   /** × les dégâts de l'arme mutée, en plus de l'effet */
   readonly damageMult?: number;
   /**
@@ -908,6 +1061,10 @@ export const WEAPONS = {
             lifetimeMult: 2,
             radiusMult: 1.25,
           },
+          awakening: {
+            description: 'Demi-tour en fin de course · garde son bonus de dégâts',
+            turnBack: true,
+          },
         },
         color: '#9ad7ff',
         penetration: 20, // 0.3 : perce aussi les défenses (tank : −33 % → −23 %)
@@ -926,6 +1083,10 @@ export const WEAPONS = {
             '4 étincelles par explosion · 2 générations · 21 explosions par trait · dégâts ×1,15',
           coded: true,
           damageMult: 1.15,
+          awakening: {
+            description: 'Tué par une étincelle : en relance une · 20 par trait',
+            sparkChain: { max: 20, color: '#ff8ad8' },
+          },
           fireworks: {
             sparks: 4,
             knockbackMult: 0.5, // retour de jeu : « ça pousse tout »
@@ -1017,6 +1178,17 @@ export const WEAPONS = {
             burstCap: 10,
             releaseKnockback: 300,
           },
+          awakening: {
+            description: 'L’explosion lance 6 flèches en étoile · elles traversent',
+            starArrows: {
+              flight: 0.65,
+              count: 6,
+              damageMult: 0.6,
+              speed: 640,
+              lifetime: 0.6,
+              pierce: 8,
+            },
+          },
         },
         color: '#e8e8f0',
         damageMult: 1.6,
@@ -1048,6 +1220,10 @@ export const WEAPONS = {
             impactRadius: 28,
             damageRatio: 0.8,
             stuck: 0.8,
+          },
+          awakening: {
+            description: 'Les flèches plantées reviennent vers toi · dégâts ×0,5',
+            recall: { delay: 0.3, hold: 2.5, speed: 720, damageMult: 0.5, pierce: 10 },
           },
         },
         color: '#ffcf6b',
@@ -1109,6 +1285,10 @@ export const WEAPONS = {
             fire: { radius: 200, duration: 5 },
             scale: 2,
           },
+          awakening: {
+            description: 'Aspire les ennemis pendant 0,5 s · puis explose',
+            implode: { duration: 0.5, speed: 650, eliteMult: 0.3 },
+          },
         },
         color: '#ff9f43',
         // Rework du 2026-11-27 (« pas ouf ») : 80 → 90 px, ×4 → ×5, armement (elle saute derrière
@@ -1142,6 +1322,10 @@ export const WEAPONS = {
             growDuration: 4,
             maxGrown: 12,
             minGap: 40,
+          },
+          awakening: {
+            description: 'Une ronce qui disparaît éclate en épines · dégâts ×4',
+            thorns: { reach: 90, damageMult: 4, knockbackMult: 0.5, flight: 0.35 },
           },
         },
         color: '#6fbf4a',
@@ -1191,6 +1375,17 @@ export const WEAPONS = {
           description: '12 haches tout autour · 5 ricochets',
           coded: true,
           ironStorm: { count: 12, bounces: 5, range: 200, speedMult: 1.5, knockbackMult: 0.5 },
+          awakening: {
+            description: '4 haches tournent autour de toi · en permanence',
+            guardAxes: {
+              count: 4,
+              distance: 90,
+              spin: 4.5,
+              damageMult: 1,
+              knockbackMult: 0.5,
+              rehit: 0.35,
+            },
+          },
           // Acier bleuté (demandé : « modifier légèrement la couleur de la hache »)
           spriteTint: '#b9d3ff',
         },
@@ -1215,6 +1410,10 @@ export const WEAPONS = {
           coded: true,
           // Élites : 15 % (pas écrit sur la carte : pour le wiki)
           execute: { threshold: 0.25, eliteThreshold: 0.15 },
+          awakening: {
+            description: 'Exécution : relance une hache · 5 à la suite',
+            rethrow: { chain: 5, range: 300 },
+          },
           radiusMult: 2.5,
           // La hache double rouge de son icône (demandé le 2026-12-06 : « la même hache ») ; le
           // couperet du pack en secours si l'icône manque
@@ -1271,6 +1470,10 @@ export const WEAPONS = {
           description: '3 foudres par seconde · zones électriques reliées',
           coded: true,
           judgement: { strikesPerSecond: 3, range: 400, linkRange: 160, links: 2, arcWidth: 12 },
+          awakening: {
+            description: 'Toutes les 10 foudres du nuage · la foudre frappe toutes les zones',
+            stormBurst: { every: 10, damageMult: 1 },
+          },
         },
         color: '#c9a0ff',
         // 2026-11-27 (« pas assez bien ») : 2 → 5 foudres, qui ne lancent plus de chaîne (5 chaînes
@@ -1292,6 +1495,10 @@ export const WEAPONS = {
           coded: true,
           // Additif : le 40e coup fait ×3 (×1,05^40 ≈ ×7 en multipliant : trop)
           overload: { maxJumps: 40, gainPerJump: 0.05, sparksFrom: 20 },
+          awakening: {
+            description: 'Au 40e saut : explosion · 160 px · dégâts ×3',
+            overloadBlast: { radius: 160, damageMult: 3 },
+          },
         },
         color: '#ffffff',
         // 0.3.1 : +4 sauts sans perte → +3 sauts à −8 %. 1re arme du damage meter dans 3 parties
@@ -1344,6 +1551,20 @@ export const WEAPONS = {
             shatterDamageRatio: 1.5,
             shatterFreeze: 1,
           },
+          awakening: {
+            description: 'Fonce dans un gelé : il glisse · gèle ce qu’il touche · éclate au bout',
+            bowling: {
+              speed: 620,
+              duration: 0.75,
+              angle: 0.5,
+              radiusMult: 1.4,
+              // Forts : l'Aura de givre tape peu, et c'est le joueur qui vise
+              damageMult: 6,
+              endMult: 15,
+              freeze: 1.5,
+              rehit: 0.4,
+            },
+          },
         },
         color: '#8fd8ff',
         radiusMult: 1.68, // 1,4 → 1,68 : +20 % (retour de jeu)
@@ -1371,6 +1592,10 @@ export const WEAPONS = {
             ringWidth: 30,
             ringDamageRatio: 0.3,
             ringInterval: 0.5,
+          },
+          awakening: {
+            description: 'Une 2e onde repart au retour · dégâts ×0,5',
+            echoWave: { damageMult: 0.5 },
           },
         },
         color: '#ff5a1f',
@@ -1438,6 +1663,19 @@ export const WEAPONS = {
             knockbackMult: 0.5,
             color: '#ffe7a8',
           },
+          awakening: {
+            description: 'Les lunes foncent sur les ennemis · toutes les 6 s · explosions 70 px ×2',
+            rush: {
+              gap: 6,
+              range: 380,
+              out: 0.3,
+              back: 0.45,
+              radius: 70,
+              damageMult: 2,
+              knockbackMult: 0.3,
+              fx: 'magicHit',
+            },
+          },
         },
         color: '#e040fb',
         count: 3,
@@ -1476,6 +1714,10 @@ export const WEAPONS = {
             maxLinearSpeed: 2000,
             damageMult: 2.5,
             ringColor: '#b388ff',
+          },
+          awakening: {
+            description: 'Au bord, chaque orbe tire un trait · il traverse l’écran',
+            beltBolts: { speed: 900, damageMult: 1.5, pierce: 12, radius: 9 },
           },
         },
         color: '#b388ff',
@@ -1533,6 +1775,10 @@ export const WEAPONS = {
             fadeOut: 0.3,
             minGap: 0.8,
           },
+          awakening: {
+            description: 'Tornades qui se touchent : une géante · taille ×2 · dégâts ×2,5 · 4 s',
+            merge: { attract: 80, attractRange: 260, radiusMult: 2, damageMult: 2.5, duration: 4 },
+          },
         },
         color: '#b0e0ff',
         arcDeg: 360,
@@ -1559,6 +1805,10 @@ export const WEAPONS = {
             reboundDamage: 0.4,
             maxRebounds: 5,
             reboundGap: 0.08,
+          },
+          awakening: {
+            description: '5 ennemis tués d’un coup : le suivant part aussitôt · 1 fois par seconde',
+            followUp: { kills: 5, delay: 0.15, gap: 1 },
           },
         },
         color: '#ffd98a',
@@ -1608,6 +1858,10 @@ export const WEAPONS = {
           description: '3 cercles à la suite · 220, 330 puis 440 px',
           coded: true,
           cataclysm: { ringScales: [1.5, 2], gap: 0.25, knockbackMult: 0.3 },
+          awakening: {
+            description: 'Les 3 cercles se referment · dégâts ×0,6',
+            ringsReturn: { damageMult: 0.6, gap: 0.12 },
+          },
         },
         color: '#ff9a4a',
         damageMult: 0.9,
@@ -1624,6 +1878,10 @@ export const WEAPONS = {
           description: 'La crevasse aspire · se referme : dégâts ×3',
           coded: true,
           chasm: { pull: 900, pullRange: 90, closeMult: 3 },
+          awakening: {
+            description: 'En se refermant · +1 crevasse de chaque côté · longueur ×0,4',
+            sideRifts: { lengthMult: 0.4, widthMult: 0.7 },
+          },
         },
         color: '#c8784a',
         penetration: 20,
@@ -1689,6 +1947,10 @@ export const WEAPONS = {
             damageMult: 5,
             knockbackMult: 0.5,
           },
+          awakening: {
+            description: 'Cratère en feu 4 s · ×0,6 toutes les 0,5 s',
+            crater: { duration: 4, radiusMult: 0.75, damageMult: 0.6, tick: 0.5 },
+          },
         },
         color: '#c77dff',
         orbRadiusMult: 2,
@@ -1708,6 +1970,19 @@ export const WEAPONS = {
           description: '+1 boule tous les 10 kills · pendant 8 s · 9 boules max',
           coded: true,
           hydra: { kills: 10, duration: 8, maxHeads: 9 },
+          awakening: {
+            description: 'À 9 boules : ruée sur les ennemis · explosions 80 px ×3',
+            rush: {
+              gap: 4,
+              range: 360,
+              out: 0.3,
+              back: 0.35,
+              radius: 80,
+              damageMult: 3,
+              knockbackMult: 0.5,
+              fx: 'shadowBurst',
+            },
+          },
         },
         color: '#e07bd0',
         count: 3,
@@ -1756,6 +2031,10 @@ export const WEAPONS = {
           coded: true,
           // Dégâts entiers : à la moitié, elle restait loin des autres super mutations
           aurora: { splits: 2, splitRatio: 1 },
+          awakening: {
+            description: 'Un ennemi tué éclate en lumière · 80 px · dégâts ×3',
+            lightBurst: { radius: 80, damageMult: 3, max: 8 },
+          },
         },
         color: '#fff2c0',
         count: 5,
@@ -1770,6 +2049,10 @@ export const WEAPONS = {
           description: 'À pleine charge · colonne de 120 px toutes les 2 s · dégâts ×10',
           coded: true,
           zenith: { period: 2, fall: 0.28, radius: 60, damageMult: 10 },
+          awakening: {
+            description: 'La colonne reste 1,5 s · suit sa cible · ×2 toutes les 0,25 s',
+            column: { stay: 1.5, speed: 320, tick: 0.25, damageMult: 2, range: 300 },
+          },
         },
         color: '#ffb84a',
         count: 0,
@@ -1829,6 +2112,10 @@ export const WEAPONS = {
           description: 'Les âmes te gardent · 30 au plus · 3 coups chacune',
           coded: true,
           army: { max: 30, orbit: 95, spin: 1.6, leapRange: 170, leash: 300, strikes: 3 },
+          awakening: {
+            description: 'Une âme bloque un gros coup · toutes les 5 s',
+            soulGuard: { kind: 'guard', hits: 1, minDamage: 10, shield: 0.5, cooldown: 5 },
+          },
         },
         color: '#d79bff',
         count: 3,
@@ -1844,6 +2131,10 @@ export const WEAPONS = {
           description: 'Toutes les 10 âmes · faux géante de 300 px · dégâts ×4',
           coded: true,
           reaper: { every: 10, radius: 300, damageMult: 4, minGap: 1 },
+          awakening: {
+            description: 'Les tués de la faux géante libèrent des âmes',
+            reaperSouls: true,
+          },
         },
         color: '#e05ad0',
         soulBlast: 70,

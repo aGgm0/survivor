@@ -1,7 +1,7 @@
 import type { Pool } from '../core/Pool';
 import type { Weapon } from '../entities/Weapon';
 import type { Enemy } from '../entities/Enemy';
-import type { Projectile } from '../entities/Projectile';
+import { SPLINTER, type Projectile } from '../entities/Projectile';
 import { MAX_ENEMY_RADIUS, type CollisionSystem } from './CollisionSystem';
 import type { SuperMutationDef } from '../data/weapons';
 import { applyKnockback, damageEnemy, type HitEvents } from './damage';
@@ -20,6 +20,15 @@ const IMPACT_SIZE = 44;
 /** Baliste : ouverture (rad) de l'éventail des embrochés relâchés */
 const RELEASE_FAN = 2;
 
+/** Feu d'artifice éveillé : traits suivis en même temps (un compteur de relances chacun) */
+const SPARK_BUDGETS = 256;
+/** Génération d'une étincelle relancée : au-delà de celles de la gerbe, elle n'en lance pas */
+const RELAUNCHED = 100;
+/** Morts retenus par explosion d'étincelle */
+const MAX_SPARK_KILLS = 20;
+const killedX = new Float64Array(MAX_SPARK_KILLS);
+const killedY = new Float64Array(MAX_SPARK_KILLS);
+
 /**
  * Déplace les projectiles, gère leurs impacts sur les ennemis et leur fin de vie.
  * Mutations : un projectile perforant traverse plusieurs ennemis ; un projectile
@@ -27,6 +36,11 @@ const RELEASE_FAN = 2;
  */
 export class ProjectileSystem {
   private readonly candidates: Enemy[];
+  /** Relances restantes par trait, en boucle (Projectile.budget = index) */
+  private readonly budgets = new Uint8Array(SPARK_BUDGETS);
+  private nextBudget = 0;
+  /** Morts de la dernière explosion (positions dans killedX / killedY) */
+  private killed = 0;
 
   constructor(
     capacity: number,
@@ -55,6 +69,7 @@ export class ProjectileSystem {
         this.carrySkewered(p, ballista);
         if (done) {
           this.ballistaBurst(p, ballista);
+          this.launchStar(p, projectiles);
           projectiles.release(p);
         }
         continue;
@@ -70,6 +85,10 @@ export class ProjectileSystem {
         continue;
       }
       if (p.life <= 0 || this.hitEnemy(p, projectiles)) {
+        if (!p.returning && p.source?.awakening?.turnBack) {
+          p.turnBack();
+          continue;
+        }
         this.impact(p);
         projectiles.release(p);
       }
@@ -100,10 +119,10 @@ export class ProjectileSystem {
       // Lance du néant : plus elle a traversé d'ennemis, plus elle fait mal (plafonné)
       const lance = source.superMutation?.lance;
       const damage = lance
-        ? p.damage * Math.min(lance.maxMult, 1 + lance.gainPerHit * p.hitCount)
+        ? p.damage * Math.min(lance.maxMult, 1 + lance.gainPerHit * (p.carriedHits + p.hitCount))
         : p.damage;
       // Feu d'artifice : le trait pousse moins (recul ×0,5)
-      const push = source.superMutation?.fireworks?.knockbackMult ?? 1;
+      const push = (source.superMutation?.fireworks?.knockbackMult ?? 1) * p.knockbackMult;
       damageEnemy(source, e, damage, this.events, p.vx / speed, p.vy / speed, 'direct', push);
 
       const explosion = source.mutation?.explosion;
@@ -120,7 +139,10 @@ export class ProjectileSystem {
         const fireworks = source.superMutation?.fireworks;
         if (fireworks) {
           this.events.onFireworks?.();
-          this.launchSparks(projectiles, source, p.x, p.y, Math.atan2(p.vy, p.vx), 1);
+          this.nextBudget = (this.nextBudget + 1) % SPARK_BUDGETS;
+          this.budgets[this.nextBudget] = source.awakening?.sparkChain?.max ?? 0;
+          p.budget = this.nextBudget;
+          this.launchSparks(projectiles, source, p, 1);
         }
         return true;
       }
@@ -228,14 +250,14 @@ export class ProjectileSystem {
   private launchSparks(
     projectiles: Pool<Projectile>,
     source: Weapon,
-    x: number,
-    y: number,
-    parentAngle: number,
+    parent: Projectile,
     generation: number,
   ): void {
     const fireworks = source.superMutation?.fireworks;
     const gen = fireworks?.generations[generation - 1];
     if (!fireworks || !gen) return;
+    const { x, y } = parent;
+    const parentAngle = Math.atan2(parent.vy, parent.vx);
     // Passif Taille : les explosions des étincelles grossissent comme celle du trait
     const size = source.explosionRadius / (source.mutation?.explosion?.radius || 1);
     const step = (Math.PI * 2) / fireworks.sparks;
@@ -254,6 +276,7 @@ export class ProjectileSystem {
       spark.generation = generation;
       spark.burstRadius = gen.explosionRadius * size;
       spark.knockbackMult = gen.knockbackMult;
+      spark.budget = parent.budget;
     }
   }
 
@@ -277,7 +300,56 @@ export class ProjectileSystem {
     const source = p.source;
     if (!source) return;
     this.explode(p, null, p.burstRadius, p.damage, p.color, p.knockbackMult);
-    this.launchSparks(projectiles, source, p.x, p.y, Math.atan2(p.vy, p.vx), p.generation + 1);
+    this.relaunchSparks(p, source, projectiles);
+    this.launchSparks(projectiles, source, p, p.generation + 1);
+  }
+
+  /** Feu d'artifice éveillé : chaque mort de cette explosion relance une étincelle vers l'extérieur. */
+  private relaunchSparks(p: Projectile, source: Weapon, projectiles: Pool<Projectile>): void {
+    const chain = source.awakening?.sparkChain;
+    const gen = source.superMutation?.fireworks?.generations[0];
+    if (!chain || !gen) return;
+    const size = source.explosionRadius / (source.mutation?.explosion?.radius || 1);
+    for (let k = 0; k < this.killed; k++) {
+      const left = this.budgets[p.budget] ?? 0;
+      const spark = left > 0 ? projectiles.acquire() : null;
+      if (!spark) return;
+      this.budgets[p.budget] = left - 1;
+      const x = killedX[k] ?? 0;
+      const y = killedY[k] ?? 0;
+      const angle = Math.atan2(y - p.y, x - p.x);
+      const dirX = Math.cos(angle);
+      const dirY = Math.sin(angle);
+      spark.launch(source, gen.lifetime, x, y, dirX, dirY, source.damage * gen.damageRatio, 1);
+      spark.vx = dirX * gen.speed;
+      spark.vy = dirY * gen.speed;
+      spark.radius = gen.radius;
+      spark.color = chain.color;
+      spark.generation = RELAUNCHED;
+      spark.burstRadius = gen.explosionRadius * size;
+      spark.knockbackMult = gen.knockbackMult;
+      spark.budget = p.budget;
+    }
+  }
+
+  /** Baliste éveillée : flèches en étoile depuis l'explosion, la 1re dans le sens du carreau. */
+  private launchStar(p: Projectile, projectiles: Pool<Projectile>): void {
+    const source = p.source;
+    const star = source?.awakening?.starArrows;
+    if (!source || !star) return;
+    const base = Math.atan2(p.vy, p.vx);
+    for (let k = 0; k < star.count; k++) {
+      const arrow = projectiles.acquire();
+      if (!arrow) return;
+      const a = base + (k / star.count) * Math.PI * 2;
+      const dirX = Math.cos(a);
+      const dirY = Math.sin(a);
+      const damage = p.damage * star.damageMult;
+      arrow.launch(source, star.lifetime, p.x, p.y, dirX, dirY, damage, star.pierce);
+      arrow.vx = dirX * star.speed;
+      arrow.vy = dirY * star.speed;
+      arrow.generation = SPLINTER;
+    }
   }
 
   /** Explosion au point d'impact : blesse tous les ennemis proches, sauf celui déjà touché. */
@@ -292,6 +364,7 @@ export class ProjectileSystem {
     const source = p.source;
     if (!source) return;
     this.events.onExplosion?.(p.x, p.y, radius, color ?? source.color);
+    this.killed = 0;
     const reach = radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
     const count = this.collisions.queryNeighbors(p.x, p.y, reach, this.candidates);
     for (let j = 0; j < count; j++) {
@@ -304,7 +377,12 @@ export class ProjectileSystem {
       if (distSq > touch * touch) continue;
       // Recul depuis le centre de l'explosion.
       const dist = Math.sqrt(distSq) || 1;
+      const kills = source.kills;
       damageEnemy(source, e, damage, this.events, dx / dist, dy / dist, 'direct', knockbackMult);
+      if (source.kills > kills && this.killed < MAX_SPARK_KILLS) {
+        killedX[this.killed] = p.x + dx;
+        killedY[this.killed++] = p.y + dy;
+      }
     }
   }
 }

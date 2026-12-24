@@ -36,7 +36,11 @@ const ID = 8;
 const PUSH = 9;
 /** 1 = départ déjà annoncé (son) */
 const HEARD = 10;
-const STRIDE = 11;
+/** Onde d'un Éveil : CLOSING = se referme vers le centre, SIDE = petite crevasse du Gouffre */
+const KIND = 11;
+const CLOSING = 1;
+const SIDE = 2;
+const STRIDE = 12;
 export const QUAKES_SIZE = MAX_QUAKES * STRIDE;
 
 /** Lance une onde (place libre, sinon la plus vieille est remplacée). */
@@ -51,6 +55,7 @@ function launch(
   half: number,
   travel: number,
   push: number,
+  kind = 0,
 ): void {
   const q = weapon.quakes;
   if (!q) return;
@@ -74,6 +79,7 @@ function launch(
   q[o + TRAVEL] = travel;
   q[o + ID] = ++weapon.quakeIndex;
   q[o + PUSH] = push;
+  q[o + KIND] = kind;
   q[o + HEARD] = born === weapon.quakeAt ? 1 : 0; // le coup de marteau s'annonce lui-même
 }
 
@@ -98,6 +104,16 @@ function strike(weapon: Weapon, def: ShockwaveWeaponDef, ctx: WeaponUpdateContex
     const reach = weapon.radius * (more.ringScales[i] ?? 1);
     const born = now + (i + 1) * more.gap;
     launch(weapon, born, x, y, 0, 0, reach, 0, circle.travel, more.knockbackMult);
+  }
+  // Éveillé : une fois le dernier cercle au bout, ils se referment, du plus grand au plus petit
+  const back = weapon.awakening?.ringsReturn;
+  if (!back) return true;
+  const n = more.ringScales.length;
+  const turn = now + n * more.gap + circle.travel;
+  for (let i = 0; i <= n; i++) {
+    const reach = weapon.radius * (more.ringScales[n - 1 - i] ?? 1);
+    const born = turn + i * back.gap;
+    launch(weapon, born, x, y, 0, 0, reach, 0, circle.travel, more.knockbackMult, CLOSING);
   }
   return true;
 }
@@ -126,8 +142,28 @@ function updateQuakes(weapon: Weapon, ctx: WeaponUpdateContext): void {
     if (age < travel) sweep(weapon, ctx, o, age / travel, (age + ctx.dt) / travel);
     const crevasse = weapon.mutation?.crevasse;
     if (crevasse && (q[o + HALF] ?? 0) > 0) updateCrevasse(weapon, ctx, o, age / travel, ended);
-    if (ended) q[o + BORN] = -Infinity;
+    if (!ended) continue;
+    q[o + BORN] = -Infinity;
+    if (crevasse && q[o + KIND] !== SIDE) openSides(weapon, ctx, o);
   }
+}
+
+/** Gouffre éveillé : du milieu de la crevasse refermée, une petite s'ouvre de chaque côté. */
+function openSides(weapon: Weapon, ctx: WeaponUpdateContext, o: number): void {
+  const q = weapon.quakes;
+  const sides = weapon.awakening?.sideRifts;
+  if (!q || !sides) return;
+  // Lu avant de lancer : la place de la grande est libre et peut resservir
+  const reach = q[o + REACH] ?? 0;
+  const dirX = q[o + DIR_X] ?? 0;
+  const dirY = q[o + DIR_Y] ?? 0;
+  const x = (q[o + X] ?? 0) + (dirX * reach) / 2;
+  const y = (q[o + Y] ?? 0) + (dirY * reach) / 2;
+  const half = (q[o + HALF] ?? 0) * sides.widthMult;
+  const length = reach * sides.lengthMult;
+  const travel = (q[o + TRAVEL] ?? 1) * sides.lengthMult;
+  launch(weapon, ctx.now, x, y, -dirY, dirX, length, half, travel, 1, SIDE);
+  launch(weapon, ctx.now, x, y, dirY, -dirX, length, half, travel, 1, SIDE);
 }
 
 /** Le front de l'onde passe de `from` à `to` (0 à 1 de sa portée) : touche ce qu'il croise. */
@@ -148,8 +184,12 @@ function sweep(
   const half = q[o + HALF] ?? 0;
   const id = q[o + ID] ?? 0;
   const push = q[o + PUSH] ?? 1;
-  const back = reach * from;
-  const front = reach * Math.min(1, to);
+  // Un cercle qui se referme balaie la même bande dans l'autre sens, et ramène vers le centre
+  const closing = q[o + KIND] === CLOSING;
+  const back = closing ? reach * (1 - Math.min(1, to)) : reach * from;
+  const front = closing ? reach * (1 - from) : reach * Math.min(1, to);
+  const outward = closing ? -1 : 1;
+  const damage = weapon.damage * (closing ? (weapon.awakening?.ringsReturn?.damageMult ?? 1) : 1);
   const stun = weapon.mutation?.quake?.stun;
   const line = half > 0;
   // Ligne : cercle de recherche autour du front ; cercle : tout ce que l'onde a déjà couvert
@@ -171,9 +211,9 @@ function sweep(
     if (along - r > front || along + r < back) continue;
     if (line && Math.abs(dx * -dirY + dy * dirX) > half + r) continue;
     e.quakeHit = id;
-    const outX = line ? dirX : dist > 0 ? dx / dist : 1;
-    const outY = line ? dirY : dist > 0 ? dy / dist : 0;
-    damageEnemy(weapon, e, weapon.damage, ctx.events, outX, outY, 'direct', push);
+    const outX = line ? dirX : dist > 0 ? (dx / dist) * outward : 1;
+    const outY = line ? dirY : dist > 0 ? (dy / dist) * outward : 0;
+    damageEnemy(weapon, e, damage, ctx.events, outX, outY, 'direct', push);
     // Étourdi une fois par `cooldown` au plus : sinon la Hâte figerait la horde pour toujours
     if (stun && e.active && canFreeze(e) && ctx.now >= e.nextQuakeStunAt) {
       e.freeze(ctx.now, stun.duration);
@@ -354,7 +394,9 @@ function renderFronts(
     const age = rc.time - (q[o + BORN] ?? -Infinity);
     const travel = q[o + TRAVEL] || 1;
     if (age < 0 || age >= travel + ringFade) continue;
-    const reach = (q[o + REACH] ?? 0) * Math.min(1, age / travel);
+    const done = Math.min(1, age / travel);
+    const closing = q[o + KIND] === CLOSING;
+    const reach = (q[o + REACH] ?? 0) * (closing ? 1 - done : done);
     const half = q[o + HALF] ?? 0;
     const x = q[o + X] ?? 0;
     const y = q[o + Y] ?? 0;
@@ -412,6 +454,7 @@ function renderCircle(
   const travel = q[o + TRAVEL] ?? 1;
   const x = q[o + X] ?? 0;
   const y = q[o + Y] ?? 0;
+  const closing = q[o + KIND] === CLOSING;
   const sheet = rc.effects?.[QUAKE_FX.effect];
   for (const share of QUAKE_FX.rings) {
     const r = reach * share;
@@ -425,7 +468,7 @@ function renderCircle(
         x + Math.cos(a) * r,
         y + Math.sin(a) * r,
         QUAKE_FX.width,
-        age - share * travel,
+        age - (closing ? 1 - share : share) * travel,
       );
     }
   }

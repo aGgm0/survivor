@@ -2,6 +2,7 @@ import { SUPER_CARD_ARRIVAL } from '../data/feel';
 import type { StatChange } from '../systems/choiceDetails';
 import { splitStats } from './highlightStats';
 import { iconElement } from './icons';
+import { rareCardBackground } from './rareCardArt';
 
 /** Ce qu'il faut pour afficher un choix (le reste de l'upgrade ne concerne pas l'UI). */
 export interface ChoiceView {
@@ -26,6 +27,8 @@ export interface ChoiceView {
   readonly changes?: readonly StatChange[];
   /** Bas de la carte : ce que l'upgrade touche, ou l'emplacement qu'il prend */
   readonly scope?: string;
+  /** Arme rare : `light` ou `dark`, qui donne le cadre et le fond animé de sa carte */
+  readonly rareType?: string;
   /** Pourquoi la carte apparaît (soin, or : tout est au maximum) */
   readonly reason?: string;
 }
@@ -45,8 +48,10 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
   enchant: { tag: 'Enchantement', css: 'choice-enchant' },
   enchantWeapon: { tag: 'Enchanter', css: 'choice-enchant' },
   // Arme rare d'un boss, puis l'arme qu'elle remplace (build plein)
-  rareWeapon: { tag: 'Arme rare', css: 'choice-mutation' },
+  rareWeapon: { tag: 'Arme rare', css: 'choice-rare' },
   replaceWeapon: { tag: 'Remplacer', css: 'choice-weapon' },
+  // Éveil d'une super mutation : son propre cadre, or et bleu nuit
+  awakening: { tag: 'Éveil', css: 'choice-awakening' },
   heal: { tag: 'Soin', css: 'choice-heal' },
   gold: { tag: 'Or', css: 'choice-gold' },
   // Récompense du donjon du duel : la mise en page des mutations, avec son propre cadre et fond
@@ -124,6 +129,11 @@ export class LevelUpOverlay {
           button.style.setProperty('--arrive-duration', `${duration}s`);
         }
 
+        if (choice.rareType === 'light' || choice.rareType === 'dark') {
+          button.classList.add(`is-${choice.rareType}`);
+          button.append(rareCardBackground(choice.rareType));
+        }
+
         // Haut : badge de la sorte. Les touches 1-2-3 marchent toujours, mais ne sont plus écrites
         // (2026-11-27 : aucun raccourci clavier affiché à l'écran).
         const top = el('span', 'choice-top');
@@ -155,6 +165,8 @@ export class LevelUpOverlay {
         button.append(top, head);
         if (isMutation) button.append(el('span', 'choice-stamp', '★ Niv 6 · définitif'));
         if (isSuper) button.append(el('span', 'choice-stamp', '★★ Duel gagné'));
+        if (choice.kind === 'awakening')
+          button.append(el('span', 'choice-stamp', '★★★ Forme ultime'));
         if (choice.reason) button.append(el('span', 'choice-reason', choice.reason));
 
         button.append(el('span', 'choice-sep'));

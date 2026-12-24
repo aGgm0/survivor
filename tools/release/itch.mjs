@@ -30,6 +30,9 @@ const REQUIRED = [
   'index.html',
   'assets/ui/darkages/panel.png',
   'assets/ui/darkages/panel-red.png', // node tools/ui/red-ornate-frame.mjs (cartes de super mutation)
+  'assets/ui/darkages/panel-awakened.png', // node tools/ui/red-ornate-frame.mjs (cartes d'Éveil)
+  'assets/ui/darkages/panel-rare-light.png', // node tools/ui/red-ornate-frame.mjs (armes rares)
+  'assets/ui/darkages/panel-rare-dark.png',
   'assets/ui/darkages/panel-violet.png', // node tools/ui/red-ornate-frame.mjs (cartes d'enchantement)
   'assets/ui/raven/sword.png',
   'assets/ui/raven/rule-banish.png', // icône ajoutée en dernier : relancer copy-raven.mjs sinon

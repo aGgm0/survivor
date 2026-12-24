@@ -873,6 +873,81 @@ export const GUARD_LOOK = {
   blockSize: 150,
 };
 
+/** Ogive éveillée : aspiration, `arms` bras en spirale de `dots` carrés vers la bombe */
+export const IMPLODE_LOOK = {
+  arms: 10,
+  dots: 6,
+  size: 10,
+  /** rad parcourus autour du centre pendant le trajet */
+  twist: 1.6,
+  colors: ['#ffd36b', '#ff7a3a', '#ff3b30'],
+};
+
+/** Relique d'une arme rare : halo de points au sol, étincelles, icône qui flotte */
+export const RELIC_LOOK = {
+  light: '#ffe27a',
+  dark: '#e0409c',
+  /** s cachée : la colonne de lumière (ou l'explosion d'ombre) d'abord */
+  hidden: 0.35,
+  beamSize: 200,
+  shadowSize: 300,
+  /**
+   * Grand rayon du ciel jusqu'à la relique (retour de jeu : « big, pour bien voir ») : il s'ouvre,
+   * reste plein, puis se resserre en un trait fin qui la signale tant qu'elle est au sol.
+   */
+  pillar: {
+    /** px au plus large, puis en trait fin */
+    width: 150,
+    thin: 10,
+    /** s : ouverture, plein, resserrement */
+    open: 0.12,
+    hold: 1,
+    close: 0.5,
+    /** px d'une marche des bords (pixels nets, pas de flou) */
+    step: 8,
+    /** Du bord au cœur : part de la largeur, opacité */
+    bands: [
+      { share: 1, alpha: 0.25 },
+      { share: 0.66, alpha: 0.45 },
+      { share: 0.34, alpha: 0.9 },
+    ],
+    thinAlpha: 0.5,
+    lightCore: '#fffbe6',
+    darkCore: '#ffd0ec',
+  },
+  dots: 20,
+  dot: 4,
+  ringX: 34,
+  ringY: 13,
+  spin: 0.8,
+  sparks: 8,
+  rise: 60,
+  float: 30,
+  icon: 48,
+} as const;
+
+/** Ceinture runique éveillée : traits qui traversent l'écran */
+export const BELT_BOLT_LOOK = { length: 60, width: 12, core: '#ffffff' };
+
+/** Forêt vivante éveillée : épines qui partent d'une ronce, tout autour */
+export const THORN_LOOK = {
+  count: 18,
+  length: 26,
+  width: 9,
+  dark: '#1f3d14',
+  light: '#b6f06a',
+};
+
+/** Bowling de glace : traînée de carrés derrière un ennemi lancé */
+export const ICE_SLIDE_LOOK = {
+  steps: 7,
+  /** s de trajet entre deux carrés */
+  gap: 0.022,
+  size: 0.9,
+  colors: ['#ffffff', '#c8efff', '#7cc8f0'],
+  alpha: 0.75,
+};
+
 /** Fléau : chaîne en maillons carrés, traînée des boules rapides, effet des coups forts */
 export const FLAIL_LOOK = {
   link: 6,

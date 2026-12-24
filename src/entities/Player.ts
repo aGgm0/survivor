@@ -66,6 +66,8 @@ export class Player {
   invulnerable = false;
   /** Bouclier de l'enchantement Garde */
   readonly guard = new GuardShield();
+  /** Armée des morts éveillée : une âme se sacrifie (même règle, chargé tant qu'il y a une âme) */
+  readonly soulGuard = new GuardShield();
 
   /** Bonus du perso sur ses armes (dégâts par type, famille) : lu par Weapon.recompute */
   get characterBonus(): CharacterBonus | undefined {
@@ -126,6 +128,7 @@ export class Player {
   takeHit(rawDamage: number, type: ResistType): boolean {
     if (this.isDead || this.invulnerable) return false;
     if (this.guard.blocks(rawDamage * this.damageTakenMult)) return false;
+    if (this.soulGuard.blocks(rawDamage * this.damageTakenMult)) return false;
     const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;
     this.hp = Math.max(0, this.hp - playerDamage(rawDamage * this.damageTakenMult, resistance));
     this.hitFlashTimer = HIT_FLASH_TIME;

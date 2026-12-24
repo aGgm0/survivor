@@ -5,8 +5,8 @@
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
 import type { SpriteTint } from '../core/SpriteAtlas';
 import { BRAMBLE_FX, CALTROPS_SPRITE, MINE_FIRE_FX, ZONE_FX } from '../data/sprites';
-import { OGIVE_LOOK } from '../data/feel';
-import type { ZoneWeaponDef } from '../data/weapons';
+import { IMPLODE_LOOK, OGIVE_LOOK, THORN_LOOK } from '../data/feel';
+import type { AwakeningDef, ZoneWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
@@ -36,7 +36,7 @@ const X = 1;
 const Y = 2;
 const BORN = 3;
 const EXPIRES = 4;
-const SPIKED = 5; // 1 : grand pic final déjà frappé
+const SPIKED = 5; // 1 : grand pic final déjà frappé ; Ogive éveillée : début de l'aspiration (0 : non)
 const KIND = 6; // 0 : zone ou mine normale, OGIVE : l'Ogive (et ses flammes)
 const STRIDE = 7;
 const OGIVE = 1;
@@ -45,6 +45,7 @@ const GROWN = 2; // Forêt vivante : ronce qui a repoussé sur un ennemi tué
 const FOREST_MARK = 0.1;
 const POSED = 1;
 const BURNING = 2;
+const THORNS = 3; // Forêt vivante éveillée : épines en vol (dessin seulement)
 
 /**
  * Pose une zone en (x, y). Si tout est pris, remplace la zone posée qui finit le plus tôt, et
@@ -243,6 +244,78 @@ function updateFire(weapon: Weapon, o: number, ctx: WeaponUpdateContext): void {
   }
 }
 
+/** Ogive éveillée : elle aspire, et explosera au bout de `duration` s. */
+function startImplode(z: Float64Array, o: number, duration: number, ctx: WeaponUpdateContext) {
+  z[o + SPIKED] = ctx.now;
+  z[o + EXPIRES] = ctx.now + duration;
+  ctx.events.onOgivePull?.();
+}
+
+/** Ogive éveillée : entraîne vers le centre tout ce que l'explosion touchera (les boss résistent). */
+function pullIn(
+  weapon: Weapon,
+  o: number,
+  radius: number,
+  implode: NonNullable<AwakeningDef['implode']>,
+  ctx: WeaponUpdateContext,
+): void {
+  const x = weapon.zones?.[o + X] ?? 0;
+  const y = weapon.zones?.[o + Y] ?? 0;
+  const { candidates } = ctx;
+  const count = ctx.collisions.queryNeighbors(x, y, radius + MAX_ENEMY_RADIUS, candidates);
+  for (let k = 0; k < count; k++) {
+    const e = candidates[k];
+    if (!e?.active || e.untouchable || e.type.prop || e.type.knockbackImmune) continue;
+    const dx = x - e.x;
+    const dy = y - e.y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius + e.type.radius || d < e.type.radius) continue;
+    // Vitesse imposée plutôt qu'un recul : sinon la horde, qui freine, n'arriverait pas au centre
+    const speed = implode.speed * (e.type.elite ? implode.eliteMult : 1);
+    e.vx = (dx / d) * speed;
+    e.vy = (dy / d) * speed;
+  }
+}
+
+/** Rayon d'une ronce : plus petite si elle a repoussé sur un mort. */
+function brambleRadius(weapon: Weapon, o: number): number {
+  const forest = weapon.superMutation?.forest;
+  const grown = weapon.zones?.[o + KIND] === GROWN;
+  return weapon.radius * (grown && forest ? forest.growScale : 1);
+}
+
+/** Forêt vivante éveillée : la ronce éclate, chaque ennemi à portée des épines est touché une fois. */
+function burstThorns(
+  weapon: Weapon,
+  o: number,
+  thorns: NonNullable<AwakeningDef['thorns']>,
+  ctx: WeaponUpdateContext,
+): void {
+  const z = weapon.zones;
+  if (!z) return;
+  z[o + ACTIVE] = THORNS;
+  z[o + BORN] = ctx.now;
+  z[o + EXPIRES] = ctx.now + thorns.flight;
+  const x = z[o + X] ?? 0;
+  const y = z[o + Y] ?? 0;
+  ctx.events.onThorns?.(x, y);
+  const radius = brambleRadius(weapon, o) + thorns.reach * weapon.explosionRadius;
+  const { candidates } = ctx;
+  const count = ctx.collisions.queryNeighbors(x, y, radius + MAX_ENEMY_RADIUS, candidates);
+  for (let k = 0; k < count; k++) {
+    const e = candidates[k];
+    if (!e?.active || e.untouchable) continue;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const d = Math.hypot(dx, dy);
+    if (d > radius + e.type.radius) continue;
+    const nx = d > 0 ? dx / d : 1;
+    const ny = d > 0 ? dy / d : 0;
+    const damage = weapon.damage * thorns.damageMult;
+    damageEnemy(weapon, e, damage, ctx.events, nx, ny, 'direct', thorns.knockbackMult);
+  }
+}
+
 /** Une zone : blesse (ou fait exploser la mine sur) les ennemis qui la touchent. */
 function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUpdateContext) {
   const z = weapon.zones;
@@ -250,9 +323,17 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
   const o = i * STRIDE;
   const expires = z[o + EXPIRES] ?? 0;
   const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
+  const implode = ogive ? weapon.awakening?.implode : undefined;
+  if (implode && (z[o + SPIKED] ?? 0) > 0) {
+    if (ctx.now >= expires) explode(weapon, o, ctx);
+    else pullIn(weapon, o, (ogive?.radius ?? 0) * weapon.explosionRadius, implode, ctx);
+    return;
+  }
   if (ctx.now >= expires) {
     // L'Ogive n'est jamais perdue : personne ne l'a touchée, elle saute toute seule.
-    if (ogive) explode(weapon, o, ctx);
+    if (implode) startImplode(z, o, implode.duration, ctx);
+    else if (ogive) explode(weapon, o, ctx);
+    else if (weapon.awakening?.thorns) burstThorns(weapon, o, weapon.awakening.thorns, ctx);
     else z[o + ACTIVE] = 0;
     return;
   }
@@ -288,7 +369,8 @@ function updateZone(weapon: Weapon, def: ZoneWeaponDef, i: number, ctx: WeaponUp
     if (mine) {
       // Le mobilier ne déclenche pas une mine (l'explosion le casse quand même).
       if (e.type.prop || e.untouchable) continue;
-      explode(weapon, o, ctx);
+      if (implode) startImplode(z, o, implode.duration, ctx);
+      else explode(weapon, o, ctx);
       return;
     }
     if (forest) {
@@ -535,7 +617,7 @@ function renderMine(
  * Tapis de flammes de l'Ogive : des patchs de flammes de mine (un au centre, puis des couronnes),
  * plutôt qu'un seul grand dessin : les flammes gardent la taille de celles des Mines.
  */
-function renderCarpet(
+export function renderCarpet(
   ctx: CanvasRenderingContext2D,
   rc: WeaponRenderContext,
   x: number,
@@ -596,6 +678,60 @@ function renderOgive(
     const s = MINE_LOOK.lightSize * ogive.scale;
     ctx.fillStyle = MINE_LOOK.light;
     ctx.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+  }
+}
+
+/** Épines d'une ronce qui vient d'éclater : elles filent de son bord jusqu'à leur portée. */
+function renderThorns(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  from: number,
+  reach: number,
+  t: number,
+): void {
+  const { count, length, width, dark, light } = THORN_LOOK;
+  const eased = 1 - (1 - t) ** 2;
+  ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+  for (let k = 0; k < count; k++) {
+    // Une épine sur deux part de plus près : la couronne est moins régulière
+    const r = from * (k % 2 ? 0.6 : 0.9) + (reach + from * 0.1) * eased;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((k / count) * Math.PI * 2 + from);
+    ctx.fillStyle = dark;
+    ctx.fillRect(r - length, -width / 2, length, width);
+    ctx.fillStyle = light;
+    ctx.fillRect(r - length + 3, -width / 4, length + 3, width / 2);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Ogive éveillée : des carrés filent en spirale du bord de l'explosion vers la bombe. */
+function renderImplode(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  progress: number,
+): void {
+  const { arms, dots, size, twist, colors } = IMPLODE_LOOK;
+  for (let a = 0; a < arms; a++) {
+    for (let k = 0; k < dots; k++) {
+      // Chaque carré refait le trajet : il part du bord, accélère et disparaît au centre
+      const t = (progress * 2 + k / dots) % 1;
+      const r = radius * (1 - t * t);
+      const angle = (a / arms) * Math.PI * 2 + t * twist;
+      const s = Math.max(4, Math.round(size * (1 - t * 0.6)));
+      ctx.fillStyle = colors[(a + k) % colors.length] ?? '';
+      ctx.fillRect(
+        Math.round(x + Math.cos(angle) * r - s / 2),
+        Math.round(y + Math.sin(angle) * r - s / 2),
+        s,
+        s,
+      );
+    }
   }
 }
 
@@ -699,6 +835,7 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
       const state = z[i * STRIDE + ACTIVE];
       if (state === POSED) updateZone(weapon, def, i, ctx);
       else if (state === BURNING) updateFire(weapon, i * STRIDE, ctx);
+      else if (state === THORNS && ctx.now >= (z[i * STRIDE + EXPIRES] ?? 0)) z[i * STRIDE] = 0;
     }
   },
 
@@ -717,7 +854,7 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
     for (let i = 0; i < MAX_ZONES; i++) {
       const o = i * STRIDE;
       const state = z[o + ACTIVE];
-      if (state === 0) continue;
+      if (state === 0 || state === THORNS) continue; // épines : par-dessus la horde (renderAbove)
       const x = z[o + X] ?? 0;
       const y = z[o + Y] ?? 0;
       if (state === BURNING) {
@@ -730,8 +867,7 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
         else renderFire(ctx, rc, x, y, r, age, left, i);
         continue;
       }
-      const forest = weapon.superMutation?.forest;
-      const r = weapon.radius * (z[o + KIND] === GROWN && forest ? forest.growScale : 1);
+      const r = brambleRadius(weapon, o);
       const mineRadius = mutation?.mine ? mutation.mine.radius * weapon.explosionRadius : 0;
       if (!rc.isOnScreen(x, y, Math.max(r, mineRadius))) continue;
       const age = rc.time - (z[o + BORN] ?? 0);
@@ -739,6 +875,16 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
       const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
       if (ogive) {
         renderOgive(ctx, rc, x, y, ogive, weapon.explosionRadius, age, left, weapon.color);
+        const implode = weapon.awakening?.implode;
+        if (implode && (z[o + SPIKED] ?? 0) > 0) {
+          renderImplode(
+            ctx,
+            x,
+            y,
+            ogive.radius * weapon.explosionRadius,
+            1 - left / implode.duration,
+          );
+        }
         continue;
       }
       if (mutation?.mine) {
@@ -758,6 +904,23 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
         continue;
       }
       renderTiles(ctx, rc, x, y, r, age, left, mutation ? weaponTint(weapon.color) : undefined);
+    }
+  },
+
+  /** Épines de la Forêt vivante éveillée : par-dessus la horde, sinon elle les cache. */
+  renderAbove(ctx, weapon, _def, rc) {
+    const z = weapon.zones;
+    const thorns = weapon.awakening?.thorns;
+    if (!z || !thorns) return;
+    const reach = thorns.reach * weapon.explosionRadius;
+    for (let i = 0; i < MAX_ZONES; i++) {
+      const o = i * STRIDE;
+      const age = rc.time - (z[o + BORN] ?? 0);
+      if (z[o + ACTIVE] !== THORNS || age >= thorns.flight) continue;
+      const x = z[o + X] ?? 0;
+      const y = z[o + Y] ?? 0;
+      const r = brambleRadius(weapon, o);
+      if (rc.isOnScreen(x, y, r + reach)) renderThorns(ctx, x, y, r, reach, age / thorns.flight);
     }
   },
 

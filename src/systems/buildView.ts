@@ -23,6 +23,8 @@ export interface WeaponView {
   readonly finalLevel: number;
   readonly mutationAt: number;
   readonly mutation: 'none' | 'mutation' | 'super';
+  /** Éveil de la super mutation pris */
+  readonly awakened: boolean;
   /** Nom de l'enchantement, null : aucun */
   readonly enchantment: string | null;
   /** Id de l'enchantement (son icône), null : aucun */
@@ -81,6 +83,7 @@ export function buildView(
       finalLevel: weaponFinalLevel(w.def),
       mutationAt: weaponMaxLevel(w.def),
       mutation: w.superMutation ? 'super' : w.mutation ? 'mutation' : 'none',
+      awakened: w.awakened,
       enchantment: w.enchantment?.name ?? null,
       enchantmentId: w.enchantment?.id ?? null,
       stats: weaponStats(w),

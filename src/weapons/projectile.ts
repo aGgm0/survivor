@@ -9,8 +9,9 @@ import {
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
 import { LANCE_LOOK, RAIN_LOOK, SPARK_LOOK } from '../data/feel';
 import { ARROW_FLIGHT_FX, ARROW_SPRITE, BOLT_SPRITE, ENEMY_ANIM_OFFSET } from '../data/sprites';
-import { MAX_RAIN_ARROWS, type ProjectileWeaponDef } from '../data/weapons';
+import { MAX_RAIN_ARROWS, type AwakeningDef, type ProjectileWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
+import { SPLINTER } from '../entities/Projectile';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
@@ -43,7 +44,9 @@ function fire(
   const count = weapon.count;
   const ballista = weapon.superMutation?.ballista;
   const lifetime =
-    ballista?.lifetime ?? def.projectileLifetime * (weapon.superMutation?.lance?.lifetimeMult ?? 1);
+    weapon.awakening?.starArrows?.flight ??
+    ballista?.lifetime ??
+    def.projectileLifetime * (weapon.superMutation?.lance?.lifetimeMult ?? 1);
   const damage = weapon.damage * (ballista?.damageMult ?? 1);
   let fired = 0;
   for (let i = 0; i < count; i++) {
@@ -57,7 +60,8 @@ function fire(
 }
 
 /** Agrandissement du dessin des flèches : Baliste, sinon Flèche lourde, sinon 1 */
-export function arrowLookScale(weapon: Weapon): number {
+export function arrowLookScale(weapon: Weapon, splinter = false): number {
+  if (splinter) return weapon.mutation?.lookScale ?? 1; // flèches de l'étoile : pas des carreaux
   return weapon.superMutation?.ballista?.lookScale ?? weapon.mutation?.lookScale ?? 1;
 }
 
@@ -69,14 +73,13 @@ function renderFlights(
   flight: EffectSheet,
 ): void {
   const items = rc.projectiles.items;
-  const scale = ARROW_FLIGHT_FX.scale * arrowLookScale(weapon);
-  const reach = flight.clip.width * scale;
   for (let i = 0; i < items.length; i++) {
     const p = items[i];
     if (!p?.active || p.source !== weapon) continue;
     const x = p.renderX(rc.alpha);
     const y = p.renderY(rc.alpha);
-    if (!rc.isOnScreen(x, y, reach)) continue;
+    const scale = ARROW_FLIGHT_FX.scale * arrowLookScale(weapon, p.generation === SPLINTER);
+    if (!rc.isOnScreen(x, y, flight.clip.width * scale)) continue;
     const index = clipFrameIndex(flight.clip, (rc.time + i * 0.07) * 1000);
     flight.draw(ctx, index, x, y, scale, Math.atan2(p.vy, p.vx));
   }
@@ -92,13 +95,13 @@ function renderArrows(
 ): void {
   const items = rc.projectiles.items;
   const { rotation } = ARROW_SPRITE;
-  const scale = ARROW_SPRITE.scale * arrowLookScale(weapon);
   const pivot = frame.w / 2;
   for (let i = 0; i < items.length; i++) {
     const p = items[i];
     if (!p?.active || p.source !== weapon) continue;
     const x = p.renderX(rc.alpha);
     const y = p.renderY(rc.alpha);
+    const scale = ARROW_SPRITE.scale * arrowLookScale(weapon, p.generation === SPLINTER);
     if (!rc.isOnScreen(x, y, (frame.h * scale) / 2)) continue;
     sprites.drawRotated(ctx, frame, x, y, scale, Math.atan2(p.vy, p.vx) + rotation, pivot);
   }
@@ -278,6 +281,7 @@ function aimRainArrow(
 function updateRain(weapon: Weapon, ctx: WeaponUpdateContext, sizeMult: number): void {
   const rain = weapon.superMutation?.arrowRain;
   if (!rain) return;
+  const recall = weapon.awakening?.recall;
   const arrows = weapon.rainArrows;
   // Impacts : chaque flèche arrivée au sol touche une fois tout ce qui est à sa portée.
   const impact = rain.impactRadius * sizeMult;
@@ -319,7 +323,7 @@ function updateRain(weapon: Weapon, ctx: WeaponUpdateContext, sizeMult: number):
   const gap = rain.duration / Math.max(1, weapon.rainCount);
   const radius = rain.radius * sizeMult;
   while (weapon.rainLeft > 0 && ctx.now >= weapon.rainNextAt) {
-    const slot = freeRainSlot(arrows, ctx.now, rain.stuck);
+    const slot = freeRainSlot(arrows, ctx.now, recall?.hold ?? rain.stuck);
     if (slot < 0) break;
     aimRainArrow(weapon, ctx, radius, rain.aimJitter);
     const o = slot * RAIN_STRIDE;
@@ -329,7 +333,42 @@ function updateRain(weapon: Weapon, ctx: WeaponUpdateContext, sizeMult: number):
     arrows[o + 3] = 0;
     weapon.rainLeft--;
     weapon.rainNextAt += gap;
+    if (recall && weapon.rainLeft === 0) weapon.rainRecallAt = ctx.now + rain.fall + recall.delay;
   }
+  if (recall && ctx.now >= weapon.rainRecallAt) recallArrows(weapon, ctx, recall);
+}
+
+/**
+ * Ciel de flèches éveillé : les flèches plantées repartent vers le joueur (là où il est à ce
+ * moment) et touchent tout sur leur passage, sans recul : elles ne lui ramènent pas la horde.
+ */
+function recallArrows(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  recall: NonNullable<AwakeningDef['recall']>,
+): void {
+  weapon.rainRecallAt = Infinity;
+  const arrows = weapon.rainArrows;
+  for (let i = 0; i < MAX_RAIN_ARROWS; i++) {
+    const o = i * RAIN_STRIDE;
+    if (arrows[o + 3] !== 1 || ctx.now >= (arrows[o + 2] ?? 0) + recall.hold) continue;
+    const x = arrows[o] ?? 0;
+    const y = arrows[o + 1] ?? 0;
+    const d = Math.hypot(ctx.x - x, ctx.y - y);
+    arrows[o + 2] = -Infinity;
+    if (d < 1) continue;
+    const p = ctx.projectiles.acquire();
+    if (!p) return;
+    const dirX = (ctx.x - x) / d;
+    const dirY = (ctx.y - y) / d;
+    const damage = weapon.damage * recall.damageMult;
+    p.launch(weapon, d / recall.speed, x, y, dirX, dirY, damage, recall.pierce);
+    p.vx = dirX * recall.speed;
+    p.vy = dirY * recall.speed;
+    p.generation = SPLINTER;
+    p.knockbackMult = 0;
+  }
+  ctx.events.onFire?.(weapon);
 }
 
 /** Emplacement libre : flèche tombée depuis plus de `stuck` s ; -1 si tout est pris. */
@@ -508,7 +547,11 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
   /** Ciel de flèches : ombres des flèches qui tombent et flèches plantées (sous les ennemis). */
   renderGround(ctx, weapon, _def, rc) {
     const rain = weapon.superMutation?.arrowRain;
-    if (rain) renderRainGround(ctx, weapon, rc, rain.fall, rain.stuck);
+    if (rain) {
+      // Éveillé : plantées jusqu'à leur retour
+      const stuck = weapon.awakening?.recall?.hold ?? rain.stuck;
+      renderRainGround(ctx, weapon, rc, rain.fall, stuck);
+    }
   },
 
   /** Un halo rond, puis le cœur (sprite orienté, ou disque sans atlas). Un chemin par passe. */

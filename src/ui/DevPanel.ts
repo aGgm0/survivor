@@ -32,6 +32,7 @@ export type DevAction =
   /** index -1 = retirer la mutation */
   | { readonly kind: 'mutation'; readonly id: string; readonly index: number }
   | { readonly kind: 'superMutation'; readonly id: string }
+  | { readonly kind: 'awakening'; readonly id: string }
   | { readonly kind: 'passive'; readonly id: string; readonly delta: number }
   | { readonly kind: 'time'; readonly seconds: number }
   | { readonly kind: 'endless' }
@@ -60,7 +61,7 @@ export type DevAction =
   | { readonly kind: 'abyss' }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
   | { readonly kind: 'rare'; readonly item: RareKind; readonly drop: boolean }
-  /** Écran d'arme rare, comme si un boss venait de la lâcher */
+  /** Relique d'une arme rare, posée devant le joueur comme si un boss venait de la lâcher */
   | { readonly kind: 'rareWeapon'; readonly id: string }
   | { readonly kind: 'close' };
 
@@ -179,6 +180,7 @@ export class DevPanel {
       row.append(this.button('✕★', { kind: 'mutation', id: def.id, index: -1 }, 'Sans mutation'));
       row.append(
         this.button('★★', { kind: 'superMutation', id: def.id }, 'Super mutation (arme mutée)'),
+        this.button('★★★', { kind: 'awakening', id: def.id }, 'Carte Éveil (arme mutée)'),
       );
       weapons.append(row);
     }
@@ -222,7 +224,7 @@ export class DevPanel {
     );
 
     for (const def of RARE_WEAPONS) {
-      rares.append(this.button(`Proposer : ${def.name}`, { kind: 'rareWeapon', id: def.id }));
+      rares.append(this.button(`Relique : ${def.name}`, { kind: 'rareWeapon', id: def.id }));
     }
 
     const enemies = this.section('Ennemis');

@@ -42,6 +42,8 @@ export class Enemy implements Poolable {
   waveHit = -1;
   /** Cœur de soleil : n° de la dernière onde dont le retour l'a touché */
   waveReturnHit = -1;
+  /** Idem pour la 2e onde du Cœur de soleil éveillé */
+  waveEchoHit = -1;
   type: EnemyType = ENEMY_TYPES.basic;
   /** Index dans `stage.bosses` pour un boss prévu (0 = 5:00, 1 = 9:00) ; -1 sinon (défis des persos) */
   bossIndex = -1;
@@ -136,6 +138,14 @@ export class Enemy implements Poolable {
   chillHits = 0;
   /** Zéro absolu : l'arme qui l'a gelé ; s'il meurt encore gelé, il éclate (null : gel du Sablier) */
   shatterBy: Weapon | null = null;
+  /** Zéro absolu éveillé : lancé en glissade jusqu'à cet instant (-Infinity : non) */
+  slideUntil = -Infinity;
+  slideVx = 0;
+  slideVy = 0;
+  /** Prochain choc possible par un ennemi lancé */
+  nextSlideHitAt = 0;
+  /** Haches en orbite (Tempête de fer éveillée) : prochain coup possible */
+  nextAxeHitAt = 0;
   /** Forêt vivante : enraciné (immobile) jusqu'à cet instant, puis pas avant `nextRootAt` */
   rootUntil = -Infinity;
   nextRootAt = 0;
@@ -298,6 +308,9 @@ export class Enemy implements Poolable {
     slowResist = 0,
   ): void {
     this.waveSpeedMult = speedMult;
+    this.slideUntil = -Infinity;
+    this.nextSlideHitAt = 0;
+    this.nextAxeHitAt = 0;
     // La malédiction s'ajoute après le plafond : elle doit se sentir aussi sur un Kamikaze
     const cursed = !type.prop && !type.boss;
     this.speedMult =
@@ -317,6 +330,7 @@ export class Enemy implements Poolable {
     this.dashSpeedMult = 0;
     this.waveHit = -1;
     this.waveReturnHit = -1;
+    this.waveEchoHit = -1;
     this.type = type;
     this.resistancesOverride = undefined;
     this.resistTier = 0;

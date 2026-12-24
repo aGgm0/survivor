@@ -44,6 +44,27 @@ export function soulCount(weapon: Weapon): number {
   return n;
 }
 
+/**
+ * Armée des morts éveillée : l'âme la plus proche de (x, y) se sacrifie. Renvoie sa case dans
+ * `weapon.souls` (sa position y reste lisible), -1 s'il n'y en a pas.
+ */
+export function sacrificeSoul(weapon: Weapon, x: number, y: number): number {
+  const s = weapon.souls;
+  let best = -1;
+  if (!s) return best;
+  let bestDist = Infinity;
+  for (let o = 0; o < s.length; o += SOUL_STRIDE) {
+    if (s[o + BORN] === -Infinity) continue;
+    const d = ((s[o + X] ?? 0) - x) ** 2 + ((s[o + Y] ?? 0) - y) ** 2;
+    if (d < bestDist) {
+      bestDist = d;
+      best = o;
+    }
+  }
+  if (best >= 0) s[best + BORN] = -Infinity;
+  return best;
+}
+
 /** Libère les âmes d'un ennemi mort en (x, y) : elles jaillissent vers l'extérieur. */
 function freeSouls(
   weapon: Weapon,
@@ -51,6 +72,7 @@ function freeSouls(
   ctx: WeaponUpdateContext,
   x: number,
   y: number,
+  counted: boolean,
 ): void {
   const s = weapon.souls;
   if (!s) return;
@@ -58,7 +80,7 @@ function freeSouls(
   const max = Math.min(MAX_SOULS, army?.max ?? def.soul.max);
   const away = Math.atan2(y - ctx.y, x - ctx.x);
   for (let n = 0; n < weapon.count; n++) {
-    weapon.soulsFreed++;
+    if (counted) weapon.soulsFreed++;
     let slot = -1;
     for (let i = 0; i < max && slot < 0; i++) if (s[i * SOUL_STRIDE + BORN] === -Infinity) slot = i;
     if (slot < 0) continue; // toutes prises : elle compte pour La Faucheuse, mais ne part pas
@@ -120,7 +142,12 @@ function reap(
     const kills = weapon.kills;
     damageEnemy(weapon, e, damage, ctx.events, d > 0 ? dx / d : dirX, d > 0 ? dy / d : dirY);
     // Une âme par ennemi tué, et par coup sur une élite ou un boss (sinon rien contre eux)
-    if (!giant && !prop && (big || weapon.kills > kills)) freeSouls(weapon, def, ctx, x, y);
+    const killed = weapon.kills > kills;
+    if (prop) continue;
+    if (!giant && (big || killed)) freeSouls(weapon, def, ctx, x, y, true);
+    // La Faucheuse éveillée : la faux géante en libère aussi, sans avancer la suivante
+    else if (giant && killed && weapon.awakening?.reaperSouls)
+      freeSouls(weapon, def, ctx, x, y, false);
   }
 }
 

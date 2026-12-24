@@ -891,6 +891,8 @@ export const CREVASSE_FX = {
 
 /** Zénith : `cover` = largeur visible de l'effet (cercle au sol) / diamètre de la zone */
 export const ZENITH_FX = { effect: 'divineBeam', cover: 1.1 } as const;
+/** Zénith éveillé : 1re image pleine de la colonne, images en boucle tant qu'elle reste */
+export const ZENITH_COLUMN_FX = { lit: 5, loop: 3, fps: 16, height: 260 } as const;
 
 /** Comète : `cover` = largeur de tout l'effet / diamètre de l'explosion (la fumée déborde) */
 export const METEOR_FX = { effect: 'meteor', cover: 1.12 } as const;

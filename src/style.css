@@ -458,6 +458,10 @@ body {
   filter: drop-shadow(0 0 4px var(--ui-gold));
 }
 
+.slot-awakened {
+  outline: 2px solid #bfe6ff;
+}
+
 .slot-level {
   position: absolute;
   right: -6px;
@@ -1502,6 +1506,123 @@ body {
   animation: enchant-runes 12s steps(240, end) infinite;
 }
 
+/*
+ * Éveil d'une super mutation (0.6) : le grand cadre orné en bleu glacé, chaîne en or, fond bleu
+ * nuit et étoiles de 2 px qui montent (même boucle sans raccord que les enchantements).
+ */
+.choice-awakening {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-width: 24px;
+  border-color: #3f7fc0;
+  border-image: url('/assets/ui/darkages/panel-awakened.png') 24 / 24px stretch;
+  background: linear-gradient(180deg, #12305c 0%, #0c1a34 60%, #080d1a 100%) border-box no-repeat;
+  box-shadow: none;
+  padding: 8px 6px;
+}
+
+.choice-awakening .choice-badge {
+  padding: 4px 8px;
+  background: #ffe08a;
+  color: #10264e;
+}
+
+.choice-awakening .choice-icon {
+  border-color: #ffe08a;
+  background: #0c1a34;
+}
+
+.choice-awakening .choice-title {
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #234a86;
+}
+
+.choice-awakening::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -248px;
+  width: 2px;
+  height: 2px;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow:
+    36px -18px 0 #fff,
+    150px -34px 0 #6fb4e8,
+    230px -58px 0 #ffe08a,
+    228px -58px 0 #ffe08a,
+    232px -58px 0 #ffe08a,
+    230px -60px 0 #ffe08a,
+    230px -56px 0 #ffe08a,
+    80px -84px 0 #6fb4e8,
+    270px -104px 0 #fff,
+    20px -128px 0 #ffe08a,
+    18px -128px 0 #ffe08a,
+    22px -128px 0 #ffe08a,
+    20px -130px 0 #ffe08a,
+    20px -126px 0 #ffe08a,
+    190px -150px 0 #fff,
+    110px -176px 0 #6fb4e8,
+    250px -198px 0 #6fb4e8,
+    60px -222px 0 #ffe08a,
+    58px -222px 0 #ffe08a,
+    62px -222px 0 #ffe08a,
+    60px -224px 0 #ffe08a,
+    60px -220px 0 #ffe08a,
+    36px -258px 0 #fff,
+    150px -274px 0 #6fb4e8,
+    230px -298px 0 #ffe08a,
+    228px -298px 0 #ffe08a,
+    232px -298px 0 #ffe08a,
+    230px -300px 0 #ffe08a,
+    230px -296px 0 #ffe08a,
+    80px -324px 0 #6fb4e8,
+    270px -344px 0 #fff,
+    20px -368px 0 #ffe08a,
+    18px -368px 0 #ffe08a,
+    22px -368px 0 #ffe08a,
+    20px -370px 0 #ffe08a,
+    20px -366px 0 #ffe08a,
+    190px -390px 0 #fff,
+    110px -416px 0 #6fb4e8,
+    250px -438px 0 #6fb4e8,
+    60px -462px 0 #ffe08a,
+    58px -462px 0 #ffe08a,
+    62px -462px 0 #ffe08a,
+    60px -464px 0 #ffe08a,
+    60px -460px 0 #ffe08a,
+    36px -498px 0 #fff,
+    150px -514px 0 #6fb4e8,
+    230px -538px 0 #ffe08a,
+    228px -538px 0 #ffe08a,
+    232px -538px 0 #ffe08a,
+    230px -540px 0 #ffe08a,
+    230px -536px 0 #ffe08a,
+    80px -564px 0 #6fb4e8,
+    270px -584px 0 #fff,
+    20px -608px 0 #ffe08a,
+    18px -608px 0 #ffe08a,
+    22px -608px 0 #ffe08a,
+    20px -610px 0 #ffe08a,
+    20px -606px 0 #ffe08a,
+    190px -630px 0 #fff,
+    110px -656px 0 #6fb4e8,
+    250px -678px 0 #6fb4e8,
+    60px -702px 0 #ffe08a,
+    58px -702px 0 #ffe08a,
+    62px -702px 0 #ffe08a,
+    60px -704px 0 #ffe08a,
+    60px -700px 0 #ffe08a;
+  animation: enchant-runes 14s steps(240, end) infinite;
+}
+
+.choice-awakening .choice-stamp {
+  background: #ffe08a;
+  border-color: #ffe08a;
+  color: #10264e;
+}
+
 @keyframes enchant-runes {
   from {
     transform: translateY(0);
@@ -1512,9 +1633,67 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .choice-enchant::after {
+  .choice-enchant::after,
+  .choice-awakening::after {
     animation: none;
   }
+}
+
+/*
+ * Carte d'arme rare (variante A de tools/ui/rare-card-preview.html) : le grand cadre orné, or et
+ * blanc pour la Lumière, noir et rose pour les Ténèbres, sur un fond animé (ui/rareCardArt.ts).
+ */
+.choice-rare {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-width: 24px;
+  box-shadow: none;
+  padding: 8px 6px;
+}
+
+.choice-rare.is-light {
+  --kind: #ffe27a;
+  --accent: #ffe27a;
+  border-color: #c48a2a;
+  border-image: url('/assets/ui/darkages/panel-rare-light.png') 24 / 24px stretch;
+  background: #2a2010 border-box;
+}
+
+.choice-rare.is-dark {
+  --kind: #ff7cc8;
+  --accent: #e0409c;
+  border-color: #6e1858;
+  border-image: url('/assets/ui/darkages/panel-rare-dark.png') 24 / 24px stretch;
+  background: #0c0510 border-box;
+}
+
+.choice-rare-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  image-rendering: pixelated;
+}
+
+.choice-rare .choice-badge {
+  padding: 4px 8px;
+}
+
+/* « prismatique » est coupé à 20 px */
+:is(#levelup-choices, #start-weapon-choices) .choice-rare .choice-title {
+  font-size: 16px;
+}
+
+.choice-rare.is-light .choice-title {
+  color: #fff8dc;
+  text-shadow: 2px 2px 0 #7a5218;
+}
+
+.choice-rare.is-dark .choice-title {
+  color: #ffb8e2;
+  text-shadow: 2px 2px 0 #4a0f3c;
 }
 
 /* L'étiquette prend la couleur de la carte */
@@ -2341,6 +2520,10 @@ body {
   line-height: 14px;
 }
 
+.pause-tag.tag-awakened {
+  color: #bfe6ff;
+}
+
 .pause-tag.tag-super {
   background: #d0303a;
   color: #fff4e0;
@@ -2620,6 +2803,10 @@ body {
 
 .choice-enchant {
   --kind: #c4a2ef;
+}
+
+.choice-awakening {
+  --kind: #bfe6ff;
 }
 
 /* Les cartes arrivent une par une, par à-coups (comme un sprite, pas un fondu de site web) */

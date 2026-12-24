@@ -48,6 +48,48 @@ const VIOLET = {
   '00032d': '0c0614',
 };
 
+/** Éveil (0.6) : ornements or → blanc et bleu glacé, chaîne → or */
+const AWAKENED = {
+  fbd693: 'ffffff',
+  c99c61: 'bfe6ff',
+  a37e37: '6fb4e8',
+  '9b6526': '3f7fc0',
+  '6c451f': '234a86',
+  '56210c': '10264e',
+  '15202f': '3d2f10',
+  '406c91': 'ffe08a',
+  '454c67': 'd8a848',
+  '00032d': '2a1f06',
+};
+
+/** Arme rare de Lumière : ornements blanc et or, chaîne claire */
+const RARE_LIGHT = {
+  fbd693: 'ffffff',
+  c99c61: 'ffe9a8',
+  a37e37: 'f0c050',
+  '9b6526': 'c48a2a',
+  '6c451f': '7a5218',
+  '56210c': '3d2a0c',
+  '15202f': '4a3510',
+  '406c91': 'fff6d0',
+  '454c67': 'd8b860',
+  '00032d': '2a1f06',
+};
+
+/** Arme rare des Ténèbres : ornements roses, chaîne violet sombre */
+const RARE_DARK = {
+  fbd693: 'ff9ad8',
+  c99c61: 'e0409c',
+  a37e37: 'a02478',
+  '9b6526': '6e1858',
+  '6c451f': '3f0e38',
+  '56210c': '22061f',
+  '15202f': '0d0510',
+  '406c91': '6a3a80',
+  '454c67': '3a1c48',
+  '00032d': '050208',
+};
+
 if (!existsSync(SOURCE)) {
   console.error(`${SOURCE} introuvable : lancer d'abord node tools/ui/slice-darkages.mjs`);
   process.exit(1);
@@ -56,6 +98,9 @@ if (!existsSync(SOURCE)) {
 for (const [name, table] of [
   ['panel-red.png', RED],
   ['panel-violet.png', VIOLET],
+  ['panel-awakened.png', AWAKENED],
+  ['panel-rare-light.png', RARE_LIGHT],
+  ['panel-rare-dark.png', RARE_DARK],
 ]) {
   const image = readPng(SOURCE);
   const { width, height, data } = image;

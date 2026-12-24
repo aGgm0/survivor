@@ -4,7 +4,12 @@
 import { clipFrameIndex } from '../core/EffectSheet';
 import { CELESTIAL_LOOK, TORNADO_LOOK } from '../data/feel';
 import { TORNADO_FX } from '../data/sprites';
-import { MAX_REBOUNDS, MAX_TORNADOES, type MeleeWeaponDef } from '../data/weapons';
+import {
+  MAX_REBOUNDS,
+  MAX_TORNADOES,
+  type AwakeningDef,
+  type MeleeWeaponDef,
+} from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { applyKnockback, damageEnemy } from '../systems/damage';
@@ -38,7 +43,14 @@ function strike(weapon: Weapon, ctx: WeaponUpdateContext): void {
     weapon.reboundsLeft = weapon.superMutation.celestial.maxRebounds;
     ctx.events.onCelestial?.();
   }
+  const kills = weapon.kills;
   hitArc(weapon, ctx, x, y, facingX, facingY, range, 1, 1, weapon.color);
+  // Percée céleste éveillée : un coup qui fauche la horde en offre un autre tout de suite
+  const followUp = weapon.awakening?.followUp;
+  if (followUp && weapon.kills - kills >= followUp.kills && ctx.now >= weapon.followUpAt) {
+    weapon.followUpAt = ctx.now + followUp.gap;
+    weapon.cooldownTimer = Math.min(weapon.cooldownTimer, followUp.delay);
+  }
   const hurricane = weapon.superMutation?.hurricane;
   if (hurricane && ctx.now >= weapon.tornadoReadyAt) {
     weapon.tornadoReadyAt = ctx.now + hurricane.minGap;
@@ -75,6 +87,7 @@ function launchTornado(
       slot = i;
     }
   }
+  weapon.tornadoGiant[slot] = 0;
   const o = slot * T_STRIDE;
   t[o + T_X] = x;
   t[o + T_Y] = y;
@@ -84,6 +97,59 @@ function launchTornado(
   t[o + T_DIR_Y] = dirY;
   t[o + T_BORN] = ctx.now;
   ctx.events.onTornado?.();
+}
+
+/** La fusion d'une tornade géante (Ouragan éveillé), null pour une tornade ordinaire */
+function giantOf(weapon: Weapon, i: number): NonNullable<AwakeningDef['merge']> | null {
+  return weapon.tornadoGiant[i] ? (weapon.awakening?.merge ?? null) : null;
+}
+
+/** Ouragan éveillé : deux tornades qui se touchent deviennent une géante, qui avale les suivantes. */
+function mergeTornadoes(weapon: Weapon, ctx: WeaponUpdateContext): void {
+  const merge = weapon.awakening?.merge;
+  if (!merge) return;
+  const t = weapon.tornadoes;
+  for (let i = 0; i < MAX_TORNADOES; i++) {
+    const a = i * T_STRIDE;
+    for (let j = i + 1; j < MAX_TORNADOES; j++) {
+      const b = j * T_STRIDE;
+      if (t[a + T_BORN] === -Infinity) break;
+      if (t[b + T_BORN] === -Infinity) continue;
+      const giants = (weapon.tornadoGiant[i] ?? 0) + (weapon.tornadoGiant[j] ?? 0);
+      if (giants === 2) continue;
+      const dx = (t[b + T_X] ?? 0) - (t[a + T_X] ?? 0);
+      const dy = (t[b + T_Y] ?? 0) - (t[a + T_Y] ?? 0);
+      const touch = weapon.radius * (giants ? 1 + merge.radiusMult : 2);
+      const distSq = dx * dx + dy * dy;
+      if (distSq > touch * touch) {
+        const dist = Math.sqrt(distSq);
+        if (dist > merge.attractRange) continue;
+        const step = (merge.attract * ctx.dt) / dist;
+        t[a + T_X] = (t[a + T_X] ?? 0) + dx * step;
+        t[a + T_Y] = (t[a + T_Y] ?? 0) + dy * step;
+        t[b + T_X] = (t[b + T_X] ?? 0) - dx * step;
+        t[b + T_Y] = (t[b + T_Y] ?? 0) - dy * step;
+        continue;
+      }
+      if (giants) {
+        // Avalée, sans prolonger la géante : sinon elle ne finirait jamais
+        t[(weapon.tornadoGiant[i] ? b : a) + T_BORN] = -Infinity;
+        continue;
+      }
+      // La plus récente donne sa direction ; la géante naît entre les deux
+      const newest = (t[a + T_BORN] ?? 0) > (t[b + T_BORN] ?? 0) ? a : b;
+      t[a + T_DIR_X] = t[newest + T_DIR_X] ?? 0;
+      t[a + T_DIR_Y] = t[newest + T_DIR_Y] ?? 0;
+      const x = (t[a + T_X] ?? 0) + dx / 2;
+      const y = (t[a + T_Y] ?? 0) + dy / 2;
+      t[a + T_X] = t[a + T_PREV_X] = x;
+      t[a + T_Y] = t[a + T_PREV_Y] = y;
+      t[a + T_BORN] = ctx.now;
+      t[b + T_BORN] = -Infinity;
+      weapon.tornadoGiant[i] = 1;
+      ctx.events.onTornadoMerge?.(x, y, weapon.radius * merge.radiusMult);
+    }
+  }
 }
 
 /**
@@ -97,7 +163,8 @@ function updateTornadoes(weapon: Weapon, ctx: WeaponUpdateContext): void {
     const o = i * T_STRIDE;
     const born = t[o + T_BORN] ?? -Infinity;
     if (born === -Infinity) continue;
-    if (!hurricane || ctx.now - born >= hurricane.duration) {
+    const giant = giantOf(weapon, i);
+    if (!hurricane || ctx.now - born >= (giant ?? hurricane).duration) {
       t[o + T_BORN] = -Infinity;
       continue;
     }
@@ -109,7 +176,8 @@ function updateTornadoes(weapon: Weapon, ctx: WeaponUpdateContext): void {
     const y = y0 + (t[o + T_DIR_Y] ?? 0) * hurricane.speed * ctx.dt;
     t[o + T_X] = x;
     t[o + T_Y] = y;
-    const radius = weapon.radius;
+    const radius = weapon.radius * (giant?.radiusMult ?? 1);
+    const damage = weapon.damage * hurricane.damageRatio * (giant?.damageMult ?? 1);
     const candidates = ctx.candidates;
     const count = ctx.collisions.queryNeighbors(
       x,
@@ -128,7 +196,7 @@ function updateTornadoes(weapon: Weapon, ctx: WeaponUpdateContext): void {
       e.nextTornadoHitAt = ctx.now + hurricane.tickInterval;
       const dist = Math.sqrt(distSq) || 1;
       // Vers le centre : la tornade aspire au lieu de repousser
-      damageEnemy(weapon, e, weapon.damage * hurricane.damageRatio, ctx.events, 0, 0, 'direct', 0);
+      damageEnemy(weapon, e, damage, ctx.events, 0, 0, 'direct', 0);
       if (e.active) applyKnockback(e, hurricane.pull, dx / dist, dy / dist);
     }
   }
@@ -144,22 +212,24 @@ function renderTornadoes(
   if (!hurricane) return;
   const t = weapon.tornadoes;
   const sheet = rc.effects?.[TORNADO_FX.effect];
-  const radius = weapon.radius;
   for (let i = 0; i < MAX_TORNADOES; i++) {
+    const giant = giantOf(weapon, i);
+    const radius = weapon.radius * (giant?.radiusMult ?? 1);
+    const duration = (giant ?? hurricane).duration;
     const o = i * T_STRIDE;
     const born = t[o + T_BORN] ?? -Infinity;
     if (born === -Infinity) continue;
     const age = rc.time - born;
-    if (age < 0 || age >= hurricane.duration) continue;
+    if (age < 0 || age >= duration) continue;
     const x = lerp(t[o + T_PREV_X] ?? 0, t[o + T_X] ?? 0, rc.alpha);
     const y = lerp(t[o + T_PREV_Y] ?? 0, t[o + T_Y] ?? 0, rc.alpha);
     if (!rc.isOnScreen(x, y, radius * 3)) continue;
-    const left = hurricane.duration - age;
+    const left = duration - age;
     const fade = left < hurricane.fadeOut ? left / hurricane.fadeOut : 1;
     if (sheet) {
       const [bx0, , bx1] = sheet.clip.bounds;
       // La Taille grossit la zone ; le dessin ne la suit qu'à moitié (lisibilité)
-      const base = hurricane.radius;
+      const base = hurricane.radius * (giant?.radiusMult ?? 1);
       const drawn = base + (radius - base) * TORNADO_FX.sizeShare;
       const scale = (drawn * 2 * TORNADO_FX.cover) / (bx1 - bx0 || 1);
       const index = clipFrameIndex(sheet.clip, (age + i * 0.13) * 1000);
@@ -328,6 +398,7 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
     const now = ctx.now;
     updateRebounds(weapon, ctx);
     updateTornadoes(weapon, ctx);
+    mergeTornadoes(weapon, ctx);
     weapon.cooldownTimer -= ctx.dt;
     if (weapon.cooldownTimer <= 0 && weapon.strikesLeft === 0) {
       // Estoc : sans ennemi à portée, l'arme reste prête (pas de coup dans le vide).

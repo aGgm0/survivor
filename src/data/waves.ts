@@ -82,16 +82,21 @@ export function spawnGrowth(time: number): number {
  * depuis le début du sans fin durcit la dernière vague. Sans ça, un build complet raserait tout.
  */
 export const ENDLESS = {
-  // 2026-12-24 (retour sur la 0.5.2) : toutes les 2 min, PV, dégâts, vitesse et nombre d'ennemis
+  // 2026-12-24 (retour sur la 0.5.2) : toutes les 2 min, PV, dégâts et nombre d'ennemis
   // font +50 %, cumulés (×1,5, ×2,25, ×3,4...). La montée est continue, pas par paliers : +1 % à
   // peu près toutes les 2 à 3 s, calculé à l'apparition. Les boss gardent leur progression.
   statGrowth: 1.5,
   /** min pour prendre `statGrowth` */
   growthMinutes: 2,
+  /**
+   * La vitesse a sa propre courbe : ×(1 + pace × ln(1 + min / knee)). Elle part comme le reste
+   * (×1,5 à 2 min) puis ralentit sans jamais s'arrêter : ×1,85 à 4 min, ×2,35 à 8, ×3 à 16.
+   * Cumulée comme les PV, elle faisait ×27 à 14 min : illisible.
+   */
+  speedPace: 1.23,
+  speedKnee: 4,
   /** Apparitions par seconde au plus : l'écran (1 000 ennemis) est déjà plein, au-delà le jeu ramerait */
   maxPerSecond: 200,
-  /** Vitesse plafonnée à ×3 : au-delà, plus personne ne pourrait esquiver */
-  maxSpeedMult: 3,
   /** Résistance au recul +8 % par minute (part du recul ignorée)... */
   knockbackResistPerMinute: 0.08,
   /** ...plafonnée : un ennemi recule toujours un peu */
@@ -130,7 +135,7 @@ export function endlessWave(base: WaveDef, minutes: number, out: MutableWave): M
   out.weights = base.weights;
   out.perSecond = Math.min(ENDLESS.maxPerSecond, base.perSecond * growth);
   out.hpMult = base.hpMult * growth;
-  out.speedMult = Math.min(ENDLESS.maxSpeedMult, base.speedMult * growth);
+  out.speedMult = base.speedMult * (1 + ENDLESS.speedPace * Math.log(1 + m / ENDLESS.speedKnee));
   out.damageMult = growth;
   out.knockbackResist = Math.min(ENDLESS.maxKnockbackResist, ENDLESS.knockbackResistPerMinute * m);
   out.slowResist = Math.min(ENDLESS.maxSlowResist, ENDLESS.slowResistPerMinute * m);

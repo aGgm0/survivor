@@ -294,6 +294,44 @@ function updateSunReturn(
   }
 }
 
+/**
+ * Cœur de soleil éveillé : dès que l'onde est revenue au joueur, une 2e repart, comme la 1re mais
+ * plus faible et sans anneau. Elle a sa propre horloge : elle finit même si la suivante est partie.
+ */
+function updateEchoWave(
+  weapon: Weapon,
+  pulse: NonNullable<MutationDef['pulse']>,
+  sun: NonNullable<SuperMutationDef['sunCore']>,
+  damageMult: number,
+  ctx: WeaponUpdateContext,
+): void {
+  const { x, y, now } = ctx;
+  const back = sunReturnTravel(weapon, pulse.travel, sun.returnTravel);
+  if (weapon.echoPulse !== weapon.pulseIndex && now >= weapon.lastPulseAt + pulse.travel + back) {
+    weapon.echoPulse = weapon.pulseIndex;
+    weapon.echoPulseAt = now;
+    ctx.events.onSunReturn?.();
+  }
+  const age = now - weapon.echoPulseAt;
+  if (age > pulse.travel + FLOAT_EPSILON) return;
+  const front = weapon.radius * pulse.reachMult * Math.min(1, age / pulse.travel);
+  const { candidates } = ctx;
+  const reach = front + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
+  const count = ctx.collisions.queryNeighbors(x, y, reach, candidates);
+  for (let i = 0; i < count; i++) {
+    const e = candidates[i];
+    if (!e?.active || e.waveEchoHit === weapon.echoPulse) continue;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const dist = Math.hypot(dx, dy);
+    if (dist - e.type.radius > front) continue;
+    e.waveEchoHit = weapon.echoPulse;
+    const damage = weapon.damage * damageMult * (e.type.big ? pulse.bigMult : pulse.smallMult);
+    const d = dist || 1;
+    damageEnemy(weapon, e, damage, ctx.events, dx / d, dy / d);
+  }
+}
+
 /** Pose un anneau de flammes ; tableau plein : remplace celui qui finit le plus tôt. */
 function placeSunRing(weapon: Weapon, x: number, y: number, radius: number, until: number): void {
   let slot = 0;
@@ -409,6 +447,8 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
       if (sun) {
         updateSunReturn(weapon, pulse, sun, ctx);
         updateSunRings(weapon, sun, ctx);
+        const echo = weapon.awakening?.echoWave;
+        if (echo) updateEchoWave(weapon, pulse, sun, echo.damageMult, ctx);
       }
       return;
     }
@@ -481,6 +521,8 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
     if (pulse && sun) {
       drawSunRings(ctx, w, sun, rc.time, rc.effects?.[SUN_RING_FX.effect]);
       const reach = w.radius * pulse.reachMult;
+      if (w.awakening?.echoWave && nova)
+        drawNova(ctx, nova, px, py, reach, rc.time - w.echoPulseAt, pulse.travel);
       if (sincePulse >= pulse.travel) {
         const t = (sincePulse - pulse.travel) / sunReturnTravel(w, pulse.travel, sun.returnTravel);
         if (nova) drawNovaReturn(ctx, nova, px, py, reach, t);

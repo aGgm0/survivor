@@ -44,10 +44,24 @@ export interface HitEvents {
   onCelestial?(): void;
   /** Ouragan d'acier : une tornade part (son) */
   onTornado?(): void;
+  /** Ouragan éveillé : deux tornades fusionnent en (x, y) */
+  onTornadoMerge?(x: number, y: number, radius: number): void;
+  /** Aurore éveillée : un ennemi tué éclate en lumière */
+  onLightBurst?(x: number, y: number, radius: number): void;
   /** Comète : elle s'écrase en (x, y) */
   onComet?(x: number, y: number, radius: number): void;
   /** Hydre : une tête pousse, joueur en (x, y) */
   onHydraHead?(x: number, y: number): void;
+  /** Ogive éveillée : elle commence à aspirer (son) */
+  onOgivePull?(): void;
+  /** Ruée (Hydre, Système solaire éveillés) : une boule s'écrase en (x, y), avec son effet */
+  onRushHit?(x: number, y: number, radius: number, fx: OneShotName): void;
+  /** Forêt vivante éveillée : une ronce éclate en (x, y) */
+  onThorns?(x: number, y: number): void;
+  /** Jugement éveillé : la foudre frappe toutes les zones */
+  onStormBurst?(): void;
+  /** Surcharge éveillée : la chaîne explose en (x, y) */
+  onOverloadBlast?(x: number, y: number, radius: number): void;
   /** Gouffre : la crevasse se referme, milieu en (x, y) */
   onChasmClose?(x: number, y: number): void;
   /** Zénith : la colonne de lumière touche le sol en (x, y) */
@@ -124,7 +138,10 @@ export function damageEnemy(
   amount = Math.max(MIN_DAMAGE, Math.ceil(amount - DAMAGE_CEIL_EPSILON));
   // Exécution (Guillotine) : un coup qui le laisse sous le seuil le tue, avec tous ses PV restants
   const executed = isExecuted(source, enemy, amount);
-  if (executed) amount = enemy.hp;
+  if (executed) {
+    amount = enemy.hp;
+    source.executions++;
+  }
   // Seuls les dégâts réellement utiles comptent : 10 sur un ennemi à 3 PV = 3.
   // Le mobilier ne compte ni dans le damage meter ni dans les kills (défis des persos).
   const prop = enemy.type.prop === true;

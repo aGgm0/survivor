@@ -23,6 +23,11 @@ export class GuardShield {
     if (this.effect) this.charge = Math.min(this.effect.hits, this.charge + 1);
   }
 
+  /** Vide la charge (Armée des morts : plus d'âme à sacrifier) */
+  drain(): void {
+    this.charge = 0;
+  }
+
   get ready(): boolean {
     return this.effect !== null && this.charge >= this.effect.hits && this.now >= this.nextAt;
   }

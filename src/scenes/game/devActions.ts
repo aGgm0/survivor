@@ -4,6 +4,7 @@
 // Chaque fonction renvoie `true` si quelque chose a changé : la scène recalcule alors les armes
 // et redessine l'inventaire du HUD.
 
+import { ENCHANTMENTS } from '../../data/enchantments';
 import { applyShopBonuses } from '../../data/shop';
 import { PASSIVES } from '../../data/upgrades';
 import { WEAPON_LIST, weaponFinalLevel, weaponMaxLevel } from '../../data/weapons';
@@ -62,6 +63,26 @@ export function devSetSuperMutation(weapons: readonly Weapon[], id: string): boo
   if (!w?.mutation) return false;
   w.setSuperMutation(w.superMutation ? null : w.mutation.superMutation);
   return true;
+}
+
+/**
+ * Éveil : l'arme mutée reçoit ce qui lui manque (super mutation, niveau max, enchantement libre)
+ * pour que sa carte puisse sortir. Déjà éveillée : l'Éveil est retiré. null : rien à faire.
+ */
+export function devPrepareAwakening(weapons: readonly Weapon[], id: string): Weapon | null {
+  const w = weapons.find((x) => x.def.id === id);
+  if (!w?.mutation?.superMutation.awakening) return null;
+  if (w.awakened) {
+    w.awakened = false;
+    return w;
+  }
+  if (!w.superMutation) w.setSuperMutation(w.mutation.superMutation);
+  w.level = weaponFinalLevel(w.def);
+  if (!w.enchantment) {
+    const free = ENCHANTMENTS.find((e) => !weapons.some((x) => x.enchantment === e));
+    w.setEnchantment(free ?? null);
+  }
+  return w;
 }
 
 /**
