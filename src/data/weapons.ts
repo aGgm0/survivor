@@ -10,6 +10,9 @@ export const MAX_QUAKES = 12;
 /** Fléau : boules au plus (tableau fixe de l'arme), et valeurs par boule (src/weapons/flail.ts) */
 export const MAX_FLAIL_HEADS = 9;
 export const FLAIL_STRIDE = 7;
+/** Points de la chaîne d'une boule entre le joueur et elle, et valeurs par point (x, y, précédents) */
+export const FLAIL_ROPE_NODES = 8;
+export const FLAIL_ROPE_STRIDE = 4;
 
 // Armes (voir CLAUDE.md § 5.4). Data-driven : ajouter une arme = ajouter une entrée ici.
 // Trois comportements (`kind`) : projectile, aura, orbite. Chacun a ses propres réglages.
@@ -701,8 +704,8 @@ export interface ShockwaveWeaponDef extends WeaponDefBase {
 }
 
 /**
- * Des boules au bout d'une chaîne suivent le joueur avec du retard : elles traînent derrière lui en
- * marche, fouettent dans les virages, tournent seules à l'arrêt. Dégâts × vitesse de la boule.
+ * Des boules au bout d'une chaîne tournent autour du joueur, moins vite en marche qu'à l'arrêt, et
+ * fouettent quand il change de direction. Dégâts × vitesse de la boule.
  */
 export interface FlailWeaponDef extends WeaponDefBase {
   readonly kind: 'flail';
@@ -716,13 +719,16 @@ export interface FlailWeaponDef extends WeaponDefBase {
   readonly angularSpeed: number;
   /** s avant qu'une même boule retouche le même ennemi */
   readonly rehitCooldown: number;
-  /** Ressort qui ramène la boule à sa place, en marche et à l'arrêt (raideur /s², frottement /s) */
-  readonly drag: { readonly stiffness: number; readonly damping: number };
-  readonly rest: { readonly stiffness: number; readonly damping: number };
-  /** rad entre deux boules qui traînent ; part de raideur perdue d'une boule à la suivante */
-  readonly fan: number;
+  /** Part de la vitesse de l'arrêt gardée en marchant */
+  readonly movingPace: number;
+  /** Demi-tour : vitesse en plus (× celle de l'arrêt), et part perdue par seconde (exponentielle) */
+  readonly whip: number;
+  readonly whipFade: number;
+  /** Ressort qui garde chaque boule à sa place dans la ronde (raideur /s², frottement /s) */
+  readonly swing: { readonly stiffness: number; readonly damping: number };
+  /** Part de raideur perdue d'une boule à la suivante */
   readonly softer: number;
-  /** Part de la chaîne quand la boule traîne sans tourner, et vitesse à laquelle elle se tend (/s) */
+  /** Part de la chaîne quand la boule ne tourne presque pas, et vitesse à laquelle elle se tend (/s) */
   readonly slack: number;
   readonly tighten: number;
   /** px/s au plus (sinon elle sauterait par-dessus les ennemis) */
@@ -1530,11 +1536,13 @@ export const WEAPONS = {
     ballRadius: 18,
     angularSpeed: 3,
     rehitCooldown: 0.5,
-    drag: { stiffness: 14, damping: 2.4 },
-    rest: { stiffness: 5, damping: 4 },
-    fan: 0.4,
+    // Elle tourne aussi en marchant, moins vite (retour de jeu : « sinon c'est bizarre »)
+    movingPace: 0.6,
+    whip: 1.6,
+    whipFade: 2.2,
+    swing: { stiffness: 40, damping: 9 },
     softer: 0.15,
-    slack: 0.6,
+    slack: 0.8,
     tighten: 7,
     maxSpeed: 1800,
     minPower: 0.5,

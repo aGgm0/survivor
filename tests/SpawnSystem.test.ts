@@ -6,6 +6,7 @@ import {
   ENDLESS,
   endlessBossHpMult,
   endlessWave,
+  spawnGrowth,
   waveAt,
   type MutableWave,
 } from '../src/data/waves';
@@ -54,6 +55,16 @@ describe('SpawnSystem — vagues', () => {
     );
   });
 
+  it('+2 % d’apparitions par minute : +2 % à 1:00, +40 % à 20:00', () => {
+    expect(spawnGrowth(0)).toBe(1);
+    expect(spawnGrowth(60)).toBeCloseTo(1.02);
+    expect(spawnGrowth(1200)).toBeCloseTo(1.4);
+    const { pool, spawner } = setup(3000);
+    // 18:40 à 18:50 : pas de rush ni d'élite ; un paquet d'Essaim compte pour une apparition
+    const base = waveAt(DUNGEON.waves, 1120).perSecond * 10;
+    expect(runBetween(spawner, pool, 1120, 1130).length).toBeGreaterThan(base * 1.3);
+  });
+
   it('ouverture calme : moins d’ennemis pendant les 30 premières secondes', () => {
     expect(waveAt(DUNGEON.waves, 0).perSecond).toBeLessThan(waveAt(DUNGEON.waves, 30).perSecond);
   });
@@ -93,7 +104,10 @@ describe('SpawnSystem — vagues', () => {
     );
 
     const after = runBetween(spawner, pool, rush.end, rush.end + 10);
-    expect(after.length).toBeLessThanOrEqual(waveAt(DUNGEON.waves, rush.end).perSecond * 10 + 1);
+    // + 1 : apparition en attente au changement de tranche ; +2 % d'ennemis par minute
+    expect(after.length).toBeLessThanOrEqual(
+      waveAt(DUNGEON.waves, rush.end).perSecond * 10 * spawnGrowth(rush.end + 10) + 1,
+    );
   });
 
   it('les rushs prennent les PV de la vague en cours', () => {
@@ -266,19 +280,31 @@ describe('mode sans fin', () => {
     expect(w.weights).toBe(last.weights);
   });
 
-  it('chaque minute : PV ×1,2 et dégâts ×1,1 cumulés, +2 ennemis/s, +3 % de vitesse, +8 % de résistance au recul', () => {
-    const w = endlessWave(last, 2, out());
-    expect(w.hpMult).toBeCloseTo(last.hpMult * 1.2 * 1.2);
-    expect(w.damageMult).toBeCloseTo(1.1 * 1.1);
-    expect(w.perSecond).toBe(last.perSecond + 4);
-    expect(w.speedMult).toBeCloseTo(last.speedMult * 1.06);
+  it('toutes les 2 min : PV, dégâts, vitesse et apparitions +50 %, cumulés', () => {
+    const slow = { ...last, speedMult: 1 }; // sous le plafond de vitesse
+    for (const [minutes, growth] of [
+      [2, 1.5],
+      [4, 2.25],
+    ] as const) {
+      const w = endlessWave(slow, minutes, out());
+      expect(w.hpMult).toBeCloseTo(slow.hpMult * growth);
+      expect(w.damageMult).toBeCloseTo(growth);
+      expect(w.perSecond).toBeCloseTo(slow.perSecond * growth);
+      expect(w.speedMult).toBeCloseTo(growth);
+    }
+    const w = endlessWave(slow, 2, out());
     expect(w.knockbackResist).toBeCloseTo(0.16);
     expect(w.slowResist).toBeCloseTo(0.2); // +10 % par minute
+  });
+
+  it('la montée est continue : quelques % après 10 s', () => {
+    expect(endlessWave(last, 10 / 60, out()).damageMult).toBeCloseTo(1.034, 2);
   });
 
   it('vitesse plafonnée à ×3, résistance au recul à 80 %', () => {
     const w = endlessWave(last, 200, out());
     expect(w.speedMult).toBe(3);
+    expect(w.perSecond).toBe(ENDLESS.maxPerSecond);
     expect(w.knockbackResist).toBe(0.8);
     expect(w.slowResist).toBe(0.8); // plafond, comme le recul
   });

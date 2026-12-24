@@ -16,6 +16,7 @@ import {
   type SfxName,
 } from '../../data/audio';
 import {
+  GUARD_LOOK,
   AURA_LOOKS,
   AURA_PULSE,
   OGIVE_LOOK,
@@ -357,6 +358,12 @@ export class Feedback implements RunEvents {
   /** Ouragan d'acier : une tornade part (souffle qui monte) */
   tornado(): void {
     this.sound('tornado-gust');
+  }
+
+  /** Garde : le bouclier vient de bloquer un coup */
+  guardBlocked(x: number, y: number): void {
+    this.deps.effects.play('shockRing', x, y, GUARD_LOOK.blockSize);
+    this.sound('guard-block');
   }
 
   /** Comète : la boule s'écrase (l'effet du météore a commencé à sa chute) */

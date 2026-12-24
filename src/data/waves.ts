@@ -67,21 +67,30 @@ export function waveAt(waves: readonly WaveDef[], time: number): WaveDef {
 }
 
 /**
- * Mode sans fin (après la victoire, si le joueur choisit de continuer) : chaque minute écoulée
+ * Partie normale : +2 % d'ennemis par minute, en continu (+2 % à 1:00, +40 % à 20:00), sur les
+ * vagues et les rushs. Ni les élites ni les boss (retour sur la 0.5.2, 2026-12-24).
+ */
+export const SPAWN_GROWTH_PER_MINUTE = 0.02;
+
+/** Multiplicateur du nombre d'apparitions à `time` s. */
+export function spawnGrowth(time: number): number {
+  return 1 + SPAWN_GROWTH_PER_MINUTE * (Math.max(0, time) / 60);
+}
+
+/**
+ * Mode sans fin (après la victoire, si le joueur choisit de continuer) : le temps écoulé
  * depuis le début du sans fin durcit la dernière vague. Sans ça, un build complet raserait tout.
  */
 export const ENDLESS = {
-  // 2026-11-21 : chaque minute, toutes les stats des ennemis montent (« hardcore »). Calcul en
-  // continu (pas par paliers) à l'apparition de chaque ennemi. Les boss gardent leur progression.
-  /** PV ×1,2 par minute, cumulé (×1,44 après 2 min, ×2,5 après 5 min) */
-  hpGrowthPerMinute: 1.2,
-  /** Dégâts au contact ×1,1 par minute, cumulé (×1,6 après 5 min) */
-  damageGrowthPerMinute: 1.1,
-  /** ennemis par seconde en plus, par minute */
-  extraPerSecondPerMinute: 2,
-  /** vitesse +3 % par minute... */
-  speedGrowthPerMinute: 0.03,
-  /** ...plafonnée à ×3 (était ×1,8 : le sans fin doit être hardcore) */
+  // 2026-12-24 (retour sur la 0.5.2) : toutes les 2 min, PV, dégâts, vitesse et nombre d'ennemis
+  // font +50 %, cumulés (×1,5, ×2,25, ×3,4...). La montée est continue, pas par paliers : +1 % à
+  // peu près toutes les 2 à 3 s, calculé à l'apparition. Les boss gardent leur progression.
+  statGrowth: 1.5,
+  /** min pour prendre `statGrowth` */
+  growthMinutes: 2,
+  /** Apparitions par seconde au plus : l'écran (1 000 ennemis) est déjà plein, au-delà le jeu ramerait */
+  maxPerSecond: 200,
+  /** Vitesse plafonnée à ×3 : au-delà, plus personne ne pourrait esquiver */
   maxSpeedMult: 3,
   /** Résistance au recul +8 % par minute (part du recul ignorée)... */
   knockbackResistPerMinute: 0.08,
@@ -117,14 +126,12 @@ export interface MutableWave {
  */
 export function endlessWave(base: WaveDef, minutes: number, out: MutableWave): MutableWave {
   const m = Math.max(0, minutes);
+  const growth = ENDLESS.statGrowth ** (m / ENDLESS.growthMinutes);
   out.weights = base.weights;
-  out.perSecond = base.perSecond + ENDLESS.extraPerSecondPerMinute * m;
-  out.hpMult = base.hpMult * ENDLESS.hpGrowthPerMinute ** m;
-  out.speedMult = Math.min(
-    ENDLESS.maxSpeedMult,
-    base.speedMult * (1 + ENDLESS.speedGrowthPerMinute * m),
-  );
-  out.damageMult = ENDLESS.damageGrowthPerMinute ** m;
+  out.perSecond = Math.min(ENDLESS.maxPerSecond, base.perSecond * growth);
+  out.hpMult = base.hpMult * growth;
+  out.speedMult = Math.min(ENDLESS.maxSpeedMult, base.speedMult * growth);
+  out.damageMult = growth;
   out.knockbackResist = Math.min(ENDLESS.maxKnockbackResist, ENDLESS.knockbackResistPerMinute * m);
   out.slowResist = Math.min(ENDLESS.maxSlowResist, ENDLESS.slowResistPerMinute * m);
   return out;

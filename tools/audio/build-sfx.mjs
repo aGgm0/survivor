@@ -1118,6 +1118,12 @@ const SOUNDS = {
     { wave: 'triangle', freq: 110, to: 330, dur: 0.28, attack: 0.05, curve: 1.6, vol: 0.8 },
     { wave: 'noise', freq: 500, to: 1600, dur: 0.22, attack: 0.05, curve: 2, vol: 0.35 },
   ],
+  // Garde (0.6) : bouclier qui encaisse un gros coup.
+  'guard-block': [
+    { wave: 'square', duty: 0.25, freq: 1320, to: 990, dur: 0.22, curve: 2, vol: 0.45 },
+    { wave: 'triangle', freq: 440, to: 330, dur: 0.3, curve: 1.8, vol: 0.8 },
+    { wave: 'noise', freq: 5000, to: 1800, dur: 0.08, curve: 2.2, vol: 0.5 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

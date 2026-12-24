@@ -20,6 +20,8 @@ export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
     'Ajoute un projectile, un orbe, une boule, une hache, une chaîne ou une zone. Les Mines n’en reçoivent que la moitié. Rien pour l’Épée, le Marteau et l’Aura.',
   penetration:
     'Retirée des résistances de l’ennemi. Au-delà de sa résistance, le surplus ne sert à rien.',
+  carapace: 'Marche contre tous les coups reçus. Plus tu en as déjà, moins chaque niveau compte.',
+  fervor: 'S’ajoute à la Ferveur de la Boutique. Rien pendant que l’ulti agit.',
 
   [enchantNoteKey('lifesteal')]: 'Seuls les ennemis tués par l’arme enchantée te soignent.',
   [enchantNoteKey('momentum')]: 'Rien quand tu es à l’arrêt.',
@@ -34,4 +36,8 @@ export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
     'Le 2e coup ne repousse pas, et ne déclenche ni critique ni autre écho.',
   [enchantNoteKey('armorBreak')]:
     'Marche aussi sur les élites et les boss, et profite à toutes tes armes.',
+  [enchantNoteKey('guard')]:
+    'Un cercle doré autour de toi montre qu’il est prêt. Les coups de moins de 10 dégâts passent sans l’user.',
+  [enchantNoteKey('catalyst')]:
+    'Tous tes kills peuvent aussi remplir la jauge plus vite : jusqu’à 1,5 s gagnée par seconde au lieu de 1.',
 };

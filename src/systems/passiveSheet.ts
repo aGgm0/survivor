@@ -19,10 +19,18 @@ const STAT_LABELS: Readonly<Record<PassiveStat, string>> = {
   velocityPct: 'vitesse',
   extraCount: 'en plus',
   penetration: 'pénétration',
+  resist: 'armure et rés. magique',
+  ultiPct: 'recharge de l’ulti',
 };
 
 /** Ce qui change le joueur lui-même ; le reste améliore ses armes */
-const PLAYER_STATS: ReadonlySet<PassiveStat> = new Set(['maxHp', 'speedPct', 'pickupPct']);
+const PLAYER_STATS: ReadonlySet<PassiveStat> = new Set([
+  'maxHp',
+  'speedPct',
+  'pickupPct',
+  'resist',
+  'ultiPct',
+]);
 
 export const PASSIVE_GROUPS: readonly {
   readonly name: string;

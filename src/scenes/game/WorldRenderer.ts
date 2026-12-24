@@ -12,6 +12,7 @@ import {
   CHARGE_TELEGRAPH,
   FUSE_TELEGRAPH,
   GAZE_LOOK,
+  GUARD_LOOK,
   HP_BARS,
   LEAP_TELEGRAPH,
   SLAM_TELEGRAPH,
@@ -253,6 +254,7 @@ export class WorldRenderer {
       renderCryptRoof(ctx, camera, quest, this.crypt, player, runTime);
     }
     this.renderTimeStop(ctx);
+    this.renderGuard(ctx, alpha);
     this.world.player.render(ctx, alpha, this.deps.sprites);
     const { player, quest, runTime } = this.world;
     renderCarriedWater(
@@ -346,6 +348,29 @@ export class WorldRenderer {
       ctx.drawImage(icon, Math.round(x), Math.round(barMidY - size / 2), size, size);
       x -= size + gap;
     }
+  }
+
+  /** Garde : carrés dorés qui tournent autour du joueur quand le bouclier est prêt. */
+  private renderGuard(ctx: CanvasRenderingContext2D, alpha: number): void {
+    const { player } = this.world;
+    const { guard } = player;
+    const { protecting } = guard;
+    if (player.isDead || (!guard.ready && !protecting)) return;
+    const { dots, spin, color } = GUARD_LOOK;
+    const radius = protecting ? GUARD_LOOK.protectRadius : GUARD_LOOK.radius;
+    const size = protecting ? GUARD_LOOK.protectSize : GUARD_LOOK.size;
+    ctx.globalAlpha = protecting ? 1 : GUARD_LOOK.alpha;
+    ctx.fillStyle = color;
+    for (let i = 0; i < dots; i++) {
+      const a = this.world.runTime * spin + (i / dots) * Math.PI * 2;
+      ctx.fillRect(
+        Math.round(player.renderX(alpha) + Math.cos(a) * radius - size / 2),
+        Math.round(player.renderY(alpha) + Math.sin(a) * radius - size / 2),
+        size,
+        size,
+      );
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Petite barre sous le joueur, seulement s'il a perdu des PV (le HUD donne le chiffre exact). */

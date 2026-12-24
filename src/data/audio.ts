@@ -109,6 +109,8 @@ export const SFX = {
   'flail-whip': { volume: 0.22, minGap: 0.25, maxVoices: 2, pitchJitter: 0.1 },
   'comet-crash': { volume: 0.5, minGap: 0.2, maxVoices: 2, pitchJitter: 0.05 },
   'hydra-grow': { volume: 0.3, minGap: 0.3, maxVoices: 2, pitchJitter: 0.08 },
+  // Garde : un coup bloqué, au plus une fois toutes les 10 s
+  'guard-block': { volume: 0.45, minGap: 0.2, maxVoices: 1, pitchJitter: 0.04 },
   // Prince des démons (0.5.2) : annonces sans variation de hauteur, elle changerait leur durée
   'prince-claws': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-slash': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0.05 },

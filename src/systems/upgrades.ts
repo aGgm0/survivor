@@ -475,6 +475,13 @@ function applyPassive(player: Player, passive: PassiveDef, level: number): void 
     case 'penetration':
       player.penetration += amount;
       return;
+    case 'resist':
+      player.physicalResist += amount;
+      player.magicalResist += amount;
+      return;
+    case 'ultiPct':
+      player.ultiPct += amount;
+      return;
   }
 }
 

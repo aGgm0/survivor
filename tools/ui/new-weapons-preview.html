@@ -162,6 +162,10 @@
     <p class="state">Déjà en jeu · magique · orbites</p>
     <div id="flail" class="live"></div>
 
+    <h2>Carapace et Ferveur</h2>
+    <p class="state">Déjà en jeu · passifs et leurs enchantements</p>
+    <div id="passives" class="live"></div>
+
     <div id="todo"></div>
     <button id="recap" type="button" title="Copier"></button>
 
@@ -170,6 +174,8 @@
       import { Pool } from '/src/core/Pool.ts';
       import { Rng } from '/src/core/math.ts';
       import { EFFECT_DIRS, ONE_SHOT_FX } from '/src/data/sprites.ts';
+      import { ENCHANT_BY_PASSIVE } from '/src/data/enchantments.ts';
+      import { PASSIVES } from '/src/data/upgrades.ts';
       import { WEAPONS } from '/src/data/weapons.ts';
       import { ENEMY_TYPES } from '/src/data/enemies.ts';
       import { Enemy } from '/src/entities/Enemy.ts';
@@ -354,24 +360,26 @@
         }
       }
 
+      // Passifs finis : icône, nom et texte du jeu
+      const cards = ['carapace', 'fervor'].flatMap((id) => {
+        const passive = PASSIVES.find((q) => q.id === id);
+        const enchant = ENCHANT_BY_PASSIVE.get(id);
+        return [
+          [id, passive.name, 'Passif · 8 niveaux', passive.description],
+          [`enchant-${enchant.id}`, enchant.name, 'Enchantement', enchant.description],
+        ];
+      });
+      for (const [icon, name, kind, text] of cards) {
+        const title = el('div', {}, el('h3', { textContent: name }), kind);
+        const head = el('div', { className: 'title' }, slot(`/assets/ui/raven/${icon}.png`), title);
+        document
+          .getElementById('passives')
+          .append(el('div', {}, head, el('p', { className: 'hint', textContent: text })));
+      }
+
       // ------------------------------------------------------------- Armes à venir : candidats
       // Icônes : n° du pack Raven. Effets : « catégorie/nom » (PVFX) ou « pack:Couleur/Nom » (Pixel Spells).
       const TODO = [
-        {
-          name: 'Passifs Carapace et Ferveur',
-          info: '0.6.0 · à coder ensuite · icônes seulement',
-          rows: [
-            ['Carapace', 'Passif : armure et résistance magique', [1256, 855, 1190, 628], []],
-            ['Garde', 'Enchantement de Carapace : bloque un coup', [1247, 854, 1043], []],
-            ['Ferveur', 'Passif : ulti rechargé plus vite', [1245, 1047, 1040], []],
-            [
-              'Catalyse',
-              'Enchantement de Ferveur : ses kills remplissent l’ulti',
-              [986, 1027, 990],
-              [],
-            ],
-          ],
-        },
         {
           name: 'Rayon prismatique',
           info: '0.6.1 · arme rare · Lumière · super mutations pas encore décidées',

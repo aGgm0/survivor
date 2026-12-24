@@ -5,6 +5,7 @@ import type { CharacterBonus, FamilyBonus } from '../data/player';
 import type { EnchantDef } from '../data/enchantments';
 import {
   MAX_RAIN_ARROWS,
+  FLAIL_ROPE_STRIDE,
   FLAIL_STRIDE,
   MAX_FLAIL_HEADS,
   MAX_REBOUNDS,
@@ -262,11 +263,14 @@ export class Weapon {
   quakeAt = -Infinity;
   /** Fléau : état de chaque boule (voir src/weapons/flail.ts) ; null pour les autres types */
   flails: Float64Array | null = null;
-  /** Fléau : joueur à l'update précédente, à l'arrêt ou non, sens de la ronde */
+  /** Fléau : points de chaque chaîne (x, y, x et y précédents), pour qu'elle se courbe */
+  flailRope: Float64Array | null = null;
+  /** Fléau : joueur à l'update précédente, sa dernière direction, élan du coup de fouet */
   flailX = 0;
   flailY = 0;
-  flailResting = false;
-  flailSpin = 1;
+  flailMoved = false;
+  flailHeading = 0;
+  flailWhip = 0;
   /** Comète : s avant la prochaine, départ, point d'impact, déjà tombée, rayon (Taille comprise) */
   cometTimer = 0;
   cometAt = -Infinity;
@@ -312,6 +316,12 @@ export class Weapon {
       for (let o = 0; o < balls.length; o += FLAIL_STRIDE) {
         balls[o + 1] = balls[o] ?? 0;
         balls[o + 3] = balls[o + 2] ?? 0;
+      }
+    const rope = this.flailRope;
+    if (rope)
+      for (let o = 0; o < rope.length; o += FLAIL_ROPE_STRIDE) {
+        rope[o + 2] = rope[o] ?? 0;
+        rope[o + 3] = rope[o + 1] ?? 0;
       }
     const f = this.flights;
     if (!f) return;

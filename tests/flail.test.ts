@@ -87,20 +87,55 @@ describe('Fléau', () => {
     expect(powerOf(w)).toBeCloseTo(1, 1);
   });
 
-  it('en ligne droite : traîne derrière, plus près et plus faible', () => {
+  it('en marche : tourne toujours, moins vite qu’à l’arrêt', () => {
     const w = flail();
     const { run } = world(w);
-    run(4, SPEED);
-    expect(Math.cos(angleOf(w))).toBeLessThan(-0.95);
-    expect(lengthOf(w)).toBeLessThan(DEF.chain * 0.75);
-    expect(powerOf(w)).toBeLessThan(0.7);
+    run(3, SPEED);
+    const before = angleOf(w);
+    run(1, SPEED);
+    expect(angleOf(w) - before).toBeCloseTo(DEF.angularSpeed * DEF.movingPace, 1);
+    expect(powerOf(w)).toBeCloseTo(DEF.movingPace, 1);
+  });
+
+  it('la chaîne reste attachée : points réguliers entre le joueur et la boule', () => {
+    const w = flail();
+    const { run, me } = world(w);
+    for (const [vx, vy] of [
+      [SPEED, 0],
+      [-SPEED, 0],
+      [0, SPEED],
+      [0, 0],
+    ] as const) {
+      run(0.7, vx, vy);
+      let x = me.x;
+      let y = me.y;
+      const rope = w.flailRope ?? new Float64Array(0);
+      for (let o = 0; o < 8 * 4; o += 4) {
+        const nx = rope[o] ?? 0;
+        const ny = rope[o + 1] ?? 0;
+        expect(Math.hypot(nx - x, ny - y)).toBeLessThan((DEF.chain / 9) * 1.6);
+        x = nx;
+        y = ny;
+      }
+    }
   });
 
   it('un demi-tour la fait fouetter à pleine puissance', () => {
     const w = flail();
     const { run } = world(w);
     run(4, SPEED);
-    expect(run(1, -SPEED)).toBe(DEF.maxPower);
+    expect(run(1, -SPEED)).toBeGreaterThan(1.8);
+    run(3, -SPEED);
+    expect(powerOf(w)).toBeCloseTo(DEF.movingPace, 1); // puis elle se calme
+  });
+
+  it('un virage à angle droit la relance moins qu’un demi-tour', () => {
+    const w = flail();
+    const { run } = world(w);
+    run(4, SPEED);
+    const best = run(1, 0, SPEED);
+    expect(best).toBeGreaterThan(1.1);
+    expect(best).toBeLessThan(1.6);
   });
 
   it('une même boule ne retouche un ennemi qu’après 0,5 s', () => {

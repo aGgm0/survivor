@@ -1,3 +1,4 @@
+import { GuardShield } from './GuardShield';
 import { lerp, normalizeInto, type Vec2 } from '../core/math';
 import { PLAYER_BASE, type CharacterBonus, type PlayerBaseStats } from '../data/player';
 import { playerDamage, type DamageType } from '../data/combat';
@@ -49,6 +50,8 @@ export class Player {
   extraCount = 0;
   /** Retirée de la résistance des ennemis, pour toutes les armes (passif Pénétration) */
   penetration = 0;
+  /** Ulti rechargé plus vite, en fraction (passif Ferveur) ; s'ajoute au bonus de la Boutique */
+  ultiPct = 0;
   /** En plus, seulement pour les armes de ce type (bonus des persos, bloc B de la 0.5) */
   readonly typePenetration: Record<DamageType, number> = { physical: 0, magical: 0 };
 
@@ -61,6 +64,8 @@ export class Player {
   hitsTaken = 0;
   /** Ulti (Rempart runique, Danse des lames) : aucun coup ne porte */
   invulnerable = false;
+  /** Bouclier de l'enchantement Garde */
+  readonly guard = new GuardShield();
 
   /** Bonus du perso sur ses armes (dégâts par type, famille) : lu par Weapon.recompute */
   get characterBonus(): CharacterBonus | undefined {
@@ -120,6 +125,7 @@ export class Player {
    */
   takeHit(rawDamage: number, type: DamageType): boolean {
     if (this.isDead || this.invulnerable) return false;
+    if (this.guard.blocks(rawDamage * this.damageTakenMult)) return false;
     const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;
     this.hp = Math.max(0, this.hp - playerDamage(rawDamage * this.damageTakenMult, resistance));
     this.hitFlashTimer = HIT_FLASH_TIME;

@@ -10,6 +10,7 @@ import {
   ENDLESS,
   endlessBossHpMult,
   endlessWave,
+  spawnGrowth,
   waveAt,
   type BossSpawn,
   type MutableWave,
@@ -90,7 +91,9 @@ export class SpawnSystem {
   update(dt: number, now: number, playerX: number, playerY: number): void {
     this.tier = resistTierAt(now);
     const wave = this.currentWave(now);
-    const interval = 1 / wave.perSecond;
+    // +2 % d'apparitions par minute ; en sans fin, ce bonus reste celui de son début
+    const growth = spawnGrowth(this.endlessStart ?? now);
+    const interval = 1 / (wave.perSecond * growth);
     this.timer += dt;
     // Tolérance : un intervalle comme 0,4 s ajouté plusieurs fois n'est pas exact en virgule
     // flottante, et sans elle un spawn "pile à l'heure" pouvait glisser d'une update.
@@ -99,7 +102,7 @@ export class SpawnSystem {
       if (this.enemies.activeCount < SPAWN.maxEnemies) this.spawnFromWave(wave, playerX, playerY);
     }
 
-    this.updateBonusWaves(dt, now, wave, playerX, playerY);
+    this.updateBonusWaves(dt, now, wave, growth, playerX, playerY);
 
     const boss = this.stage.bosses[this.nextBoss];
     if (boss && now >= boss.time) {
@@ -161,6 +164,7 @@ export class SpawnSystem {
     dt: number,
     now: number,
     wave: SpawnParams,
+    growth: number,
     playerX: number,
     playerY: number,
   ): void {
@@ -168,7 +172,7 @@ export class SpawnSystem {
     for (let i = 0; i < bonusWaves.length; i++) {
       const bonus = bonusWaves[i];
       if (!bonus || now < bonus.start || now >= bonus.end) continue;
-      const interval = 1 / bonus.perSecond;
+      const interval = 1 / (bonus.perSecond * growth);
       let timer = (this.bonusTimers[i] ?? 0) + dt;
       while (timer >= interval - FLOAT_EPSILON) {
         timer -= interval;

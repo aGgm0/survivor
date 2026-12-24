@@ -28,7 +28,24 @@ export type EnchantEffect =
       readonly amount: number;
       readonly max: number;
       readonly duration: number;
-    };
+    }
+  /**
+   * `hits` coups de l'arme chargent un bouclier : il bloque le prochain coup reçu d'au moins
+   * `minDamage` (un petit coup ne l'use pas), puis `shield` s d'invincibilité ; une fois par
+   * `cooldown` s
+   */
+  | {
+      readonly kind: 'guard';
+      readonly hits: number;
+      readonly minDamage: number;
+      readonly shield: number;
+      readonly cooldown: number;
+    }
+  /**
+   * Ses kills comptent ×`killMult` pour la jauge de l'ulti, et tous les kills peuvent la faire
+   * avancer de `maxKillSeconds` s par seconde (1 sans l'enchantement : déjà atteint en fin de partie)
+   */
+  | { readonly kind: 'catalyst'; readonly killMult: number; readonly maxKillSeconds: number };
 
 export interface EnchantDef {
   readonly id: string;
@@ -121,6 +138,22 @@ export const ENCHANTMENTS: readonly EnchantDef[] = [
     name: 'Brise-armure',
     description: 'Résistances −10 par coup · −30 au plus · 3 s',
     effect: { kind: 'armorBreak', amount: 10, max: 30, duration: 3 },
+    coded: true,
+  },
+  {
+    id: 'guard',
+    passiveId: 'carapace',
+    name: 'Garde',
+    description: '20 coups : bloque un gros coup · invincible 0,5 s · 1 fois / 10 s',
+    effect: { kind: 'guard', hits: 20, minDamage: 10, shield: 0.5, cooldown: 10 },
+    coded: true,
+  },
+  {
+    id: 'catalyst',
+    passiveId: 'fervor',
+    name: 'Catalyse',
+    description: 'Ses kills remplissent l’ulti ×2',
+    effect: { kind: 'catalyst', killMult: 2, maxKillSeconds: 1.5 },
     coded: true,
   },
 ];

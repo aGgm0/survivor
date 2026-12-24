@@ -1,6 +1,6 @@
-// Fléau : des boules au bout d'une chaîne, qui suivent le joueur avec du retard. En marche, la
-// boule traîne derrière ; un virage ou un demi-tour la fait fouetter (ressort en angle). À l'arrêt,
-// elle tourne toute seule. Plus elle va vite, plus elle frappe fort. Super mutations : Comète (la
+// Fléau : des boules au bout d'une chaîne, qui tournent autour du joueur, moins vite en marche qu'à
+// l'arrêt ; un virage ou un demi-tour les fait fouetter. Plus elles vont vite, plus elles frappent
+// fort. Super mutations : Comète (la
 // boule se détache et s'écrase sur une cible) et Hydre (des têtes en plus au fil des kills).
 
 import { lerp } from '../core/math';
@@ -8,6 +8,8 @@ import { FLAIL_LOOK } from '../data/feel';
 import { FLAIL_BALL, METEOR_FX } from '../data/sprites';
 import { SIZE_ORBIT_SHARE } from '../data/upgrades';
 import {
+  FLAIL_ROPE_NODES,
+  FLAIL_ROPE_STRIDE,
   FLAIL_STRIDE,
   MAX_FLAIL_HEADS,
   MAX_MOONS,
@@ -40,6 +42,8 @@ const NEXT_FX = 6;
 const TELEPORT_STEP = 60;
 /** px par update : en dessous, le joueur est à l'arrêt */
 const STILL_STEP = 0.05;
+/** rad : un changement de direction plus petit ne compte pas (erreurs d'arrondi) */
+const MIN_TURN = 0.05;
 
 /** Écart d'angle ramené entre -π et π */
 function wrap(a: number): number {
@@ -80,33 +84,35 @@ function growHeads(weapon: Weapon, ctx: WeaponUpdateContext): void {
   }
 }
 
-/** Fait tourner chaque boule vers sa place (derrière le joueur en marche, en ronde à l'arrêt). */
+/**
+ * Fait tourner les boules autour du joueur, toujours dans le même sens : moins vite en marche qu'à
+ * l'arrêt. Un changement de direction les relance (le coup de fouet), d'autant plus qu'il est franc.
+ */
 function swing(weapon: Weapon, def: FlailWeaponDef, ctx: WeaponUpdateContext, heads: number): void {
   const f = weapon.flails;
   if (!f) return;
   const { dt } = ctx;
-  let stepX = ctx.x - weapon.flailX;
-  let stepY = ctx.y - weapon.flailY;
+  const stepX = ctx.x - weapon.flailX;
+  const stepY = ctx.y - weapon.flailY;
   weapon.flailX = ctx.x;
   weapon.flailY = ctx.y;
   const step = Math.hypot(stepX, stepY);
-  if (step > TELEPORT_STEP) stepX = stepY = 0;
-  const moving = step > STILL_STEP && step <= TELEPORT_STEP;
-  // Vélocité et mutations accélèrent tout le mouvement, pas seulement la ronde
-  const pace = weapon.angularSpeed / def.angularSpeed;
+  const teleported = step > TELEPORT_STEP;
+  const moving = step > STILL_STEP && !teleported;
+  // Vélocité, niveaux et mutations accélèrent tout le mouvement
   const idle = weapon.angularSpeed;
-  if (moving) weapon.flailResting = false;
-  else if (!weapon.flailResting) {
-    // Il s'arrête : la ronde part d'où est la première boule, dans le sens où elle allait
-    weapon.flailResting = true;
-    weapon.angle = f[ANGLE] ?? 0;
-    weapon.flailSpin = (f[OMEGA] ?? 0) < 0 ? -1 : 1;
+  weapon.flailWhip *= Math.exp(-def.whipFade * dt);
+  if (moving) {
+    const heading = Math.atan2(stepY, stepX);
+    const turn = weapon.flailMoved ? Math.abs(wrap(heading - weapon.flailHeading)) : 0;
+    weapon.flailHeading = heading;
+    weapon.flailMoved = true;
+    if (turn > MIN_TURN)
+      weapon.flailWhip = Math.min(def.whip, weapon.flailWhip + (def.whip * turn) / Math.PI);
   }
-  const spin = idle * weapon.flailSpin;
+  const spin = idle * ((moving ? def.movingPace : 1) + weapon.flailWhip);
   weapon.angle += spin * dt;
-  const behind = Math.atan2(-stepY, -stepX);
-  const swingDef = moving ? def.drag : def.rest;
-  // Vitesse à laquelle un coup vaut ×1 : celle de la ronde, sans Vélocité
+  // Vitesse à laquelle un coup vaut ×1 : celle de l'arrêt, sans Vélocité
   const idleOmega = def.angularSpeed * (weapon.mutation?.angularSpeedMult ?? 1);
   for (let i = 0; i < heads; i++) {
     const o = i * FLAIL_STRIDE;
@@ -114,41 +120,112 @@ function swing(weapon: Weapon, def: FlailWeaponDef, ctx: WeaponUpdateContext, he
     let angle = f[ANGLE + o] ?? 0;
     let omega = f[OMEGA + o] ?? 0;
     let length = f[LENGTH + o] ?? 0;
+    const target = weapon.angle + (i / heads) * Math.PI * 2;
     if (length === 0) {
       // Nouvelle boule : elle sort du joueur, à sa place dans la ronde
-      angle = weapon.angle + (i / heads) * Math.PI * 2;
+      angle = target;
       omega = spin;
     }
     f[PREV_ANGLE + o] = angle;
     f[PREV_LENGTH + o] = length;
-    const target = moving
-      ? behind + (i - (heads - 1) / 2) * def.fan
-      : weapon.angle + (i / heads) * Math.PI * 2;
     // Une boule un peu plus molle que la précédente : elles ne fouettent pas toutes ensemble
-    const stiffness = swingDef.stiffness * (1 - (i % 3) * def.softer);
-    const pull = stiffness * pace * pace * wrap(target - angle);
-    omega += (pull + swingDef.damping * pace * ((moving ? 0 : spin) - omega)) * dt;
+    const stiffness = def.swing.stiffness * (1 - (i % 3) * def.softer);
+    omega += (stiffness * wrap(target - angle) + def.swing.damping * (spin - omega)) * dt;
     const maxOmega = def.maxSpeed / Math.max(chain, 1);
     omega = Math.max(-maxOmega, Math.min(maxOmega, omega));
     angle += omega * dt;
-    // Chaîne détendue quand la boule traîne : elle reste près des poursuivants ; tendue en tournant
+    // Chaîne un peu détendue quand elle tourne doucement, tendue à pleine vitesse
     const taut = def.slack + (1 - def.slack) * Math.min(1, Math.abs(omega) / idle);
     length += (chain * taut - length) * Math.min(1, def.tighten * dt);
     f[ANGLE + o] = angle;
     f[OMEGA + o] = omega;
     f[LENGTH + o] = length;
-    // Vitesse dans le monde : celle du joueur plus celle de la boule autour de lui
-    const vx = stepX / dt - Math.sin(angle) * omega * length;
-    const vy = stepY / dt + Math.cos(angle) * omega * length;
-    const ratio = Math.hypot(vx, vy) / (idleOmega * chain || 1);
     const before = f[POWER + o] ?? 1;
-    const power = Math.max(def.minPower, Math.min(def.maxPower, ratio));
+    const power = Math.max(def.minPower, Math.min(def.maxPower, Math.abs(omega) / idleOmega));
     f[POWER + o] = power;
     if (i === 0 && before < def.strongPower && power >= def.strongPower)
       ctx.events.onFire?.(weapon);
   }
+  bendChains(weapon, ctx, heads, teleported);
   // Têtes de l'Hydre disparues : leur place repart du joueur la prochaine fois
   for (let i = heads; i < MAX_FLAIL_HEADS; i++) f[LENGTH + i * FLAIL_STRIDE] = 0;
+}
+
+/** Case du point n° `k` de la chaîne de la boule n° `head` */
+function ropeAt(head: number, k: number): number {
+  return (head * FLAIL_ROPE_NODES + k) * FLAIL_ROPE_STRIDE;
+}
+
+/**
+ * Chaîne souple (Verlet) : chaque point garde un peu de sa vitesse, puis quelques passes le
+ * ramènent à la bonne distance de ses voisins. Les deux bouts sont tenus par le joueur et la boule :
+ * la chaîne se courbe et suit avec du retard. Elle ne change pas les coups, seule la boule frappe.
+ */
+function bendChains(weapon: Weapon, ctx: WeaponUpdateContext, heads: number, reset: boolean): void {
+  const f = weapon.flails;
+  const rope = weapon.flailRope;
+  if (!f || !rope) return;
+  const { ropeKeep, ropePasses, ropeSlack } = FLAIL_LOOK;
+  const comet = cometBusy(weapon, ctx.now) ? weapon.superMutation?.comet : undefined;
+  for (let i = 0; i < heads; i++) {
+    const o = i * FLAIL_STRIDE;
+    const length = f[LENGTH + o] ?? 0;
+    const angle = f[ANGLE + o] ?? 0;
+    let endX = ctx.x + Math.cos(angle) * length;
+    let endY = ctx.y + Math.sin(angle) * length;
+    const flying = comet !== undefined && i === 0;
+    if (flying) {
+      // La Comète revient : chaîne tendue jusqu'à elle
+      const back = Math.max(0, ctx.now - weapon.cometAt - comet.fall) / comet.back;
+      endX = lerp(weapon.cometX, endX, Math.min(1, back));
+      endY = lerp(weapon.cometY, endY, Math.min(1, back));
+    }
+    if (reset || flying || (f[PREV_LENGTH + o] ?? 0) === 0) {
+      for (let k = 0; k < FLAIL_ROPE_NODES; k++) {
+        const n = ropeAt(i, k);
+        const t = (k + 1) / (FLAIL_ROPE_NODES + 1);
+        rope[n] = rope[n + 2] = lerp(ctx.x, endX, t);
+        rope[n + 1] = rope[n + 3] = lerp(ctx.y, endY, t);
+      }
+      continue;
+    }
+    for (let k = 0; k < FLAIL_ROPE_NODES; k++) {
+      const n = ropeAt(i, k);
+      const x = rope[n] ?? 0;
+      const y = rope[n + 1] ?? 0;
+      rope[n] = x + (x - (rope[n + 2] ?? 0)) * ropeKeep;
+      rope[n + 1] = y + (y - (rope[n + 3] ?? 0)) * ropeKeep;
+      rope[n + 2] = x;
+      rope[n + 3] = y;
+    }
+    // Du mou quand la boule traîne, presque droite quand elle tourne à bout de chaîne
+    const total = Math.max(length * 1.01, Math.min(chainOf(weapon, i) * 1.02, length * ropeSlack));
+    const segment = total / (FLAIL_ROPE_NODES + 1);
+    for (let pass = 0; pass < ropePasses; pass++) {
+      for (let k = 0; k <= FLAIL_ROPE_NODES; k++) {
+        const a = ropeAt(i, k - 1);
+        const b = ropeAt(i, k);
+        const first = k === 0;
+        const last = k === FLAIL_ROPE_NODES;
+        const ax = first ? ctx.x : (rope[a] ?? 0);
+        const ay = first ? ctx.y : (rope[a + 1] ?? 0);
+        const bx = last ? endX : (rope[b] ?? 0);
+        const by = last ? endY : (rope[b + 1] ?? 0);
+        const dx = bx - ax;
+        const dy = by - ay;
+        const dist = Math.hypot(dx, dy) || 1;
+        const fix = (dist - segment) / dist / (first || last ? 1 : 2);
+        if (!first) {
+          rope[a] = ax + dx * fix;
+          rope[a + 1] = ay + dy * fix;
+        }
+        if (!last) {
+          rope[b] = bx - dx * fix;
+          rope[b + 1] = by - dy * fix;
+        }
+      }
+    }
+  }
 }
 
 /** Chaque boule frappe ce qu'elle touche, avec son propre délai de re-touche par ennemi. */
@@ -166,11 +243,9 @@ function hit(weapon: Weapon, def: FlailWeaponDef, ctx: WeaponUpdateContext, head
     const bx = ctx.x + cos * (f[LENGTH + o] ?? 0);
     const by = ctx.y + sin * (f[LENGTH + o] ?? 0);
     const power = f[POWER + o] ?? 1;
-    // Recul : dans le sens de la boule quand elle tourne, vers l'extérieur quand elle traîne
-    // (elle avance alors vers le joueur : elle lui renverrait la horde)
-    const side = Math.max(-1, Math.min(1, (f[OMEGA + o] ?? 0) / (weapon.angularSpeed || 1)));
-    let dirX = cos - sin * side;
-    let dirY = sin + cos * side;
+    // Recul : dans le sens de la boule et vers l'extérieur
+    let dirX = cos - sin;
+    let dirY = sin + cos;
     const norm = Math.hypot(dirX, dirY) || 1;
     dirX /= norm;
     dirY /= norm;
@@ -274,6 +349,7 @@ export const FLAIL_BEHAVIOR: WeaponBehavior<FlailWeaponDef> = {
     weapon.orbitDistance = def.chain;
     weapon.rehitDelay = def.rehitCooldown;
     weapon.flails = new Float64Array(MAX_FLAIL_HEADS * FLAIL_STRIDE);
+    weapon.flailRope = new Float64Array(MAX_FLAIL_HEADS * FLAIL_ROPE_NODES * FLAIL_ROPE_STRIDE);
   },
 
   levelBase(def, t) {
@@ -329,7 +405,8 @@ export const FLAIL_BEHAVIOR: WeaponBehavior<FlailWeaponDef> = {
       } else {
         renderTrail(ctx, weapon, f, o, angle, length, def, rc);
       }
-      renderChain(ctx, rc.playerX, rc.playerY, x, y);
+      const rope = weapon.flailRope;
+      if (rope) renderChain(ctx, rope, i, rc.alpha, rc.playerX, rc.playerY, x, y);
       renderBall(ctx, weapon, x, y, weapon.orbRadius);
     }
   },
@@ -380,27 +457,43 @@ function renderTrail(
   ctx.globalAlpha = 1;
 }
 
-/** Maillons carrés, un clair sur deux, du joueur à la boule. */
+/** Maillons carrés, un clair sur deux, le long de la chaîne (du joueur à la boule, par ses points). */
 function renderChain(
   ctx: CanvasRenderingContext2D,
+  rope: Float64Array,
+  head: number,
+  alpha: number,
   x1: number,
   y1: number,
   x2: number,
   y2: number,
 ): void {
   const { link, linkGap, linkColors, chainStart } = FLAIL_LOOK;
-  const length = Math.hypot(x2 - x1, y2 - y1);
-  const n = Math.floor(length / linkGap);
-  for (let i = 0; i < n; i++) {
-    const at = i * linkGap;
-    if (at < chainStart) continue; // pas de maillons sur le perso
-    ctx.fillStyle = linkColors[i % 2] ?? '';
-    ctx.fillRect(
-      Math.round(x1 + ((x2 - x1) * at) / length - link / 2),
-      Math.round(y1 + ((y2 - y1) * at) / length - link / 2),
-      link,
-      link,
-    );
+  let ax = x1;
+  let ay = y1;
+  let walked = 0; // px parcourus depuis le joueur, au début du segment
+  let next = 0; // position du prochain maillon
+  let n = 0;
+  for (let k = 0; k <= FLAIL_ROPE_NODES; k++) {
+    const o = ropeAt(head, k);
+    const last = k === FLAIL_ROPE_NODES;
+    const bx = last ? x2 : lerp(rope[o + 2] ?? 0, rope[o] ?? 0, alpha);
+    const by = last ? y2 : lerp(rope[o + 3] ?? 0, rope[o + 1] ?? 0, alpha);
+    const length = Math.hypot(bx - ax, by - ay);
+    for (; next < walked + length; next += linkGap, n++) {
+      if (next < chainStart) continue; // pas de maillons sur le perso
+      const t = (next - walked) / length;
+      ctx.fillStyle = linkColors[n % 2] ?? '';
+      ctx.fillRect(
+        Math.round(ax + (bx - ax) * t - link / 2),
+        Math.round(ay + (by - ay) * t - link / 2),
+        link,
+        link,
+      );
+    }
+    walked += length;
+    ax = bx;
+    ay = by;
   }
 }
 

@@ -828,11 +828,34 @@ export const QUAKE_LOOK = {
   life: 0.45,
 };
 
+/**
+ * Bouclier de Garde autour du joueur : `dots` carrés dorés qui tournent quand il est prêt ; plus
+ * gros et plus vifs pendant l'instant d'invincibilité après un blocage.
+ */
+export const GUARD_LOOK = {
+  radius: 30,
+  dots: 12,
+  size: 4,
+  color: '#ffd76a',
+  alpha: 0.6,
+  spin: 0.8,
+  protectSize: 6,
+  protectRadius: 36,
+  blockSize: 150,
+};
+
 /** Fléau : chaîne en maillons carrés, traînée des boules rapides, effet des coups forts */
 export const FLAIL_LOOK = {
   link: 6,
   linkGap: 9,
   linkColors: ['#c9d2e6', '#5d6484'],
+  /**
+   * Chaîne souple : part de vitesse gardée par update (le reste : frottement au sol), passes pour
+   * tenir la longueur des maillons, et mou au plus (1.12 = 12 % plus longue que la ligne droite)
+   */
+  ropeKeep: 0.9,
+  ropePasses: 8,
+  ropeSlack: 1.12,
   /** px : la chaîne commence au bord du perso */
   chainStart: 14,
   trailSteps: 6,

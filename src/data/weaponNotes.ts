@@ -30,7 +30,7 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   seismicHammer:
     'L’onde touche chaque ennemi une seule fois. Sans cible à portée, il attend. Le Duplicateur ne lui fait rien.',
   flail:
-    'Plus la boule va vite, plus elle frappe fort : de ×0,5 quand elle traîne derrière toi à ×2 dans un demi-tour. À l’arrêt, elle tourne seule, à ×1. La Hâte ne lui fait rien.',
+    'Plus la boule va vite, plus elle frappe fort : ×0,6 en marchant tout droit, ×1 à l’arrêt, jusqu’à ×2 juste après un demi-tour. La Hâte ne lui fait rien.',
 
   piercingBolt: 'Le trait ne perd pas de dégâts en traversant.',
   burstBolt: 'Explose sur l’ennemi touché et blesse ses voisins.',

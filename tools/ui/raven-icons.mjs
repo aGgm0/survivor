@@ -47,6 +47,8 @@ export const ICON_GROUPS = {
     size: 865, // flèche vers le haut
     velocity: 1018, // trait rapide
     duplicator: 969, // éclats en double
+    carapace: 1256, // plastron
+    fervor: 1245, // silhouette en feu
     penetration: 870, // bouclier fendu orange, flèche rouge
   },
   // Résistances des ennemis, à côté des barres de PV du boss et des élites (0.3). Les malus
@@ -68,7 +70,6 @@ export const ICON_GROUPS = {
     startRegen: 1042, // cœur doré (le rouge est la Vitalité)
     startArmor: 597, // bouclier gris (comme l'armure des ennemis)
     startWard: 598, // bouclier bleu (comme leur résistance magique)
-    fervor: 993, // flamme
     fortune: 131, // pièce d'or
   },
   // Ultis (0.5, 2026-12-10, reco sur tools/ui/ulti-icons-preview.html) : « ulti-<id> » (data/ultis.ts)
@@ -93,6 +94,8 @@ export const ICON_GROUPS = {
     'enchant-stun': 1243, // étoiles autour de la tête
     'enchant-giant': 868, // grande flèche orange vers le haut
     'enchant-snare': 127, // chaîne
+    'enchant-guard': 1247, // silhouette dans une bulle
+    'enchant-catalyst': 986, // étoile dorée
     'enchant-armorBreak': 873, // armure orange qui se fend
   },
   // Super mutations (2026-12-06) : « super-<id de la mutation> ». Système solaire : icône maison ;

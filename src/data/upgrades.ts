@@ -11,7 +11,11 @@ export type PassiveStat =
   | 'sizePct'
   | 'velocityPct'
   | 'extraCount'
-  | 'penetration';
+  | 'penetration'
+  /** Armure et résistance magique du joueur à la fois */
+  | 'resist'
+  /** Vitesse de recharge de l'ulti */
+  | 'ultiPct';
 
 export interface PassiveDef {
   readonly id: string;
@@ -147,6 +151,28 @@ export const PASSIVES: readonly PassiveDef[] = [
     scope: 'Armure et résistance magique des ennemis',
     stat: 'penetration',
     amount: 5,
+  },
+  // 0.6 (fiche validée le 2026-12-24)
+  {
+    id: 'carapace',
+    name: 'Carapace',
+    short: 'Ca',
+    description: '+6 armure · +6 résistance magique',
+    // +48 au niveau 8 : 32 % de dégâts en moins, 39 % avec toute la Boutique
+    maxLevel: 8,
+    scope: 'Coups reçus',
+    stat: 'resist',
+    amount: 6,
+  },
+  {
+    id: 'fervor',
+    name: 'Ferveur',
+    short: 'Fe',
+    description: 'Ulti rechargé 5 % plus vite',
+    maxLevel: 8,
+    scope: 'Recharge de l’ulti',
+    stat: 'ultiPct',
+    amount: 0.05,
   },
 ];
 

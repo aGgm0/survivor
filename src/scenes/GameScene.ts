@@ -335,6 +335,9 @@ export class GameScene implements Scene, Build {
   private readonly autoUlti: boolean;
   /** Kills déjà comptés dans la jauge de l'ulti */
   private gaugeKills = 0;
+  /** Coups reçus et blocages déjà rendus par le ressenti (son, tremblement) */
+  private hitsFelt = 0;
+  private blocksFelt = 0;
   /** Effets de l'ulti en cours appliqués au joueur (à retirer à sa fin) */
   private ultiApplied = false;
   /** Arme temporaire de l'ulti en cours (null : aucune), et fin de sa vie (durée + `linger`) */
@@ -435,8 +438,11 @@ export class GameScene implements Scene, Build {
     );
     // Systèmes → scène : les coups et les kills (règles), le reste va droit au ressenti.
     const hitEvents: HitEvents = {
-      onHit: (e, damage, kind, source, reduction) =>
-        this.feedback.enemyHit(e, damage, kind, source, reduction),
+      onHit: (e, damage, kind, source, reduction) => {
+        this.feedback.enemyHit(e, damage, kind, source, reduction);
+        // Garde : seuls les coups de l'arme enchantée sur un ennemi chargent le bouclier
+        if (source.enchantment?.effect.kind === 'guard' && !e.type.prop) this.player.guard.hit();
+      },
       onKill: (e) => this.killEnemy(e),
       onExecute: (e) => this.feedback.executed(e),
       onOverloadSpark: (x, y) => this.feedback.overloadSpark(x, y),
@@ -701,6 +707,7 @@ export class GameScene implements Scene, Build {
     }
 
     this.elapsed += dt;
+    this.updateGuard();
     // dehors, le temps est figé
     if (this.duel.inArena) this.duel.time += dt;
     if (this.abyss.inside) this.abyss.time += dt;
@@ -767,7 +774,7 @@ export class GameScene implements Scene, Build {
     const gaze = this.bossAbilities.gazeDamage;
     if (gaze > 0 && !this.god && !this.player.isDead) {
       this.player.takeHit(gaze, 'magical');
-      this.feedback.playerHit();
+      this.playerStruck();
     }
     // Écrasement du boss à l'œil
     const abilities = this.bossAbilities;
@@ -776,7 +783,7 @@ export class GameScene implements Scene, Build {
       this.feedback.slamImpact(abilities.slamX, abilities.slamY, abilities.slamRadius);
     if (abilities.slamDamage > 0 && !this.god && !this.player.isDead) {
       this.player.takeHit(abilities.slamDamage, 'physical');
-      this.feedback.playerHit();
+      this.playerStruck();
     }
     this.updateFireAbilities();
     this.updateDuelAbilities();
@@ -1065,11 +1072,40 @@ export class GameScene implements Scene, Build {
     const now = this.elapsed;
     if (this.ultiApplied && !this.ulti.isActive(now)) this.endUlti();
     if (this.ultiWeapon && now >= this.ultiWeaponUntil) this.dropUltiWeapon();
-    this.ulti.charge(dt, this.killCount - this.gaugeKills, now);
-    this.gaugeKills = this.killCount;
+    // Catalyse : le plafond des kills monte, et ceux de l'arme enchantée comptent double
+    let maxKillSeconds: number | undefined;
+    for (const w of this.weapons) {
+      const effect = w.enchantment?.effect;
+      if (effect?.kind === 'catalyst') maxKillSeconds = effect.maxKillSeconds;
+    }
+    this.ulti.charge(dt, this.gaugeKills, now, this.player.ultiPct, maxKillSeconds);
+    this.gaugeKills = 0;
     const clicked = this.deps.ultiButton?.takeClick() ?? false;
     const asked = clicked || this.deps.input.wasPressed(CONTROLS.ulti) || this.autoUlti;
     if (asked && this.ulti.cast(now)) this.startUlti();
+  }
+
+  /** Garde : le bouclier suit l'arme enchantée et le temps de partie (avant tout coup reçu). */
+  private updateGuard(): void {
+    const { guard } = this.player;
+    guard.now = this.elapsed;
+    guard.effect = null;
+    for (const w of this.weapons) {
+      const effect = w.enchantment?.effect;
+      if (effect?.kind === 'guard') guard.effect = effect;
+    }
+  }
+
+  /**
+   * Après des dégâts au joueur : le ressenti du coup s'il a porté (ni bloqué, ni pendant une
+   * invincibilité), ou celui du bouclier de Garde qui vient de le bloquer.
+   */
+  private playerStruck(): void {
+    const { player } = this;
+    if (player.hitsTaken > this.hitsFelt) this.feedback.playerHit();
+    if (player.guard.blocked > this.blocksFelt) this.feedback.guardBlocked(player.x, player.y);
+    this.hitsFelt = player.hitsTaken;
+    this.blocksFelt = player.guard.blocked;
   }
 
   private startUlti(): void {
@@ -1229,6 +1265,7 @@ export class GameScene implements Scene, Build {
     this.killsByType.set(e.type.id, (this.killsByType.get(e.type.id) ?? 0) + 1);
     this.enemies.release(e);
     this.killCount++;
+    this.gaugeKills += this.killEnchants.ultiKills(e.killedBy);
   }
 
   /**
@@ -1290,7 +1327,7 @@ export class GameScene implements Scene, Build {
     }
     if (duel.damage > 0 && !this.god && !this.player.isDead) {
       this.player.takeHit(duel.damage, 'physical');
-      this.feedback.playerHit();
+      this.playerStruck();
     }
   }
 
@@ -1312,7 +1349,7 @@ export class GameScene implements Scene, Build {
       if (fire.leapDamage > 0) this.player.takeHit(fire.leapDamage, 'physical');
       const breath = fire.damage - fire.leapDamage;
       if (breath > 0) this.player.takeHit(breath, 'magical');
-      this.feedback.playerHit();
+      this.playerStruck();
     }
   }
 
@@ -1420,7 +1457,7 @@ export class GameScene implements Scene, Build {
     if (physical + magical <= 0 || this.god || this.player.isDead) return;
     if (physical > 0) this.player.takeHit(physical, 'physical');
     if (magical > 0) this.player.takeHit(magical, 'magical');
-    this.feedback.playerHit();
+    this.playerStruck();
   }
 
   /**
@@ -1439,7 +1476,7 @@ export class GameScene implements Scene, Build {
       if (blast.fire) this.groundFires.spawn(blast.fire, e.x, e.y, this.elapsed, e.damageMult);
       if (!this.god && !this.player.isDead && blastHits(e, this.player)) {
         this.player.takeHit(blast.damage * e.damageMult, 'magical');
-        this.feedback.playerHit();
+        this.playerStruck();
       }
       this.enemies.release(e);
     }
@@ -1469,7 +1506,7 @@ export class GameScene implements Scene, Build {
         e.chargeState === 'dash' && e.type.charges ? e.type.charges.damage : e.type.contactDamage;
       // Contact et coup de corne : physiques
       this.player.takeHit(hit * e.damageMult, 'physical');
-      this.feedback.playerHit();
+      this.playerStruck();
       e.nextContactHitAt = this.elapsed + CONTACT_HIT_COOLDOWN;
       if (this.player.isDead) break;
     }
@@ -1563,7 +1600,7 @@ export class GameScene implements Scene, Build {
     if (physicalDamage + magicalDamage <= 0 || this.god || player.isDead) return;
     if (physicalDamage > 0) player.takeHit(physicalDamage, 'physical');
     if (magicalDamage > 0) player.takeHit(magicalDamage, 'magical');
-    this.feedback.playerHit();
+    this.playerStruck();
   }
 
   /** Boss secret tué : l'or, puis quelques secondes avant le retour devant le cercle rituel. */

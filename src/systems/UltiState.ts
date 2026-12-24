@@ -37,15 +37,19 @@ export class UltiState {
 
   /**
    * Remplit la jauge : `dt` s de partie et `kills` kills (0,1 s chacun, au plus 1 s par seconde).
+   * `ratePct` : passif Ferveur ; `maxKillSeconds` : plafond des kills (relevé par Catalyse).
    * Rien pendant que l'ulti agit : la jauge repart de zéro à sa fin.
    */
-  charge(dt: number, kills: number, now: number): void {
+  charge(
+    dt: number,
+    kills: number,
+    now: number,
+    ratePct = 0,
+    maxKillSeconds: number = ULTI_GAUGE.maxKillSecondsPerSecond,
+  ): void {
     if (!this.available || this.isActive(now)) return;
-    const fromKills = Math.min(
-      kills * ULTI_GAUGE.secondsPerKill,
-      dt * ULTI_GAUGE.maxKillSecondsPerSecond,
-    );
-    const fill = this.fill + ((dt + fromKills) * this.rate) / ULTI_GAUGE.chargeTime;
+    const fromKills = Math.min(kills * ULTI_GAUGE.secondsPerKill, dt * maxKillSeconds);
+    const fill = this.fill + ((dt + fromKills) * (this.rate + ratePct)) / ULTI_GAUGE.chargeTime;
     // Arrondi : 5 400 pas de 1/60 s n'additionnent pas pile 1 en virgule flottante
     this.fill = fill > 1 - 1e-9 ? 1 : fill;
   }
