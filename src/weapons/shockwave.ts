@@ -447,15 +447,9 @@ function renderCrevasse(
   const left = lifetimeOf(weapon, travel) - age;
   const x = q[o + X] ?? 0;
   const y = q[o + Y] ?? 0;
-  // Fond sombre de la zone qui ralentit, jusqu'où elle est ouverte
-  const opened = reach * Math.min(1, age / travel);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.atan2(dirY, dirX));
-  ctx.globalAlpha = CREVASSE_FX.zoneAlpha * Math.min(1, Math.max(0, left) / CREVASSE_FX.fadeOut);
-  ctx.fillStyle = CREVASSE_FX.zoneColor;
-  ctx.fillRect(0, -half, opened, half * 2);
-  ctx.globalAlpha = 1;
   // Vers la gauche : retournée dans sa hauteur, sinon les rochers seraient à l'envers
   if (dirX < 0) ctx.scale(1, -1);
   const sheet = rc.effects?.[CREVASSE_FX.effect];

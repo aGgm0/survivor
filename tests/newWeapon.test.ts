@@ -32,6 +32,7 @@ const FAKES = [
   WEAPONS.throwingAxe,
   WEAPONS.caltrops,
   WEAPONS.seismicHammer,
+  WEAPONS.flail,
 ].map(fakeWeapon);
 
 describe('nouvelle arme faite seulement de données', () => {

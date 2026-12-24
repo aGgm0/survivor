@@ -5,6 +5,8 @@ import type { CharacterBonus, FamilyBonus } from '../data/player';
 import type { EnchantDef } from '../data/enchantments';
 import {
   MAX_RAIN_ARROWS,
+  FLAIL_STRIDE,
+  MAX_FLAIL_HEADS,
   MAX_REBOUNDS,
   MAX_TORNADOES,
   MAX_SUN_RINGS,
@@ -51,6 +53,7 @@ const TOTALS: LevelTotals = {
   range: 0,
   jumps: 0,
   duration: 0,
+  speedPct: 0,
 };
 
 /**
@@ -257,6 +260,23 @@ export class Weapon {
   quakeIndex = 0;
   /** Dernier coup de marteau : temps de partie */
   quakeAt = -Infinity;
+  /** Fléau : état de chaque boule (voir src/weapons/flail.ts) ; null pour les autres types */
+  flails: Float64Array | null = null;
+  /** Fléau : joueur à l'update précédente, à l'arrêt ou non, sens de la ronde */
+  flailX = 0;
+  flailY = 0;
+  flailResting = false;
+  flailSpin = 1;
+  /** Comète : s avant la prochaine, départ, point d'impact, déjà tombée, rayon (Taille comprise) */
+  cometTimer = 0;
+  cometAt = -Infinity;
+  cometX = 0;
+  cometY = 0;
+  cometLanded = true;
+  cometRadius = 0;
+  /** Hydre : fin de chaque tête en plus, et kills déjà comptés */
+  readonly hydraUntil = new Float64Array(MAX_FLAIL_HEADS);
+  hydraKills = 0;
   /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */
   ogivePoses = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */
@@ -286,6 +306,13 @@ export class Weapon {
    */
   syncPrevious(): void {
     this.prevAngle = this.angle;
+    // Boules du Fléau : angle et longueur (index 0 et 2), précédents aux index 1 et 3
+    const balls = this.flails;
+    if (balls)
+      for (let o = 0; o < balls.length; o += FLAIL_STRIDE) {
+        balls[o + 1] = balls[o] ?? 0;
+        balls[o + 3] = balls[o + 2] ?? 0;
+      }
     const f = this.flights;
     if (!f) return;
     // Haches en vol : x, y aux index 1, 2 ; précédents aux index 3, 4 (voir boomerang.ts).
@@ -297,6 +324,9 @@ export class Weapon {
 
   /** Toutes les haches en vol sont rattrapées (téléportation du duel). */
   catchFlights(): void {
+    // La Comète en l'air est rattrapée aussi : son point d'impact est resté de l'autre côté
+    this.cometAt = -Infinity;
+    this.cometLanded = true;
     const f = this.flights;
     if (!f) return;
     // État de chaque hache à l'index 0 de son bloc : 0 = libre (voir boomerang.ts).
@@ -347,6 +377,7 @@ export class Weapon {
     t.range = 0;
     t.jumps = 0;
     t.duration = 0;
+    t.speedPct = 0;
     behavior.levelBase(def, t);
     // Bonus des niveaux 2 à `level` (index 0 = niveau 2).
     for (let i = 0; i < this.level - 1; i++) {
@@ -361,6 +392,7 @@ export class Weapon {
       t.range += bonus.range ?? 0;
       t.jumps += bonus.jumps ?? 0;
       t.duration += bonus.duration ?? 0;
+      t.speedPct += bonus.speedPct ?? 0;
     }
     // Bonus de famille du perso (null si l'arme n'est pas de sa famille)
     const bonus = mods.characterBonus;

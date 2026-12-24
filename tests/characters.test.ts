@@ -59,6 +59,7 @@ describe('déblocages à l’or', () => {
       'bow',
       'caltrops',
       'chainLightning',
+      'flail',
       'seismicHammer',
       'throwingAxe',
     ]);
@@ -98,13 +99,14 @@ describe('déblocages à l’or', () => {
     expect(buyWeapon(profile, 'bow')).toBe(false);
   });
 
-  it('tout débloquer coûte 3 350 or', () => {
+  it('tout débloquer coûte 3 600 or', () => {
     const profile = emptyProfile();
     profile.gold = 1e6;
     for (const c of CHARACTERS) buyCharacter(profile, c);
-    // Le Marteau n'est l'arme d'aucun perso : il s'achète à part
+    // Le Marteau et le Fléau ne sont l'arme d'aucun perso : ils s'achètent à part
+    expect(buyWeapon(profile, 'flail')).toBe(true);
     expect(buyWeapon(profile, 'seismicHammer')).toBe(true);
-    expect(1e6 - profile.gold).toBe(3350);
+    expect(1e6 - profile.gold).toBe(3600);
     expect(lockedWeaponIds(profile).size).toBe(0);
   });
 });

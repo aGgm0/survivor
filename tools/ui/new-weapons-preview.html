@@ -147,25 +147,29 @@
     </style>
   </head>
   <body>
-    <h1>Nouvelles armes (0.6)</h1>
+    <h1>Nouvelles armes et nouveaux passifs (0.6)</h1>
     <p class="hint">
-      Le Marteau est celui du jeu, en direct. Pour les autres armes, clique l'icône et les effets
-      que tu préfères (plusieurs effets possibles), puis clique le récapitulatif en bas pour le
-      copier.
+      Le Marteau et le Fléau sont ceux du jeu, en direct. Pour les autres armes, clique l'icône et
+      les effets que tu préfères (plusieurs effets possibles), puis clique le récapitulatif en bas
+      pour le copier.
     </p>
 
     <h2>Marteau sismique</h2>
     <p class="state">Déjà en jeu · physique · mêlée</p>
-    <div id="hammer" class="live"></div>
+    <div id="seismicHammer" class="live"></div>
+
+    <h2>Fléau</h2>
+    <p class="state">Déjà en jeu · magique · orbites</p>
+    <div id="flail" class="live"></div>
 
     <div id="todo"></div>
     <button id="recap" type="button" title="Copier"></button>
 
     <script type="module">
-      import { EffectSheet } from '/src/core/EffectSheet.ts';
+      import { EffectSheet, clipFrameIndex } from '/src/core/EffectSheet.ts';
       import { Pool } from '/src/core/Pool.ts';
       import { Rng } from '/src/core/math.ts';
-      import { EFFECT_DIRS } from '/src/data/sprites.ts';
+      import { EFFECT_DIRS, ONE_SHOT_FX } from '/src/data/sprites.ts';
       import { WEAPONS } from '/src/data/weapons.ts';
       import { ENEMY_TYPES } from '/src/data/enemies.ts';
       import { Enemy } from '/src/entities/Enemy.ts';
@@ -186,19 +190,33 @@
       }
       const slot = (src) => el('span', { className: 'slot' }, el('img', { src, alt: '' }));
 
-      // ------------------------------------------------------------- Marteau : code du jeu
+      // ------------------------------------------------------------- Armes en jeu : code du jeu
+      // Une arme finie : une ligne ici (effets, déplacement du joueur) + son titre dans la page.
       const DT = 1 / 60;
       const VIEW = { w: 960, h: 640 };
       const effects = {};
       await Promise.all(
-        ['groundSlam', 'fissure'].map(async (name) => {
-          effects[name] = await EffectSheet.load(EFFECT_DIRS[name]).catch(() => undefined);
-        }),
+        ['groundSlam', 'fissure', 'magicHit', 'shockRing', 'shadowClaw', 'meteor', 'tendrils'].map(
+          async (name) => {
+            effects[name] = await EffectSheet.load(EFFECT_DIRS[name]).catch(() => undefined);
+          },
+        ),
       );
 
-      /** Petite scène : le joueur au centre, des ennemis immortels qui reviennent vers lui. */
-      function hammerScene(mutationIndex, isSuper) {
-        const def = WEAPONS.seismicHammer;
+      /** Trajet du Fléau : allers-retours, puis une pause pour voir la boule tourner seule. */
+      function backAndForth(t) {
+        const cycle = t % 9;
+        const side = Math.min(cycle, 6);
+        const lap = side % 3;
+        return -210 + (lap < 1.5 ? lap : 3 - lap) * 280;
+      }
+      const LIVE = [
+        { def: WEAPONS.seismicHammer, path: () => 0 },
+        { def: WEAPONS.flail, path: backAndForth },
+      ];
+
+      /** Petite scène : le joueur suit son trajet, des ennemis immortels reviennent vers lui. */
+      function liveScene({ def, path }, mutationIndex, isSuper) {
         const weapon = new Weapon(def);
         const mutation = def.mutations[mutationIndex] ?? null;
         if (mutation) {
@@ -216,6 +234,11 @@
           e?.spawn(ENEMY_TYPES.basic, Math.cos(a) * r, Math.sin(a) * r);
         }
         const flash = new Map();
+        const shots = []; // effets joués une fois (coups forts, Comète, Hydre)
+        const play = (name, x, y, size, angle = 0) =>
+          shots.push({ name, x, y, size, angle, start: time });
+        let px = path(0);
+        let nextKill = 0;
         let time = 0;
         const collisions = new CollisionSystem(48);
         const projectiles = new Pool(1, () => new Projectile());
@@ -223,7 +246,12 @@
           48,
           collisions,
           projectiles,
-          { onHit: (e) => flash.set(e, time + 0.12), onKill() {} },
+          {
+            onHit: (e) => flash.set(e, time + 0.12),
+            onKill() {},
+            onEffect: play,
+            onHydraHead: (x, y) => play('tendrils', x, y, 90),
+          },
           new Rng(1),
         );
         const canvas = el('canvas', { width: VIEW.w, height: VIEW.h });
@@ -240,19 +268,25 @@
           isOnScreen: () => true,
         };
         const update = () => {
+          px = path(time);
+          // Ennemis immortels : des kills simulés font pousser les têtes de l'Hydre
+          if (weapon.superMutation?.hydra && time >= nextKill) {
+            weapon.kills++;
+            nextKill = time + 0.12;
+          }
           for (const e of pool.items) {
             if (!e.active) continue;
             e.hp = e.maxHp = 1e6;
-            const d = Math.hypot(e.x, e.y) || 1;
+            const d = Math.hypot(e.x - px, e.y) || 1;
             // Il marche vers le joueur et s'arrête à 60 px ; le recul s'amortit
             const speed = d > 60 && !e.isFrozen(time) ? 55 : 0;
-            e.x += (e.vx - (e.x / d) * speed) * DT;
+            e.x += (e.vx - ((e.x - px) / d) * speed) * DT;
             e.y += (e.vy - (e.y / d) * speed) * DT;
             e.vx *= 0.9;
             e.vy *= 0.9;
           }
           collisions.rebuild(pool);
-          system.update(DT, [weapon], 0, 0, time, 1, 0);
+          system.update(DT, [weapon], px, 0, time, 1, 0);
           time += DT;
         };
         const draw = () => {
@@ -262,6 +296,7 @@
           ctx.fillRect(0, 0, VIEW.w, VIEW.h);
           ctx.translate(VIEW.w / 2, VIEW.h / 2);
           rc.time = time;
+          rc.playerX = px;
           const behavior = behaviorOf(def);
           behavior.renderGround?.(ctx, weapon, def, rc);
           for (const e of pool.items) {
@@ -272,79 +307,68 @@
             ctx.fillRect(Math.round(e.x - r), Math.round(e.y - r), r * 2, r * 2);
           }
           ctx.fillStyle = '#5b8cff';
-          ctx.fillRect(-12, -16, 24, 32);
+          ctx.fillRect(Math.round(px) - 12, -16, 24, 32);
           behavior.renderAbove?.(ctx, weapon, def, rc);
+          for (let i = shots.length - 1; i >= 0; i--) {
+            const shot = shots[i];
+            const clip = effects[shot.name]?.clip;
+            const ms = (time - shot.start) * 1000 * (ONE_SHOT_FX[shot.name]?.speed ?? 1);
+            if (!clip || ms >= clip.totalMs) {
+              shots.splice(i, 1);
+              continue;
+            }
+            const scale = shot.size / (clip.bounds[2] - clip.bounds[0]);
+            const sheet = effects[shot.name];
+            sheet.draw(ctx, clipFrameIndex(clip, ms), shot.x, shot.y, scale, shot.angle);
+          }
         };
         return { canvas, update, draw };
       }
 
-      const hammer = WEAPONS.seismicHammer;
       const scenes = [];
-      const variants = [
-        [hammer.name, hammer.description, hammer.id, -1, false],
-        ...hammer.mutations.flatMap((m, i) => [
-          [m.name, m.description, m.id, i, false],
-          [m.superMutation.name, m.superMutation.description, `super-${m.id}`, i, true],
-        ]),
-      ];
-      for (const [name, text, icon, index, isSuper] of variants) {
-        const scene = hammerScene(index, isSuper);
-        scenes.push(scene);
-        const kind = isSuper ? 'Super mutation' : index < 0 ? 'Arme' : 'Mutation';
-        document
-          .getElementById('hammer')
-          .append(
-            el(
-              'div',
-              {},
+      for (const live of LIVE) {
+        const { def } = live;
+        const variants = [
+          [def.name, def.description, def.id, -1, false],
+          ...def.mutations.flatMap((m, i) => [
+            [m.name, m.description, m.id, i, false],
+            [m.superMutation.name, m.superMutation.description, `super-${m.id}`, i, true],
+          ]),
+        ];
+        for (const [name, text, icon, index, isSuper] of variants) {
+          const scene = liveScene(live, index, isSuper);
+          scenes.push(scene);
+          const kind = isSuper ? 'Super mutation' : index < 0 ? 'Arme' : 'Mutation';
+          const title = el('div', {}, el('h3', { textContent: name }), kind);
+          document
+            .getElementById(def.id)
+            .append(
               el(
                 'div',
-                { className: 'title' },
-                slot(`/assets/ui/raven/${icon}.png`),
-                el('div', {}, el('h3', { textContent: name }), kind),
+                {},
+                el('div', { className: 'title' }, slot(`/assets/ui/raven/${icon}.png`), title),
+                scene.canvas,
+                el('p', { className: 'hint', textContent: text }),
               ),
-              scene.canvas,
-              el('p', { className: 'hint', textContent: text }),
-            ),
-          );
+            );
+        }
       }
 
       // ------------------------------------------------------------- Armes à venir : candidats
       // Icônes : n° du pack Raven. Effets : « catégorie/nom » (PVFX) ou « pack:Couleur/Nom » (Pixel Spells).
       const TODO = [
         {
-          name: 'Fléau',
-          info: 'À coder ensuite · magique · orbites',
+          name: 'Passifs Carapace et Ferveur',
+          info: '0.6.0 · à coder ensuite · icônes seulement',
           rows: [
+            ['Carapace', 'Passif : armure et résistance magique', [1256, 855, 1190, 628], []],
+            ['Garde', 'Enchantement de Carapace : bloque un coup', [1247, 854, 1043], []],
+            ['Ferveur', 'Passif : ulti rechargé plus vite', [1245, 1047, 1040], []],
             [
-              'Fléau',
-              'Boule au bout d’une chaîne',
-              [1634, 1666, 1688, 1474],
-              ['impacts/magic-hit', 'arcane/arcane-orb-projectile', 'explosions/arcane-burst'],
-            ],
-            [
-              'Boule de démolition',
-              'Mutation : énorme et lente',
-              [1710, 1506, 1146],
-              ['impacts/shockwave-ring', 'impacts/crater-impact', 'explosions/implosion'],
-            ],
-            [
-              'Fléau à trois têtes',
-              'Mutation : trois boules',
-              [828, 1635, 1554],
-              ['melee/shadow-claw', 'melee/spin-slash', 'unholy:Violet/SoulChain'],
-            ],
-            [
-              'Comète',
-              'Super mutation de la Boule, nom proposé',
-              [829, 774],
-              ['fire/meteor-strike', 'arcane/gravity-well', 'unholy:Violet/ShadowNova'],
-            ],
-            [
-              'Hydre',
-              'Super mutation des trois têtes, nom proposé',
-              [1054, 1050],
-              ['shadow/shadow-tendrils', 'shadow/shadow-burst', 'water/water-whip'],
+              'Catalyse',
+              'Enchantement de Ferveur : ses kills remplissent l’ulti',
+              [986, 1027, 990],
+              [],
             ],
           ],
         },
@@ -472,7 +496,7 @@
           el('p', { className: 'state todo', textContent: weapon.info }),
         );
         for (const [name, text, icons, fx] of weapon.rows) {
-          const choice = { name, icon: icons[0], fx: new Set([fx[0]]) };
+          const choice = { name, icon: icons[0], fx: new Set(fx.slice(0, 1)) };
           choices.push(choice);
           const iconBox = el('div', { className: 'cands' });
           for (const n of icons) {

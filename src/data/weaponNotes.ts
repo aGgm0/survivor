@@ -29,6 +29,8 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   sword: 'À l’arrêt, elle garde ta dernière direction. Le Duplicateur ne lui fait rien.',
   seismicHammer:
     'L’onde touche chaque ennemi une seule fois. Sans cible à portée, il attend. Le Duplicateur ne lui fait rien.',
+  flail:
+    'Plus la boule va vite, plus elle frappe fort : de ×0,5 quand elle traîne derrière toi à ×2 dans un demi-tour. À l’arrêt, elle tourne seule, à ×1. La Hâte ne lui fait rien.',
 
   piercingBolt: 'Le trait ne perd pas de dégâts en traversant.',
   burstBolt: 'Explose sur l’ennemi touché et blesse ses voisins.',
@@ -52,6 +54,8 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   quake:
     'Ni les élites ni les boss ne sont étourdis. Un même ennemi l’est toutes les 1,5 s au plus.',
   rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse.',
+  wreckingBall: 'Lente à lancer : garde de l’élan. Chaque boule du Duplicateur est aussi énorme.',
+  threeHeads: 'Les trois chaînes ont des longueurs différentes : elles balaient plus large.',
 
   [superKey('piercingBolt')]: `Chaque ennemi traversé augmente les dégâts, jusqu’à ×${lanceMax}.`,
   [superKey('burstBolt')]:
@@ -82,6 +86,10 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
     'Chaque ennemi tué relance un estoc vers le plus proche, qui ne repousse pas.',
   [superKey('quake')]:
     'Les 3 cercles partent du même endroit. Les 2 derniers repoussent moins, pour garder la horde à portée.',
+  [superKey('wreckingBall')]:
+    'Vise d’abord les élites et les boss, sinon l’ennemi le plus proche. La boule ne frappe pas pendant son vol.',
+  [superKey('threeHeads')]:
+    'Une fois au maximum, chaque série de 10 kills prolonge la tête la plus ancienne.',
   [superKey('rift')]:
     'Elle n’aspire ni les élites ni les boss, mais les blesse en se refermant s’ils sont dedans.',
 };

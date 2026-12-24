@@ -44,6 +44,10 @@ export interface HitEvents {
   onCelestial?(): void;
   /** Ouragan d'acier : une tornade part (son) */
   onTornado?(): void;
+  /** Comète : elle s'écrase en (x, y) */
+  onComet?(x: number, y: number, radius: number): void;
+  /** Hydre : une tête pousse, joueur en (x, y) */
+  onHydraHead?(x: number, y: number): void;
   /** Gouffre : la crevasse se referme, milieu en (x, y) */
   onChasmClose?(x: number, y: number): void;
   /** Tempête de fer : une hache ricoche (son) */

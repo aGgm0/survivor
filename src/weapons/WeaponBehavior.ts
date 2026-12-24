@@ -33,6 +33,7 @@ export interface LevelTotals {
   range: number;
   jumps: number;
   duration: number;
+  speedPct: number;
 }
 
 /**

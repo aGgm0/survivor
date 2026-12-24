@@ -120,7 +120,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     short: 'Vé',
     description: '+5 % vitesse',
     maxLevel: 8, // 5 → 8 (2026-12-02)
-    scope: 'Projectiles et orbes',
+    scope: 'Projectiles, orbes et Fléau',
     stat: 'velocityPct',
     amount: 0.05, // 10 % → 5 % : gros nerf (retour de jeu)
   },

@@ -5,6 +5,7 @@ import type { WeaponDef } from '../data/weapons';
 import { AURA_BEHAVIOR } from './aura';
 import { BOOMERANG_BEHAVIOR } from './boomerang';
 import { CHAIN_BEHAVIOR } from './chain';
+import { FLAIL_BEHAVIOR } from './flail';
 import { MELEE_BEHAVIOR } from './melee';
 import { ORBIT_BEHAVIOR } from './orbit';
 import { PROJECTILE_BEHAVIOR } from './projectile';
@@ -21,6 +22,7 @@ const WEAPON_BEHAVIORS: { readonly [K in WeaponKind]: WeaponBehavior<DefOf<K>> }
   boomerang: BOOMERANG_BEHAVIOR,
   zone: ZONE_BEHAVIOR,
   shockwave: SHOCKWAVE_BEHAVIOR,
+  flail: FLAIL_BEHAVIOR,
 };
 
 /** Le comportement du type de cette arme. Il ne reçoit que des définitions de son type. */

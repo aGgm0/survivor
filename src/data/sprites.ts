@@ -529,6 +529,12 @@ export const EFFECT_DIRS = {
   tornado: `${PVFX}tornado/`, // tornades de l'Ouragan d'acier (2026-12-03)
   groundSlam: `${PVFX}ground-slam/`, // rochers du Marteau sismique (0.6)
   fissure: `${PVFX}fissure/`, // crevasse de la Faille (0.6)
+  // Fléau (0.6) : coups forts (un par variante), Comète, tête de l'Hydre qui pousse
+  magicHit: `${PVFX}magic-hit/`,
+  shadowClaw: `${PVFX}shadow-claw/`,
+  shockRing: `${PVFX}shockwave-ring/`,
+  meteor: `${PVFX}meteor-strike/`,
+  tendrils: `${PVFX}shadow-tendrils/`,
   // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
   flamethrower: `${PVFX}flamethrower/`,
   fireBreath: `${PVFX}fire-breath/`,
@@ -566,6 +572,14 @@ export const ONE_SHOT_FX = {
   arrowImpact: { speed: 1.3 },
   /** Éclat d'un ennemi gelé (Zéro absolu) : cristaux de glace qui jaillissent et se brisent */
   frostburst: { speed: 2 },
+  /** Fléau : coup fort de la boule (Boule de démolition : anneau ; trois têtes : griffes) */
+  magicHit: { speed: 2 },
+  shadowClaw: { speed: 1.8 },
+  shockRing: { speed: 2 },
+  /** Comète : le météore touche le sol à l'image 6 (0,36 s), pile à la fin de sa chute */
+  meteor: { speed: 1 },
+  /** Hydre : une tête pousse */
+  tendrils: { speed: 2 },
 } as const satisfies Partial<Record<EffectName, { speed: number }>>;
 export type OneShotName = keyof typeof ONE_SHOT_FX;
 
@@ -855,8 +869,8 @@ export const QUAKE_FX = {
 
 /**
  * Crevasse de la Faille : `fissure` posée bout à bout (morceaux de `length` px d'art), image
- * `holdFrame` tenue tant qu'elle est ouverte. `cover` : part de la largeur de la zone ; la zone
- * qui ralentit est teintée légèrement.
+ * `holdFrame` tenue tant qu'elle est ouverte. `cover` : part de la largeur de la zone (sans
+ * fond : « y'a un fond noir rectangulaire », retiré).
  */
 export const CREVASSE_FX = {
   effect: 'fissure',
@@ -867,9 +881,36 @@ export const CREVASSE_FX = {
   overlap: 12,
   cover: 0.75,
   fadeOut: 0.35,
-  zoneColor: '#1a0c08',
-  zoneAlpha: 0.35,
 } as const satisfies { effect: EffectName; [key: string]: unknown };
+
+/** Comète : `cover` = largeur de tout l'effet / diamètre de l'explosion (la fumée déborde) */
+export const METEOR_FX = { effect: 'meteor', cover: 1.12 } as const;
+
+/**
+ * Boule du Fléau, à piques (une pour toutes les variantes ; `c` : couleur de l'arme). `overhang` :
+ * taille du dessin / diamètre de la zone qui frappe (les piques dépassent).
+ */
+export const FLAIL_BALL = {
+  rows: [
+    '......kkk......',
+    '..kk..kwk..kk..',
+    '.kwkkkkwkkkkwk.',
+    '.kkwcccccccwkk.',
+    '..kccwwcccckk..',
+    '..kcwwcccccck..',
+    'kkkcwccccccdkkk',
+    'kwwcccccccddwwk',
+    'kkkccccccdddkkk',
+    '..kcccccddddk..',
+    '..kkccdddddkk..',
+    '.kkwddddddkwkk.',
+    '.kwkkkkwkkkkwk.',
+    '..kk..kwk..kk..',
+    '......kkk......',
+  ],
+  palette: { k: '#17121f', w: '#eef3ff', d: '#4a3a78' } as Readonly<Record<string, string>>,
+  overhang: 1.35,
+} as const;
 
 /** Icône d'une règle débloquée par un exploit (data/feats.ts) */
 export function ruleIconId(ruleId: string): string {

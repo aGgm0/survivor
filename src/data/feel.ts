@@ -250,6 +250,8 @@ export const SHAKE_EVENTS = {
   /** Marteau sismique : toutes les ~1,5 s, donc léger ; Gouffre qui se referme : plus fort */
   hammer: { amount: 0.1, cap: 0.25 },
   chasm: { amount: 0.25, cap: 0.5 },
+  /** Comète : toutes les 4 s */
+  comet: { amount: 0.35, cap: 0.6 },
   /** Rituel de la crypte : à chaque update, un peu plus que ce qui s'éteint (tremblement continu) */
   ritual: { amount: 0.035, cap: 0.4 },
 } as const;
@@ -824,6 +826,21 @@ export const QUAKE_LOOK = {
   block: 14,
   jump: 14,
   life: 0.45,
+};
+
+/** Fléau : chaîne en maillons carrés, traînée des boules rapides, effet des coups forts */
+export const FLAIL_LOOK = {
+  link: 6,
+  linkGap: 9,
+  linkColors: ['#c9d2e6', '#5d6484'],
+  /** px : la chaîne commence au bord du perso */
+  chainStart: 14,
+  trailSteps: 6,
+  trailTime: 0.09,
+  trailAlpha: 0.45,
+  /** Largeur de l'effet d'un coup fort (× rayon de la boule), et s entre deux pour une boule */
+  fxSize: 3.2,
+  fxGap: 0.2,
 };
 
 export const TORNADO_LOOK = {

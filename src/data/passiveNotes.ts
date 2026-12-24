@@ -11,13 +11,13 @@ export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
   attraction: 'Attire de plus loin les gemmes, l’or, la nourriture et les objets rares.',
   power: 'Compte aussi pour ton ulti.',
   haste:
-    'Ne fait rien aux Orbes runiques. À partir du niveau 6, chaque niveau donne deux fois moins.',
+    'Ne fait rien aux Orbes runiques ni au Fléau. À partir du niveau 6, chaque niveau donne deux fois moins.',
   impact: 'Les élites reculent bien moins que les autres, les boss jamais.',
-  size: 'Allonge l’Épée, l’onde du Marteau et les sauts de l’Éclair. L’orbite des orbes s’éloigne à peine.',
+  size: 'Allonge l’Épée, l’onde du Marteau et les sauts de l’Éclair. L’orbite des orbes et la chaîne du Fléau s’allongent à peine.',
   velocity:
-    'Les projectiles vont aussi plus loin, et les orbes tournent plus vite. Rien pour l’Épée, le Marteau, l’Aura, les zones et l’Éclair.',
+    'Les projectiles vont aussi plus loin, les orbes et le Fléau tournent plus vite. Rien pour l’Épée, le Marteau, l’Aura, les zones et l’Éclair.',
   duplicator:
-    'Ajoute un projectile, un orbe, une hache, une chaîne ou une zone. Les Mines n’en reçoivent que la moitié. Rien pour l’Épée, le Marteau et l’Aura.',
+    'Ajoute un projectile, un orbe, une boule, une hache, une chaîne ou une zone. Les Mines n’en reçoivent que la moitié. Rien pour l’Épée, le Marteau et l’Aura.',
   penetration:
     'Retirée des résistances de l’ennemi. Au-delà de sa résistance, le surplus ne sert à rien.',
 

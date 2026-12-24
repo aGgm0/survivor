@@ -7,6 +7,10 @@ export const MAX_SKEWERED = 8;
 /** Marteau sismique : ondes et crevasses au plus en même temps (tableau fixe de l'arme) */
 export const MAX_QUAKES = 12;
 
+/** Fléau : boules au plus (tableau fixe de l'arme), et valeurs par boule (src/weapons/flail.ts) */
+export const MAX_FLAIL_HEADS = 9;
+export const FLAIL_STRIDE = 7;
+
 // Armes (voir CLAUDE.md § 5.4). Data-driven : ajouter une arme = ajouter une entrée ici.
 // Trois comportements (`kind`) : projectile, aura, orbite. Chacun a ses propres réglages.
 
@@ -32,6 +36,8 @@ export interface WeaponLevelBonus {
   readonly jumps?: number;
   /** s de durée en plus (zones au sol) */
   readonly duration?: number;
+  /** Vitesse en plus, en fraction (fléau) */
+  readonly speedPct?: number;
 }
 
 /**
@@ -282,6 +288,29 @@ export interface SuperMutationDef {
     readonly releaseKnockback: number;
   };
   /**
+   * Comète (Boule de démolition) : toutes les `period` s, la 1re boule se détache et tombe en
+   * `fall` s sur une cible à `range` px (élites et boss d'abord), explose sur `radius` px (dégâts ×
+   * `damageMult`, recul × `knockbackMult`), puis revient en `back` s.
+   */
+  readonly comet?: {
+    readonly period: number;
+    readonly range: number;
+    readonly fall: number;
+    readonly back: number;
+    readonly radius: number;
+    readonly damageMult: number;
+    readonly knockbackMult: number;
+  };
+  /**
+   * Hydre (Fléau à trois têtes) : une boule de plus tous les `kills` kills de l'arme, pendant
+   * `duration` s, `maxHeads` boules au plus en tout.
+   */
+  readonly hydra?: {
+    readonly kills: number;
+    readonly duration: number;
+    readonly maxHeads: number;
+  };
+  /**
    * Cataclysme (Séisme) : après le premier cercle, un autre toutes les `gap` s, de rayon
    * × `ringScales`, au même endroit ; ils poussent moins (`knockbackMult`), sinon chacun
    * chasserait la horde devant le suivant.
@@ -447,6 +476,10 @@ export interface MutationDef {
       readonly tick: number;
     };
   };
+  /** Fléau : longueur de chaîne de chaque boule, l'une après l'autre (× celle de l'arme) */
+  readonly chainLengths?: readonly number[];
+  /** Fléau : effet des coups forts */
+  readonly hitFx?: OneShotName;
   /**
    * Onde de choc : un cercle de `radius` px autour du joueur au lieu d'une ligne, ouvert en
    * `travel` s ; il étourdit (ni élites ni boss) `stun.duration` s, une fois par `stun.cooldown` s.
@@ -480,7 +513,7 @@ export interface MutationDef {
 
 /**
  * Familles d'armes (0.5) : Projectiles (Trait, Arc, Hache), Zones (Aura, Chausse-trapes), Mêlée
- * (Épée, Marteau), Orbites (Orbes), Chaînes (Éclair). Un perso a un bonus sur toute une famille plutôt que
+ * (Épée, Marteau), Orbites (Orbes, Fléau), Chaînes (Éclair). Un perso a un bonus sur toute une famille plutôt que
  * sur une arme : avec l'arme de départ au choix, il sert dans plus de parties.
  */
 export type WeaponFamily = 'projectile' | 'zone' | 'melee' | 'orbit' | 'chain';
@@ -667,6 +700,39 @@ export interface ShockwaveWeaponDef extends WeaponDefBase {
   readonly speed: number;
 }
 
+/**
+ * Des boules au bout d'une chaîne suivent le joueur avec du retard : elles traînent derrière lui en
+ * marche, fouettent dans les virages, tournent seules à l'arrêt. Dégâts × vitesse de la boule.
+ */
+export interface FlailWeaponDef extends WeaponDefBase {
+  readonly kind: 'flail';
+  /** Boules au niveau 1 */
+  readonly count: number;
+  /** px : longueur de la chaîne (`orbitDistance` dans les bonus de niveau) */
+  readonly chain: number;
+  /** px : rayon de la boule (`radius` dans les bonus de niveau) */
+  readonly ballRadius: number;
+  /** rad/s : ronde à l'arrêt ; à cette vitesse, un coup vaut ×1 */
+  readonly angularSpeed: number;
+  /** s avant qu'une même boule retouche le même ennemi */
+  readonly rehitCooldown: number;
+  /** Ressort qui ramène la boule à sa place, en marche et à l'arrêt (raideur /s², frottement /s) */
+  readonly drag: { readonly stiffness: number; readonly damping: number };
+  readonly rest: { readonly stiffness: number; readonly damping: number };
+  /** rad entre deux boules qui traînent ; part de raideur perdue d'une boule à la suivante */
+  readonly fan: number;
+  readonly softer: number;
+  /** Part de la chaîne quand la boule traîne sans tourner, et vitesse à laquelle elle se tend (/s) */
+  readonly slack: number;
+  readonly tighten: number;
+  /** px/s au plus (sinon elle sauterait par-dessus les ennemis) */
+  readonly maxSpeed: number;
+  /** Multiplicateur de dégâts selon la vitesse : bornes, et seuil d'un coup fort (effet, son) */
+  readonly minPower: number;
+  readonly maxPower: number;
+  readonly strongPower: number;
+}
+
 export type WeaponDef =
   | ProjectileWeaponDef
   | AuraWeaponDef
@@ -675,7 +741,8 @@ export type WeaponDef =
   | ChainWeaponDef
   | BoomerangWeaponDef
   | ZoneWeaponDef
-  | ShockwaveWeaponDef;
+  | ShockwaveWeaponDef
+  | FlailWeaponDef;
 
 export const WEAPONS = {
   arcaneBolt: {
@@ -1443,6 +1510,87 @@ export const WEAPONS = {
         rangeMult: 1.8,
         speedMult: 1.5,
         crevasse: { duration: 2, slow: 0.4, slowLinger: 0.2, damageRatio: 0.2, tick: 0.5 },
+      },
+    ],
+  },
+  // 0.6 (fiche validée le 2026-12-24) : récompense les virages et les demi-tours.
+  flail: {
+    kind: 'flail',
+    damageType: 'magical',
+    id: 'flail',
+    family: 'orbit',
+    name: 'Fléau',
+    short: 'FL',
+    description: 'Une boule au bout d’une chaîne : tourne et change de sens pour la faire fouetter',
+    scope: 'Orbite · suit tes mouvements',
+    damage: 24,
+    knockback: 200,
+    count: 1,
+    chain: 130,
+    ballRadius: 18,
+    angularSpeed: 3,
+    rehitCooldown: 0.5,
+    drag: { stiffness: 14, damping: 2.4 },
+    rest: { stiffness: 5, damping: 4 },
+    fan: 0.4,
+    softer: 0.15,
+    slack: 0.6,
+    tighten: 7,
+    maxSpeed: 1800,
+    minPower: 0.5,
+    maxPower: 2,
+    strongPower: 1.5,
+    color: '#9a7bff',
+    levels: [
+      { description: '+6 dégâts', damage: 6 },
+      { description: 'Chaîne +25 px', orbitDistance: 25 },
+      { description: 'Boule +5 px · vitesse +15 %', radius: 5, speedPct: 0.15 },
+      { description: '+8 dégâts', damage: 8 },
+    ],
+    mutations: [
+      {
+        id: 'wreckingBall',
+        name: 'Boule de démolition',
+        short: 'Bd',
+        description: 'Boule ×2 · dégâts ×2 · recul ×2 · vitesse ×0,7 · pénétration +20',
+        superMutation: {
+          name: 'Comète',
+          description: 'S’écrase toutes les 4 s · explosion 200 px · dégâts ×5',
+          coded: true,
+          comet: {
+            period: 4,
+            range: 500,
+            fall: 0.36,
+            back: 0.4,
+            radius: 200,
+            damageMult: 5,
+            knockbackMult: 0.5,
+          },
+        },
+        color: '#c77dff',
+        orbRadiusMult: 2,
+        damageMult: 2,
+        knockbackMult: 2,
+        angularSpeedMult: 0.7,
+        penetration: 20,
+        hitFx: 'shockRing',
+      },
+      {
+        id: 'threeHeads',
+        name: 'Fléau à trois têtes',
+        short: 'Tt',
+        description: '3 boules · chaînes ×0,7, ×1 et ×1,3 · dégâts ×0,7',
+        superMutation: {
+          name: 'Hydre',
+          description: '+1 boule tous les 10 kills · pendant 8 s · 9 boules max',
+          coded: true,
+          hydra: { kills: 10, duration: 8, maxHeads: 9 },
+        },
+        color: '#e07bd0',
+        count: 3,
+        damageMult: 0.7,
+        chainLengths: [1, 0.7, 1.3],
+        hitFx: 'shadowClaw',
       },
     ],
   },

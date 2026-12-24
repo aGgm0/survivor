@@ -12,6 +12,7 @@ export const ICON_GROUPS = {
     throwingAxe: 1464, // petite hache (1457 jusqu'au 2026-11-27)
     caltrops: 1016, // pointes qui sortent du sol
     chainLightning: 1025, // éclair (celui de la Hâte jusqu'au 2026-11-23)
+    flail: 1634, // fléau d'acier bleu
     seismicHammer: 1477, // marteau d'acier (l'Impact a le marteau doré)
   },
   Mutations: {
@@ -31,6 +32,8 @@ export const ICON_GROUPS = {
     executionerAxe: 1547, // grosse hache double orange (1539 jusqu'au 2026-11-27)
     thunderstorm: 1031, // nuage d'orage
     unbrokenArc: 1037, // arcs entrelacés
+    wreckingBall: 1710, // boule violette au bout d'un manche
+    threeHeads: 828, // traits violets en éventail
     quake: 988, // ondes qui s'étendent
     rift: 1108, // pierre fendue
   },
@@ -109,6 +112,8 @@ export const ICON_GROUPS = {
     'super-furnace': 990, // Cœur de soleil : soleil
     'super-orbStorm': 1145, // Ceinture runique : galaxie (repeinte en violet)
     'super-whirlwind': 792, // Ouragan d'acier : tornade
+    'super-wreckingBall': 829, // Comète : comète violette
+    'super-threeHeads': 1054, // Hydre : tentacules
     'super-quake': 1000, // Cataclysme : éruption
     'super-rift': 793, // Gouffre : tourbillon gris
     'super-thrust': 731, // Percée céleste : épée de glace qui scintille

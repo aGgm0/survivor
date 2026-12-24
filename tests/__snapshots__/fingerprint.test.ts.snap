@@ -2,65 +2,65 @@
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneBolt imposée, mutation -1, 1 min 1`] = `
 {
-  "activeEnemies": 14,
+  "activeEnemies": 11,
   "enemies": [
     [
       "fast",
-      -1258.637,
-      -143.698,
+      -1731.776,
+      369.137,
       5,
     ],
     [
+      "fast",
+      -1513.229,
+      516.202,
+      5,
+    ],
+    [
+      "crate",
+      -1831.704,
+      620.057,
+      10,
+    ],
+    [
       "basic",
-      -1434.064,
-      -380.938,
+      -1917.728,
+      -511.873,
       23,
     ],
     [
       "basic",
-      -1588.481,
-      -273.578,
+      -898.599,
+      17.299,
       23,
-    ],
-    [
-      "basic",
-      -1090.462,
-      -51.937,
-      1,
-    ],
-    [
-      "basic",
-      -1073.904,
-      -74.336,
-      1,
     ],
   ],
   "gold": 0,
   "hp": 100,
-  "level": 4,
+  "level": 3,
   "player": [
-    -1098.059,
-    276.499,
+    -1178.926,
+    -205.788,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       5,
-      636,
-      53,
+      608,
+      50,
     ],
     [
       "sword",
       1,
-      5,
-      1,
+      11,
+      3,
     ],
     [
-      "runicOrbs",
+      "seismicHammer",
       1,
-      25,
-      2,
+      23,
+      7,
     ],
   ],
 }
@@ -134,59 +134,59 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneB
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneBolt imposée, mutation 1, 1 min 1`] = `
 {
-  "activeEnemies": 10,
+  "activeEnemies": 9,
   "enemies": [
     [
-      "fast",
-      -1790.18,
-      -143.485,
-      5,
+      "basic",
+      -698.518,
+      66.521,
+      23,
     ],
     [
       "fast",
-      -1745.823,
-      -100.892,
-      5,
-    ],
-    [
-      "fast",
-      -987.559,
-      -922.489,
-      5,
-    ],
-    [
-      "fast",
-      -1398.169,
-      -203.697,
+      -1437.738,
+      -279.287,
       5,
     ],
     [
       "basic",
-      -1987.192,
-      -954.742,
+      -1765.023,
+      -348.58,
       23,
+    ],
+    [
+      "fast",
+      -1641.231,
+      -1273.305,
+      5,
+    ],
+    [
+      "fast",
+      -1243.842,
+      -185.318,
+      5,
     ],
   ],
   "gold": 0,
   "hp": 100,
   "level": 4,
   "player": [
-    -1460.902,
-    -873.312,
+    -1103.085,
+    -617.054,
   ],
   "time": 60.017,
   "weapons": [
     [
       "burstBolt",
       6,
-      719,
-      61,
+      718,
+      56,
     ],
     [
-      "burningAura",
+      "seismicHammer",
       1,
-      0,
-      0,
+      59,
+      5,
     ],
   ],
 }
@@ -540,67 +540,67 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > burning
   "enemies": [
     [
       "fast",
-      -2019.055,
-      -116.438,
-      5,
-    ],
-    [
-      "basic",
-      -2566.698,
-      -230.677,
-      23,
-    ],
-    [
-      "fast",
-      -2249.079,
-      278.432,
+      -1399.027,
+      -113.759,
       5,
     ],
     [
       "crate",
-      -2508.115,
-      -481.206,
+      -1127.161,
+      -1046.09,
       10,
     ],
     [
+      "basic",
+      -1223.236,
+      252.214,
+      23,
+    ],
+    [
       "fast",
-      -2046.169,
-      -854.78,
+      -2195.583,
+      228.402,
+      5,
+    ],
+    [
+      "fast",
+      -2016.901,
+      -821.328,
       5,
     ],
   ],
-  "gold": 1,
+  "gold": 0,
   "hp": 100,
   "level": 4,
   "player": [
-    -2022.773,
-    -302.323,
+    -1473.795,
+    -330.469,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
-      2,
-      366,
-      30,
+      1,
+      307,
+      29,
     ],
     [
       "furnace",
       6,
-      191,
-      16,
-    ],
-    [
-      "throwingAxe",
-      1,
-      165,
+      110,
       12,
     ],
     [
-      "seismicHammer",
+      "chainLightning",
       1,
-      28,
-      2,
+      346,
+      18,
+    ],
+    [
+      "sword",
+      1,
+      0,
+      0,
     ],
   ],
 }
@@ -686,36 +686,36 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > caltrops imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 9,
+  "activeEnemies": 7,
   "enemies": [
     [
       "fast",
-      -1318.958,
-      -346.658,
+      -524.969,
+      283.375,
+      5,
+    ],
+    [
+      "basic",
+      12.187,
+      -27.173,
+      23,
+    ],
+    [
+      "crate",
+      365.525,
+      -590.473,
+      10,
+    ],
+    [
+      "fast",
+      -762.353,
+      208.938,
       5,
     ],
     [
       "fast",
-      -918.713,
-      -1111.307,
-      5,
-    ],
-    [
-      "fast",
-      -538.929,
-      -449.599,
-      5,
-    ],
-    [
-      "fast",
-      -1108.212,
-      -426.638,
-      5,
-    ],
-    [
-      "fast",
-      -1092.505,
-      60.377,
+      -978.395,
+      105.462,
       5,
     ],
   ],
@@ -723,28 +723,34 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
   "hp": 100,
   "level": 3,
   "player": [
-    -1119.902,
-    -736.812,
+    -425.545,
+    -469.464,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
-      2,
-      361,
+      1,
+      341,
       31,
     ],
     [
       "mines",
       6,
-      227,
-      18,
+      255,
+      24,
     ],
     [
-      "chainLightning",
+      "burningAura",
       1,
-      167,
       12,
+      2,
+    ],
+    [
+      "bow",
+      1,
+      67,
+      6,
     ],
   ],
 }
@@ -755,33 +761,33 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
   "activeEnemies": 8,
   "enemies": [
     [
-      "basic",
-      -1496.548,
-      -644.125,
-      23,
-    ],
-    [
-      "crate",
-      20.432,
-      -258.478,
-      10,
-    ],
-    [
       "fast",
-      -1438.705,
-      70.438,
+      -2117.706,
+      -730.202,
       5,
     ],
     [
       "basic",
-      -1637.955,
-      -55.628,
+      -2579.989,
+      -643.8,
       23,
     ],
     [
       "fast",
-      -1533.327,
-      -345.08,
+      -2065.69,
+      286.898,
+      5,
+    ],
+    [
+      "fast",
+      -2115.794,
+      534.921,
+      5,
+    ],
+    [
+      "fast",
+      -1585.683,
+      -108.865,
       5,
     ],
   ],
@@ -789,34 +795,28 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
   "hp": 100,
   "level": 4,
   "player": [
-    -775.389,
-    -274.905,
+    -1788.873,
+    -189.215,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      350,
-      28,
+      413,
+      30,
     ],
     [
       "brambles",
       6,
-      168,
-      19,
+      260,
+      27,
     ],
     [
-      "chainLightning",
+      "burningAura",
       1,
-      224,
-      15,
-    ],
-    [
-      "throwingAxe",
-      1,
-      0,
-      0,
+      33,
+      5,
     ],
   ],
 }
@@ -824,65 +824,65 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > chainLightning imposée, mutation -1, 1 min 1`] = `
 {
-  "activeEnemies": 14,
+  "activeEnemies": 8,
   "enemies": [
     [
-      "basic",
-      -1213.869,
-      -241.419,
-      23,
-    ],
-    [
-      "basic",
-      108.481,
-      -810.583,
-      23,
-    ],
-    [
       "fast",
-      -1095.648,
-      -603.343,
+      -1834.088,
+      -272.955,
       5,
     ],
     [
       "fast",
-      -1195.123,
-      -537.417,
+      -983.874,
+      -546.069,
       5,
     ],
     [
       "basic",
-      -1232.622,
-      -818.88,
+      -791.467,
+      -557.82,
       23,
+    ],
+    [
+      "fast",
+      -760.145,
+      -555.232,
+      5,
+    ],
+    [
+      "fast",
+      -1616.679,
+      -355.601,
+      5,
     ],
   ],
   "gold": 0,
-  "hp": 100,
-  "level": 3,
+  "hp": 115,
+  "level": 4,
   "player": [
-    -752.651,
-    -679.064,
+    -1560.907,
+    -569.289,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      302,
-      26,
+      279,
+      30,
     ],
     [
       "chainLightning",
       5,
-      351,
-      29,
+      423,
+      28,
     ],
     [
-      "sword",
+      "seismicHammer",
       1,
-      5,
-      1,
+      58,
+      4,
     ],
     [
       "burningAura",
@@ -896,36 +896,36 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > chainLi
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > chainLightning imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 6,
+  "activeEnemies": 10,
   "enemies": [
     [
       "fast",
-      -1239.757,
-      -960.239,
+      164.208,
+      579.69,
+      5,
+    ],
+    [
+      "fast",
+      184.436,
+      761.713,
       5,
     ],
     [
       "basic",
-      -199.896,
-      -647.931,
+      294.453,
+      867.211,
+      6,
+    ],
+    [
+      "basic",
+      -938.815,
+      -224.727,
       23,
     ],
     [
       "basic",
-      -1850.992,
-      -174.004,
-      23,
-    ],
-    [
-      "basic",
-      -1707.895,
-      -826.518,
-      23,
-    ],
-    [
-      "basic",
-      -1776.32,
-      -654.121,
+      -1186.502,
+      760.529,
       23,
     ],
   ],
@@ -933,25 +933,31 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > chainLi
   "hp": 100,
   "level": 3,
   "player": [
-    -985.511,
-    -527.037,
+    -620.907,
+    505.269,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
-      2,
-      189,
-      12,
+      1,
+      194,
+      11,
     ],
     [
       "thunderstorm",
       6,
-      491,
-      52,
+      431,
+      39,
     ],
     [
-      "burningAura",
+      "bow",
+      1,
+      142,
+      10,
+    ],
+    [
+      "seismicHammer",
       1,
       0,
       0,
@@ -1026,704 +1032,116 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > chainLi
 }
 `;
 
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso arcanist, 3 min 1`] = `
+exports[`empreinte des parties (refactors sans changement de gameplay) > flail imposée, mutation -1, 1 min 1`] = `
 {
-  "activeEnemies": 19,
+  "activeEnemies": 12,
   "enemies": [
     [
-      "basic",
-      28.406,
-      -1397.058,
-      27.6,
-    ],
-    [
-      "crate",
-      -1097.116,
-      -448.377,
-      10,
-    ],
-    [
       "fast",
-      -434.35,
-      -1179.118,
-      6,
-    ],
-    [
-      "crate",
-      -358.835,
-      -1398.817,
-      10,
-    ],
-    [
-      "basic",
-      -132.637,
-      -800.348,
-      27.6,
-    ],
-  ],
-  "gold": 10,
-  "hp": 130,
-  "level": 11,
-  "player": [
-    -560.497,
-    -858.215,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "arcaneBolt",
-      1,
-      1677.4,
-      113,
-    ],
-    [
-      "seismicHammer",
-      1,
-      1419.6,
-      136,
-    ],
-    [
-      "caltrops",
-      1,
-      582.8,
-      61,
-    ],
-    [
-      "burningAura",
-      1,
-      306,
-      35,
-    ],
-    [
-      "throwingAxe",
-      1,
-      77.8,
+      -1732.183,
+      -996.833,
       5,
     ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso archer, 3 min 1`] = `
-{
-  "activeEnemies": 25,
-  "enemies": [
     [
       "fast",
-      -2927.549,
-      397.613,
-      6,
-    ],
-    [
-      "basic",
-      -1953.231,
-      161.462,
-      27.6,
-    ],
-    [
-      "basic",
-      -2501.853,
-      157.54,
-      27.6,
-    ],
-    [
-      "fast",
-      -2514.614,
-      -442.618,
-      6,
-    ],
-    [
-      "fast",
-      -2028.544,
-      -233.78,
-      6,
-    ],
-  ],
-  "gold": 12,
-  "hp": 85,
-  "level": 10,
-  "player": [
-    -2486.379,
-    210.887,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "bow",
-      2,
-      1415.8,
-      129,
-    ],
-    [
-      "runicOrbs",
-      1,
-      717.6,
-      70,
-    ],
-    [
-      "chainLightning",
-      1,
-      1840.4,
-      156,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso berserker, 3 min 1`] = `
-{
-  "activeEnemies": 22,
-  "enemies": [
-    [
-      "basic",
-      -947.333,
-      282.185,
-      27.6,
-    ],
-    [
-      "crate",
-      -738.18,
-      246.987,
-      10,
-    ],
-    [
-      "fast",
-      -1572.887,
-      -142.583,
-      6,
-    ],
-    [
-      "basic",
-      -871.163,
-      296.399,
-      27.6,
-    ],
-    [
-      "basic",
-      -2085.789,
-      169.92,
-      27.6,
-    ],
-  ],
-  "gold": 14,
-  "hp": 140,
-  "level": 11,
-  "player": [
-    -1387.802,
-    -216.993,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "throwingAxe",
-      2,
-      1553.8,
-      124,
-    ],
-    [
-      "burningAura",
-      1,
-      820.6,
-      102,
-    ],
-    [
-      "bow",
-      2,
-      1241.2,
-      80,
-    ],
-    [
-      "seismicHammer",
-      3,
-      1175.4,
-      84,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso bladeMage, 3 min 1`] = `
-{
-  "activeEnemies": 19,
-  "enemies": [
-    [
-      "basic",
-      -768.366,
-      -282.774,
-      27.6,
-    ],
-    [
-      "fast",
-      -323.175,
-      -246.927,
-      6,
-    ],
-    [
-      "basic",
-      -997.161,
-      -1157.195,
-      27.6,
-    ],
-    [
-      "fastElite",
-      -650.21,
-      -1759.258,
-      360,
-    ],
-    [
-      "basic",
-      -1229.869,
-      -1450.595,
-      27.6,
-    ],
-  ],
-  "gold": 14,
-  "hp": 126.702,
-  "level": 10,
-  "player": [
-    -598.168,
-    -962.904,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "sword",
-      3,
-      1153.2,
-      72,
-    ],
-    [
-      "burningAura",
-      2,
-      461.2,
-      56,
-    ],
-    [
-      "chainLightning",
-      1,
-      2370.2,
-      198,
-    ],
-    [
-      "seismicHammer",
-      1,
-      75.2,
-      10,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso pyromancer, 3 min 1`] = `
-{
-  "activeEnemies": 26,
-  "enemies": [
-    [
-      "basic",
-      -1266.407,
-      -190.31,
-      27.6,
-    ],
-    [
-      "basic",
-      -1001.388,
-      -741.123,
-      27.6,
-    ],
-    [
-      "crate",
-      -965.751,
-      -894.243,
-      10,
-    ],
-    [
-      "basic",
-      -1660.62,
-      -1190.965,
-      27.6,
-    ],
-    [
-      "swarm",
-      -1502.891,
-      -609.865,
-      3.6,
-    ],
-  ],
-  "gold": 10,
-  "hp": 112.362,
-  "level": 11,
-  "player": [
-    -1745.321,
-    -722.323,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "burningAura",
-      1,
-      760.6,
-      89,
-    ],
-    [
-      "sword",
-      1,
-      461.6,
-      32,
-    ],
-    [
-      "runicOrbs",
-      1,
-      512.6,
-      36,
-    ],
-    [
-      "bow",
-      1,
-      805.6,
-      71,
-    ],
-    [
-      "chainLightning",
-      1,
-      1645.4,
-      142,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso runist, 3 min 1`] = `
-{
-  "activeEnemies": 26,
-  "enemies": [
-    [
-      "basic",
-      -1230.288,
-      1439.967,
-      27.6,
-    ],
-    [
-      "fast",
-      -1290.71,
-      738.736,
-      6,
-    ],
-    [
-      "basic",
-      -1888.335,
-      494.497,
-      27.6,
-    ],
-    [
-      "basic",
-      -760.574,
-      695.662,
-      27.6,
-    ],
-    [
-      "basic",
-      -968.093,
-      812.727,
-      27.6,
-    ],
-  ],
-  "gold": 11,
-  "hp": 105,
-  "level": 11,
-  "player": [
-    -1153.252,
-    761.458,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "runicOrbs",
-      2,
-      1343.8,
-      119,
-    ],
-    [
-      "burningAura",
-      2,
-      600.2,
-      65,
-    ],
-    [
-      "chainLightning",
-      1,
-      2029.6,
-      150,
-    ],
-    [
-      "bow",
-      1,
-      223.6,
-      12,
-    ],
-    [
-      "arcaneBolt",
-      1,
-      96,
-      6,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso stormcaller, 3 min 1`] = `
-{
-  "activeEnemies": 20,
-  "enemies": [
-    [
-      "basic",
-      -1538.324,
-      -128.925,
-      27.6,
-    ],
-    [
-      "basic",
-      -983.386,
-      -109.404,
-      27.6,
-    ],
-    [
-      "basic",
-      -576.401,
-      -753.506,
-      27.6,
-    ],
-    [
-      "crate",
-      -588.882,
-      -827.744,
-      10,
-    ],
-    [
-      "basic",
-      -1352.99,
-      -521.319,
-      18.6,
-    ],
-  ],
-  "gold": 11,
-  "hp": 105,
-  "level": 10,
-  "player": [
-    -1368.453,
-    -655.823,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "chainLightning",
-      1,
-      2146.8,
-      175,
-    ],
-    [
-      "caltrops",
-      1,
-      654.6,
-      62,
-    ],
-    [
-      "burningAura",
-      1,
-      403.4,
-      50,
-    ],
-    [
-      "bow",
-      1,
-      758.2,
-      63,
-    ],
-    [
-      "seismicHammer",
-      1,
-      260.2,
-      29,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > perso trapper, 3 min 1`] = `
-{
-  "activeEnemies": 39,
-  "enemies": [
-    [
-      "fast",
-      -327.669,
-      553.378,
-      6,
-    ],
-    [
-      "swarm",
-      -732.817,
-      -407.34,
-      3.6,
-    ],
-    [
-      "swarm",
-      -744.649,
-      -354.319,
-      3.6,
-    ],
-    [
-      "fast",
-      -1235.776,
-      32.096,
-      6,
-    ],
-    [
-      "swarm",
-      -746.41,
-      -380.749,
-      3.6,
-    ],
-  ],
-  "gold": 11,
-  "hp": 87.282,
-  "level": 11,
-  "player": [
-    -707.633,
-    -148.416,
-  ],
-  "time": 180,
-  "weapons": [
-    [
-      "caltrops",
-      3,
-      3090.6,
-      252,
-    ],
-    [
-      "burningAura",
-      1,
-      722,
-      74,
-    ],
-    [
-      "sword",
-      1,
-      340,
-      15,
-    ],
-    [
-      "runicOrbs",
-      1,
-      20.6,
-      1,
-    ],
-  ],
-}
-`;
-
-exports[`empreinte des parties (refactors sans changement de gameplay) > runicOrbs imposée, mutation -1, 1 min 1`] = `
-{
-  "activeEnemies": 10,
-  "enemies": [
-    [
-      "basic",
-      -1016.364,
-      -197.96,
-      23,
-    ],
-    [
-      "fast",
-      -1310.618,
-      868.672,
+      -1268.925,
+      -646.582,
       5,
     ],
     [
       "basic",
-      -390.764,
-      244.399,
+      -2276.772,
+      -805.244,
       23,
     ],
     [
-      "basic",
-      -1599.796,
-      -339.424,
-      23,
+      "fast",
+      -1485.396,
+      443.22,
+      5,
     ],
     [
-      "crate",
-      -1831.244,
-      373.148,
-      10,
+      "fast",
+      -1296.405,
+      -404.641,
+      5,
     ],
   ],
   "gold": 0,
-  "hp": 98.273,
+  "hp": 100,
   "level": 4,
   "player": [
-    -1079.167,
-    108.775,
+    -1507.105,
+    -356.327,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      413,
+      406,
       38,
     ],
     [
-      "giantOrbs",
-      6,
-      221,
-      17,
+      "flail",
+      5,
+      79,
+      5,
     ],
     [
       "caltrops",
       1,
-      15,
-      3,
+      30,
+      6,
     ],
     [
-      "seismicHammer",
+      "bow",
       1,
-      11,
-      2,
+      194,
+      10,
+    ],
+    [
+      "sword",
+      1,
+      0,
+      0,
     ],
   ],
 }
 `;
 
-exports[`empreinte des parties (refactors sans changement de gameplay) > runicOrbs imposée, mutation 0, 1 min 1`] = `
+exports[`empreinte des parties (refactors sans changement de gameplay) > flail imposée, mutation 0, 1 min 1`] = `
 {
   "activeEnemies": 10,
   "enemies": [
     [
-      "crate",
-      -1739.233,
-      -152.77,
+      "fast",
+      -756.097,
+      -108.594,
+      5,
+    ],
+    [
+      "basic",
+      -1144.784,
+      -389.557,
+      23,
+    ],
+    [
+      "basic",
+      -718.836,
+      -361.679,
       10,
     ],
     [
       "basic",
-      -801.245,
-      533.375,
+      -787.457,
+      -1050.28,
       23,
     ],
     [
-      "fast",
-      -1334.015,
-      -305.738,
-      5,
-    ],
-    [
-      "fast",
-      -1328.515,
-      879.947,
-      5,
-    ],
-    [
       "basic",
-      -1498.973,
-      45.458,
+      -1269.423,
+      -764.787,
       23,
     ],
   ],
@@ -1731,37 +1149,781 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > runicOr
   "hp": 100,
   "level": 4,
   "player": [
-    -999.237,
-    154.834,
+    -534.834,
+    -457.471,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      403,
-      37,
+      361,
+      31,
     ],
     [
-      "giantOrbs",
+      "wreckingBall",
       6,
-      109,
-      11,
+      49,
+      5,
     ],
     [
-      "throwingAxe",
+      "chainLightning",
       1,
-      181,
-      8,
+      317,
+      24,
+    ],
+    [
+      "sword",
+      1,
+      0,
+      0,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > flail imposée, mutation 1, 1 min 1`] = `
+{
+  "activeEnemies": 15,
+  "enemies": [
+    [
+      "basic",
+      -182.323,
+      -319.707,
+      23,
+    ],
+    [
+      "basic",
+      -325.259,
+      -288.816,
+      23,
+    ],
+    [
+      "fast",
+      -114.405,
+      342.026,
+      5,
+    ],
+    [
+      "basic",
+      324.179,
+      69.772,
+      23,
+    ],
+    [
+      "basic",
+      -516.112,
+      -723.82,
+      23,
+    ],
+  ],
+  "gold": 0,
+  "hp": 100,
+  "level": 3,
+  "player": [
+    163.017,
+    -304.195,
+  ],
+  "time": 60.017,
+  "weapons": [
+    [
+      "arcaneBolt",
+      1,
+      347,
+      34,
+    ],
+    [
+      "threeHeads",
+      6,
+      23,
+      4,
+    ],
+    [
+      "chainLightning",
+      1,
+      229,
+      17,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso arcanist, 3 min 1`] = `
+{
+  "activeEnemies": 21,
+  "enemies": [
+    [
+      "fast",
+      -1840.151,
+      1004.058,
+      6,
+    ],
+    [
+      "crate",
+      -2057.446,
+      3.858,
+      10,
+    ],
+    [
+      "basic",
+      -2228.735,
+      29.532,
+      27.6,
+    ],
+    [
+      "fast",
+      -1233.851,
+      373.916,
+      6,
+    ],
+    [
+      "fast",
+      -1834.374,
+      -204.732,
+      6,
+    ],
+  ],
+  "gold": 15,
+  "hp": 100,
+  "level": 10,
+  "player": [
+    -1775.492,
+    208.629,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "arcaneBolt",
+      2,
+      1730.8,
+      141,
+    ],
+    [
+      "caltrops",
+      2,
+      619.8,
+      66,
     ],
     [
       "seismicHammer",
       1,
-      39,
+      867.8,
+      84,
+    ],
+    [
+      "flail",
+      3,
+      419.4,
+      41,
+    ],
+    [
+      "chainLightning",
+      1,
+      720.4,
+      53,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso archer, 3 min 1`] = `
+{
+  "activeEnemies": 22,
+  "enemies": [
+    [
+      "fast",
+      -2310.337,
+      -2273.444,
+      6,
+    ],
+    [
+      "basic",
+      -2068.82,
+      -2336.884,
+      27.6,
+    ],
+    [
+      "fast",
+      -2036.113,
+      -1944.583,
+      6,
+    ],
+    [
+      "fast",
+      -2555.071,
+      -1749.968,
+      6,
+    ],
+    [
+      "fast",
+      -2530.485,
+      -1266.698,
+      6,
+    ],
+  ],
+  "gold": 11,
+  "hp": 100,
+  "level": 10,
+  "player": [
+    -2166.408,
+    -1713.03,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "bow",
+      2,
+      1298.2,
+      121,
+    ],
+    [
+      "arcaneBolt",
+      1,
+      1052.2,
+      83,
+    ],
+    [
+      "sword",
+      2,
+      756.6,
+      51,
+    ],
+    [
+      "throwingAxe",
+      1,
+      714.2,
+      59,
+    ],
+    [
+      "runicOrbs",
+      1,
+      390,
+      33,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso berserker, 3 min 1`] = `
+{
+  "activeEnemies": 21,
+  "enemies": [
+    [
+      "basic",
+      -1383.173,
+      -526.023,
+      27.6,
+    ],
+    [
+      "fast",
+      -2210.705,
+      -711.426,
+      6,
+    ],
+    [
+      "fast",
+      -1619.335,
+      -1002.169,
+      6,
+    ],
+    [
+      "fastElite",
+      -1842.674,
+      227.622,
+      360,
+    ],
+    [
+      "fast",
+      -2180.608,
+      -294.654,
+      6,
+    ],
+  ],
+  "gold": 13,
+  "hp": 140,
+  "level": 11,
+  "player": [
+    -1490.099,
+    -488.324,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "throwingAxe",
+      3,
+      2059.4,
+      181,
+    ],
+    [
+      "flail",
+      2,
+      1143.4,
+      97,
+    ],
+    [
+      "caltrops",
+      1,
+      878.2,
+      87,
+    ],
+    [
+      "runicOrbs",
+      1,
+      398.4,
+      28,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso bladeMage, 3 min 1`] = `
+{
+  "activeEnemies": 20,
+  "enemies": [
+    [
+      "fast",
+      -967.691,
+      -1240.599,
+      6,
+    ],
+    [
+      "fast",
+      -815.203,
+      -973.89,
+      6,
+    ],
+    [
+      "basic",
+      -1286.265,
+      -1428.963,
+      27.6,
+    ],
+    [
+      "basic",
+      -1241.829,
+      -1254.83,
+      27.6,
+    ],
+    [
+      "basic",
+      -835.216,
+      -964.491,
+      27.6,
+    ],
+  ],
+  "gold": 12,
+  "hp": 127.403,
+  "level": 11,
+  "player": [
+    -1162.327,
+    -764.064,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "sword",
+      1,
+      1089.4,
+      66,
+    ],
+    [
+      "seismicHammer",
       4,
+      2021.2,
+      187,
+    ],
+    [
+      "flail",
+      1,
+      743.2,
+      61,
+    ],
+    [
+      "caltrops",
+      2,
+      361,
+      37,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso pyromancer, 3 min 1`] = `
+{
+  "activeEnemies": 19,
+  "enemies": [
+    [
+      "fast",
+      -1352.356,
+      244.924,
+      6,
+    ],
+    [
+      "basic",
+      -803.053,
+      828.179,
+      27.6,
+    ],
+    [
+      "crate",
+      -1840.706,
+      471.36,
+      10,
+    ],
+    [
+      "basic",
+      -1769.174,
+      -46.724,
+      27.6,
+    ],
+    [
+      "fast",
+      -512.187,
+      12.391,
+      6,
+    ],
+  ],
+  "gold": 8,
+  "hp": 115,
+  "level": 10,
+  "player": [
+    -1142.5,
+    84.326,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "burningAura",
+      1,
+      925.8,
+      101,
+    ],
+    [
+      "seismicHammer",
+      1,
+      1021.6,
+      82,
+    ],
+    [
+      "throwingAxe",
+      1,
+      782.8,
+      52,
+    ],
+    [
+      "bow",
+      1,
+      679.4,
+      56,
+    ],
+    [
+      "caltrops",
+      2,
+      437.2,
+      47,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso runist, 3 min 1`] = `
+{
+  "activeEnemies": 15,
+  "enemies": [
+    [
+      "basic",
+      -574.867,
+      193.081,
+      27.6,
+    ],
+    [
+      "fast",
+      232.492,
+      335.839,
+      6,
+    ],
+    [
+      "basic",
+      -143.832,
+      -210.711,
+      27.6,
+    ],
+    [
+      "fast",
+      -715.391,
+      758.592,
+      6,
+    ],
+    [
+      "fast",
+      -91.635,
+      470.599,
+      6,
+    ],
+  ],
+  "gold": 10,
+  "hp": 90,
+  "level": 11,
+  "player": [
+    -409.149,
+    21.637,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "runicOrbs",
+      2,
+      1427.6,
+      106,
     ],
     [
       "burningAura",
+      1,
+      523.2,
+      69,
+    ],
+    [
+      "caltrops",
+      2,
+      841.8,
+      77,
+    ],
+    [
+      "seismicHammer",
+      1,
+      1021,
+      87,
+    ],
+    [
+      "bow",
+      1,
+      453.8,
+      33,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso stormcaller, 3 min 1`] = `
+{
+  "activeEnemies": 25,
+  "enemies": [
+    [
+      "fast",
+      -782.766,
+      -225.581,
+      6,
+    ],
+    [
+      "basic",
+      -625.664,
+      -350.264,
+      27.6,
+    ],
+    [
+      "fast",
+      -828.063,
+      -430.599,
+      6,
+    ],
+    [
+      "basic",
+      -1048.293,
+      -610.757,
+      9.6,
+    ],
+    [
+      "basic",
+      -995.968,
+      -148.521,
+      27.6,
+    ],
+  ],
+  "gold": 9,
+  "hp": 89.713,
+  "level": 10,
+  "player": [
+    -936.922,
+    -532.646,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "chainLightning",
+      1,
+      2435.2,
+      175,
+    ],
+    [
+      "caltrops",
+      1,
+      423.4,
+      50,
+    ],
+    [
+      "burningAura",
+      1,
+      363.4,
+      42,
+    ],
+    [
+      "bow",
+      1,
+      723.6,
+      58,
+    ],
+    [
+      "throwingAxe",
+      1,
+      256.2,
+      17,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > perso trapper, 3 min 1`] = `
+{
+  "activeEnemies": 34,
+  "enemies": [
+    [
+      "basic",
+      -1456.381,
+      -1870.273,
+      27.6,
+    ],
+    [
+      "swarm",
+      -155.273,
+      -1081.179,
+      3.6,
+    ],
+    [
+      "basic",
+      -510.742,
+      -1416.837,
+      5.6,
+    ],
+    [
+      "basic",
+      -740.171,
+      -1111.398,
+      27.6,
+    ],
+    [
+      "basic",
+      -586.066,
+      -1465.963,
+      1.6,
+    ],
+  ],
+  "gold": 10,
+  "hp": 100,
+  "level": 11,
+  "player": [
+    -760.619,
+    -1420.419,
+  ],
+  "time": 180,
+  "weapons": [
+    [
+      "caltrops",
+      2,
+      2268.2,
+      179,
+    ],
+    [
+      "burningAura",
+      2,
+      671.2,
+      75,
+    ],
+    [
+      "flail",
+      1,
+      762.2,
+      69,
+    ],
+    [
+      "chainLightning",
+      1,
+      709.6,
+      39,
+    ],
+    [
+      "runicOrbs",
+      1,
+      0,
+      0,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > runicOrbs imposée, mutation -1, 1 min 1`] = `
+{
+  "activeEnemies": 9,
+  "enemies": [
+    [
+      "basic",
+      -931.801,
+      -244.426,
+      23,
+    ],
+    [
+      "basic",
+      -375.266,
+      225.8,
+      23,
+    ],
+    [
+      "fast",
+      -547.064,
+      595.765,
+      5,
+    ],
+    [
+      "fast",
+      11.654,
+      258.333,
+      5,
+    ],
+    [
+      "fast",
+      -873.92,
+      829.07,
+      5,
+    ],
+  ],
+  "gold": 0,
+  "hp": 98.273,
+  "level": 4,
+  "player": [
+    -501.247,
+    117.227,
+  ],
+  "time": 60.017,
+  "weapons": [
+    [
+      "arcaneBolt",
+      1,
+      394,
+      41,
+    ],
+    [
+      "giantOrbs",
+      6,
+      238,
+      17,
+    ],
+    [
+      "caltrops",
+      1,
+      10,
+      2,
+    ],
+    [
+      "flail",
       1,
       5,
       1,
@@ -1770,73 +1932,151 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > runicOr
 }
 `;
 
-exports[`empreinte des parties (refactors sans changement de gameplay) > runicOrbs imposée, mutation 1, 1 min 1`] = `
+exports[`empreinte des parties (refactors sans changement de gameplay) > runicOrbs imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 10,
+  "activeEnemies": 9,
   "enemies": [
     [
       "basic",
-      -2280.076,
-      515.457,
+      -1367.828,
+      -657.51,
+      23,
+    ],
+    [
+      "crate",
+      -1126.093,
+      -978.69,
+      10,
+    ],
+    [
+      "basic",
+      -1240.227,
+      -167.563,
       23,
     ],
     [
       "basic",
-      -2194.554,
-      610.878,
+      -152.786,
+      -427.127,
       23,
     ],
     [
-      "fast",
-      -1967.288,
-      327.081,
-      5,
-    ],
-    [
-      "crate",
-      -1448.865,
-      -354.91,
-      10,
-    ],
-    [
-      "fast",
-      -2100.491,
-      662.43,
-      5,
+      "basic",
+      -325.898,
+      -297.987,
+      8,
     ],
   ],
   "gold": 0,
-  "hp": 115,
+  "hp": 100,
   "level": 4,
   "player": [
-    -1448.942,
-    272.824,
+    -630.883,
+    -355.882,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      319,
-      32,
+      352,
+      30,
+    ],
+    [
+      "giantOrbs",
+      6,
+      102,
+      10,
+    ],
+    [
+      "chainLightning",
+      1,
+      280,
+      21,
+    ],
+    [
+      "sword",
+      1,
+      0,
+      0,
+    ],
+  ],
+}
+`;
+
+exports[`empreinte des parties (refactors sans changement de gameplay) > runicOrbs imposée, mutation 1, 1 min 1`] = `
+{
+  "activeEnemies": 9,
+  "enemies": [
+    [
+      "basic",
+      -1434.352,
+      -742.306,
+      23,
+    ],
+    [
+      "fast",
+      -1334.751,
+      -1032.734,
+      5,
+    ],
+    [
+      "basic",
+      83.772,
+      -981.684,
+      23,
+    ],
+    [
+      "crate",
+      -670.227,
+      -171.178,
+      10,
+    ],
+    [
+      "fast",
+      -1019.604,
+      -281.211,
+      5,
+    ],
+  ],
+  "gold": 2,
+  "hp": 100,
+  "level": 4,
+  "player": [
+    -691.958,
+    -971.474,
+  ],
+  "time": 60.017,
+  "weapons": [
+    [
+      "arcaneBolt",
+      1,
+      314,
+      27,
     ],
     [
       "orbStorm",
       6,
-      169,
-      19,
+      30,
+      4,
     ],
     [
-      "throwingAxe",
+      "chainLightning",
       1,
-      164,
-      4,
+      247,
+      26,
     ],
     [
       "seismicHammer",
       1,
-      49,
-      6,
+      56,
+      4,
+    ],
+    [
+      "flail",
+      1,
+      0,
+      0,
     ],
   ],
 }
@@ -1848,32 +2088,32 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
   "enemies": [
     [
       "basic",
-      -1556.64,
-      -363.256,
+      -1575.969,
+      -355.531,
       23,
     ],
     [
       "fast",
-      -699.253,
-      -212.246,
+      -702.577,
+      -211.89,
       5,
     ],
     [
       "basic",
-      -1164.859,
-      -1040.407,
+      -1166.924,
+      -1036.572,
       23,
     ],
     [
       "basic",
-      -1145.153,
-      -755.475,
-      23,
+      -1146.615,
+      -753.855,
+      8,
     ],
     [
       "crate",
-      -781.182,
-      167.228,
+      -800.511,
+      174.954,
       10,
     ],
   ],
@@ -1881,8 +2121,8 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
   "hp": 100,
   "level": 4,
   "player": [
-    -808.602,
-    -630.711,
+    -828.199,
+    -622.985,
   ],
   "time": 60.017,
   "weapons": [
@@ -1907,7 +2147,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
     [
       "chainLightning",
       1,
-      137,
+      152,
       12,
     ],
   ],
@@ -1916,71 +2156,71 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > seismicHammer imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 10,
+  "activeEnemies": 9,
   "enemies": [
     [
-      "fast",
-      -1030.665,
-      617.362,
-      5,
-    ],
-    [
-      "fast",
-      -1335.714,
-      89.39,
-      5,
+      "crate",
+      -2281.484,
+      -1123.543,
+      10,
     ],
     [
       "basic",
-      -647.823,
-      27.749,
+      -953.37,
+      -299.601,
+      23,
+    ],
+    [
+      "basic",
+      -1955.925,
+      -1173.189,
       23,
     ],
     [
       "crate",
-      -1376.273,
-      -910.51,
+      -1328.287,
+      -1216.77,
       10,
     ],
     [
-      "fast",
-      -1318.328,
-      431.246,
-      5,
+      "basic",
+      -2171.788,
+      -293.075,
+      23,
     ],
   ],
-  "gold": 0,
+  "gold": 1,
   "hp": 100,
   "level": 4,
   "player": [
-    -1052.374,
-    -182.185,
+    -1789.608,
+    -497.401,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      358,
-      34,
+      271,
+      30,
     ],
     [
       "quake",
       6,
-      160,
-      15,
+      103,
+      12,
+    ],
+    [
+      "chainLightning",
+      2,
+      314,
+      20,
     ],
     [
       "throwingAxe",
       1,
-      176,
-      10,
-    ],
-    [
-      "runicOrbs",
-      2,
-      2,
-      1,
+      0,
+      0,
     ],
   ],
 }
@@ -1988,62 +2228,62 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > seismicHammer imposée, mutation 1, 1 min 1`] = `
 {
-  "activeEnemies": 8,
+  "activeEnemies": 14,
   "enemies": [
     [
+      "crate",
+      -2416.384,
+      65.083,
+      10,
+    ],
+    [
       "basic",
-      -1199.98,
-      -31.329,
+      -1979.523,
+      -391.013,
       23,
     ],
     [
       "fast",
-      -2252.032,
-      152.595,
+      -1854.783,
+      -430.495,
       5,
-    ],
-    [
-      "basic",
-      -2551.733,
-      112.253,
-      23,
     ],
     [
       "fast",
-      -2558.836,
-      -736.508,
+      -1726.424,
+      475.119,
       5,
     ],
     [
-      "basic",
-      -2278.03,
-      20.026,
-      23,
+      "fast",
+      -1852.237,
+      -208.483,
+      5,
     ],
   ],
   "gold": 0,
-  "hp": 115,
-  "level": 4,
+  "hp": 100,
+  "level": 3,
   "player": [
-    -2066.449,
-    -113.312,
+    -1492.618,
+    -285.755,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       2,
-      289,
-      14,
+      283,
+      12,
     ],
     [
       "rift",
       6,
-      435,
-      48,
+      402,
+      45,
     ],
     [
-      "burningAura",
+      "flail",
       1,
       0,
       0,
@@ -2120,36 +2360,36 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > sword imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 11,
+  "activeEnemies": 9,
   "enemies": [
     [
-      "crate",
-      -1865.392,
-      747.493,
-      10,
-    ],
-    [
       "fast",
-      -1770.205,
-      442.909,
-      5,
-    ],
-    [
-      "fast",
-      -1969.762,
-      388.926,
+      -941.378,
+      522.631,
       5,
     ],
     [
       "basic",
-      -1629.436,
-      230.235,
+      -691.592,
+      -41.566,
+      23,
+    ],
+    [
+      "crate",
+      -1286.984,
+      -1005.241,
+      10,
+    ],
+    [
+      "basic",
+      -1597.474,
+      27.785,
       23,
     ],
     [
       "fast",
-      -1323.03,
-      132.959,
+      -862.25,
+      -125.102,
       5,
     ],
   ],
@@ -2157,34 +2397,40 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
   "hp": 100,
   "level": 4,
   "player": [
-    -1535.805,
-    21.697,
+    -968.775,
+    -274.558,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      368,
-      34,
+      274,
+      25,
     ],
     [
       "whirlwind",
       6,
-      84,
-      9,
+      58,
+      6,
     ],
     [
-      "throwingAxe",
-      2,
-      148,
-      9,
+      "chainLightning",
+      1,
+      300,
+      24,
     ],
     [
       "seismicHammer",
       1,
-      73,
-      7,
+      33,
+      6,
+    ],
+    [
+      "flail",
+      1,
+      0,
+      0,
     ],
   ],
 }
@@ -2268,41 +2514,41 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
   "enemies": [
     [
       "basic",
-      -2068.404,
-      25.514,
+      -2068.559,
+      24.742,
       23,
     ],
     [
       "fast",
-      -1186.229,
-      599.788,
+      -1806.659,
+      417.273,
       5,
     ],
     [
       "basic",
-      -1965.312,
-      126.55,
+      -1965.822,
+      125.186,
       23,
     ],
     [
       "fast",
-      -1772.834,
-      420.007,
+      -1132.071,
+      4.183,
       5,
     ],
     [
-      "fast",
-      -1122.256,
-      -3.851,
-      5,
+      "basic",
+      -2012.376,
+      72.479,
+      23,
     ],
   ],
   "gold": 0,
   "hp": 100,
   "level": 4,
   "player": [
-    -1210.294,
-    -200.734,
+    -1261.005,
+    -198.308,
   ],
   "time": 60.017,
   "weapons": [
@@ -2321,14 +2567,14 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
     [
       "caltrops",
       1,
-      25,
-      3,
+      30,
+      4,
     ],
     [
-      "burningAura",
+      "runicOrbs",
       1,
-      5,
-      1,
+      0,
+      0,
     ],
   ],
 }
@@ -2336,71 +2582,77 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > throwingAxe imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 8,
+  "activeEnemies": 10,
   "enemies": [
     [
+      "crate",
+      -1690.832,
+      -813.942,
+      10,
+    ],
+    [
       "fast",
-      -1181.188,
-      21.428,
+      -1382.601,
+      340.093,
+      5,
+    ],
+    [
+      "fast",
+      -1112.456,
+      -593.699,
       5,
     ],
     [
       "basic",
-      -860.877,
-      -242.659,
+      -561.432,
+      -209.475,
       23,
     ],
     [
       "fast",
-      -876.107,
-      177.95,
+      -1479.157,
+      667.84,
       5,
     ],
-    [
-      "crate",
-      -1221.715,
-      -1349.921,
-      10,
-    ],
-    [
-      "crate",
-      -1522.429,
-      -1082.628,
-      10,
-    ],
   ],
-  "gold": 1,
+  "gold": 0,
   "hp": 100,
-  "level": 3,
+  "level": 4,
   "player": [
-    -897.815,
-    -621.596,
+    -1366.932,
+    -85.616,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      303,
-      25,
+      376,
+      26,
     ],
     [
       "twinAxes",
       6,
-      130,
-      10,
+      222,
+      21,
+    ],
+    [
+      "burningAura",
+      1,
+      6,
+      0,
     ],
     [
       "chainLightning",
       1,
-      227,
-      25,
+      109,
+      13,
     ],
     [
-      "seismicHammer",
+      "flail",
       1,
-      33,
-      3,
+      0,
+      0,
     ],
   ],
 }
@@ -2408,36 +2660,36 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > throwingAxe imposée, mutation 1, 1 min 1`] = `
 {
-  "activeEnemies": 11,
+  "activeEnemies": 10,
   "enemies": [
     [
       "basic",
-      -1115.085,
-      -375.178,
-      23,
+      -1278.778,
+      52.346,
+      6,
+    ],
+    [
+      "crate",
+      -2089.234,
+      166.874,
+      10,
     ],
     [
       "basic",
-      -845.542,
-      -455.101,
-      23,
-    ],
-    [
-      "basic",
-      -817.739,
-      -1392.077,
+      -1863.879,
+      -531.221,
       23,
     ],
     [
       "fast",
-      -604.572,
-      -30.365,
+      -816.653,
+      -37.701,
       5,
     ],
     [
       "basic",
-      -1060.878,
-      -340.11,
+      -991.236,
+      -6.663,
       23,
     ],
   ],
@@ -2445,34 +2697,28 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
   "hp": 100,
   "level": 4,
   "player": [
-    -499.83,
-    -662.082,
+    -1339.514,
+    -98.476,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      318,
-      30,
+      402,
+      33,
     ],
     [
       "executionerAxe",
       6,
-      35,
-      5,
+      252,
+      24,
     ],
     [
-      "chainLightning",
-      1,
-      263,
-      20,
-    ],
-    [
-      "seismicHammer",
-      1,
-      57,
-      4,
+      "burningAura",
+      2,
+      23,
+      3,
     ],
   ],
 }

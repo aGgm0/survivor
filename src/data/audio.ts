@@ -104,6 +104,11 @@ export const SFX = {
   // Marteau sismique (0.6) : une frappe toutes les ~1,5 s, elle doit peser
   'hammer-slam': { volume: 0.4, minGap: 0.1, maxVoices: 3, pitchJitter: 0.06 },
   'chasm-close': { volume: 0.5, minGap: 0.2, maxVoices: 2, pitchJitter: 0.05 },
+  // Fléau (0.6)
+  'flail-hit': { volume: 0.2, minGap: 0.05, maxVoices: 3, pitchJitter: 0.08 },
+  'flail-whip': { volume: 0.22, minGap: 0.25, maxVoices: 2, pitchJitter: 0.1 },
+  'comet-crash': { volume: 0.5, minGap: 0.2, maxVoices: 2, pitchJitter: 0.05 },
+  'hydra-grow': { volume: 0.3, minGap: 0.3, maxVoices: 2, pitchJitter: 0.08 },
   // Prince des démons (0.5.2) : annonces sans variation de hauteur, elle changerait leur durée
   'prince-claws': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-slash': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0.05 },
@@ -158,6 +163,7 @@ export const HIT_SOUNDS = {
   boomerang: 'metal-hit',
   zone: 'metal-hit',
   shockwave: 'enemy-hit',
+  flail: 'flail-hit',
 } as const satisfies Record<WeaponDef['kind'], SfxName>;
 
 /**
@@ -173,6 +179,7 @@ export const FIRE_SOUNDS = {
   boomerang: 'axe-throw',
   zone: 'spike-place',
   shockwave: 'hammer-slam',
+  flail: 'flail-whip',
 } as const satisfies Record<WeaponDef['kind'], SfxName | null>;
 
 /** Départ d'une arme à projectiles qui tire des flèches (`look: 'arrow'`) : corde d'arc. */

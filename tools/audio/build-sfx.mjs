@@ -1090,6 +1090,34 @@ const SOUNDS = {
     { wave: 'sine', freq: 95, to: 30, dur: 0.45, delay: 0.1, curve: 1.6, vol: 1 },
     { wave: 'noise', freq: 2400, to: 180, dur: 0.4, delay: 0.1, curve: 1.8, vol: 0.8 },
   ],
+  // Fléau (0.6), ajoutés en bas : boule qui cogne, chaîne qui fouette, Comète, tête de l'Hydre.
+  'flail-hit': [
+    { wave: 'sine', freq: 210, to: 80, dur: 0.12, curve: 2, vol: 0.9 },
+    { wave: 'square', duty: 0.25, freq: 880, to: 620, dur: 0.05, curve: 2.5, vol: 0.35 },
+    { wave: 'noise', freq: 2600, to: 700, dur: 0.07, curve: 2, vol: 0.4 },
+  ],
+  'flail-whip': [
+    { wave: 'noise', freq: 700, to: 3800, dur: 0.18, attack: 0.1, curve: 1.8, vol: 0.7 },
+    {
+      wave: 'square',
+      duty: 0.12,
+      freq: 1500,
+      to: 1100,
+      dur: 0.05,
+      delay: 0.12,
+      curve: 2,
+      vol: 0.2,
+    },
+  ],
+  'comet-crash': [
+    { wave: 'sine', freq: 130, to: 30, dur: 0.55, curve: 1.6, vol: 1 },
+    { wave: 'noise', freq: 4200, to: 160, dur: 0.6, curve: 1.6, vol: 0.85 },
+    { wave: 'square', duty: 0.5, freq: 320, to: 60, dur: 0.12, curve: 2, vol: 0.4 },
+  ],
+  'hydra-grow': [
+    { wave: 'triangle', freq: 110, to: 330, dur: 0.28, attack: 0.05, curve: 1.6, vol: 0.8 },
+    { wave: 'noise', freq: 500, to: 1600, dur: 0.22, attack: 0.05, curve: 2, vol: 0.35 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

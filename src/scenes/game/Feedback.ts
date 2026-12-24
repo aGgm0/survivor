@@ -45,6 +45,8 @@ const ENEMY_FLASH_GAP = 0.25;
 const AURA_SEED_SALT = 0x27d4eb2f;
 /** px : explosion de la Bombe (objet rare), dessinée en grand autour du joueur */
 const BOMB_BLAST_SIZE = 480;
+/** px : tentacules d'une tête de l'Hydre qui pousse */
+const HYDRA_HEAD_SIZE = 90;
 
 export interface FeedbackDeps {
   readonly camera: Camera;
@@ -355,6 +357,18 @@ export class Feedback implements RunEvents {
   /** Ouragan d'acier : une tornade part (souffle qui monte) */
   tornado(): void {
     this.sound('tornado-gust');
+  }
+
+  /** Comète : la boule s'écrase (l'effet du météore a commencé à sa chute) */
+  cometCrash(): void {
+    this.sound('comet-crash');
+    this.shake('comet');
+  }
+
+  /** Hydre : une tête pousse aux pieds du joueur */
+  hydraHead(x: number, y: number): void {
+    this.deps.effects.play('tendrils', x, y, HYDRA_HEAD_SIZE);
+    this.sound('hydra-grow');
   }
 
   /** Gouffre : la crevasse se referme */
