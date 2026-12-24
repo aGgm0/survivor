@@ -48,7 +48,7 @@ const VIOLET = {
   '00032d': '0c0614',
 };
 
-/** Éveil (0.6) : ornements or → blanc et bleu glacé, chaîne → or */
+/** Éveil (0.6) : ornements or → blanc et bleu glacé, chaîne → argent */
 const AWAKENED = {
   fbd693: 'ffffff',
   c99c61: 'bfe6ff',
@@ -56,10 +56,10 @@ const AWAKENED = {
   '9b6526': '3f7fc0',
   '6c451f': '234a86',
   '56210c': '10264e',
-  '15202f': '3d2f10',
-  '406c91': 'ffe08a',
-  '454c67': 'd8a848',
-  '00032d': '2a1f06',
+  '15202f': '1c2533',
+  '406c91': 'f2f6fc',
+  '454c67': '9fb0c8',
+  '00032d': '1c2533',
 };
 
 /** Arme rare de Lumière : ornements blanc et or, chaîne claire */

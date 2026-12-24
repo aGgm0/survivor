@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.5.2 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.0 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -774,7 +774,7 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
 
 **0.6.2 — Éveil, icônes, équilibrage**
 - [x] **Éveil** des super mutations (idée de l'utilisateur, 2026-12-23 ; liste validée le 2026-12-24, « ok reco », sauf le Zéro absolu à refaire) : débloqué pour toujours en tuant le Prince des démons (règle `awakening`, data/feats.ts ; un Prince tué avant compte). En partie : arme avec sa super mutation, au niveau 8 et enchantée → sa carte **Éveil** entre dans le tirage (`Weapon.canAwaken`, `AwakeningDef`). Une règle en plus, pas de plus gros chiffres. Menu F2 : bouton « ★★★ » sur une arme mutée
-  - [x] Carte (cadre orné bleu glacé, chaîne en or, étoiles, tampon « ★★★ Forme ultime » : `choice-awakening`, `panel-awakened.png`), déblocage, HUD (★★★ à la place du niveau) et pause (2026-12-24)
+  - [x] Carte (cadre orné bleu glacé, chaîne, badge et étoiles en argent (en or d'abord : « j'aime moins le gold », choisi parmi 3 sur une planche), tampon « ★★★ Forme ultime » : `choice-awakening`, `panel-awakened.png`), déblocage, HUD (★★★ à la place du niveau) et pause (2026-12-24)
   - [x] **Guillotine** : chaque exécution relance une hache depuis le mort vers l'ennemi le plus proche (300 px), 5 à la suite au plus, rien au-delà de 24 haches en vol
   - [x] **Lance du néant** : demi-tour en bout de course (`Projectile.turnBack`), elle retraverse tout et son bonus de dégâts continue de monter
   - [x] **Feu d'artifice** : un ennemi tué par une étincelle en relance une rose, vers l'extérieur (55 px, ×0,6, sans gerbe à elle), 20 au plus par trait
@@ -803,9 +803,17 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
 - [x] **Revue de toutes les icônes** (2026-12-24, choix de l'utilisateur sur une planche) : 12 changées parce qu'on les confondait avec une autre. Du pack : Épée 1607, Ciel de flèches 982, Zéro absolu 1089, Frénésie 1059, Brise-armure 1103, Catalyse 937. Dessinées pour le jeu (`custom-icons.mjs`) : Aura de givre (flocon), Trait éclaté, Orbes géants, Fléau à trois têtes, Jugement (nuage et foudre), Gigantisme. Haches jumelles, Tempête de fer et 4e carte gardées. À chaque nouvelle icône : `node tools/ui/copy-raven.mjs tools/ui/raven-pack`
 - [x] **Visuel de l'Aura ardente sans mutation refait** (2026-12-24, mix B + D choisi sur la planche `tools/vfx/aura-preview.html`) : sol fissuré sous la horde, 3 traînées de feu qui tournent sur le bord (moitié avant devant les ennemis) ; une fissure s'allume quand une traînée passe devant (`weapons/emberFloor.ts`, `EMBER_FLOOR_LOOK`). Rayon de dégâts inchangé, mutations inchangées
 - [x] Retouches demandées (2026-12-24) : Trait arcanique +30 % au niv 5 et ×1,15 par mutation puis super mutation ; Hache de lancer 20 → 17 (niv 5 : 34 → 29) ; Éclair en chaîne 14 → 10,5 (niv 5 : 24 → 18)
-- [ ] Équilibrage au bot (`SIM_FORCE`) et en jeu : aucune arme sous ~10 % du damage meter
 - Abandonnée : la mutation personnalisée (choix aux niveaux 7 et 8) ; super mutations, enchantements et Éveil font déjà ce travail
 - **Finie quand :** tout le contenu de la 1.0 est dans le jeu, même pas encore poli.
+
+**Sortie**
+- [x] Version 0.6.0 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.0-itch.zip` (2026-12-24), avant l'équilibrage (choix de l'utilisateur : « on le fera après »)
+- [ ] Zip testé sur itch, tag `v0.6.0` poussé
+
+### 0.6.1 — Équilibrage de la 0.6 `[petite]`
+Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de jeu.
+- [ ] Équilibrage au bot (`SIM_FORCE`) et en jeu : aucune arme sous ~10 % du damage meter (4 nouvelles armes, super mutations, Éveils)
+- [ ] Une vraie partie au cran IV jusqu'au Prince des démons (PV et dégâts, voir 0.5.2)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits

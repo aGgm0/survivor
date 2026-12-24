@@ -2,6 +2,32 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.0] — 2026-12-24
+
+L'arsenal est complet : **4 nouvelles armes**, dont 2 **armes rares** que seuls les boss lâchent, 2 passifs, et l'**Éveil**, la forme ultime des super mutations. Les sauvegardes de la 0.5 sont reprises. L'équilibrage des nouveautés n'est pas encore réglé : dis-moi ce qui te paraît trop fort ou trop faible.
+
+### Ajouté
+
+- **Marteau sismique** (physique) : une onde de choc qui roule vers l'ennemi le plus proche. Mutations : Séisme et Faille.
+- **Fléau** (magique) : une boule au bout d'une chaîne, qui frappe plus fort quand tu changes de direction. Mutations : Boule de démolition et Fléau à trois têtes.
+- **Armes rares** : chaque boss tué a 10 % de chances d'en laisser une, au plus une par partie. Un grand rayon tombe, marche sur la relique pour la prendre, ou l'échanger si tes 5 places sont pleines.
+  - **Rayon prismatique** (Lumière) : un rayon continu qui se divise et monte en puissance sur la même cible.
+  - **Faux des âmes** (Ténèbres) : chaque ennemi qu'elle tue libère une âme qui en poursuit un autre.
+- **Lumière et Ténèbres** : deux types de dégâts auxquels aucun ennemi ne résiste. La Lumière frappe plus fort les élites et les boss, les Ténèbres tous les autres.
+- **8 super mutations** pour ces 4 armes : Cataclysme, Gouffre, Comète, Hydre, Aurore, Zénith, Armée des morts et La Faucheuse.
+- **Éveil** : la forme ultime de chacune des 24 super mutations, avec un effet en plus. Il se débloque en battant le boss secret ; ensuite, il faut une arme au niveau 8, avec sa super mutation et un enchantement.
+- **Carapace** (armure et résistance magique) et **Ferveur** (ulti plus rapide) : 2 passifs, avec leurs enchantements **Garde** (bloque un gros coup) et **Catalyse** (les kills chargent plus vite l'ulti).
+- **Malédiction affichée** pendant la partie, et détaillée dans le menu pause.
+- **Bestiaire** : les nouvelles armes et les Éveils.
+
+### Modifié
+
+- **Plus d'ennemis avec le temps** : +2 % d'apparitions par minute, et +5 % par cran de malédiction.
+- **Sans fin** plus dur : PV, dégâts et nombre d'ennemis +50 % toutes les 2 minutes, cumulés. Leur vitesse monte aussi sans jamais s'arrêter, de moins en moins vite.
+- **Trait arcanique** renforcé, surtout au niveau 5 et avec ses mutations. **Hache de lancer** −15 % de dégâts, **Éclair en chaîne** −25 %.
+- **Aura ardente** : nouveau visuel, un sol fissuré et des traînées de feu.
+- **12 icônes** refaites : on les confondait avec d'autres.
+
 ## [0.5.2] — 2026-12-23
 
 De quoi relancer des parties une fois le jeu gagné : 4 **malédictions**, une **apparence** par perso, et au dernier cran une **crypte** qui mène au plus gros boss du jeu. Contient la 0.5.1, jamais publiée seule. Les sauvegardes de la 0.5.0 sont reprises.

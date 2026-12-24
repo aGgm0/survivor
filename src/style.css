@@ -1507,7 +1507,7 @@ body {
 }
 
 /*
- * Éveil d'une super mutation (0.6) : le grand cadre orné en bleu glacé, chaîne en or, fond bleu
+ * Éveil d'une super mutation (0.6) : le grand cadre orné en bleu glacé, chaîne en argent, fond bleu
  * nuit et étoiles de 2 px qui montent (même boucle sans raccord que les enchantements).
  */
 .choice-awakening {
@@ -1524,12 +1524,12 @@ body {
 
 .choice-awakening .choice-badge {
   padding: 4px 8px;
-  background: #ffe08a;
+  background: #f2f6fc;
   color: #10264e;
 }
 
 .choice-awakening .choice-icon {
-  border-color: #ffe08a;
+  border-color: #f2f6fc;
   background: #0c1a34;
 }
 
@@ -1550,76 +1550,76 @@ body {
   box-shadow:
     36px -18px 0 #fff,
     150px -34px 0 #6fb4e8,
-    230px -58px 0 #ffe08a,
-    228px -58px 0 #ffe08a,
-    232px -58px 0 #ffe08a,
-    230px -60px 0 #ffe08a,
-    230px -56px 0 #ffe08a,
+    230px -58px 0 #f2f6fc,
+    228px -58px 0 #f2f6fc,
+    232px -58px 0 #f2f6fc,
+    230px -60px 0 #f2f6fc,
+    230px -56px 0 #f2f6fc,
     80px -84px 0 #6fb4e8,
     270px -104px 0 #fff,
-    20px -128px 0 #ffe08a,
-    18px -128px 0 #ffe08a,
-    22px -128px 0 #ffe08a,
-    20px -130px 0 #ffe08a,
-    20px -126px 0 #ffe08a,
+    20px -128px 0 #f2f6fc,
+    18px -128px 0 #f2f6fc,
+    22px -128px 0 #f2f6fc,
+    20px -130px 0 #f2f6fc,
+    20px -126px 0 #f2f6fc,
     190px -150px 0 #fff,
     110px -176px 0 #6fb4e8,
     250px -198px 0 #6fb4e8,
-    60px -222px 0 #ffe08a,
-    58px -222px 0 #ffe08a,
-    62px -222px 0 #ffe08a,
-    60px -224px 0 #ffe08a,
-    60px -220px 0 #ffe08a,
+    60px -222px 0 #f2f6fc,
+    58px -222px 0 #f2f6fc,
+    62px -222px 0 #f2f6fc,
+    60px -224px 0 #f2f6fc,
+    60px -220px 0 #f2f6fc,
     36px -258px 0 #fff,
     150px -274px 0 #6fb4e8,
-    230px -298px 0 #ffe08a,
-    228px -298px 0 #ffe08a,
-    232px -298px 0 #ffe08a,
-    230px -300px 0 #ffe08a,
-    230px -296px 0 #ffe08a,
+    230px -298px 0 #f2f6fc,
+    228px -298px 0 #f2f6fc,
+    232px -298px 0 #f2f6fc,
+    230px -300px 0 #f2f6fc,
+    230px -296px 0 #f2f6fc,
     80px -324px 0 #6fb4e8,
     270px -344px 0 #fff,
-    20px -368px 0 #ffe08a,
-    18px -368px 0 #ffe08a,
-    22px -368px 0 #ffe08a,
-    20px -370px 0 #ffe08a,
-    20px -366px 0 #ffe08a,
+    20px -368px 0 #f2f6fc,
+    18px -368px 0 #f2f6fc,
+    22px -368px 0 #f2f6fc,
+    20px -370px 0 #f2f6fc,
+    20px -366px 0 #f2f6fc,
     190px -390px 0 #fff,
     110px -416px 0 #6fb4e8,
     250px -438px 0 #6fb4e8,
-    60px -462px 0 #ffe08a,
-    58px -462px 0 #ffe08a,
-    62px -462px 0 #ffe08a,
-    60px -464px 0 #ffe08a,
-    60px -460px 0 #ffe08a,
+    60px -462px 0 #f2f6fc,
+    58px -462px 0 #f2f6fc,
+    62px -462px 0 #f2f6fc,
+    60px -464px 0 #f2f6fc,
+    60px -460px 0 #f2f6fc,
     36px -498px 0 #fff,
     150px -514px 0 #6fb4e8,
-    230px -538px 0 #ffe08a,
-    228px -538px 0 #ffe08a,
-    232px -538px 0 #ffe08a,
-    230px -540px 0 #ffe08a,
-    230px -536px 0 #ffe08a,
+    230px -538px 0 #f2f6fc,
+    228px -538px 0 #f2f6fc,
+    232px -538px 0 #f2f6fc,
+    230px -540px 0 #f2f6fc,
+    230px -536px 0 #f2f6fc,
     80px -564px 0 #6fb4e8,
     270px -584px 0 #fff,
-    20px -608px 0 #ffe08a,
-    18px -608px 0 #ffe08a,
-    22px -608px 0 #ffe08a,
-    20px -610px 0 #ffe08a,
-    20px -606px 0 #ffe08a,
+    20px -608px 0 #f2f6fc,
+    18px -608px 0 #f2f6fc,
+    22px -608px 0 #f2f6fc,
+    20px -610px 0 #f2f6fc,
+    20px -606px 0 #f2f6fc,
     190px -630px 0 #fff,
     110px -656px 0 #6fb4e8,
     250px -678px 0 #6fb4e8,
-    60px -702px 0 #ffe08a,
-    58px -702px 0 #ffe08a,
-    62px -702px 0 #ffe08a,
-    60px -704px 0 #ffe08a,
-    60px -700px 0 #ffe08a;
+    60px -702px 0 #f2f6fc,
+    58px -702px 0 #f2f6fc,
+    62px -702px 0 #f2f6fc,
+    60px -704px 0 #f2f6fc,
+    60px -700px 0 #f2f6fc;
   animation: enchant-runes 14s steps(240, end) infinite;
 }
 
 .choice-awakening .choice-stamp {
-  background: #ffe08a;
-  border-color: #ffe08a;
+  background: #f2f6fc;
+  border-color: #f2f6fc;
   color: #10264e;
 }
 
