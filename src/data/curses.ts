@@ -61,3 +61,12 @@ export function curseSummary(level: number): string {
   const adds = CURSES.slice(0, level).map((c) => c.adds);
   return [...adds, `or +${Math.round(curseEffects(level).goldPct * 100)} %`].join(' · ');
 }
+
+/** Ce qu'un cran change, une ligne par effet : `good` = à l'avantage du joueur (menu pause). */
+export function curseLines(level: number): { readonly text: string; readonly good: boolean }[] {
+  if (level <= 0) return [];
+  return [
+    ...CURSES.slice(0, level).map((c) => ({ text: c.adds, good: false })),
+    { text: `or +${Math.round(curseEffects(level).goldPct * 100)} %`, good: true },
+  ];
+}

@@ -534,6 +534,34 @@ body {
   pointer-events: none;
 }
 
+/* Malédiction de la partie, sous l'or ; « SANS FIN » descend d'une ligne */
+#hud-curse {
+  position: absolute;
+  top: 90px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 14px var(--ui-font);
+  color: var(--ui-red-light);
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+
+#hud-curse[hidden] {
+  display: none;
+}
+
+#hud-curse .icon,
+.pause-curse .icon {
+  width: 16px;
+  height: 16px;
+}
+
+#hud-curse:not([hidden]) ~ #hud-endless {
+  top: 116px;
+}
+
 /* Écrans plein cadre par-dessus le jeu (pause, mort) */
 .overlay {
   position: absolute;
@@ -2175,6 +2203,35 @@ body {
 
 .pause-passives {
   gap: 8px;
+}
+
+/* Malédiction : une ligne au-dessus des armes, ce qui durcit en rouge, l'or en vert */
+.pause-curse {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 2px 12px;
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-small);
+  line-height: var(--ui-text-small-line);
+  background: rgba(60, 12, 18, 0.55);
+  border-left: 4px solid var(--ui-red-light);
+}
+
+.pause-curse-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 14px var(--ui-font);
+  color: var(--ui-gold);
+}
+
+.pause-curse .curse-bad {
+  color: var(--ui-red-light);
+}
+
+.pause-curse .curse-good {
+  color: #7cfc7c;
 }
 
 /* Une carte par arme : la case sombre du pack, violette si l'arme est enchantée */

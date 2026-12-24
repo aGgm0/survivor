@@ -62,13 +62,25 @@ export class PauseOverlay {
   }
 }
 
-/** Fiches du build : une carte par arme (toutes ses stats), puis une petite fiche par passif. */
+/** Fiches du build : la malédiction s'il y en a une, une carte par arme (toutes ses stats), puis une petite fiche par passif. */
 function renderBuild(root: HTMLElement, build: BuildView): void {
   const weapons = el('div', 'pause-weapons');
   weapons.append(...build.weapons.map(weaponCard));
   const passives = el('div', 'pause-passives');
   passives.append(...build.passives.map(passiveCard));
-  root.replaceChildren(weapons, passives);
+  root.replaceChildren(...(build.curse ? [curseRow(build.curse)] : []), weapons, passives);
+}
+
+/** Malédiction de la partie : ce qu'elle durcit en rouge, ce qu'elle rapporte en vert. */
+function curseRow(curse: NonNullable<BuildView['curse']>): HTMLElement {
+  const row = el('div', 'pause-curse');
+  const name = el('span', 'pause-curse-name');
+  name.append(iconElement('curse', 'M'), `Malédiction ${curse.name}`);
+  row.append(
+    name,
+    ...curse.lines.map((l) => el('span', l.good ? 'curse-good' : 'curse-bad', l.text)),
+  );
+  return row;
 }
 
 function weaponCard(w: WeaponView): HTMLElement {

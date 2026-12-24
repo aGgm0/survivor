@@ -205,6 +205,7 @@ const hud = new Hud({
   kills: getElement('hud-kills', HTMLDivElement),
   gold: getElement('hud-gold', HTMLDivElement),
   endless: getElement('hud-endless', HTMLDivElement),
+  curse: getElement('hud-curse', HTMLDivElement),
   test: getElement('hud-test', HTMLDivElement),
   weapons: getElement('hud-weapons', HTMLDivElement),
   passives: getElement('hud-passives', HTMLDivElement),

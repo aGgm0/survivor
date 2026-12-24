@@ -25,7 +25,7 @@ describe('fiche d’une arme (bestiaire)', () => {
   it('stats du premier et du dernier niveau, sans passifs', () => {
     const table = variantTable(WEAPONS.arcaneBolt, base);
     expect(table.levels).toEqual([1, 5]);
-    expect(value(table, 'dégâts')).toEqual(['19', '25']); // 16 et 21, ×1,15, arrondis au-dessus
+    expect(value(table, 'dégâts')).toEqual(['21', '27']); // 16 et 21, ×1,15, arrondis au-dessus
     expect(value(table, 'projectiles')).toEqual(['1', '3']);
     expect(value(table, 'pénétration')).toBeUndefined();
   });

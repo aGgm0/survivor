@@ -759,8 +759,8 @@ export const WEAPONS = {
     name: 'Trait arcanique',
     short: 'TA',
     description: "Tire sur l'ennemi le plus proche",
-    // 10 → 11 → 14 → 16 : restait dernier du damage meter. Un basique (23 PV) tombe en 2 coups.
-    damage: 16,
+    // 10 → 11 → 14 → 16 → 18 (2026-12-24, petit buff demandé). Un basique (23 PV) tombe en 2 coups.
+    damage: 18,
     knockback: 185, // moyen, dans la direction du tir (160 → 185 avec le nerf d'Impact)
     cooldown: 1,
     count: 1,

@@ -2,70 +2,64 @@
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneBolt imposée, mutation -1, 1 min 1`] = `
 {
-  "activeEnemies": 11,
+  "activeEnemies": 9,
   "enemies": [
     [
-      "basic",
-      -872.869,
-      -166.553,
-      23,
-    ],
-    [
-      "basic",
-      -1920.085,
-      187.698,
-      23,
-    ],
-    [
       "fast",
-      -1388.755,
-      546.571,
-      5,
-    ],
-    [
-      "fast",
-      -1596.337,
-      -151.379,
+      -668.862,
+      707.108,
       5,
     ],
     [
       "basic",
-      -998.501,
-      35.339,
-      1,
+      -427,
+      382.37,
+      23,
+    ],
+    [
+      "basic",
+      -1053.796,
+      394.533,
+      23,
+    ],
+    [
+      "fast",
+      -731.513,
+      775.518,
+      5,
+    ],
+    [
+      "crate",
+      -1125.507,
+      -117.968,
+      10,
     ],
   ],
-  "gold": 2,
+  "gold": 0,
   "hp": 100,
   "level": 4,
   "player": [
-    -1521.18,
-    -43.917,
+    -387.868,
+    190.613,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       5,
-      550,
-      41,
-    ],
-    [
-      "seismicHammer",
-      1,
-      166,
-      14,
-    ],
-    [
-      "flail",
-      1,
-      56,
-      4,
+      660,
+      57,
     ],
     [
       "throwingAxe",
       1,
-      22,
+      36,
+      3,
+    ],
+    [
+      "flail",
+      1,
+      5,
       1,
     ],
   ],
@@ -74,65 +68,59 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneB
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneBolt imposée, mutation 0, 1 min 1`] = `
 {
-  "activeEnemies": 9,
+  "activeEnemies": 12,
   "enemies": [
     [
-      "crate",
-      -385.422,
-      636.264,
-      10,
+      "basic",
+      -1591.157,
+      -750.152,
+      23,
     ],
     [
       "fast",
-      -1129.372,
-      258.893,
+      -804.841,
+      -286.593,
       5,
     ],
     [
-      "fast",
-      -1160.612,
-      730.784,
-      5,
+      "basic",
+      -982.483,
+      -139.735,
+      23,
     ],
     [
-      "fast",
-      -1110.511,
-      557.863,
-      5,
+      "basic",
+      -1117.385,
+      -291.558,
+      23,
     ],
     [
-      "fast",
-      -1167.003,
-      41.606,
-      5,
+      "basic",
+      -1651.669,
+      -196.771,
+      23,
     ],
   ],
   "gold": 0,
-  "hp": 100,
+  "hp": 97.057,
   "level": 4,
   "player": [
-    -926.932,
-    49.531,
+    -1143.328,
+    -521.907,
   ],
   "time": 60.017,
   "weapons": [
     [
       "piercingBolt",
       6,
-      564,
-      44,
+      591,
+      57,
     ],
     [
-      "bow",
+      "runicOrbs",
       1,
-      172,
-      16,
-    ],
-    [
-      "flail",
+      24,
       1,
-      6,
-      2,
     ],
   ],
 }
@@ -143,61 +131,55 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > arcaneB
   "activeEnemies": 9,
   "enemies": [
     [
+      "basic",
+      -1012.791,
+      86.203,
+      23,
+    ],
+    [
+      "fast",
+      -495.122,
+      351.565,
+      5,
+    ],
+    [
+      "fast",
+      -556.921,
+      536.679,
+      5,
+    ],
+    [
+      "fast",
+      -711.974,
+      1055.753,
+      5,
+    ],
+    [
       "crate",
-      -2110.887,
-      957.523,
+      -722.376,
+      1182.712,
       10,
-    ],
-    [
-      "fast",
-      -2130.996,
-      -153.756,
-      5,
-    ],
-    [
-      "fast",
-      -1720.672,
-      384.885,
-      5,
-    ],
-    [
-      "fast",
-      -2276.986,
-      891.565,
-      5,
-    ],
-    [
-      "fast",
-      -2322.841,
-      829.692,
-      5,
     ],
   ],
   "gold": 0,
   "hp": 100,
   "level": 4,
   "player": [
-    -2137.332,
-    161.941,
+    -391.814,
+    454.558,
   ],
   "time": 60.017,
   "weapons": [
     [
       "burstBolt",
       6,
-      625,
-      55,
-    ],
-    [
-      "flail",
-      1,
-      40,
-      6,
+      678,
+      60,
     ],
     [
       "sword",
       1,
-      5,
+      22,
       1,
     ],
   ],
@@ -251,7 +233,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > bow imp
     [
       "arcaneBolt",
       1,
-      106,
+      108,
       12,
     ],
     [
@@ -323,13 +305,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > bow imp
     [
       "arcaneBolt",
       1,
-      133,
+      141,
       13,
     ],
     [
       "heavyArrow",
       6,
-      496,
+      490,
       41,
     ],
     [
@@ -395,13 +377,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > bow imp
     [
       "arcaneBolt",
       1,
-      95,
+      97,
       12,
     ],
     [
       "volley",
       6,
-      466,
+      464,
       44,
     ],
     [
@@ -467,19 +449,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > burning
     [
       "arcaneBolt",
       1,
-      366,
+      372,
       34,
     ],
     [
       "frostAura",
       6,
-      148,
+      146,
       18,
     ],
     [
       "throwingAxe",
       1,
-      133,
+      129,
       9,
     ],
   ],
@@ -533,19 +515,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > burning
     [
       "arcaneBolt",
       1,
-      353,
+      363,
       27,
     ],
     [
       "frostAura",
       6,
-      271,
+      265,
       20,
     ],
     [
       "seismicHammer",
       1,
-      126,
+      122,
       13,
     ],
     [
@@ -605,19 +587,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > burning
     [
       "arcaneBolt",
       1,
-      355,
+      365,
       29,
     ],
     [
       "furnace",
       6,
-      59,
+      55,
       7,
     ],
     [
       "chainLightning",
       1,
-      205,
+      199,
       23,
     ],
     [
@@ -677,7 +659,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
     [
       "arcaneBolt",
       1,
-      346,
+      354,
       32,
     ],
     [
@@ -689,7 +671,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
     [
       "chainLightning",
       1,
-      263,
+      255,
       22,
     ],
     [
@@ -755,25 +737,25 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
     [
       "arcaneBolt",
       1,
-      456,
+      474,
       35,
     ],
     [
       "mines",
       6,
-      159,
+      149,
       20,
     ],
     [
       "burningAura",
       2,
-      17,
+      13,
       3,
     ],
     [
       "sword",
       1,
-      56,
+      52,
       4,
     ],
   ],
@@ -827,19 +809,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > caltrop
     [
       "arcaneBolt",
       1,
-      406,
+      416,
       31,
     ],
     [
       "brambles",
       6,
-      258,
+      250,
       30,
     ],
     [
       "burningAura",
       1,
-      6,
+      4,
       1,
     ],
   ],
@@ -893,19 +875,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > chainLi
     [
       "arcaneBolt",
       1,
-      258,
+      274,
       18,
     ],
     [
       "chainLightning",
       5,
-      412,
+      400,
       40,
     ],
     [
       "seismicHammer",
       1,
-      13,
+      9,
       3,
     ],
     [
@@ -971,19 +953,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > chainLi
     [
       "arcaneBolt",
       1,
-      138,
+      144,
       11,
     ],
     [
       "thunderstorm",
       6,
-      459,
+      455,
       43,
     ],
     [
       "bow",
       1,
-      91,
+      89,
       8,
     ],
     [
@@ -1043,19 +1025,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > chainLi
     [
       "arcaneBolt",
       1,
-      200,
+      212,
       11,
     ],
     [
       "unbrokenArc",
       6,
-      347,
+      339,
       35,
     ],
     [
       "bow",
       1,
-      131,
+      127,
       14,
     ],
   ],
@@ -1109,7 +1091,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
     [
       "arcaneBolt",
       1,
-      379,
+      391,
       35,
     ],
     [
@@ -1121,13 +1103,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
     [
       "throwingAxe",
       1,
-      156,
+      146,
       14,
     ],
     [
       "caltrops",
       1,
-      6,
+      4,
       1,
     ],
   ],
@@ -1181,7 +1163,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
     [
       "arcaneBolt",
       1,
-      378,
+      392,
       28,
     ],
     [
@@ -1193,7 +1175,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
     [
       "chainLightning",
       1,
-      262,
+      248,
       26,
     ],
     [
@@ -1232,7 +1214,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
       "basic",
       -921.393,
       393.726,
-      6,
+      4,
     ],
     [
       "basic",
@@ -1253,19 +1235,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
     [
       "arcaneBolt",
       1,
-      369,
+      385,
       25,
     ],
     [
       "threeHeads",
       6,
-      297,
+      287,
       26,
     ],
     [
       "bow",
       1,
-      65,
+      61,
       9,
     ],
     [
@@ -1280,77 +1262,77 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > flail i
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > perso arcanist, 3 min 1`] = `
 {
-  "activeEnemies": 21,
+  "activeEnemies": 20,
   "enemies": [
     [
       "basic",
-      -1560.23,
-      104.93,
-      27.6,
-    ],
-    [
-      "crate",
-      -940.503,
-      277.38,
-      10,
+      -426.588,
+      300.959,
+      14.6,
     ],
     [
       "basic",
-      -1904.757,
-      -219.725,
+      -171.106,
+      -95.412,
+      27.6,
+    ],
+    [
+      "fast",
+      -488.707,
+      -92.719,
+      6,
+    ],
+    [
+      "basic",
+      -915.471,
+      201.618,
       27.6,
     ],
     [
       "basic",
-      -1990.799,
-      614.689,
+      -1212.065,
+      657.675,
       27.6,
-    ],
-    [
-      "basic",
-      -1582.241,
-      462.761,
-      4.6,
     ],
   ],
-  "gold": 11,
-  "hp": 93.792,
+  "gold": 10,
+  "hp": 100,
   "level": 11,
   "player": [
-    -1398.751,
-    403.36,
+    -582.771,
+    455.076,
   ],
   "time": 180,
   "weapons": [
     [
       "arcaneBolt",
-      1,
-      1133,
-      108,
+      2,
+      1412.4,
+      121,
     ],
     [
       "throwingAxe",
-      1,
-      840.4,
-      79,
+      2,
+      809.6,
+      66,
     ],
     [
       "chainLightning",
-      2,
-      1908.8,
-      147,
-    ],
-    [
-      "runicOrbs",
       1,
-      336.2,
-      13,
+      1953.4,
+      121,
     ],
     [
       "burningAura",
       1,
-      223.6,
-      25,
+      316.8,
+      42,
+    ],
+    [
+      "seismicHammer",
+      1,
+      63.6,
+      7,
     ],
   ],
 }
@@ -1826,7 +1808,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > perso t
       "basic",
       -1216.868,
       643.23,
-      8.6,
+      6.6,
     ],
     [
       "basic",
@@ -1847,25 +1829,25 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > perso t
     [
       "caltrops",
       2,
-      1663,
+      1637,
       157,
     ],
     [
       "arcaneBolt",
       1,
-      1322.6,
+      1382.6,
       87,
     ],
     [
       "burningAura",
       1,
-      921.2,
+      903.2,
       98,
     ],
     [
       "sword",
       1,
-      492,
+      482,
       28,
     ],
   ],
@@ -1919,7 +1901,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > runicOr
     [
       "arcaneBolt",
       1,
-      359,
+      367,
       33,
     ],
     [
@@ -1931,13 +1913,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > runicOr
     [
       "throwingAxe",
       1,
-      91,
+      87,
       8,
     ],
     [
       "chainLightning",
       1,
-      107,
+      103,
       18,
     ],
     [
@@ -1997,19 +1979,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > runicOr
     [
       "arcaneBolt",
       1,
-      361,
+      373,
       30,
     ],
     [
       "giantOrbs",
       6,
-      32,
+      26,
       5,
     ],
     [
       "chainLightning",
       1,
-      244,
+      238,
       24,
     ],
     [
@@ -2069,19 +2051,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > runicOr
     [
       "arcaneBolt",
       1,
-      354,
+      366,
       29,
     ],
     [
       "orbStorm",
       6,
-      39,
+      35,
       7,
     ],
     [
       "chainLightning",
       2,
-      277,
+      269,
       26,
     ],
   ],
@@ -2135,13 +2117,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
     [
       "arcaneBolt",
       1,
-      351,
+      367,
       25,
     ],
     [
       "rift",
       6,
-      322,
+      306,
       34,
     ],
   ],
@@ -2195,19 +2177,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
     [
       "arcaneBolt",
       1,
-      358,
+      374,
       26,
     ],
     [
       "quake",
       6,
-      72,
+      70,
       6,
     ],
     [
       "chainLightning",
       1,
-      247,
+      235,
       28,
     ],
   ],
@@ -2261,13 +2243,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > seismic
     [
       "arcaneBolt",
       1,
-      101,
+      107,
       10,
     ],
     [
       "rift",
       6,
-      425,
+      419,
       34,
     ],
     [
@@ -2333,7 +2315,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
     [
       "arcaneBolt",
       1,
-      400,
+      408,
       37,
     ],
     [
@@ -2345,7 +2327,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
     [
       "throwingAxe",
       1,
-      109,
+      101,
       9,
     ],
     [
@@ -2405,7 +2387,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
     [
       "arcaneBolt",
       1,
-      330,
+      340,
       28,
     ],
     [
@@ -2417,7 +2399,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
     [
       "chainLightning",
       2,
-      329,
+      319,
       29,
     ],
   ],
@@ -2450,7 +2432,7 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
       "basic",
       -1620.158,
       -727.413,
-      6,
+      4,
     ],
     [
       "fast",
@@ -2471,13 +2453,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > sword i
     [
       "arcaneBolt",
       1,
-      314,
+      328,
       21,
     ],
     [
       "thrust",
       6,
-      440,
+      428,
       40,
     ],
     [
@@ -2537,19 +2519,19 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
     [
       "arcaneBolt",
       1,
-      288,
+      298,
       26,
     ],
     [
       "throwingAxe",
       5,
-      150,
+      148,
       11,
     ],
     [
       "chainLightning",
       1,
-      228,
+      220,
       21,
     ],
     [
@@ -2609,13 +2591,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
     [
       "arcaneBolt",
       1,
-      386,
+      402,
       26,
     ],
     [
       "twinAxes",
       6,
-      314,
+      298,
       30,
     ],
     [
@@ -2687,13 +2669,13 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > throwin
     [
       "arcaneBolt",
       1,
-      407,
+      425,
       28,
     ],
     [
       "executionerAxe",
       6,
-      306,
+      288,
       27,
     ],
     [

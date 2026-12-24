@@ -105,6 +105,7 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
     hud: {
       setVisible: (v) => (ui.hudVisible = v),
       setEndless: (v) => (ui.endlessShown = v),
+      setCurse: () => {},
       setTest: (v) => (ui.testShown = v),
       setGold: () => {},
       setTime: () => {},

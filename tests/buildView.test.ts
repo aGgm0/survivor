@@ -29,6 +29,7 @@ describe('vue du build (menu pause)', () => {
     sword.totalDamage = 100;
 
     const view = buildView([bolt, sword], new Map());
+    expect(view.curse).toBeNull();
     const [b, s] = view.weapons;
     expect(b?.name).toBe(m.superMutation.name);
     expect(b?.from).toBe('de Trait arcanique');

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { makeHeadlessDeps } from '../sim/headlessDeps';
-import { CURSES, NO_CURSE, curseEffects, curseSummary, unlockedCurse } from '../src/data/curses';
+import {
+  CURSES,
+  NO_CURSE,
+  curseEffects,
+  curseLines,
+  curseSummary,
+  unlockedCurse,
+} from '../src/data/curses';
 import { ENEMY_TYPES } from '../src/data/enemies';
 import { newlyUnlocked } from '../src/data/feats';
 import { emptyProfile, recordRun } from '../src/data/profile';
@@ -25,6 +32,15 @@ const win = (curse: number, victory = true): RunReport => ({
 });
 
 describe('malédictions — données', () => {
+  it('détail en pause : un malus par cran, puis l’or en bonus', () => {
+    expect(curseLines(0)).toEqual([]);
+    expect(curseLines(2)).toEqual([
+      { text: 'PV des ennemis +20 %', good: false },
+      { text: 'dégâts reçus +25 %', good: false },
+      { text: 'or +30 %', good: true },
+    ]);
+  });
+
   it('chaque cran garde les effets du précédent, et donne plus d’or', () => {
     const keys = ['hpMult', 'bossHpMult', 'damageMult', 'speedMult'] as const;
     let before = NO_CURSE;

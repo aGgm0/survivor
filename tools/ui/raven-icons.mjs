@@ -71,6 +71,7 @@ export const ICON_GROUPS = {
     startArmor: 597, // bouclier gris (comme l'armure des ennemis)
     startWard: 598, // bouclier bleu (comme leur résistance magique)
     fortune: 131, // pièce d'or
+    curse: 1231, // crâne rouge : malédiction (HUD et pause)
   },
   // Ultis (0.5, 2026-12-10, reco sur tools/ui/ulti-icons-preview.html) : « ulti-<id> » (data/ultis.ts)
   Ultis: {

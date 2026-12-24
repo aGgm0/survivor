@@ -1,4 +1,5 @@
 import { DAMAGE_TYPE_NAMES, DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from '../data/combat';
+import { CURSES, curseSummary } from '../data/curses';
 import type { Resistances } from '../data/enemies';
 import { PASSIVES } from '../data/upgrades';
 import type { Weapon } from '../entities/Weapon';
@@ -18,6 +19,8 @@ export interface HudElements {
   kills: HTMLElement;
   /** Mention "SANS FIN" (mode sans fin) */
   endless: HTMLElement;
+  /** Malédiction de la partie (« Malédiction II ») */
+  curse: HTMLElement;
   /** Or gagné pendant la partie */
   gold: HTMLElement;
   /** Badge "TEST" (menu de test utilisé : partie non enregistrée) */
@@ -66,6 +69,15 @@ export class Hud {
 
   setEndless(endless: boolean): void {
     this.el.endless.hidden = !endless;
+  }
+
+  /** Cran de malédiction de la partie (0 : rien d'affiché), une fois au début. */
+  setCurse(level: number): void {
+    const curse = CURSES[level - 1];
+    this.el.curse.hidden = !curse;
+    if (!curse) return;
+    this.el.curse.title = curseSummary(level);
+    this.el.curse.replaceChildren(iconElement('curse', 'M'), `Malédiction ${curse.name}`);
   }
 
   setGold(gold: number): void {

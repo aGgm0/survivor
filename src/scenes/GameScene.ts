@@ -162,6 +162,7 @@ export interface GameSceneDeps {
     Hud,
     | 'setVisible'
     | 'setEndless'
+    | 'setCurse'
     | 'setTest'
     | 'setGold'
     | 'setTime'
@@ -567,6 +568,7 @@ export class GameScene implements Scene, Build {
   enter(): void {
     this.deps.hud.setVisible(true);
     this.deps.hud.setEndless(false);
+    this.deps.hud.setCurse(this.curse);
     this.deps.hud.setTest(false);
     this.deps.devPanel?.setVisible(false);
     this.setPaused(false);
@@ -2078,7 +2080,7 @@ export class GameScene implements Scene, Build {
     // Le build n'est calculé qu'à la mise en pause (jamais pendant la partie)
     this.deps.pauseOverlay.setVisible(
       paused,
-      paused ? buildView(this.weapons, this.passiveLevels) : undefined,
+      paused ? buildView(this.weapons, this.passiveLevels, this.curse) : undefined,
     );
   }
 }

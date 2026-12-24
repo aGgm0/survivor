@@ -2,6 +2,7 @@
 // Logique pure, sans DOM : calculée une fois à la mise en pause, testée à part.
 
 import { DAMAGE_TYPE_NAMES, type DamageType } from '../data/combat';
+import { CURSES, curseLines } from '../data/curses';
 import { PASSIVES } from '../data/upgrades';
 import { weaponFinalLevel, weaponMaxLevel } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
@@ -52,15 +53,23 @@ export interface PassiveView {
 export interface BuildView {
   readonly weapons: readonly WeaponView[];
   readonly passives: readonly PassiveView[];
+  /** Malédiction de la partie et ce qu'elle change, null : aucune */
+  readonly curse: {
+    readonly name: string;
+    readonly lines: readonly { readonly text: string; readonly good: boolean }[];
+  } | null;
 }
 
 export function buildView(
   weapons: readonly Weapon[],
   passiveLevels: ReadonlyMap<string, number>,
+  curse = 0,
 ): BuildView {
   let total = 0;
   for (const w of weapons) total += w.totalDamage;
+  const curseDef = CURSES[curse - 1];
   return {
+    curse: curseDef ? { name: curseDef.name, lines: curseLines(curse) } : null,
     weapons: weapons.map((w) => ({
       iconId: w.iconId,
       short: w.short,
