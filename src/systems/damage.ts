@@ -44,6 +44,8 @@ export interface HitEvents {
   onCelestial?(): void;
   /** Ouragan d'acier : une tornade part (son) */
   onTornado?(): void;
+  /** Gouffre : la crevasse se referme, milieu en (x, y) */
+  onChasmClose?(x: number, y: number): void;
   /** Tempête de fer : une hache ricoche (son) */
   onRicochet?(): void;
   /** Baliste : le carreau explose en (x, y) */

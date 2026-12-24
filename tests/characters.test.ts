@@ -52,13 +52,14 @@ describe('persos de départ', () => {
 });
 
 describe('déblocages à l’or', () => {
-  it('au départ : Trait, Aura, Orbes et Épée ; les 4 autres armes sont verrouillées', () => {
+  it('au départ : Trait, Aura, Orbes et Épée ; les autres armes sont verrouillées', () => {
     const profile = emptyProfile();
     expect(profile.unlockedWeapons).toEqual(STARTER_WEAPON_IDS);
     expect([...lockedWeaponIds(profile)].sort()).toEqual([
       'bow',
       'caltrops',
       'chainLightning',
+      'seismicHammer',
       'throwingAxe',
     ]);
   });
@@ -97,11 +98,13 @@ describe('déblocages à l’or', () => {
     expect(buyWeapon(profile, 'bow')).toBe(false);
   });
 
-  it('tout débloquer coûte 3 100 or', () => {
+  it('tout débloquer coûte 3 350 or', () => {
     const profile = emptyProfile();
     profile.gold = 1e6;
     for (const c of CHARACTERS) buyCharacter(profile, c);
-    expect(1e6 - profile.gold).toBe(3100);
+    // Le Marteau n'est l'arme d'aucun perso : il s'achète à part
+    expect(buyWeapon(profile, 'seismicHammer')).toBe(true);
+    expect(1e6 - profile.gold).toBe(3350);
     expect(lockedWeaponIds(profile).size).toBe(0);
   });
 });

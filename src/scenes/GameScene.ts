@@ -449,6 +449,7 @@ export class GameScene implements Scene, Build {
       onBallista: (x, y, r) => this.feedback.ballista(x, y, r),
       onRicochet: () => this.feedback.ricochet(),
       onTornado: () => this.feedback.tornado(),
+      onChasmClose: () => this.feedback.chasmClosed(),
       onCelestial: () => this.feedback.celestial(),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),

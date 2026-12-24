@@ -162,6 +162,11 @@ export class Enemy implements Poolable {
   nextFieldHitAt = 0;
   /** Tornades de l'Ouragan d'acier : prochain coup possible (une horloge pour toutes) */
   nextTornadoHitAt = 0;
+  /** Marteau sismique : n° de la dernière onde qui l'a touché, prochain étourdissement possible */
+  quakeHit = 0;
+  nextQuakeStunAt = 0;
+  /** Crevasses de la Faille : prochain coup possible (une horloge pour toutes) */
+  nextCrevasseHitAt = 0;
   /** Anneaux de flammes du Cœur de soleil : prochain coup possible (une horloge pour tous) */
   nextSunRingHitAt = 0;
   /** Résistances propres à ce boss (BossSpawn), à la place de celles du type ; undefined sinon */
@@ -389,6 +394,9 @@ export class Enemy implements Poolable {
     this.nextZoneHitAt = 0;
     this.nextFieldHitAt = 0;
     this.nextTornadoHitAt = 0;
+    this.quakeHit = 0;
+    this.nextQuakeStunAt = 0;
+    this.nextCrevasseHitAt = 0;
     this.nextSunRingHitAt = 0;
     this.slowAmount = 0;
     this.slowUntil = 0;

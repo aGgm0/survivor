@@ -13,11 +13,11 @@ export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
   haste:
     'Ne fait rien aux Orbes runiques. À partir du niveau 6, chaque niveau donne deux fois moins.',
   impact: 'Les élites reculent bien moins que les autres, les boss jamais.',
-  size: 'Allonge l’Épée et les sauts de l’Éclair. L’orbite des orbes s’éloigne à peine.',
+  size: 'Allonge l’Épée, l’onde du Marteau et les sauts de l’Éclair. L’orbite des orbes s’éloigne à peine.',
   velocity:
-    'Les projectiles vont aussi plus loin, et les orbes tournent plus vite. Rien pour l’Épée, l’Aura, les zones et l’Éclair.',
+    'Les projectiles vont aussi plus loin, et les orbes tournent plus vite. Rien pour l’Épée, le Marteau, l’Aura, les zones et l’Éclair.',
   duplicator:
-    'Ajoute un projectile, un orbe, une hache, une chaîne ou une zone. Les Mines n’en reçoivent que la moitié. Rien pour l’Épée et l’Aura.',
+    'Ajoute un projectile, un orbe, une hache, une chaîne ou une zone. Les Mines n’en reçoivent que la moitié. Rien pour l’Épée, le Marteau et l’Aura.',
   penetration:
     'Retirée des résistances de l’ennemi. Au-delà de sa résistance, le surplus ne sert à rien.',
 

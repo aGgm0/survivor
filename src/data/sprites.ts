@@ -527,6 +527,8 @@ export const EFFECT_DIRS = {
   frostburst: `${SPELLS}frostburst/`, // Frost/Ice/Frostburst : éclat du Zéro absolu (2026-12-03)
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
   tornado: `${PVFX}tornado/`, // tornades de l'Ouragan d'acier (2026-12-03)
+  groundSlam: `${PVFX}ground-slam/`, // rochers du Marteau sismique (0.6)
+  fissure: `${PVFX}fissure/`, // crevasse de la Faille (0.6)
   // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
   flamethrower: `${PVFX}flamethrower/`,
   fireBreath: `${PVFX}fire-breath/`,
@@ -834,6 +836,40 @@ export const TORNADO_FX = {
   alpha: 0.5,
   sizeShare: 0.5,
 } as const;
+
+/**
+ * Onde du Marteau sismique : gerbes de rochers (`ground-slam`) qui jaillissent l'une après l'autre
+ * au passage du front. Ligne : largeur = `cover` × celle de l'onde, une tous les `spacing` × cette
+ * largeur. Cercle : gerbes de `width` px réparties sur les cercles `rings` (part du rayon).
+ */
+export const QUAKE_FX = {
+  effect: 'groundSlam',
+  /** ms sautées au début (simple trait au sol) : les rochers jaillissent dès le passage du front */
+  skipMs: 140,
+  speed: 1.5,
+  cover: 1.3,
+  spacing: 0.5,
+  width: 110,
+  rings: [0.4, 0.92],
+} as const satisfies { effect: EffectName; [key: string]: unknown };
+
+/**
+ * Crevasse de la Faille : `fissure` posée bout à bout (morceaux de `length` px d'art), image
+ * `holdFrame` tenue tant qu'elle est ouverte. `cover` : part de la largeur de la zone ; la zone
+ * qui ralentit est teintée légèrement.
+ */
+export const CREVASSE_FX = {
+  effect: 'fissure',
+  speed: 2,
+  holdFrame: 10,
+  length: 95,
+  /** px d’art : les morceaux se chevauchent */
+  overlap: 12,
+  cover: 0.75,
+  fadeOut: 0.35,
+  zoneColor: '#1a0c08',
+  zoneAlpha: 0.35,
+} as const satisfies { effect: EffectName; [key: string]: unknown };
 
 /** Icône d'une règle débloquée par un exploit (data/feats.ts) */
 export function ruleIconId(ruleId: string): string {

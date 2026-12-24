@@ -45,6 +45,7 @@ function weaponLevelChanges(weapon: Weapon, build: Build): StatChange[] {
   next.level = weapon.level + 1;
   // Niveaux 7 et 8 : la mutation et la récompense du duel comptent aussi
   next.mutation = weapon.mutation;
+  next.superMutation = weapon.superMutation;
   next.superDamageMult = weapon.superDamageMult;
   next.recompute(build.player);
   const before = weaponStats(weapon);

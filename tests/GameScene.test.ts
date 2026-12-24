@@ -787,7 +787,7 @@ describe('GameScene — persos et armes verrouillées', () => {
 
   it('une arme verrouillée dans le profil ne sort jamais au level up', () => {
     const ctx = makeDeps();
-    const locked = new Set(['bow', 'caltrops', 'chainLightning', 'throwingAxe']);
+    const locked = new Set(['bow', 'caltrops', 'chainLightning', 'throwingAxe', 'seismicHammer']);
     const scene = new GameScene(ctx.deps, 1, { lockedWeapons: locked });
     const offered = availableUpgrades(scene).flatMap((c) =>
       c.kind === 'newWeapon' ? [c.def.id] : [],
@@ -795,7 +795,7 @@ describe('GameScene — persos et armes verrouillées', () => {
     expect(offered.sort()).toEqual(['burningAura', 'runicOrbs', 'sword']);
     // Sans profil (bot, tests) : toutes les armes
     const free = new GameScene(makeDeps().deps, 1);
-    expect(availableUpgrades(free).filter((c) => c.kind === 'newWeapon')).toHaveLength(7);
+    expect(availableUpgrades(free).filter((c) => c.kind === 'newWeapon')).toHaveLength(8);
   });
 });
 

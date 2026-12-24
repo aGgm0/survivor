@@ -70,9 +70,9 @@ describe('Guillotine (super mutation de la Hache du bourreau)', () => {
     expect(w.kills).toBe(1);
   });
 
-  it('les 16 super mutations sont codées', () => {
+  it('les 18 super mutations sont codées', () => {
     const all = Object.values(WEAPONS).flatMap((def) => def.mutations.map((m) => m.superMutation));
-    expect(all).toHaveLength(16);
+    expect(all).toHaveLength(18);
     expect(all.every((sm) => sm.coded === true)).toBe(true);
   });
 

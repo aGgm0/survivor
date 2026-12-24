@@ -1,0 +1,498 @@
+// Onde de choc (Marteau sismique) : le marteau frappe le sol, une onde roule tout droit vers
+// l'ennemi le plus proche et touche chaque ennemi une fois à son passage. Mutations : Séisme
+// (cercle autour du joueur, étourdit ; Cataclysme : 3 cercles à la suite) et Faille (l'onde laisse
+// une crevasse qui ralentit et blesse ; Gouffre : elle aspire, puis se referme d'un coup).
+
+import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
+import { QUAKE_LOOK } from '../data/feel';
+import { CREVASSE_FX, QUAKE_FX } from '../data/sprites';
+import { MAX_QUAKES, type ShockwaveWeaponDef } from '../data/weapons';
+import type { Weapon } from '../entities/Weapon';
+import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
+import { applyKnockback, canFreeze, damageEnemy } from '../systems/damage';
+import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
+import { applySlow } from '../systems/status';
+import { formatNumber } from '../ui/formatNumber';
+import { cooldownStat, scaledCooldown } from './shared';
+import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
+
+// Rangement d'une onde dans `Weapon.quakes` : un bloc de STRIDE valeurs. Tout ce qui dépend des
+// passifs (portée, largeur) est noté au départ : une onde lancée ne change plus.
+/** Temps de partie du départ ; -Infinity = place libre, dans le futur = pas encore partie */
+const BORN = 0;
+const X = 1;
+const Y = 2;
+const DIR_X = 3;
+const DIR_Y = 4;
+/** px : longueur de la ligne, ou rayon du cercle */
+const REACH = 5;
+/** px : demi-largeur de la ligne ; 0 = cercle */
+const HALF = 6;
+/** s pour arriver au bout */
+const TRAVEL = 7;
+/** N° de l'onde (compare à `Enemy.quakeHit`) */
+const ID = 8;
+/** Part du recul de l'arme */
+const PUSH = 9;
+/** 1 = départ déjà annoncé (son) */
+const HEARD = 10;
+const STRIDE = 11;
+export const QUAKES_SIZE = MAX_QUAKES * STRIDE;
+
+/** Lance une onde (place libre, sinon la plus vieille est remplacée). */
+function launch(
+  weapon: Weapon,
+  born: number,
+  x: number,
+  y: number,
+  dirX: number,
+  dirY: number,
+  reach: number,
+  half: number,
+  travel: number,
+  push: number,
+): void {
+  const q = weapon.quakes;
+  if (!q) return;
+  let slot = 0;
+  let oldest = Infinity;
+  for (let i = 0; i < MAX_QUAKES; i++) {
+    const b = q[i * STRIDE + BORN] ?? -Infinity;
+    if (b < oldest) {
+      oldest = b;
+      slot = i;
+    }
+  }
+  const o = slot * STRIDE;
+  q[o + BORN] = born;
+  q[o + X] = x;
+  q[o + Y] = y;
+  q[o + DIR_X] = dirX;
+  q[o + DIR_Y] = dirY;
+  q[o + REACH] = reach;
+  q[o + HALF] = half;
+  q[o + TRAVEL] = travel;
+  q[o + ID] = ++weapon.quakeIndex;
+  q[o + PUSH] = push;
+  q[o + HEARD] = born === weapon.quakeAt ? 1 : 0; // le coup de marteau s'annonce lui-même
+}
+
+function strike(weapon: Weapon, def: ShockwaveWeaponDef, ctx: WeaponUpdateContext): boolean {
+  const { x, y, now } = ctx;
+  const target = ctx.findNearest(x, y, weapon.range + MAX_ENEMY_RADIUS);
+  if (!target) return false; // personne à portée : l'arme attend, prête
+  const d = Math.hypot(target.x - x, target.y - y);
+  const dirX = d > 0 ? (target.x - x) / d : ctx.facingX;
+  const dirY = d > 0 ? (target.y - y) / d : ctx.facingY;
+  weapon.quakeAt = now;
+  const circle = weapon.mutation?.quake;
+  if (!circle) {
+    const travel = weapon.range / (def.speed * (weapon.mutation?.speedMult ?? 1));
+    launch(weapon, now, x, y, dirX, dirY, weapon.range, weapon.radius, travel, 1);
+    return true;
+  }
+  launch(weapon, now, x, y, 0, 0, weapon.radius, 0, circle.travel, 1);
+  const more = weapon.superMutation?.cataclysm;
+  if (!more) return true;
+  for (let i = 0; i < more.ringScales.length; i++) {
+    const reach = weapon.radius * (more.ringScales[i] ?? 1);
+    const born = now + (i + 1) * more.gap;
+    launch(weapon, born, x, y, 0, 0, reach, 0, circle.travel, more.knockbackMult);
+  }
+  return true;
+}
+
+/** s que dure une onde, crevasse comprise */
+function lifetimeOf(weapon: Weapon, travel: number): number {
+  return travel + (weapon.mutation?.crevasse?.duration ?? 0);
+}
+
+function updateQuakes(weapon: Weapon, ctx: WeaponUpdateContext): void {
+  const q = weapon.quakes;
+  if (!q) return;
+  for (let i = 0; i < MAX_QUAKES; i++) {
+    const o = i * STRIDE;
+    const born = q[o + BORN] ?? -Infinity;
+    if (born === -Infinity) continue;
+    const age = ctx.now - born;
+    if (age < 0) continue;
+    const travel = q[o + TRAVEL] || 1;
+    // Un cercle du Cataclysme part : le sol gronde de nouveau
+    if (q[o + HEARD] === 0) {
+      q[o + HEARD] = 1;
+      ctx.events.onFire?.(weapon);
+    }
+    const ended = age >= lifetimeOf(weapon, travel);
+    if (age < travel) sweep(weapon, ctx, o, age / travel, (age + ctx.dt) / travel);
+    const crevasse = weapon.mutation?.crevasse;
+    if (crevasse && (q[o + HALF] ?? 0) > 0) updateCrevasse(weapon, ctx, o, age / travel, ended);
+    if (ended) q[o + BORN] = -Infinity;
+  }
+}
+
+/** Le front de l'onde passe de `from` à `to` (0 à 1 de sa portée) : touche ce qu'il croise. */
+function sweep(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  o: number,
+  from: number,
+  to: number,
+): void {
+  const q = weapon.quakes;
+  if (!q) return;
+  const x = q[o + X] ?? 0;
+  const y = q[o + Y] ?? 0;
+  const dirX = q[o + DIR_X] ?? 0;
+  const dirY = q[o + DIR_Y] ?? 0;
+  const reach = q[o + REACH] ?? 0;
+  const half = q[o + HALF] ?? 0;
+  const id = q[o + ID] ?? 0;
+  const push = q[o + PUSH] ?? 1;
+  const back = reach * from;
+  const front = reach * Math.min(1, to);
+  const stun = weapon.mutation?.quake?.stun;
+  const line = half > 0;
+  // Ligne : cercle de recherche autour du front ; cercle : tout ce que l'onde a déjà couvert
+  const candidates = ctx.candidates;
+  const count = ctx.collisions.queryNeighbors(
+    line ? x + dirX * front : x,
+    line ? y + dirY * front : y,
+    (line ? half : front) + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
+    candidates,
+  );
+  for (let k = 0; k < count; k++) {
+    const e = candidates[k];
+    if (!e?.active || e.quakeHit === id) continue;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const r = e.type.radius;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const along = line ? dx * dirX + dy * dirY : dist;
+    if (along - r > front || along + r < back) continue;
+    if (line && Math.abs(dx * -dirY + dy * dirX) > half + r) continue;
+    e.quakeHit = id;
+    const outX = line ? dirX : dist > 0 ? dx / dist : 1;
+    const outY = line ? dirY : dist > 0 ? dy / dist : 0;
+    damageEnemy(weapon, e, weapon.damage, ctx.events, outX, outY, 'direct', push);
+    // Étourdi une fois par `cooldown` au plus : sinon la Hâte figerait la horde pour toujours
+    if (stun && e.active && canFreeze(e) && ctx.now >= e.nextQuakeStunAt) {
+      e.freeze(ctx.now, stun.duration);
+      e.nextQuakeStunAt = ctx.now + stun.cooldown;
+    }
+  }
+}
+
+/** Crevasse ouverte de l'origine jusqu'à `opened` (part de sa longueur) ; `closing` : dernière update. */
+function updateCrevasse(
+  weapon: Weapon,
+  ctx: WeaponUpdateContext,
+  o: number,
+  opened: number,
+  closing: boolean,
+): void {
+  const q = weapon.quakes;
+  const crevasse = weapon.mutation?.crevasse;
+  if (!q || !crevasse) return;
+  const x = q[o + X] ?? 0;
+  const y = q[o + Y] ?? 0;
+  const dirX = q[o + DIR_X] ?? 0;
+  const dirY = q[o + DIR_Y] ?? 0;
+  const half = q[o + HALF] ?? 0;
+  const length = (q[o + REACH] ?? 0) * Math.min(1, opened);
+  const chasm = weapon.superMutation?.chasm;
+  const pullRange = chasm && !closing ? chasm.pullRange : 0;
+  const candidates = ctx.candidates;
+  const count = ctx.collisions.queryNeighbors(
+    x + (dirX * length) / 2,
+    y + (dirY * length) / 2,
+    length / 2 + half + pullRange + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN,
+    candidates,
+  );
+  for (let k = 0; k < count; k++) {
+    const e = candidates[k];
+    if (!e?.active || e.untouchable) continue;
+    const dx = e.x - x;
+    const dy = e.y - y;
+    const r = e.type.radius;
+    const along = dx * dirX + dy * dirY;
+    const side = dx * -dirY + dy * dirX;
+    if (along < -r || along > length + r) continue;
+    const away = Math.abs(side);
+    if (away > half + pullRange + r) continue;
+    // Gouffre : les ennemis ordinaires glissent vers la fente (jusqu'au bord, pas au-delà)
+    if (chasm && !closing && canFreeze(e) && away > r) {
+      const toward = side > 0 ? -1 : 1;
+      applyKnockback(e, chasm.pull * ctx.dt, -dirY * toward, dirX * toward);
+    }
+    if (away > half + r) continue;
+    if (closing) {
+      if (chasm)
+        damageEnemy(weapon, e, weapon.damage * chasm.closeMult, ctx.events, 0, 0, 'direct', 0);
+      continue;
+    }
+    applySlow(e, crevasse.slow, crevasse.slowLinger, ctx.now);
+    if (ctx.now < e.nextCrevasseHitAt) continue;
+    // Le premier coup vient de l'onde elle-même : la crevasse attend un tick
+    const first = e.nextCrevasseHitAt === 0 || ctx.now - e.nextCrevasseHitAt > crevasse.tick;
+    e.nextCrevasseHitAt = ctx.now + crevasse.tick;
+    if (first && e.quakeHit === q[o + ID]) continue;
+    damageEnemy(weapon, e, weapon.damage * crevasse.damageRatio, ctx.events, 0, 0, 'direct', 0);
+  }
+  if (closing && chasm) ctx.events.onChasmClose?.(x + (dirX * length) / 2, y + (dirY * length) / 2);
+}
+
+export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
+  init(weapon, def) {
+    weapon.cooldown = def.cooldown;
+    weapon.range = def.range;
+    weapon.radius = def.halfWidth;
+    weapon.quakes = new Float64Array(QUAKES_SIZE).fill(-Infinity);
+  },
+
+  levelBase(def, t) {
+    t.range = def.range;
+    t.radius = def.halfWidth;
+  },
+
+  applyStats(weapon, def, t, mods) {
+    const m = weapon.mutation;
+    const size = mods.sizeMult ?? 1;
+    weapon.count = 1; // pas de Duplicateur, comme l'Épée
+    weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
+    // Séisme : `radius` est le rayon du cercle, et la portée à laquelle il se déclenche.
+    weapon.radius = (m?.quake?.radius ?? t.radius) * size;
+    weapon.range = m?.quake ? weapon.radius : t.range * (m?.rangeMult ?? 1) * size;
+  },
+
+  update(weapon, def, ctx) {
+    weapon.cooldownTimer -= ctx.dt;
+    if (weapon.cooldownTimer <= 0 && strike(weapon, def, ctx)) {
+      weapon.cooldownTimer = weapon.cooldown;
+      ctx.events.onFire?.(weapon);
+    }
+    updateQuakes(weapon, ctx);
+  },
+
+  /** Rochers qui jaillissent au passage de l'onde, et crevasse : sous la horde */
+  renderGround(ctx, weapon, _def, rc) {
+    const q = weapon.quakes;
+    if (!q) return;
+    for (let i = 0; i < MAX_QUAKES; i++) {
+      const o = i * STRIDE;
+      const age = rc.time - (q[o + BORN] ?? -Infinity);
+      if (age === Infinity || age < 0) continue;
+      const x = q[o + X] ?? 0;
+      const y = q[o + Y] ?? 0;
+      if (!rc.isOnScreen(x, y, (q[o + REACH] ?? 0) + QUAKE_FX.width)) continue;
+      if ((q[o + HALF] ?? 0) > 0) {
+        if (weapon.mutation?.crevasse) renderCrevasse(ctx, weapon, q, o, age, rc);
+        renderLine(ctx, weapon, q, o, age, rc);
+      } else renderCircle(ctx, weapon, q, o, age, rc);
+    }
+  },
+
+  /** Front de l'onde, par-dessus la horde (pas de marteau dessiné : retour de jeu) */
+  renderAbove(ctx, weapon, _def, rc) {
+    renderFronts(ctx, weapon, rc);
+  },
+
+  cardStats(weapon) {
+    const more = weapon.superMutation?.cataclysm;
+    if (weapon.mutation?.quake) {
+      const last = more?.ringScales.at(-1) ?? 1;
+      return [['rayon', `${formatNumber(weapon.radius * last)} px`], cooldownStat(weapon.cooldown)];
+    }
+    return [
+      ['longueur', `${formatNumber(weapon.range)} px`],
+      ['largeur', `${formatNumber(weapon.radius * 2)} px`],
+      cooldownStat(weapon.cooldown),
+    ];
+  },
+};
+
+/** Une gerbe de rochers en (x, y), `age` s après le passage du front. */
+function drawRocks(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  sheet: EffectSheet | undefined,
+  x: number,
+  y: number,
+  width: number,
+  age: number,
+): void {
+  if (age < 0) return;
+  if (sheet) {
+    const ms = QUAKE_FX.skipMs + age * 1000 * QUAKE_FX.speed;
+    if (ms >= sheet.clip.totalMs) return;
+    const [x0, , x1] = sheet.clip.bounds;
+    const scale = width / (x1 - x0 || 1);
+    sheet.drawAtPivot(ctx, clipFrameIndex(sheet.clip, ms), x, y, scale, scale);
+    return;
+  }
+  // Sans le pack : un pavé qui saute et s'efface
+  const t = age / QUAKE_LOOK.life;
+  if (t >= 1) return;
+  const size = QUAKE_LOOK.block * (1 - t);
+  ctx.fillStyle = weapon.color;
+  ctx.fillRect(x - size / 2, y - size / 2 - Math.sin(t * Math.PI) * QUAKE_LOOK.jump, size, size);
+}
+
+/**
+ * Front de chaque onde, en carrés de pixels, là où elle touche à cet instant (il s'efface une fois
+ * au bout) : un trait en travers de la ligne, ou un cercle.
+ */
+function renderFronts(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
+): void {
+  const q = weapon.quakes;
+  if (!q) return;
+  const { pixel, step, colors, ringFade } = QUAKE_LOOK;
+  for (let i = 0; i < MAX_QUAKES; i++) {
+    const o = i * STRIDE;
+    const age = rc.time - (q[o + BORN] ?? -Infinity);
+    const travel = q[o + TRAVEL] || 1;
+    if (age < 0 || age >= travel + ringFade) continue;
+    const reach = (q[o + REACH] ?? 0) * Math.min(1, age / travel);
+    const half = q[o + HALF] ?? 0;
+    const x = q[o + X] ?? 0;
+    const y = q[o + Y] ?? 0;
+    const dirX = q[o + DIR_X] ?? 0;
+    const dirY = q[o + DIR_Y] ?? 0;
+    ctx.globalAlpha = 1 - Math.max(0, age - travel) / ringFade;
+    // Deux rangs : clair devant, sombre derrière
+    for (let row = colors.length - 1; row >= 0; row--) {
+      const r = reach - row * pixel;
+      if (r <= 0) continue;
+      ctx.fillStyle = colors[row] ?? '';
+      const count = Math.ceil((half > 0 ? half * 2 : Math.PI * 2 * r) / step);
+      for (let k = 0; k < count; k++) {
+        const side = half > 0 ? (k + 0.5) * step - half : 0;
+        const a = half > 0 ? 0 : (k / count) * Math.PI * 2;
+        const px = half > 0 ? x + dirX * r - dirY * side : x + Math.cos(a) * r;
+        const py = half > 0 ? y + dirY * r + dirX * side : y + Math.sin(a) * r;
+        ctx.fillRect(Math.round(px - pixel / 2), Math.round(py - pixel / 2), pixel, pixel);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function renderLine(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  q: Float64Array,
+  o: number,
+  age: number,
+  rc: WeaponRenderContext,
+): void {
+  const reach = q[o + REACH] ?? 0;
+  const travel = q[o + TRAVEL] ?? 1;
+  const width = (q[o + HALF] ?? 0) * 2 * QUAKE_FX.cover;
+  const steps = Math.max(1, Math.round(reach / (width * QUAKE_FX.spacing)));
+  const sheet = rc.effects?.[QUAKE_FX.effect];
+  for (let k = 1; k <= steps; k++) {
+    const at = k / steps - 0.5 / steps;
+    const x = (q[o + X] ?? 0) + (q[o + DIR_X] ?? 0) * reach * at;
+    const y = (q[o + Y] ?? 0) + (q[o + DIR_Y] ?? 0) * reach * at;
+    drawRocks(ctx, weapon, sheet, x, y, width, age - at * travel);
+  }
+}
+
+function renderCircle(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  q: Float64Array,
+  o: number,
+  age: number,
+  rc: WeaponRenderContext,
+): void {
+  const reach = q[o + REACH] ?? 0;
+  const travel = q[o + TRAVEL] ?? 1;
+  const x = q[o + X] ?? 0;
+  const y = q[o + Y] ?? 0;
+  const sheet = rc.effects?.[QUAKE_FX.effect];
+  for (const share of QUAKE_FX.rings) {
+    const r = reach * share;
+    const count = Math.max(4, Math.round((Math.PI * 2 * r) / QUAKE_FX.width));
+    for (let k = 0; k < count; k++) {
+      const a = ((k + share) / count) * Math.PI * 2;
+      drawRocks(
+        ctx,
+        weapon,
+        sheet,
+        x + Math.cos(a) * r,
+        y + Math.sin(a) * r,
+        QUAKE_FX.width,
+        age - share * travel,
+      );
+    }
+  }
+}
+
+function renderCrevasse(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  q: Float64Array,
+  o: number,
+  age: number,
+  rc: WeaponRenderContext,
+): void {
+  const reach = q[o + REACH] ?? 0;
+  const travel = q[o + TRAVEL] ?? 1;
+  const half = q[o + HALF] ?? 0;
+  const dirX = q[o + DIR_X] ?? 0;
+  const dirY = q[o + DIR_Y] ?? 0;
+  const left = lifetimeOf(weapon, travel) - age;
+  const x = q[o + X] ?? 0;
+  const y = q[o + Y] ?? 0;
+  // Fond sombre de la zone qui ralentit, jusqu'où elle est ouverte
+  const opened = reach * Math.min(1, age / travel);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dirY, dirX));
+  ctx.globalAlpha = CREVASSE_FX.zoneAlpha * Math.min(1, Math.max(0, left) / CREVASSE_FX.fadeOut);
+  ctx.fillStyle = CREVASSE_FX.zoneColor;
+  ctx.fillRect(0, -half, opened, half * 2);
+  ctx.globalAlpha = 1;
+  // Vers la gauche : retournée dans sa hauteur, sinon les rochers seraient à l'envers
+  if (dirX < 0) ctx.scale(1, -1);
+  const sheet = rc.effects?.[CREVASSE_FX.effect];
+  if (sheet) drawFissure(ctx, sheet, reach, half, travel, age, left);
+  ctx.restore();
+}
+
+/** La fente, morceau par morceau, dans le repère de l'onde (elle part de 0 vers +x). */
+function drawFissure(
+  ctx: CanvasRenderingContext2D,
+  sheet: EffectSheet,
+  reach: number,
+  half: number,
+  travel: number,
+  age: number,
+  left: number,
+): void {
+  const [, y0, , y1] = sheet.clip.bounds;
+  const thickness = (half * 2 * CREVASSE_FX.cover) / (y1 - y0 || 1);
+  const steps = Math.max(1, Math.round(reach / (CREVASSE_FX.length * thickness)));
+  for (let k = 0; k < steps; k++) {
+    const since = age - (k / steps) * travel;
+    if (since < 0) break;
+    const a = (k / steps) * reach;
+    // Les morceaux se chevauchent un peu : une seule fente, sans trou
+    const b = Math.min(reach, ((k + 1) / steps) * reach + CREVASSE_FX.overlap * thickness);
+    const open = Math.min(
+      CREVASSE_FX.holdFrame,
+      clipFrameIndex(sheet.clip, since * 1000, CREVASSE_FX.speed),
+    );
+    // Elle se referme : les dernières images, pendant `fadeOut` s
+    const last = sheet.clip.frames.length - 1;
+    const closing = 1 - Math.max(0, left) / CREVASSE_FX.fadeOut;
+    const index =
+      closing > 0
+        ? Math.round(CREVASSE_FX.holdFrame + (last - CREVASSE_FX.holdFrame) * closing)
+        : open;
+    sheet.drawStretched(ctx, index, a, 0, b, 0, thickness);
+  }
+}

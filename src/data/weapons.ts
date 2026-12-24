@@ -4,6 +4,9 @@ import type { OneShotName } from './sprites';
 /** Baliste : ennemis embrochés au plus par carreau (tableau fixe de chaque projectile) */
 export const MAX_SKEWERED = 8;
 
+/** Marteau sismique : ondes et crevasses au plus en même temps (tableau fixe de l'arme) */
+export const MAX_QUAKES = 12;
+
 // Armes (voir CLAUDE.md § 5.4). Data-driven : ajouter une arme = ajouter une entrée ici.
 // Trois comportements (`kind`) : projectile, aura, orbite. Chacun a ses propres réglages.
 
@@ -17,7 +20,7 @@ export interface WeaponLevelBonus {
   readonly count?: number;
   /** Variation du cooldown en fraction (-0.2 = 20 % plus rapide) */
   readonly cooldownPct?: number;
-  /** px ajoutés au rayon (aura) */
+  /** px ajoutés au rayon (aura) ou à la demi-largeur (onde de choc) */
   readonly radius?: number;
   /** px ajoutés à la distance joueur → orbes (orbite) */
   readonly orbitDistance?: number;
@@ -278,6 +281,25 @@ export interface SuperMutationDef {
     readonly burstCap: number;
     readonly releaseKnockback: number;
   };
+  /**
+   * Cataclysme (Séisme) : après le premier cercle, un autre toutes les `gap` s, de rayon
+   * × `ringScales`, au même endroit ; ils poussent moins (`knockbackMult`), sinon chacun
+   * chasserait la horde devant le suivant.
+   */
+  readonly cataclysm?: {
+    readonly ringScales: readonly number[];
+    readonly gap: number;
+    readonly knockbackMult: number;
+  };
+  /**
+   * Gouffre (Faille) : la crevasse aspire les ennemis ordinaires jusqu'à `pullRange` px de son
+   * bord (`pull` px/s², réduit comme le recul), puis se referme : dégâts × `closeMult` dedans.
+   */
+  readonly chasm?: {
+    readonly pull: number;
+    readonly pullRange: number;
+    readonly closeMult: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -367,7 +389,7 @@ export interface MutationDef {
   readonly arcDeg?: number;
   /** Pénétration ajoutée à celle de l'arme (de son type de dégâts). Absent = 0 */
   readonly penetration?: number;
-  /** Boomerang : multiplicateur de la vitesse de vol */
+  /** Boomerang, onde de choc : multiplicateur de la vitesse */
   readonly speedMult?: number;
   /**
    * Boomerang : les haches partent tout autour du joueur (régulièrement espacées, la 1re droit
@@ -425,7 +447,27 @@ export interface MutationDef {
       readonly tick: number;
     };
   };
-  /** Mêlée : multiplicateur de la portée du coup */
+  /**
+   * Onde de choc : un cercle de `radius` px autour du joueur au lieu d'une ligne, ouvert en
+   * `travel` s ; il étourdit (ni élites ni boss) `stun.duration` s, une fois par `stun.cooldown` s.
+   */
+  readonly quake?: {
+    readonly radius: number;
+    readonly travel: number;
+    readonly stun: { readonly duration: number; readonly cooldown: number };
+  };
+  /**
+   * Onde de choc : elle laisse une crevasse `duration` s, sur toute sa largeur, qui ralentit de
+   * `slow` (encore `slowLinger` s après la sortie) et blesse × `damageRatio` toutes les `tick` s.
+   */
+  readonly crevasse?: {
+    readonly duration: number;
+    readonly slow: number;
+    readonly slowLinger: number;
+    readonly damageRatio: number;
+    readonly tick: number;
+  };
+  /** Mêlée, onde de choc : multiplicateur de la portée du coup */
   readonly rangeMult?: number;
   /**
    * Mêlée : coup d'estoc, long et étroit, VERS L'ENNEMI LE PLUS PROCHE (pas la direction de
@@ -438,7 +480,7 @@ export interface MutationDef {
 
 /**
  * Familles d'armes (0.5) : Projectiles (Trait, Arc, Hache), Zones (Aura, Chausse-trapes), Mêlée
- * (Épée), Orbites (Orbes), Chaînes (Éclair). Un perso a un bonus sur toute une famille plutôt que
+ * (Épée, Marteau), Orbites (Orbes), Chaînes (Éclair). Un perso a un bonus sur toute une famille plutôt que
  * sur une arme : avec l'arme de départ au choix, il sert dans plus de parties.
  */
 export type WeaponFamily = 'projectile' | 'zone' | 'melee' | 'orbit' | 'chain';
@@ -609,6 +651,22 @@ export interface ZoneWeaponDef extends WeaponDefBase {
   readonly finalSpike?: { readonly damageMult: number; readonly before: number };
 }
 
+/**
+ * Frappe le sol : une onde de `range` px de long et 2 × `halfWidth` de large roule vers l'ennemi
+ * le plus proche et touche chaque ennemi une fois. Sans ennemi à portée, l'arme attend. (Pas la
+ * direction de marche : on fuit la horde, une ligne aussi étroite partirait dans le vide.)
+ */
+export interface ShockwaveWeaponDef extends WeaponDefBase {
+  readonly kind: 'shockwave';
+  readonly cooldown: number;
+  /** px : longueur de l'onde */
+  readonly range: number;
+  /** px : demi-largeur de l'onde (`radius` dans les bonus de niveau) */
+  readonly halfWidth: number;
+  /** px/s */
+  readonly speed: number;
+}
+
 export type WeaponDef =
   | ProjectileWeaponDef
   | AuraWeaponDef
@@ -616,7 +674,8 @@ export type WeaponDef =
   | MeleeWeaponDef
   | ChainWeaponDef
   | BoomerangWeaponDef
-  | ZoneWeaponDef;
+  | ZoneWeaponDef
+  | ShockwaveWeaponDef;
 
 export const WEAPONS = {
   arcaneBolt: {
@@ -1324,6 +1383,66 @@ export const WEAPONS = {
         cooldownMult: 0.85,
         knockbackMult: 1.5,
         thrust: true,
+      },
+    ],
+  },
+  // 0.6 (fiche validée le 2026-12-24) : lent et lourd, il touche plus loin que l'Épée.
+  seismicHammer: {
+    kind: 'shockwave',
+    damageType: 'physical',
+    id: 'seismicHammer',
+    family: 'melee',
+    name: 'Marteau sismique',
+    short: 'MA',
+    description: 'Frappe le sol : une onde roule vers l’ennemi le plus proche',
+    scope: 'Mêlée · vise le plus proche',
+    damage: 28,
+    knockback: 250,
+    cooldown: 2,
+    range: 300,
+    halfWidth: 45,
+    speed: 500,
+    color: '#d8a860',
+    levels: [
+      { description: '+6 dégâts', damage: 6 },
+      { description: 'Largeur +20 px', radius: 10 },
+      { description: 'Délai -15 %', cooldownPct: -0.15 },
+      { description: '+8 dégâts · longueur +60 px', damage: 8, range: 60 },
+    ],
+    mutations: [
+      {
+        id: 'quake',
+        name: 'Séisme',
+        short: 'Sé',
+        description: 'Cercle 220 px · dégâts ×0,9 · étourdit 0,4 s',
+        superMutation: {
+          name: 'Cataclysme',
+          description: '3 cercles à la suite · 220, 330 puis 440 px',
+          coded: true,
+          cataclysm: { ringScales: [1.5, 2], gap: 0.25, knockbackMult: 0.3 },
+        },
+        color: '#ff9a4a',
+        damageMult: 0.9,
+        quake: { radius: 220, travel: 0.4, stun: { duration: 0.4, cooldown: 1.5 } },
+      },
+      {
+        id: 'rift',
+        name: 'Faille',
+        short: 'Fa',
+        description:
+          'Longueur ×1,8 · dégâts ×1,8 · pénétration +20 · crevasse 2 s : ralentit 40 % · ×0,2 toutes les 0,5 s',
+        superMutation: {
+          name: 'Gouffre',
+          description: 'La crevasse aspire · se referme : dégâts ×3',
+          coded: true,
+          chasm: { pull: 900, pullRange: 90, closeMult: 3 },
+        },
+        color: '#c8784a',
+        penetration: 20,
+        damageMult: 1.8,
+        rangeMult: 1.8,
+        speedMult: 1.5,
+        crevasse: { duration: 2, slow: 0.4, slowLinger: 0.2, damageRatio: 0.2, tick: 0.5 },
       },
     ],
   },

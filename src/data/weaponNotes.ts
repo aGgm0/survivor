@@ -27,6 +27,8 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   runicOrbs:
     'Chaque orbe a son propre délai avant de retoucher un ennemi : contre un boss, tous comptent. La Hâte ne leur fait rien.',
   sword: 'À l’arrêt, elle garde ta dernière direction. Le Duplicateur ne lui fait rien.',
+  seismicHammer:
+    'L’onde touche chaque ennemi une seule fois. Sans cible à portée, il attend. Le Duplicateur ne lui fait rien.',
 
   piercingBolt: 'Le trait ne perd pas de dégâts en traversant.',
   burstBolt: 'Explose sur l’ennemi touché et blesse ses voisins.',
@@ -47,6 +49,9 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   orbStorm: 'Repousse très peu : la horde vient se faire broyer par les orbes.',
   whirlwind: 'Plus besoin de viser : elle sert à te dégager.',
   thrust: 'Vise l’ennemi le plus proche au lieu de ta direction, et attend s’il n’y en a pas.',
+  quake:
+    'Ni les élites ni les boss ne sont étourdis. Un même ennemi l’est toutes les 1,5 s au plus.',
+  rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse.',
 
   [superKey('piercingBolt')]: `Chaque ennemi traversé augmente les dégâts, jusqu’à ×${lanceMax}.`,
   [superKey('burstBolt')]:
@@ -75,4 +80,8 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
     'La tornade part dans ta direction de marche. Elle n’aspire pas les boss.',
   [superKey('thrust')]:
     'Chaque ennemi tué relance un estoc vers le plus proche, qui ne repousse pas.',
+  [superKey('quake')]:
+    'Les 3 cercles partent du même endroit. Les 2 derniers repoussent moins, pour garder la horde à portée.',
+  [superKey('rift')]:
+    'Elle n’aspire ni les élites ni les boss, mais les blesse en se refermant s’ils sont dedans.',
 };

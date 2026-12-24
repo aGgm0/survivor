@@ -251,6 +251,12 @@ export class Weapon {
   readonly tornadoes = new Float64Array(MAX_TORNADOES * 7).fill(-Infinity);
   /** Ouragan d'acier : pas de nouvelle tornade avant cet instant (écart minimum) */
   tornadoReadyAt = 0;
+  /** Onde de choc : ondes et crevasses (voir src/weapons/shockwave.ts) ; null pour les autres types */
+  quakes: Float64Array | null = null;
+  /** N° de la dernière onde lancée (compare à `Enemy.quakeHit`) */
+  quakeIndex = 0;
+  /** Dernier coup de marteau : temps de partie */
+  quakeAt = -Infinity;
   /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */
   ogivePoses = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */

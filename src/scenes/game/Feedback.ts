@@ -357,6 +357,12 @@ export class Feedback implements RunEvents {
     this.sound('tornado-gust');
   }
 
+  /** Gouffre : la crevasse se referme */
+  chasmClosed(): void {
+    this.sound('chasm-close');
+    this.shake('chasm');
+  }
+
   /** Tempête de fer : une hache ricoche (tintement métallique, quelques voix au plus) */
   ricochet(): void {
     this.sound('iron-ricochet');
@@ -470,6 +476,7 @@ export class Feedback implements RunEvents {
 
   fired(source: Weapon): void {
     const def = source.def;
+    if (def.kind === 'shockwave') this.shake('hammer');
     if (source.superMutation?.lance) {
       this.sound('void-lance');
       return;

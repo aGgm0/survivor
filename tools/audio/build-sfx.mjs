@@ -1078,6 +1078,18 @@ const SOUNDS = {
       vol: 0.18,
     },
   ],
+  // Marteau sismique (0.6), ajoutés en bas. Frappe : choc sourd, puis la pierre qui roule.
+  'hammer-slam': [
+    { wave: 'sine', freq: 110, to: 34, dur: 0.32, curve: 1.8, vol: 1 },
+    { wave: 'square', duty: 0.5, freq: 240, to: 70, dur: 0.07, curve: 2, vol: 0.5 },
+    { wave: 'noise', freq: 1600, to: 220, dur: 0.45, curve: 1.5, vol: 0.75 },
+  ],
+  // Gouffre qui se referme : deux plaques de pierre qui claquent.
+  'chasm-close': [
+    { wave: 'noise', freq: 300, to: 1400, dur: 0.12, attack: 0.08, curve: 2, vol: 0.5 },
+    { wave: 'sine', freq: 95, to: 30, dur: 0.45, delay: 0.1, curve: 1.6, vol: 1 },
+    { wave: 'noise', freq: 2400, to: 180, dur: 0.4, delay: 0.1, curve: 1.8, vol: 0.8 },
+  ],
 };
 
 // ---------------------------------------------------------------- synthé

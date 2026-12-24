@@ -12,6 +12,7 @@ export const ICON_GROUPS = {
     throwingAxe: 1464, // petite hache (1457 jusqu'au 2026-11-27)
     caltrops: 1016, // pointes qui sortent du sol
     chainLightning: 1025, // éclair (celui de la Hâte jusqu'au 2026-11-23)
+    seismicHammer: 1477, // marteau d'acier (l'Impact a le marteau doré)
   },
   Mutations: {
     piercingBolt: 1010, // lance de glace
@@ -30,6 +31,8 @@ export const ICON_GROUPS = {
     executionerAxe: 1547, // grosse hache double orange (1539 jusqu'au 2026-11-27)
     thunderstorm: 1031, // nuage d'orage
     unbrokenArc: 1037, // arcs entrelacés
+    quake: 988, // ondes qui s'étendent
+    rift: 1108, // pierre fendue
   },
   Passifs: {
     vitality: 659, // cœur
@@ -106,6 +109,8 @@ export const ICON_GROUPS = {
     'super-furnace': 990, // Cœur de soleil : soleil
     'super-orbStorm': 1145, // Ceinture runique : galaxie (repeinte en violet)
     'super-whirlwind': 792, // Ouragan d'acier : tornade
+    'super-quake': 1000, // Cataclysme : éruption
+    'super-rift': 793, // Gouffre : tourbillon gris
     'super-thrust': 731, // Percée céleste : épée de glace qui scintille
   },
   // Règles débloquées par des exploits (2026-12-23) : « rule-<id> », data/feats.ts

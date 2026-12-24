@@ -247,6 +247,9 @@ export const SHAKE_EVENTS = {
   ogive: { amount: 0.6, cap: 1 },
   /** Baliste : un carreau toutes les ~2 s, une secousse moyenne */
   ballista: { amount: 0.25, cap: 0.5 },
+  /** Marteau sismique : toutes les ~1,5 s, donc léger ; Gouffre qui se referme : plus fort */
+  hammer: { amount: 0.1, cap: 0.25 },
+  chasm: { amount: 0.25, cap: 0.5 },
   /** Rituel de la crypte : à chaque update, un peu plus que ce qui s'éteint (tremblement continu) */
   ritual: { amount: 0.035, cap: 0.4 },
 } as const;
@@ -810,6 +813,19 @@ export const BALLISTA_LOOK = {
 };
 
 /** Ouragan d'acier : tornade dessinée par le code sans le pack (arcs qui tournent, rad/s) */
+export const QUAKE_LOOK = {
+  /** Front en carrés de `pixel` px, un tous les `step` px : rang de devant, rang de derrière */
+  colors: ['#ffe9b8', '#a86a34'],
+  pixel: 6,
+  step: 8,
+  /** s pour effacer le bord une fois au bout */
+  ringFade: 0.15,
+  /** Sans le pack : pavés qui sautent (px, s) */
+  block: 14,
+  jump: 14,
+  life: 0.45,
+};
+
 export const TORNADO_LOOK = {
   color: '#d8ecff',
   spin: 9,

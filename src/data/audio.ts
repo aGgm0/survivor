@@ -101,6 +101,9 @@ export const SFX = {
   'storm-cloud': { volume: 0.45, minGap: 1, maxVoices: 1, pitchJitter: 0 },
   'eye-slam-warn': { volume: 0.6, minGap: 0.2, maxVoices: 1, pitchJitter: 0 },
   'eye-slam': { volume: 0.8, minGap: 0.2, maxVoices: 1, pitchJitter: 0.03 },
+  // Marteau sismique (0.6) : une frappe toutes les ~1,5 s, elle doit peser
+  'hammer-slam': { volume: 0.4, minGap: 0.1, maxVoices: 3, pitchJitter: 0.06 },
+  'chasm-close': { volume: 0.5, minGap: 0.2, maxVoices: 2, pitchJitter: 0.05 },
   // Prince des démons (0.5.2) : annonces sans variation de hauteur, elle changerait leur durée
   'prince-claws': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-slash': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0.05 },
@@ -154,6 +157,7 @@ export const HIT_SOUNDS = {
   chain: 'chain-hit',
   boomerang: 'metal-hit',
   zone: 'metal-hit',
+  shockwave: 'enemy-hit',
 } as const satisfies Record<WeaponDef['kind'], SfxName>;
 
 /**
@@ -168,6 +172,7 @@ export const FIRE_SOUNDS = {
   chain: 'chain-zap',
   boomerang: 'axe-throw',
   zone: 'spike-place',
+  shockwave: 'hammer-slam',
 } as const satisfies Record<WeaponDef['kind'], SfxName | null>;
 
 /** Départ d'une arme à projectiles qui tire des flèches (`look: 'arrow'`) : corde d'arc. */

@@ -109,7 +109,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     short: 'Ta',
     description: '+4 % taille',
     maxLevel: 8, // 5 → 8 (2026-12-02)
-    scope: 'Projectiles, orbes, aura, explosions, Épée',
+    scope: 'Projectiles, orbes, aura, explosions, mêlée',
     stat: 'sizePct',
     // 7 % → 4 % : gros nerf (retour de jeu). Sur l'aura, ça se cumule avec l'Aura de givre (×1,4).
     amount: 0.04,
@@ -131,7 +131,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     description: '+1 projectile',
     // Le plus fort des passifs : seulement 3 niveaux (Tempête : 9 + 3 = 12 orbes, le maximum).
     maxLevel: 4, // 3 → 4 (2026-12-02)
-    scope: 'Toutes les armes sauf Épée et Aura',
+    scope: 'Toutes les armes sauf mêlée et Aura',
     stat: 'extraCount',
     amount: 1,
   },

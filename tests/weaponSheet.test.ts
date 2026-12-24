@@ -52,7 +52,7 @@ describe('fiche d’une arme (bestiaire)', () => {
 
   it('révélée quand elle a été jouée ; une arme jouée avant la 0.3.7 n’a que sa base', () => {
     const profile = emptyProfile();
-    expect(weaponDiscoveries(profile)).toEqual({ found: 0, total: 40 });
+    expect(weaponDiscoveries(profile)).toEqual({ found: 0, total: 45 });
     const stats = { runs: 2, damage: 10, kills: 3, variants: {}, enchantments: {} };
     profile.weapons.arcaneBolt = stats;
     expect(isVariantPlayed(profile, WEAPONS.arcaneBolt, base)).toBe(true);
