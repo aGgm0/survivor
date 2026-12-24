@@ -47,7 +47,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'vitality',
     name: 'Vitalité',
     short: 'Vi',
-    description: '+15 PV max · +0,3 PV/s',
+    description: '+15 PV max · +0,3 PV/s de régénération',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toi',
     stat: 'maxHp',
@@ -58,7 +58,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'swiftness',
     name: 'Célérité',
     short: 'Cé',
-    description: '+8 % vitesse',
+    description: '+8 % de vitesse',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toi',
     stat: 'speedPct',
@@ -69,9 +69,9 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'attraction',
     name: 'Attraction',
     short: 'At',
-    description: '+30 % aimant',
+    description: '+30 % de rayon d’aimant',
     maxLevel: 8, // 5 → 8 (2026-12-02)
-    scope: 'Ramassage (gemmes, or, nourriture)',
+    scope: 'Ramassage des gemmes, de l’or et de la nourriture',
     stat: 'pickupPct',
     amount: 0.3,
   },
@@ -79,7 +79,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'power',
     name: 'Puissance',
     short: 'Pu',
-    description: '+10 % dégâts',
+    description: '+10 % de dégâts',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toutes armes',
     stat: 'damagePct',
@@ -89,7 +89,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'haste',
     name: 'Hâte',
     short: 'Hâ',
-    description: '-8 % délai',
+    description: 'Délai −8 %',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Toutes armes sauf les orbes',
     stat: 'cooldownPct',
@@ -100,7 +100,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'impact',
     name: 'Impact',
     short: 'Im',
-    description: '+8 % recul',
+    description: '+8 % de recul',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Recul de toutes les armes',
     stat: 'knockbackPct',
@@ -111,7 +111,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'size',
     name: 'Taille',
     short: 'Ta',
-    description: '+4 % taille',
+    description: '+4 % de taille',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Projectiles, orbes, aura, explosions, mêlée',
     stat: 'sizePct',
@@ -122,7 +122,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'velocity',
     name: 'Vélocité',
     short: 'Vé',
-    description: '+5 % vitesse',
+    description: '+5 % de vitesse des tirs',
     maxLevel: 8, // 5 → 8 (2026-12-02)
     scope: 'Projectiles, orbes et Fléau',
     stat: 'velocityPct',
@@ -143,7 +143,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'penetration',
     name: 'Pénétration',
     short: 'Pé',
-    description: '+5 pénétration',
+    description: '+5 de pénétration',
     // 0.3 : +10 → +5 par niveau (retour : « sinon broken »). +25 au niveau 5 : le boss (30) passe
     // de −23 % à −5 %, le tank (50) de −33 % à −20 %. Une pénétration plus forte que la
     // résistance ne fait pas plus de dégâts (voir resistReduction).
@@ -157,7 +157,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     id: 'carapace',
     name: 'Carapace',
     short: 'Ca',
-    description: '+6 armure · +6 résistance magique',
+    description: '+6 d’armure · +6 de résistance magique',
     // +48 au niveau 8 : 32 % de dégâts en moins, 39 % avec toute la Boutique
     maxLevel: 8,
     scope: 'Coups reçus',
@@ -204,6 +204,14 @@ export const LATE_PASSIVE_LEVEL = 6;
 /** Bonus du niveau `level` (1 = premier) d'un passif. */
 export function passiveAmountAt(passive: PassiveDef, level: number): number {
   return level >= LATE_PASSIVE_LEVEL ? (passive.lateAmount ?? passive.amount) : passive.amount;
+}
+
+/** Texte de la carte du niveau `level` : le chiffre suit `lateAmount` (Célérité, Hâte : 8 % puis 4 %). */
+export function passiveDescriptionAt(passive: PassiveDef, level: number): string {
+  const amount = passiveAmountAt(passive, level);
+  if (amount === passive.amount) return passive.description;
+  const percent = (n: number) => `${Math.round(n * 100)} %`;
+  return passive.description.replace(percent(passive.amount), percent(amount));
 }
 
 /** Bonus total d'un passif après `level` niveaux. */

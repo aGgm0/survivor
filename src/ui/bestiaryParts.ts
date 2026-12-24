@@ -3,14 +3,14 @@
 import type { SheetTable } from '../systems/weaponSheet';
 import { element } from './dom';
 import { formatNumber } from './formatNumber';
-import { splitStats } from './highlightStats';
+import { splitStats, TONE_CLASS } from './highlightStats';
 
-/** Texte avec ses bonus chiffrés en vert, comme sur les cartes de level up. */
+/** Texte avec ses chiffres en couleur (gain, perte, quantité), comme sur les cartes de level up. */
 export function highlighted(text: string): HTMLElement {
   return element(
     'p',
     'bestiary-text',
-    ...splitStats(text).map((p) => (p.stat ? element('span', 'bestiary-bonus', p.text) : p.text)),
+    ...splitStats(text).map((p) => (p.tone ? element('span', TONE_CLASS[p.tone], p.text) : p.text)),
   );
 }
 

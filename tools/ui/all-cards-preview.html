@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  Toutes les cartes de level up, construites par le vrai code du jeu (LevelUpOverlay, describeChoice)
+  avec le vrai CSS : pour relire les textes et les couleurs d'un coup.
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/all-cards-preview.html
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Toutes les cartes</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #14121a;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+      }
+      body {
+        padding: 24px;
+      }
+      h1 {
+        font-size: 24px;
+        color: var(--ui-gold);
+        margin: 0 0 12px;
+      }
+      main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+      }
+      h1 {
+        width: 100%;
+      }
+      .overlay {
+        position: static;
+        background: none;
+        display: block;
+      }
+      .overlay > :not(#levelup-choices) {
+        display: none;
+      }
+      .overlay .choice,
+      .overlay .choice * {
+        animation: none !important;
+      }
+      .choice-flash,
+      .choice-burst {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script type="module">
+      import { LevelUpOverlay } from '/src/ui/LevelUpOverlay.ts';
+      import { WEAPONS } from '/src/data/weapons.ts';
+      import { RARE_WEAPONS } from '/src/data/rareWeapons.ts';
+      import { ENCHANTMENTS } from '/src/data/enchantments.ts';
+      import { PASSIVES, passiveDescriptionAt } from '/src/data/upgrades.ts';
+      import { Weapon } from '/src/entities/Weapon.ts';
+      import { Player } from '/src/entities/Player.ts';
+      import { weaponIconId } from '/src/data/sprites.ts';
+      import * as up from '/src/systems/upgrades.ts';
+      import { describeChoice } from '/src/systems/choiceDetails.ts';
+
+      const player = new Player();
+      const defs = Object.values(WEAPONS);
+      const make = (tag, id = '') => Object.assign(document.createElement(tag), { id });
+      const card = (choice, weapons = [], passives = []) => {
+        const build = { weapons, passiveLevels: new Map(passives), player };
+        const iconId =
+          choice.kind === 'superMutation'
+            ? weaponIconId(choice.weapon.mutation.id, true)
+            : up.choiceIconId(choice);
+        const view = { rareType: choice.def?.damageType, ...choice, iconId };
+        const parts = [make('h2'), make('div', 'levelup-choices'), make('button')];
+        const root = make('div', 'levelup-overlay');
+        root.className = 'overlay';
+        root.append(...parts);
+        document.querySelector('main').append(root);
+        const details = choice.kind === 'superMutation' ? {} : describeChoice(choice, build);
+        new LevelUpOverlay(root, ...parts).show(8, [{ ...view, ...details }]);
+      };
+      const title = (text) =>
+        document.querySelector('main').append(Object.assign(make('h1'), { textContent: text }));
+      const armed = (def, level, mutation) => {
+        const w = new Weapon(def);
+        w.level = level;
+        if (mutation) {
+          w.setMutation(mutation);
+          w.setSuperMutation(mutation.superMutation);
+        }
+        w.recompute(player);
+        return w;
+      };
+      const all = defs.flatMap((def) => def.mutations.map((m) => [def, m]));
+
+      title('Armes rares');
+      for (const def of RARE_WEAPONS) card(up.rareWeaponChoices(def)[0]);
+      title('Mutations');
+      for (const [def, m] of all)
+        card({
+          kind: 'mutation',
+          weapon: armed(def, 5),
+          mutation: m,
+          title: `★ ${m.name}`,
+          description: m.description,
+        });
+      title('Super mutations');
+      for (const [def, m] of all) {
+        const w = armed(def, 6);
+        w.setMutation(m);
+        card({
+          kind: 'superMutation',
+          weapon: w,
+          title: m.superMutation.name,
+          weaponName: def.name,
+          description: m.superMutation.description,
+        });
+      }
+      title('Éveils');
+      for (const [def, m] of all) card(up.awakeningChoice(armed(def, 8, m)));
+      title('Enchantements');
+      for (const enchant of ENCHANTMENTS)
+        card({
+          kind: 'enchant',
+          enchant,
+          title: enchant.name,
+          description: enchant.description,
+        });
+      title('Passifs, au niveau 6 (ou 2)');
+      for (const passive of PASSIVES) {
+        const level = Math.min(6, passive.maxLevel) - 1;
+        card(
+          {
+            kind: 'passive',
+            passive,
+            title: passive.name,
+            description: passiveDescriptionAt(passive, level + 1),
+          },
+          [],
+          [[passive.id, level]],
+        );
+      }
+      title("Niveaux d'arme");
+      for (const def of defs)
+        for (const [i, l] of def.levels.entries())
+          card({
+            kind: 'weaponLevel',
+            weapon: armed(def, i + 1),
+            title: def.name,
+            description: l.description,
+          });
+    </script>
+  </body>
+</html>

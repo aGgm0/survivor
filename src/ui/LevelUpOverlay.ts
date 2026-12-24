@@ -1,6 +1,6 @@
 import { SUPER_CARD_ARRIVAL } from '../data/feel';
 import type { StatChange } from '../systems/choiceDetails';
-import { splitStats } from './highlightStats';
+import { capitalize, splitStats, TONE_CLASS } from './highlightStats';
 import { iconElement } from './icons';
 import { rareCardBackground } from './rareCardArt';
 
@@ -147,9 +147,8 @@ export class LevelUpOverlay {
         const isMutation = choice.kind === 'mutation';
         // Super mutation : même mise en page qu'une mutation (nom, arme dessous, tampon)
         const isSuper = choice.kind === 'superMutation';
-        names.append(
-          el('span', 'choice-title', isMutation ? choice.title.replace(/^★\s*/, '') : choice.title),
-        );
+        const title = isMutation ? choice.title.replace(/^★\s*/, '') : choice.title;
+        names.append(el('span', `choice-title${titleSize(title)}`, title));
         if (choice.weaponName) {
           names.append(el('span', 'choice-weapon-name', `de ${choice.weaponName}`));
         }
@@ -177,11 +176,7 @@ export class LevelUpOverlay {
           const desc = el('span', 'choice-desc');
           for (const stat of choice.description.split(' · ').map(keepUnits)) {
             const line = el('span', 'choice-desc-line');
-            line.append(
-              ...splitStats(stat).map((part) =>
-                part.stat ? el('span', 'choice-stat', part.text) : part.text,
-              ),
-            );
+            line.append(...coloredStats(capitalize(stat)));
             desc.append(line);
           }
           button.append(desc);
@@ -190,8 +185,11 @@ export class LevelUpOverlay {
           const line = el('span', 'choice-change');
           // Sans « avant » (nouvelle arme) : la valeur seule
           const before = keepUnits(c.before);
-          line.append(before ? `${c.label} : ${before} → ` : `${c.label} : `);
-          line.append(el('span', 'choice-stat', keepUnits(c.after)));
+          const label = capitalize(c.label);
+          line.append(before ? `${label} : ${before} → ` : `${label} : `);
+          // Un « avant → après » est toujours un gain ; sinon la couleur suit le signe (« +25 % »)
+          const after = keepUnits(c.after);
+          line.append(...(before ? [el('span', TONE_CLASS.up, after)] : coloredStats(after)));
           button.append(line);
         }
         if (choice.scope) {
@@ -309,6 +307,18 @@ function levelText(choice: ChoiceView): string {
  */
 function keepUnits(text: string): string {
   return text.replace(/(\d) (?=s\b|px\b|%|PV\b)/g, '$1\u00a0');
+}
+
+/** Un mot trop long pour la carte (« Moissonneuse ») débordait du cadre : police plus petite. */
+function titleSize(title: string): string {
+  const longest = Math.max(...title.split(/[\s-]/).map((word) => word.length));
+  if (longest > 12) return ' is-very-long';
+  return longest > 10 ? ' is-long' : '';
+}
+
+/** Texte d'une stat, chiffres en couleur : vert (gain), rouge (perte), couleur de la carte sinon */
+function coloredStats(text: string): (string | HTMLElement)[] {
+  return splitStats(text).map((p) => (p.tone ? el('span', TONE_CLASS[p.tone], p.text) : p.text));
 }
 
 function isSuperCard(choice: ChoiceView): boolean {

@@ -1045,10 +1045,11 @@ export const WEAPONS = {
         id: 'piercingBolt',
         name: 'Trait perçant',
         short: 'Tp',
-        description: 'Traverse 5 ennemis · dégâts ×1,035 · pénétration +20',
+        description: 'Traverse 5 ennemis · dégâts +3,5 % · pénétration +20',
         superMutation: {
           name: 'Lance du néant',
-          description: 'Traverse 60 ennemis · +10 % dégâts par ennemi · portée ×3 · dégâts ×1,15',
+          description:
+            'Dégâts ×1,15 · portée ×3 · traverse 60 ennemis · +10 % de dégâts par ennemi traversé',
           coded: true,
           damageMult: 1.15,
           // ×4 au plus (30e ennemi) : sans plafond, le 60e prendrait ×7. Portée ×3 = vitesse ×1,5
@@ -1062,7 +1063,8 @@ export const WEAPONS = {
             radiusMult: 1.25,
           },
           awakening: {
-            description: 'Demi-tour en fin de course · garde son bonus de dégâts',
+            description:
+              'Fait demi-tour au bout · retraverse les ennemis · garde son bonus de dégâts',
             turnBack: true,
           },
         },
@@ -1075,16 +1077,16 @@ export const WEAPONS = {
         id: 'burstBolt',
         name: 'Trait éclaté',
         short: 'Té',
-        description: 'Explosion 75 px · 70 % des dégâts · dégâts ×1,15',
+        description: 'Dégâts ×1,15 · explose sur 75 px · explosion : 70 % des dégâts',
         damageMult: 1.15,
         superMutation: {
           name: "Feu d'artifice",
           description:
-            '4 étincelles par explosion · 2 générations · 21 explosions par trait · dégâts ×1,15',
+            'Dégâts ×1,15 · 4 étincelles par explosion · elles explosent aussi · 21 explosions par trait',
           coded: true,
           damageMult: 1.15,
           awakening: {
-            description: 'Tué par une étincelle : en relance une · 20 par trait',
+            description: 'Un ennemi tué par une étincelle en relance une · 20 au maximum par trait',
             sparkChain: { max: 20, color: '#ff8ad8' },
           },
           fireworks: {
@@ -1161,7 +1163,8 @@ export const WEAPONS = {
         description: 'Dégâts ×1,6 · recul ×2 · pénétration +40',
         superMutation: {
           name: 'Baliste',
-          description: 'Carreau géant · embroche 8 ennemis · explosion 120 px : 50 % des dégâts',
+          description:
+            'Dégâts ×1,5 · délai ×1,3 · carreau géant : embroche 8 ennemis · explose sur 120 px · explosion : 50 % des dégâts faits',
           coded: true,
           ballista: {
             count: 1,
@@ -1179,7 +1182,8 @@ export const WEAPONS = {
             releaseKnockback: 300,
           },
           awakening: {
-            description: 'L’explosion lance 6 flèches en étoile · elles traversent',
+            description:
+              'L’explosion lance 6 flèches · chacune traverse 8 ennemis · flèches : 60 % des dégâts',
             starArrows: {
               flight: 0.65,
               count: 6,
@@ -1201,10 +1205,11 @@ export const WEAPONS = {
         id: 'volley',
         name: 'Volée',
         short: 'Vo',
-        description: '5 flèches · dégâts ×0,6',
+        description: '5 flèches par tir · dégâts ×0,6',
         superMutation: {
           name: 'Ciel de flèches',
-          description: '24 flèches · toutes les 4 s · grande zone',
+          description:
+            'Pluie de 24 flèches toutes les 4 s · zone de 320 px · flèches : 80 % des dégâts',
           coded: true,
           arrowRain: {
             interval: 4,
@@ -1222,7 +1227,7 @@ export const WEAPONS = {
             stuck: 0.8,
           },
           awakening: {
-            description: 'Les flèches plantées reviennent vers toi · dégâts ×0,5',
+            description: 'Les flèches plantées reviennent vers toi · retour : 50 % des dégâts',
             recall: { delay: 0.3, hold: 2.5, speed: 720, damageMult: 0.5, pierce: 10 },
           },
         },
@@ -1268,10 +1273,11 @@ export const WEAPONS = {
         id: 'mines',
         name: 'Mines',
         short: 'Mi',
-        description: 'Explosion 90 px · dégâts ×5 · armement 0,5 s · flammes 3 s',
+        description: 'Dégâts ×5 · explose sur 90 px · prête après 0,5 s · flammes au sol 3 s',
         superMutation: {
           name: 'Ogive',
-          description: '1 pose sur 6 · explosion 350 px · dégâts ×12 · tapis de flammes',
+          description:
+            '1 pose sur 6 : mine géante · dégâts de la mine ×12 · explose sur 350 px · flammes au sol 5 s',
           coded: true,
           // ×20 prévu dans la liste ; ×12 proposé et validé après le nerf du Ciel de flèches.
           ogive: {
@@ -1286,7 +1292,7 @@ export const WEAPONS = {
             scale: 2,
           },
           awakening: {
-            description: 'Aspire les ennemis pendant 0,5 s · puis explose',
+            description: 'Aspire les ennemis 0,5 s avant d’exploser',
             implode: { duration: 0.5, speed: 650, eliteMult: 0.3 },
           },
         },
@@ -1310,10 +1316,10 @@ export const WEAPONS = {
         id: 'brambles',
         name: 'Champ de ronces',
         short: 'Cr',
-        description: 'Zones ×1,6 · durée ×1,5 · ralentit 30 %',
+        description: 'Taille des zones ×1,6 · durée ×1,5 · ralentit de 30 %',
         superMutation: {
           name: 'Forêt vivante',
-          description: 'Enracine 1,5 s · ennemi tué : +1 ronce',
+          description: 'Immobilise 1,5 s · un ennemi tué dedans fait pousser une ronce',
           coded: true,
           forest: {
             rootDuration: 1.5,
@@ -1324,7 +1330,7 @@ export const WEAPONS = {
             minGap: 40,
           },
           awakening: {
-            description: 'Une ronce qui disparaît éclate en épines · dégâts ×4',
+            description: 'Une ronce qui disparaît éclate en épines · dégâts des épines ×4',
             thorns: { reach: 90, damageMult: 4, knockbackMult: 0.5, flight: 0.35 },
           },
         },
@@ -1369,14 +1375,14 @@ export const WEAPONS = {
         id: 'twinAxes',
         name: 'Haches jumelles',
         short: 'Hj',
-        description: '6 haches tout autour · dégâts ×0,675',
+        description: '6 haches tout autour de toi · dégâts ×0,675',
         superMutation: {
           name: 'Tempête de fer',
-          description: '12 haches tout autour · 5 ricochets',
+          description: '12 haches tout autour de toi · 5 ricochets par hache',
           coded: true,
           ironStorm: { count: 12, bounces: 5, range: 200, speedMult: 1.5, knockbackMult: 0.5 },
           awakening: {
-            description: '4 haches tournent autour de toi · en permanence',
+            description: '4 haches tournent autour de toi en permanence',
             guardAxes: {
               count: 4,
               distance: 90,
@@ -1406,12 +1412,12 @@ export const WEAPONS = {
         description: 'Taille ×1,6 · dégâts ×1,7 · vitesse ×0,7 · recul ×1,5',
         superMutation: {
           name: 'Guillotine',
-          description: 'Exécute sous 25 % des PV · hache ×2,5',
+          description: 'Achève les ennemis sous 25 % de leurs PV · taille de la hache ×2,5',
           coded: true,
           // Élites : 15 % (pas écrit sur la carte : pour le wiki)
           execute: { threshold: 0.25, eliteThreshold: 0.15 },
           awakening: {
-            description: 'Exécution : relance une hache · 5 à la suite',
+            description: 'Chaque ennemi achevé relance une hache · 5 au maximum à la suite',
             rethrow: { chain: 5, range: 300 },
           },
           radiusMult: 2.5,
@@ -1464,14 +1470,15 @@ export const WEAPONS = {
         id: 'thunderstorm',
         name: 'Orage',
         short: 'Or',
-        description: '5 foudres · zone électrique 1,5 s',
+        description:
+          '5 foudres par tir · zone électrique 1,5 s · zone : 30 % des dégâts toutes les 0,5 s',
         superMutation: {
           name: 'Jugement',
-          description: '3 foudres par seconde · zones électriques reliées',
+          description: 'Un nuage lâche 3 foudres par seconde · arcs entre les zones électriques',
           coded: true,
           judgement: { strikesPerSecond: 3, range: 400, linkRange: 160, links: 2, arcWidth: 12 },
           awakening: {
-            description: 'Toutes les 10 foudres du nuage · la foudre frappe toutes les zones',
+            description: 'Toutes les 10 foudres du nuage, toutes les zones sont frappées',
             stormBurst: { every: 10, damageMult: 1 },
           },
         },
@@ -1488,15 +1495,16 @@ export const WEAPONS = {
         id: 'unbrokenArc',
         name: 'Arc continu',
         short: 'Ac',
-        description: '+2 sauts · sauts jusqu’à 450 px · perte 6 % + 1 % / 20 px',
+        description:
+          '+2 sauts · portée des sauts 450 px · perd 6 % de dégâts par saut · +1 % de perte tous les 20 px',
         superMutation: {
           name: 'Surcharge',
-          description: 'Jusqu’à 40 sauts · +5 % dégâts par saut · sauts 450 px',
+          description: '40 sauts au maximum · +5 % de dégâts par saut · portée des sauts 450 px',
           coded: true,
           // Additif : le 40e coup fait ×3 (×1,05^40 ≈ ×7 en multipliant : trop)
           overload: { maxJumps: 40, gainPerJump: 0.05, sparksFrom: 20 },
           awakening: {
-            description: 'Au 40e saut : explosion · 160 px · dégâts ×3',
+            description: 'Explose sur 160 px au 40e saut · dégâts de l’explosion ×3',
             overloadBlast: { radius: 160, damageMult: 3 },
           },
         },
@@ -1539,10 +1547,11 @@ export const WEAPONS = {
         id: 'frostAura',
         name: 'Aura de givre',
         short: 'Gv',
-        description: 'Rayon ×1,7 · dégâts ×0,6 · délai 0,6 s · ralentit 45 %',
+        description: 'Rayon ×1,7 · dégâts ×0,6 · touche toutes les 0,6 s · ralentit de 45 %',
         superMutation: {
           name: 'Zéro absolu',
-          description: 'Gel 1,5 s au 4e coup · éclat 70 px ×1,5 · gèle 1 s autour',
+          description:
+            'Gèle 1,5 s au 4e coup · un gelé tué éclate sur 70 px · dégâts de l’éclat ×1,5 · l’éclat gèle 1 s',
           coded: true,
           absoluteZero: {
             freezeHits: 4,
@@ -1552,7 +1561,8 @@ export const WEAPONS = {
             shatterFreeze: 1,
           },
           awakening: {
-            description: 'Fonce dans un gelé : il glisse · gèle ce qu’il touche · éclate au bout',
+            description:
+              'Fonce dans un gelé : il glisse · il gèle ce qu’il touche · il éclate au bout',
             bowling: {
               speed: 620,
               duration: 0.75,
@@ -1580,10 +1590,11 @@ export const WEAPONS = {
         name: 'Fournaise',
         short: 'Fo',
         description:
-          'Onde toutes les 1,2 s · rayon ×1,6 · gros ×7,8 · autres ×2,8 · pénétration +30',
+          'Onde de feu toutes les 1,2 s · rayon ×1,6 · dégâts sur les gros ×7,8 · dégâts sur les autres ×2,8 · pénétration +30',
         superMutation: {
           name: 'Cœur de soleil',
-          description: 'Onde aller-retour · anneau de flammes 3 s · ×0,3 toutes les 0,5 s',
+          description:
+            'L’onde fait l’aller-retour · anneau de flammes 3 s · anneau : 30 % des dégâts toutes les 0,5 s',
           coded: true,
           sunCore: {
             returnTravel: 0.4,
@@ -1594,7 +1605,7 @@ export const WEAPONS = {
             ringInterval: 0.5,
           },
           awakening: {
-            description: 'Une 2e onde repart au retour · dégâts ×0,5',
+            description: 'Une 2e onde repart au retour · 2e onde : 50 % des dégâts',
             echoWave: { damageMult: 0.5 },
           },
         },
@@ -1647,10 +1658,11 @@ export const WEAPONS = {
         id: 'giantOrbs',
         name: 'Orbes géants',
         short: 'Og',
-        description: '3 orbes ×2,2 · dégâts ×2,5 · rotation ×0,85 · pénétration +60',
+        description:
+          '3 orbes · taille des orbes ×2,2 · dégâts ×2,5 · rotation ×0,85 · pénétration +60',
         superMutation: {
           name: 'Système solaire',
-          description: '+2 lunes par orbe · lunes ×0,75 des dégâts · rotation inverse',
+          description: '+2 lunes autour de chaque orbe · lunes : 75 % des dégâts',
           coded: true,
           // Les lunes balaient de ≈ 76 à 200 px du joueur : elles comblent le trou entre lui et
           // ses orbes. Recul ×0,5 : sinon plus personne n'arrive au contact (retour de la 0.1.2)
@@ -1664,7 +1676,8 @@ export const WEAPONS = {
             color: '#ffe7a8',
           },
           awakening: {
-            description: 'Les lunes foncent sur les ennemis · toutes les 6 s · explosions 70 px ×2',
+            description:
+              'Les lunes foncent sur les ennemis toutes les 6 s · explosent sur 70 px · dégâts de l’explosion ×2',
             rush: {
               gap: 6,
               range: 380,
@@ -1698,7 +1711,8 @@ export const WEAPONS = {
         description: '9 orbes · rotation ×1,6 · recul ×0,3',
         superMutation: {
           name: 'Ceinture runique',
-          description: '2e anneau jusqu’à 560 × 330 px · toutes les 3 s · dégâts ×2,5',
+          description:
+            '2e anneau d’orbes toutes les 3 s · va au bord de l’écran · dégâts de l’anneau ×2,5',
           coded: true,
           // v2 (2026-12-02, « styler mais pas si cheater ») : les orbes normaux restent (défense
           // gardée), la ceinture est un 2e anneau ; 1,2 s au bord au lieu de 0,3 ; ×1,5 → ×2,5 ;
@@ -1716,7 +1730,8 @@ export const WEAPONS = {
             ringColor: '#b388ff',
           },
           awakening: {
-            description: 'Au bord, chaque orbe tire un trait · il traverse l’écran',
+            description:
+              'Au bord, chaque orbe tire un trait · traverse 12 ennemis · dégâts du trait ×1,5',
             beltBolts: { speed: 900, damageMult: 1.5, pierce: 12, radius: 9 },
           },
         },
@@ -1763,7 +1778,8 @@ export const WEAPONS = {
         description: 'Arc 360° · dégâts ×0,85 · recul ×1,3',
         superMutation: {
           name: "Ouragan d'acier",
-          description: '1 tornade par coup · 3 s · aspire',
+          description:
+            '1 tornade par coup · aspire les ennemis 3 s · tornade : 50 % des dégâts toutes les 0,4 s',
           coded: true,
           hurricane: {
             speed: 160,
@@ -1776,7 +1792,8 @@ export const WEAPONS = {
             minGap: 0.8,
           },
           awakening: {
-            description: 'Tornades qui se touchent : une géante · taille ×2 · dégâts ×2,5 · 4 s',
+            description:
+              '2 tornades qui se touchent fusionnent · taille ×2 · dégâts ×2,5 · dure 4 s',
             merge: { attract: 80, attractRange: 260, radiusMult: 2, damageMult: 2.5, duration: 4 },
           },
         },
@@ -1797,7 +1814,8 @@ export const WEAPONS = {
           'Portée ×2 · arc 40° · dégâts ×2,4 · délai ×0,85 · recul ×1,5 · pénétration +30',
         superMutation: {
           name: 'Percée céleste',
-          description: 'Portée 700 px · ennemi tué : estoc ×0,4 · 5 au plus',
+          description:
+            'Portée 700 px · un ennemi tué relance un estoc · estoc relancé : 40 % des dégâts · 5 au maximum par coup',
           coded: true,
           celestial: {
             range: 700,
@@ -1807,7 +1825,8 @@ export const WEAPONS = {
             reboundGap: 0.08,
           },
           awakening: {
-            description: '5 ennemis tués d’un coup : le suivant part aussitôt · 1 fois par seconde',
+            description:
+              'Tue 5 ennemis d’un coup : le suivant part aussitôt · 1 fois par seconde au maximum',
             followUp: { kills: 5, delay: 0.15, gap: 1 },
           },
         },
@@ -1852,14 +1871,14 @@ export const WEAPONS = {
         id: 'quake',
         name: 'Séisme',
         short: 'Sé',
-        description: 'Cercle 220 px · dégâts ×0,9 · étourdit 0,4 s',
+        description: 'Frappe en cercle sur 220 px · dégâts ×0,9 · étourdit 0,4 s',
         superMutation: {
           name: 'Cataclysme',
-          description: '3 cercles à la suite · 220, 330 puis 440 px',
+          description: '3 cercles à la suite · rayons 220, 330 et 440 px',
           coded: true,
           cataclysm: { ringScales: [1.5, 2], gap: 0.25, knockbackMult: 0.3 },
           awakening: {
-            description: 'Les 3 cercles se referment · dégâts ×0,6',
+            description: 'Les 3 cercles se referment · retour : 60 % des dégâts',
             ringsReturn: { damageMult: 0.6, gap: 0.12 },
           },
         },
@@ -1872,14 +1891,15 @@ export const WEAPONS = {
         name: 'Faille',
         short: 'Fa',
         description:
-          'Longueur ×1,8 · dégâts ×1,8 · pénétration +20 · crevasse 2 s : ralentit 40 % · ×0,2 toutes les 0,5 s',
+          'Longueur ×1,8 · dégâts ×1,8 · pénétration +20 · crevasse 2 s, ralentit de 40 % · crevasse : 20 % des dégâts toutes les 0,5 s',
         superMutation: {
           name: 'Gouffre',
-          description: 'La crevasse aspire · se referme : dégâts ×3',
+          description:
+            'La crevasse aspire les ennemis · puis se referme sur eux · dégâts de la fermeture ×3',
           coded: true,
           chasm: { pull: 900, pullRange: 90, closeMult: 3 },
           awakening: {
-            description: 'En se refermant · +1 crevasse de chaque côté · longueur ×0,4',
+            description: 'En se refermant, ouvre 2 petites crevasses · 40 % de la longueur',
             sideRifts: { lengthMult: 0.4, widthMult: 0.7 },
           },
         },
@@ -1933,10 +1953,11 @@ export const WEAPONS = {
         id: 'wreckingBall',
         name: 'Boule de démolition',
         short: 'Bd',
-        description: 'Boule ×2 · dégâts ×2 · recul ×2 · vitesse ×0,7 · pénétration +20',
+        description:
+          'Taille de la boule ×2 · dégâts ×2 · recul ×2 · vitesse ×0,7 · pénétration +20',
         superMutation: {
           name: 'Comète',
-          description: 'S’écrase toutes les 4 s · explosion 200 px · dégâts ×5',
+          description: 'S’écrase toutes les 4 s · explose sur 200 px · dégâts de l’explosion ×5',
           coded: true,
           comet: {
             period: 4,
@@ -1948,7 +1969,8 @@ export const WEAPONS = {
             knockbackMult: 0.5,
           },
           awakening: {
-            description: 'Cratère en feu 4 s · ×0,6 toutes les 0,5 s',
+            description:
+              'Laisse un cratère en feu 4 s · cratère : 60 % des dégâts toutes les 0,5 s',
             crater: { duration: 4, radiusMult: 0.75, damageMult: 0.6, tick: 0.5 },
           },
         },
@@ -1964,14 +1986,15 @@ export const WEAPONS = {
         id: 'threeHeads',
         name: 'Fléau à trois têtes',
         short: 'Tt',
-        description: '3 boules · chaînes ×0,7, ×1 et ×1,3 · dégâts ×0,7',
+        description: '3 boules · 3 longueurs de chaîne · dégâts ×0,7',
         superMutation: {
           name: 'Hydre',
-          description: '+1 boule tous les 10 kills · pendant 8 s · 9 boules max',
+          description: '+1 boule tous les 10 kills · chaque boule dure 8 s · 9 boules au maximum',
           coded: true,
           hydra: { kills: 10, duration: 8, maxHeads: 9 },
           awakening: {
-            description: 'À 9 boules : ruée sur les ennemis · explosions 80 px ×3',
+            description:
+              'À 9 boules, elles foncent sur les ennemis · explosent sur 80 px · dégâts de l’explosion ×3',
             rush: {
               gap: 4,
               range: 360,
@@ -2003,7 +2026,8 @@ export const WEAPONS = {
     short: 'RP',
     description: 'Un rayon continu, de plus en plus fort sur la même cible, qui se divise',
     scope: 'Rayon · vise le plus proche',
-    damage: 5,
+    // Retour de jeu (2026-12-24) : +25 % partout (5 → 6,25 ; niveaux +2 → +2,5)
+    damage: 6.25,
     knockback: 0,
     cooldown: 0.25,
     count: 1,
@@ -2014,25 +2038,25 @@ export const WEAPONS = {
     ramp: { max: 2.5, time: 3 },
     color: '#ffe27a',
     levels: [
-      { description: '+2 dégâts', damage: 2 },
+      { description: '+2,5 dégâts', damage: 2.5 },
       { description: '+1 division', count: 1 },
       { description: 'Portée +50 px', range: 50 },
-      { description: '+2 dégâts', damage: 2 },
+      { description: '+2,5 dégâts', damage: 2.5 },
     ],
     mutations: [
       {
         id: 'prism',
         name: 'Prisme',
         short: 'Pr',
-        description: '5 divisions',
+        description: 'Le rayon se divise 5 fois',
         superMutation: {
           name: 'Aurore',
-          description: 'Chaque division se divise encore en 2 · dégâts entiers',
+          description: 'Chaque division se divise encore en 2 · divisions : 100 % des dégâts',
           coded: true,
           // Dégâts entiers : à la moitié, elle restait loin des autres super mutations
           aurora: { splits: 2, splitRatio: 1 },
           awakening: {
-            description: 'Un ennemi tué éclate en lumière · 80 px · dégâts ×3',
+            description: 'Un ennemi tué éclate sur 80 px · dégâts de l’éclat ×3',
             lightBurst: { radius: 80, damageMult: 3, max: 8 },
           },
         },
@@ -2043,14 +2067,17 @@ export const WEAPONS = {
         id: 'focusedBeam',
         name: 'Focalisé',
         short: 'Fo',
-        description: 'Un seul rayon · charge jusqu’à ×5 · vise les élites et les boss',
+        description:
+          'Un seul rayon · dégâts jusqu’à ×5 à pleine charge · vise d’abord élites et boss',
         superMutation: {
           name: 'Zénith',
-          description: 'À pleine charge · colonne de 120 px toutes les 2 s · dégâts ×10',
+          description:
+            'À pleine charge, une colonne toutes les 2 s · largeur 120 px · dégâts de la colonne ×10',
           coded: true,
           zenith: { period: 2, fall: 0.28, radius: 60, damageMult: 10 },
           awakening: {
-            description: 'La colonne reste 1,5 s · suit sa cible · ×2 toutes les 0,25 s',
+            description:
+              'La colonne reste 1,5 s · elle suit sa cible · dégâts ×2 toutes les 0,25 s',
             column: { stay: 1.5, speed: 320, tick: 0.25, damageMult: 2, range: 300 },
           },
         },
@@ -2072,7 +2099,8 @@ export const WEAPONS = {
     short: 'FA',
     description: 'Fauche devant toi : chaque mort libère une âme qui en poursuit un autre',
     scope: 'Faux · vise le plus proche',
-    damage: 20,
+    // Retour de jeu (2026-12-24) : +25 % partout (20 → 25 ; niveaux +4 → +5, +6 → +7,5)
+    damage: 25,
     knockback: 140,
     cooldown: 1.75,
     count: 1,
@@ -2096,24 +2124,25 @@ export const WEAPONS = {
     },
     color: '#c26bff',
     levels: [
-      { description: '+4 dégâts', damage: 4 },
+      { description: '+5 dégâts', damage: 5 },
       { description: 'Portée +20 px', range: 20 },
       { description: 'Délai -15 %', cooldownPct: -0.15 },
-      { description: '+6 dégâts', damage: 6 },
+      { description: '+7,5 dégâts', damage: 7.5 },
     ],
     mutations: [
       {
         id: 'legion',
         name: 'Légion',
         short: 'Lé',
-        description: '3 âmes par mort · dégâts ×0,7',
+        description: '3 âmes par ennemi tué · dégâts ×0,7',
         superMutation: {
           name: 'Armée des morts',
-          description: 'Les âmes te gardent · 30 au plus · 3 coups chacune',
+          description:
+            'Les âmes tournent autour de toi · 30 âmes au maximum · chaque âme frappe 3 fois',
           coded: true,
           army: { max: 30, orbit: 95, spin: 1.6, leapRange: 170, leash: 300, strikes: 3 },
           awakening: {
-            description: 'Une âme bloque un gros coup · toutes les 5 s',
+            description: 'Une âme bloque un gros coup · 1 fois toutes les 5 s',
             soulGuard: { kind: 'guard', hits: 1, minDamage: 10, shield: 0.5, cooldown: 5 },
           },
         },
@@ -2125,14 +2154,15 @@ export const WEAPONS = {
         id: 'harvester',
         name: 'Moissonneuse',
         short: 'Mo',
-        description: 'Les âmes explosent · 70 px',
+        description: 'Les âmes explosent sur 70 px',
         superMutation: {
           name: 'La Faucheuse',
-          description: 'Toutes les 10 âmes · faux géante de 300 px · dégâts ×4',
+          description:
+            'Faux géante toutes les 10 âmes · portée 300 px · dégâts de la faux géante ×4',
           coded: true,
           reaper: { every: 10, radius: 300, damageMult: 4, minGap: 1 },
           awakening: {
-            description: 'Les tués de la faux géante libèrent des âmes',
+            description: 'Les ennemis tués par la faux géante libèrent des âmes',
             reaperSouls: true,
           },
         },

@@ -1312,8 +1312,17 @@ body {
   color: var(--ui-text);
 }
 
-.choice-stat {
+/* Chiffres des cartes et du Bestiaire (ui/highlightStats.ts) : gain, perte, simple quantité */
+.stat-up {
   color: var(--ui-green);
+}
+
+.stat-down {
+  color: #ff7a7a;
+}
+
+.stat-plain {
+  color: var(--kind, #ffe08a);
 }
 
 #debug-overlay {
@@ -2236,9 +2245,30 @@ body {
   line-height: 1.5;
 }
 
-/* Une stat par ligne (description découpée sur « · ») */
-.choice-desc-line {
+/*
+ * Une stat par ligne (description découpée sur « · »), avec un carré devant et la suite en retrait :
+ * quand un texte passe à la ligne, on voit où commence l'info suivante (retour de jeu).
+ */
+.choice-desc-line,
+:is(#levelup-choices, #start-weapon-choices) .choice-change {
   display: block;
+  position: relative;
+  padding-left: 14px;
+}
+
+.choice-desc-line + .choice-desc-line {
+  margin-top: 6px;
+}
+
+.choice-desc-line::before,
+:is(#levelup-choices, #start-weapon-choices) .choice-change::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.32em;
+  width: 6px;
+  height: 6px;
+  background: var(--kind, var(--ui-tan));
 }
 
 /*
@@ -2784,6 +2814,15 @@ body {
   align-items: flex-start;
 }
 
+/* Mot trop long pour la carte (LevelUpOverlay.titleSize) */
+:is(#levelup-choices, #start-weapon-choices) .choice .choice-title.is-long {
+  font-size: 16px;
+}
+
+:is(#levelup-choices, #start-weapon-choices) .choice .choice-title.is-very-long {
+  font-size: 12px;
+}
+
 .choice-weapon {
   --kind: var(--ui-blue);
 }
@@ -2920,10 +2959,6 @@ body {
 .choice-change {
   font-size: 12px;
   color: var(--ui-tan);
-}
-
-:is(#levelup-choices, #start-weapon-choices) .choice-stat {
-  color: var(--kind, var(--ui-green));
 }
 
 .choice-heal .choice-desc {
@@ -3945,10 +3980,6 @@ button.profile-weapon:focus-visible {
 
 .bestiary-note {
   color: var(--ui-tan);
-}
-
-.bestiary-bonus {
-  color: var(--ui-green);
 }
 
 .bestiary-variant-stats {

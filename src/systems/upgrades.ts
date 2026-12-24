@@ -6,6 +6,7 @@ import { resetPlayerStats } from './playerStats';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
 import { enchantIconId } from '../data/sprites';
 import {
+  passiveDescriptionAt,
   GOLD_UPGRADE,
   HEAL_UPGRADE,
   PASSIVES,
@@ -162,7 +163,7 @@ export function availableUpgrades(build: Build, stageTime = Infinity): UpgradeCh
       kind: 'passive',
       passive,
       title: passive.name,
-      description: passive.description,
+      description: passiveDescriptionAt(passive, level + 1),
       levelText: level === 0 ? 'Nouveau' : `Niv ${level + 1}`,
     });
   }

@@ -54,7 +54,7 @@ describe('détails des cartes de level up', () => {
       build(),
     );
     expect(fresh.changes[0]).toEqual({
-      label: 'total',
+      label: 'dégâts',
       before: '+0 %',
       after: `+${power.amount * 100} %`,
     });

@@ -27,6 +27,12 @@ L'arsenal est complet : **4 nouvelles armes**, dont 2 **armes rares** que seuls 
 - **Trait arcanique** renforcé, surtout au niveau 5 et avec ses mutations. **Hache de lancer** −15 % de dégâts, **Éclair en chaîne** −25 %.
 - **Aura ardente** : nouveau visuel, un sol fissuré et des traînées de feu.
 - **12 icônes** refaites : on les confondait avec d'autres.
+- **Cartes plus claires** : textes réécrits, une info par ligne, gains en vert et pertes en rouge.
+
+### Corrigé
+
+- Célérité et Hâte annonçaient le double de leur vrai bonus à partir du niveau 6.
+- Les noms trop longs dépassaient de leur carte.
 
 ## [0.5.2] — 2026-12-23
 

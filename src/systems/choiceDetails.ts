@@ -71,10 +71,34 @@ function newWeaponStats(def: WeaponDef, build: Build, level = 1): StatChange[] {
   return weaponStats(weapon).map(([label, after]) => ({ label, before: '', after }));
 }
 
-/** Ce que fait un type rare (bas de la carte de l'arme) */
-const RARE_NOTES: Readonly<Partial<Record<DamageType, string>>> = {
-  light: `+${fmt(RARE_TYPE_BONUS * 100)} % sur élites et boss`,
-  dark: `+${fmt(RARE_TYPE_BONUS * 100)} % sur ennemis ordinaires`,
+/**
+ * Ce que fait un type rare, écrit avec les stats de l'arme. (En bas de la carte, « +25 % sur élites
+ * et boss » ne disait pas 25 % de quoi : retour de jeu du 2026-12-24.)
+ */
+const RARE_BONUS_LABELS: Readonly<Partial<Record<DamageType, string>>> = {
+  light: 'dégâts sur élites et boss',
+  dark: 'dégâts sur ennemis ordinaires',
+};
+
+function rareBonus(type: DamageType): StatChange[] {
+  const label = RARE_BONUS_LABELS[type];
+  return label ? [{ label, before: '', after: `+${fmt(RARE_TYPE_BONUS * 100)} %` }] : [];
+}
+
+/** Nom de la stat d'un passif devant son bonus total (« total : +16 % » ne disait pas de quoi) */
+const PASSIVE_LABELS: Readonly<Record<PassiveDef['stat'], string>> = {
+  maxHp: 'PV max',
+  speedPct: 'vitesse',
+  pickupPct: 'aimant',
+  damagePct: 'dégâts',
+  cooldownPct: 'délai',
+  knockbackPct: 'recul',
+  sizePct: 'taille',
+  velocityPct: 'vitesse des tirs',
+  extraCount: 'tirs en plus',
+  penetration: 'pénétration',
+  resist: 'armure et résistance',
+  ultiPct: 'recharge de l’ulti',
 };
 
 /** Bonus total d'un passif à `level` niveaux, mis en forme selon sa stat. */
@@ -96,7 +120,7 @@ export function passiveTotal(passive: PassiveDef, level: number): string {
 }
 
 function passiveChanges(passive: PassiveDef, level: number): StatChange[] {
-  const label = passive.stat === 'maxHp' ? 'PV max' : 'total';
+  const label = PASSIVE_LABELS[passive.stat];
   const changes: StatChange[] = [
     { label, before: passiveTotal(passive, level), after: passiveTotal(passive, level + 1) },
   ];
@@ -156,12 +180,15 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
     case 'awakening':
       return {
         changes: [],
-        scope: 'Une règle en plus · un seul par partie',
+        scope: 'S’ajoute à la super mutation · un seul par partie',
       };
     case 'rareWeapon':
       return {
-        changes: newWeaponStats(choice.def, build, RARE_WEAPON.level),
-        scope: `${weaponScope(choice.def)} · ${RARE_NOTES[choice.def.damageType] ?? ''}`,
+        changes: [
+          ...newWeaponStats(choice.def, build, RARE_WEAPON.level),
+          ...rareBonus(choice.def.damageType),
+        ],
+        scope: weaponScope(choice.def),
       };
     // Ce qu'on perd en la remplaçant : sa part des dégâts et son enchantement
     case 'replaceWeapon': {
