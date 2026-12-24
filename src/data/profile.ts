@@ -15,6 +15,11 @@ export function superKey(mutationId: string): string {
   return `super:${mutationId}`;
 }
 
+/** Clé de l'Éveil de cette super mutation dans `WeaponStats.variants` */
+export function awakeningKey(mutationId: string): string {
+  return `awakening:${mutationId}`;
+}
+
 /** Cumul d'une variante d'arme (sans mutation, ou avec une de ses mutations). */
 export interface VariantStats {
   runs: number;
@@ -190,6 +195,10 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
           w.damage - end.damage,
           w.kills - end.kills,
         );
+      }
+      // Éveil : une part de la super mutation, qui garde son total (le tableau du Profil)
+      if (w.awakening) {
+        addVariant(stats.variants, awakeningKey(w.mutation), w.awakening.damage, w.awakening.kills);
       }
     } else {
       addVariant(stats.variants, NO_MUTATION, w.damage, w.kills);

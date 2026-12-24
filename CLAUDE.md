@@ -773,7 +773,7 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
 - [x] Essai : 60 FPS à 13:00, les deux armes au niveau 8 avec leur super mutation et Taille, Hâte, Vélocité, Duplicateur au max. Sans autre arme, immobile à 14:00 : la Faux est au niveau de l'Épée ; le Rayon fait plus que le Trait et l'Éclair mais bien moins qu'une arme de zone contre la horde (voulu : il est fait pour les gros)
 
 **0.6.2 — Éveil, icônes, équilibrage**
-- [ ] **Éveil** des super mutations (idée de l'utilisateur, 2026-12-23 ; liste validée le 2026-12-24, « ok reco », sauf le Zéro absolu à refaire) : débloqué pour toujours en tuant le Prince des démons (règle `awakening`, data/feats.ts ; un Prince tué avant compte). En partie : arme avec sa super mutation, au niveau 8 et enchantée → sa carte **Éveil** entre dans le tirage (`Weapon.canAwaken`, `AwakeningDef`). Une règle en plus, pas de plus gros chiffres. Menu F2 : bouton « ★★★ » sur une arme mutée
+- [x] **Éveil** des super mutations (idée de l'utilisateur, 2026-12-23 ; liste validée le 2026-12-24, « ok reco », sauf le Zéro absolu à refaire) : débloqué pour toujours en tuant le Prince des démons (règle `awakening`, data/feats.ts ; un Prince tué avant compte). En partie : arme avec sa super mutation, au niveau 8 et enchantée → sa carte **Éveil** entre dans le tirage (`Weapon.canAwaken`, `AwakeningDef`). Une règle en plus, pas de plus gros chiffres. Menu F2 : bouton « ★★★ » sur une arme mutée
   - [x] Carte (cadre orné bleu glacé, chaîne en or, étoiles, tampon « ★★★ Forme ultime » : `choice-awakening`, `panel-awakened.png`), déblocage, HUD (★★★ à la place du niveau) et pause (2026-12-24)
   - [x] **Guillotine** : chaque exécution relance une hache depuis le mort vers l'ennemi le plus proche (300 px), 5 à la suite au plus, rien au-delà de 24 haches en vol
   - [x] **Lance du néant** : demi-tour en bout de course (`Projectile.turnBack`), elle retraverse tout et son bonus de dégâts continue de monter
@@ -799,8 +799,8 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
   - [x] **Zénith** : la colonne reste 1,5 s, suit sa cible à 320 px/s (morte : l'ennemi le plus proche) et frappe ×2 toutes les 0,25 s
   - [x] **Armée des morts** : une âme se sacrifie pour bloquer un coup d'au moins 10, puis 0,5 s d'invincibilité, une fois toutes les 5 s (même bouclier que Garde : `Player.soulGuard`)
   - [x] **La Faucheuse** : les ennemis tués par la faux géante libèrent des âmes, qui ne comptent pas pour la suivante
-  - [ ] Éveils dans le Bestiaire (fiche de chaque super mutation), une fois tous codés
-- [ ] **Revue de toutes les icônes** une fois l'arsenal complet : qu'elles se distinguent toutes d'un coup d'œil (couleurs, formes). Choix actuels dans `tools/ui/raven-icons.mjs` (icônes maison : `custom-icons.mjs`)
+  - [x] Éveils dans le Bestiaire (2026-12-24) : encadré « ★★★ Éveil » à droite des stats de chaque super mutation (ses stats, ce que la carte ne dit pas : `awakeningKey` dans `data/weaponNotes.ts`), révélé une fois joué dans une partie terminée ; sinon comment l'obtenir, sans nommer le boss. Compteur « x / 84 découvertes ». `Weapon.awaken()` note dégâts et kills, variante `awakening:<mutation>` du profil (une part de la super mutation, qui garde son total) ; rien à migrer
+- [x] **Revue de toutes les icônes** (2026-12-24, choix de l'utilisateur sur une planche) : 12 changées parce qu'on les confondait avec une autre. Du pack : Épée 1607, Ciel de flèches 982, Zéro absolu 1089, Frénésie 1059, Brise-armure 1103, Catalyse 937. Dessinées pour le jeu (`custom-icons.mjs`) : Aura de givre (flocon), Trait éclaté, Orbes géants, Fléau à trois têtes, Jugement (nuage et foudre), Gigantisme. Haches jumelles, Tempête de fer et 4e carte gardées. À chaque nouvelle icône : `node tools/ui/copy-raven.mjs tools/ui/raven-pack`
 - [x] **Visuel de l'Aura ardente sans mutation refait** (2026-12-24, mix B + D choisi sur la planche `tools/vfx/aura-preview.html`) : sol fissuré sous la horde, 3 traînées de feu qui tournent sur le bord (moitié avant devant les ennemis) ; une fissure s'allume quand une traînée passe devant (`weapons/emberFloor.ts`, `EMBER_FLOOR_LOOK`). Rayon de dégâts inchangé, mutations inchangées
 - [x] Retouches demandées (2026-12-24) : Trait arcanique +30 % au niv 5 et ×1,15 par mutation puis super mutation ; Hache de lancer 20 → 17 (niv 5 : 34 → 29) ; Éclair en chaîne 14 → 10,5 (niv 5 : 24 → 18)
 - [ ] Équilibrage au bot (`SIM_FORCE`) et en jeu : aucune arme sous ~10 % du damage meter
@@ -833,7 +833,7 @@ Décidé le 2026-12-01 : la 0.4 s'arrête à 20 min ; les 30 min viennent seulem
 - [ ] Tag `v1.0.0`, page itch finale (captures, GIF), annonce
 
 ### Après la 1.0
-- [ ] 2e niveau (autre bestiaire, morts-vivants envisagés) ; puis d'autres niveaux
+- [ ] 2e niveau (autre bestiaire) ; puis d'autres niveaux. **Idée de l'utilisateur (2026-12-24, à concevoir)** : le Prince des démons ferme le niveau 1, le niveau 2 est une autre map sur le thème de la **Lumière**, bien plus énervée : ses propres mobs de lumière, des boss à la chaîne, **pas de limite de super mutations**, et le **Prince de lumière** à la fin (à la place des morts-vivants envisagés) <!-- TODO: comment on y entre (le Prince des démons n'existe qu'au cran IV), si le build du niveau 1 est gardé -->
 - [ ] Version PC (Electron ou Tauri)
 - [ ] Langue anglaise (i18n) <!-- TODO: à décider ; si oui, la mettre en place avant d'écrire beaucoup de textes -->
 

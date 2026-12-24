@@ -1,8 +1,8 @@
 // Bestiaire, onglet Armes : ce que les cartes de level up ne disent pas (elles ne montrent que des
 // stats) : comportement et exceptions. Clé : id de l'arme ou de la mutation, `superKey` pour une
-// super mutation. Les chiffres viennent de weapons.ts, jamais recopiés.
+// super mutation, `awakeningKey` pour son Éveil. Les chiffres viennent de weapons.ts, jamais recopiés.
 
-import { superKey } from './profile';
+import { awakeningKey, superKey } from './profile';
 import { WEAPON_LIST, type SuperMutationDef } from './weapons';
 
 /** Super mutation d'une mutation, par id (pour lire ses chiffres) */
@@ -108,4 +108,32 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
     'Une fois au maximum, chaque série de 10 kills prolonge la tête la plus ancienne.',
   [superKey('rift')]:
     'Elle n’aspire ni les élites ni les boss, mais les blesse en se refermant s’ils sont dedans.',
+
+  [awakeningKey('piercingBolt')]: 'La lance frappe tout le monde une 2e fois en revenant.',
+  [awakeningKey('burstBolt')]:
+    'Les étincelles en plus partent vers l’extérieur, sans gerbe à elles.',
+  [awakeningKey('heavyArrow')]: 'Le carreau vole moins loin : son étoile éclate près de toi.',
+  [awakeningKey('volley')]: 'Elles repartent un instant après la pluie, sans repousser personne.',
+  [awakeningKey('mines')]: 'Les élites sont peu aspirées, les boss jamais.',
+  [awakeningKey('brambles')]: 'Même les ronces qui ont repoussé éclatent.',
+  [awakeningKey('twinAxes')]: 'Elles te couvrent pendant que les 12 autres sont loin.',
+  [awakeningKey('executionerAxe')]: 'La hache repart du mort vers l’ennemi le plus proche.',
+  [awakeningKey('thunderstorm')]: 'Plus il y a de zones au sol, plus le coup couvre de terrain.',
+  [awakeningKey('unbrokenArc')]: 'L’explosion part du dernier ennemi touché.',
+  [awakeningKey('frostAura')]:
+    'Il part dans ta direction. Ceux qu’il gèle peuvent être lancés à leur tour.',
+  [awakeningKey('furnace')]: 'Cette 2e onde ne revient pas et ne pose pas d’anneau.',
+  [awakeningKey('giantOrbs')]: 'Chaque lune choisit une cible, explose, puis reprend sa place.',
+  [awakeningKey('orbStorm')]: 'Les traits partent vers l’intérieur, à travers la horde.',
+  [awakeningKey('whirlwind')]: 'Les tornades s’attirent. La géante avale les suivantes.',
+  [awakeningKey('thrust')]: 'Seuls les morts du coup principal comptent, pas ceux des rebonds.',
+  [awakeningKey('quake')]: 'Du plus grand au plus petit : ils ramènent un peu la horde.',
+  [awakeningKey('rift')]: 'Les petites crevasses aspirent aussi, mais n’en ouvrent pas d’autres.',
+  [awakeningKey('wreckingBall')]: 'Le cratère reste là où la comète est tombée.',
+  [awakeningKey('threeHeads')]:
+    'Chaque boule prend une cible différente. Ensuite, il faut refaire pousser les têtes.',
+  [awakeningKey('prism')]: 'Un éclat qui tue n’en déclenche pas d’autre.',
+  [awakeningKey('focusedBeam')]: 'Cible morte : elle glisse vers l’ennemi le plus proche.',
+  [awakeningKey('legion')]: 'Les petits coups passent : l’âme se garde pour les gros.',
+  [awakeningKey('harvester')]: 'Ces âmes ne comptent pas pour la prochaine faux géante.',
 };

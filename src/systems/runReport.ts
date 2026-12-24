@@ -27,6 +27,14 @@ export function buildDamageReport(
       killsBeforeSuper: w.superMutation ? w.killsAtSuper : 0,
       damageBeforeEnchant: w.enchantment ? Math.round(w.damageAtEnchant) : 0,
       killsBeforeEnchant: w.enchantment ? w.killsAtEnchant : 0,
+      ...(w.awakened
+        ? {
+            awakening: {
+              damage: Math.round(w.totalDamage - w.damageAtAwakening),
+              kills: w.kills - w.killsAtAwakening,
+            },
+          }
+        : {}),
       ...(replaced.includes(w) ? { replaced: true } : {}),
       short: w.short,
       color: w.color,

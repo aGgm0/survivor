@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   HISTORY_SIZE,
   NO_MUTATION,
+  awakeningKey,
   emptyProfile,
   favoriteWeapon,
   recordRun,
+  superKey,
 } from '../src/data/profile';
 import { PROFILE_VERSION, parseProfile, serializeProfile } from '../src/save/profileSave';
 import { WEAPONS } from '../src/data/weapons';
 import { Weapon } from '../src/entities/Weapon';
 import { buildDamageReport } from '../src/systems/runReport';
+import { isAwakeningPlayed, variantsOf } from '../src/systems/weaponSheet';
 import type { RunReport } from '../src/types/RunReport';
 
 function report(overrides: Partial<RunReport> = {}): RunReport {
@@ -441,5 +444,30 @@ describe('bilan : dégâts avant la mutation', () => {
     const [line] = buildDamageReport([w]);
     expect(line?.mutation).toBeNull();
     expect(line?.damageBeforeMutation).toBe(0);
+  });
+});
+
+describe('Éveil dans le profil', () => {
+  it('Éveil : révélé par une partie terminée, compté à part, et relu dans la sauvegarde', () => {
+    const piercing = WEAPONS.arcaneBolt.mutations?.[0];
+    if (!piercing) throw new Error();
+    const weapon = new Weapon(WEAPONS.arcaneBolt);
+    weapon.setMutation(piercing);
+    weapon.setSuperMutation(piercing.superMutation);
+    weapon.totalDamage = 1000;
+    weapon.kills = 10;
+    weapon.awaken();
+    weapon.totalDamage = 1500;
+    weapon.kills = 14;
+    const profile = emptyProfile();
+    recordRun(profile, report({ weapons: buildDamageReport([weapon]) }));
+    const saved = parseProfile(JSON.parse(JSON.stringify(serializeProfile(profile))));
+    const sheet = variantsOf(WEAPONS.arcaneBolt).find((v) => v.awakening);
+    if (!sheet) throw new Error();
+    expect(isAwakeningPlayed(saved, WEAPONS.arcaneBolt, sheet)).toBe(true);
+    const variants = saved.weapons.arcaneBolt?.variants ?? {};
+    expect(variants[awakeningKey('piercingBolt')]).toEqual({ runs: 1, damage: 500, kills: 4 });
+    // La super mutation garde son total : l'Éveil en est une part
+    expect(variants[superKey('piercingBolt')]).toEqual({ runs: 1, damage: 1500, kills: 14 });
   });
 });

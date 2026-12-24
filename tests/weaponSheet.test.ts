@@ -19,7 +19,10 @@ describe('fiche d’une arme (bestiaire)', () => {
   it('chaque arme, mutation et super mutation a sa note, et aucune note ne traîne', () => {
     const variants = WEAPON_LIST.flatMap((w) => variantsOf(w));
     for (const v of variants) expect(v.note, v.name).not.toBe('');
-    expect(Object.keys(WEAPON_NOTES)).toHaveLength(variants.length);
+    const awakenings = variants.flatMap((v) => v.awakening ?? []);
+    expect(awakenings).toHaveLength(24);
+    for (const a of awakenings) expect(a.note, a.key).not.toBe('');
+    expect(Object.keys(WEAPON_NOTES)).toHaveLength(variants.length + awakenings.length);
   });
 
   it('stats du premier et du dernier niveau, sans passifs', () => {
@@ -52,7 +55,7 @@ describe('fiche d’une arme (bestiaire)', () => {
 
   it('révélée quand elle a été jouée ; une arme jouée avant la 0.3.7 n’a que sa base', () => {
     const profile = emptyProfile();
-    expect(weaponDiscoveries(profile)).toEqual({ found: 0, total: 60 });
+    expect(weaponDiscoveries(profile)).toEqual({ found: 0, total: 84 });
     const stats = { runs: 2, damage: 10, kills: 3, variants: {}, enchantments: {} };
     profile.weapons.arcaneBolt = stats;
     expect(isVariantPlayed(profile, WEAPONS.arcaneBolt, base)).toBe(true);

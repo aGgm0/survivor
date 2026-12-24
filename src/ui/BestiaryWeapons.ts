@@ -1,9 +1,11 @@
 import { DAMAGE_TYPES, DAMAGE_TYPE_NAMES, type DamageType } from '../data/combat';
 import type { Profile } from '../data/profile';
 import { RARE_WEAPON } from '../data/rareWeapons';
+import { unlockedRules } from '../data/feats';
 import { isWeaponUnlocked } from '../data/unlocks';
-import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
+import { WEAPON_LIST, weaponFinalLevel, type WeaponDef } from '../data/weapons';
 import {
+  isAwakeningPlayed,
   isVariantPlayed,
   variantTable,
   variantsOf,
@@ -191,7 +193,35 @@ export class BestiaryWeapons {
         ),
       );
     }
+    const awakening = this.awakening(def, variant);
+    if (awakening) row.append(awakening);
     return row;
+  }
+
+  /** Éveil d'une super mutation, à droite de ses stats ; pas encore joué : comment l'obtenir. */
+  private awakening(def: WeaponDef, variant: WeaponVariant): HTMLElement | null {
+    const { awakening } = variant;
+    if (!awakening || !this.profile) return null;
+    const box = element(
+      'div',
+      'bestiary-awakening',
+      element('span', 'bestiary-variant-kind', '★★★ Éveil'),
+    );
+    if (this.revealAll || isAwakeningPlayed(this.profile, def, variant)) {
+      box.append(
+        highlighted(awakening.description),
+        element('p', 'bestiary-text bestiary-note', awakening.note),
+      );
+      const record = recordText(this.profile.weapons[def.id]?.variants[awakening.key]);
+      if (record) box.append(element('p', 'bestiary-text bestiary-note', record));
+    } else {
+      // Pas le nom du boss : il reste une surprise (comme dans l'onglet Déblocages)
+      const hint = unlockedRules(this.profile).has('awakening')
+        ? `Monte-la au niveau ${weaponFinalLevel(def)}, enchante-la, puis prends sa carte Éveil.`
+        : 'Quelque chose dort sous la crypte. Le vaincre débloque les Éveils.';
+      box.append(element('p', 'bestiary-text', hint));
+    }
+    return box;
   }
 }
 

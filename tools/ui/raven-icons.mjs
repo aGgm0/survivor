@@ -7,7 +7,7 @@ export const ICON_GROUPS = {
     arcaneBolt: 783, // comète bleue
     burningAura: 758, // spirale de feu
     runicOrbs: 776, // cercle runique violet
-    sword: 156, // épée bleue
+    sword: 1607, // épée d’acier bleu (156 jusqu’au 2026-12-24 : orange et tordue)
     bow: 1564, // arc
     throwingAxe: 1464, // petite hache (1457 jusqu'au 2026-11-27)
     caltrops: 1016, // pointes qui sortent du sol
@@ -17,12 +17,10 @@ export const ICON_GROUPS = {
     flail: 1634, // fléau d'acier bleu
     seismicHammer: 1477, // marteau d'acier (l'Impact a le marteau doré)
   },
+  // Aura de givre, Trait éclaté, Orbes géants et Fléau à trois têtes : icônes maison (custom-icons.mjs)
   Mutations: {
     piercingBolt: 1010, // lance de glace
-    burstBolt: 774, // éclat violet
     furnace: 767, // explosion de feu (ex-Brasier)
-    frostAura: 788, // comète de glace (787 jusqu'au 2026-11-27 : même étoile que la Fournaise)
-    giantOrbs: 830, // amas de grosses bulles violettes (773 jusqu'au 2026-11-27 : même spirale que la Tempête)
     orbStorm: 826, // croissant violet qui tourne (786 jusqu'au 2026-11-27)
     whirlwind: 725, // coup en tourbillon
     thrust: 728, // épée pointée qui scintille (coup d'estoc)
@@ -39,7 +37,6 @@ export const ICON_GROUPS = {
     focusedBeam: 1026, // rayon fin
     legion: 1232, // trois crânes (repeints en violet)
     harvester: 1770, // faux à chaîne rouge
-    threeHeads: 828, // traits violets en éventail
     quake: 988, // ondes qui s'étendent
     rift: 1108, // pierre fendue
   },
@@ -91,34 +88,32 @@ export const ICON_GROUPS = {
     'ulti-judgement': 1015, // nuage d'orage
   },
   // Enchantements (2026-12-06, choisis sur tools/ui/enchant-super-icons-preview.html) :
-  // « enchant-<id de l'enchantement> » (data/enchantments.ts). Écho : icône maison (custom-icons.mjs).
+  // « enchant-<id de l'enchantement> » (data/enchantments.ts). Écho et Gigantisme : icônes maison (custom-icons.mjs).
   Enchantements: {
     'enchant-lifesteal': 742, // goutte de sang
     'enchant-momentum': 894, // coureur violet
     'enchant-harvest': 939, // épis de blé
     'enchant-crit': 1197, // éclat rouge
-    'enchant-frenzy': 1202, // entailles rouges en rafale
+    'enchant-frenzy': 1059, // griffures rouges (1202 : comme la Volée)
     'enchant-stun': 1243, // étoiles autour de la tête
-    'enchant-giant': 868, // grande flèche orange vers le haut
     'enchant-snare': 127, // chaîne
     'enchant-guard': 1247, // silhouette dans une bulle
-    'enchant-catalyst': 986, // étoile dorée
-    'enchant-armorBreak': 873, // armure orange qui se fend
+    'enchant-catalyst': 937, // chaudron (986 : une étoile dorée de plus)
+    'enchant-armorBreak': 1103, // armure abîmée (873 : comme la Pénétration)
   },
-  // Super mutations (2026-12-06) : « super-<id de la mutation> ». Système solaire : icône maison ;
+  // Super mutations (2026-12-06) : « super-<id de la mutation> ». Système solaire et Jugement : icônes maison ;
   // Ceinture runique repeinte en violet par copy-raven.mjs (RECOLORS).
   'Super mutations': {
     'super-piercingBolt': 843, // Lance du néant : trait violet qui perce
     'super-burstBolt': 1338, // Feu d'artifice : gerbe d'étincelles
     'super-heavyArrow': 1642, // Baliste : arbalète lourde
-    'super-volley': 814, // Ciel de flèches : éventail doré
+    'super-volley': 982, // Ciel de flèches : trois flèches qui tombent (814 : comme l’ulti de l’Archère)
     'super-mines': 816, // Ogive : nuage de feu
     'super-brambles': 1115, // Forêt vivante : feuillage
     'super-twinAxes': 1626, // Tempête de fer : hache d'acier bleue
     'super-executionerAxe': 1701, // Guillotine : hache double rouge (aussi le sprite de la hache en vol)
-    'super-thunderstorm': 1030, // Jugement : foudre dorée
     'super-unbrokenArc': 832, // Surcharge : décharge blanche
-    'super-frostAura': 789, // Zéro absolu : rune de glace
+    'super-frostAura': 1089, // Zéro absolu : cristal de glace (789 : comme les Orbes runiques)
     'super-furnace': 990, // Cœur de soleil : soleil
     'super-orbStorm': 1145, // Ceinture runique : galaxie (repeinte en violet)
     'super-whirlwind': 792, // Ouragan d'acier : tornade

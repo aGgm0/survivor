@@ -150,6 +150,8 @@ export class Weapon {
   killsAtSuper = 0;
   damageAtEnchant = 0;
   killsAtEnchant = 0;
+  damageAtAwakening = 0;
+  killsAtAwakening = 0;
 
   /** Donne l'enchantement, en notant où en étaient les dégâts et les kills. */
   setEnchantment(enchantment: EnchantDef | null): void {
@@ -158,6 +160,13 @@ export class Weapon {
       this.killsAtEnchant = this.kills;
     }
     this.enchantment = enchantment;
+  }
+
+  /** Prend l'Éveil, en notant où en étaient les dégâts et les kills. */
+  awaken(): void {
+    this.damageAtAwakening = this.totalDamage;
+    this.killsAtAwakening = this.kills;
+    this.awakened = true;
   }
 
   /** Donne (ou retire, null) la mutation, en notant où en étaient les dégâts et les kills. */

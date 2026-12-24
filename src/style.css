@@ -3728,7 +3728,7 @@ button.profile-weapon:focus-visible {
 /* Hauteur fixe : l'écran ne bouge pas quand on passe d'une fiche courte à une longue */
 .bestiary-body {
   display: grid;
-  grid-template-columns: 470px 660px;
+  grid-template-columns: 470px 730px;
   gap: 20px;
   height: 510px;
 }
@@ -3962,6 +3962,21 @@ button.profile-weapon:focus-visible {
   flex-direction: column;
   gap: 8px;
   padding-top: 4px;
+}
+
+/* Éveil d'une super mutation : à droite de ses stats, bleu glacé de sa carte */
+.bestiary-awakening {
+  flex: 1;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 2px solid #3f78c8;
+}
+
+.bestiary-variant.is-super .bestiary-awakening .bestiary-variant-kind {
+  color: #9fd0ff;
 }
 
 .bestiary-level {

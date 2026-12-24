@@ -9,6 +9,7 @@ import {
   addCharacterVictory,
   emptyProfile,
   superKey,
+  awakeningKey,
   type EnchantStats,
   type HistoryEntry,
   type HistoryWeapon,
@@ -143,7 +144,12 @@ export function parseProfile(
       if (isRecord(stats.variants)) {
         // Seulement « sans mutation » et les mutations de cette arme (une mutation retirée est ignorée).
         const mutations = mutationIds(id);
-        const known = new Set([NO_MUTATION, ...mutations, ...mutations.map(superKey)]);
+        const known = new Set([
+          NO_MUTATION,
+          ...mutations,
+          ...mutations.map(superKey),
+          ...mutations.map(awakeningKey),
+        ]);
         for (const [key, v] of Object.entries(stats.variants)) {
           if (!known.has(key) || !isRecord(v)) continue;
           variants[key] = { runs: count(v.runs), damage: count(v.damage), kills: count(v.kills) };

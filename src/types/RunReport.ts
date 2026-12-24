@@ -22,6 +22,8 @@ export interface WeaponReport {
   readonly killsBeforeSuper: number;
   readonly damageBeforeEnchant: number;
   readonly killsBeforeEnchant: number;
+  /** Ce qu'elle a fait une fois éveillée ; absent : pas d'Éveil */
+  readonly awakening?: { readonly damage: number; readonly kills: number };
   /** Vrai si elle a été échangée contre une arme rare en cours de partie */
   readonly replaced?: boolean;
   /** 2 lettres affichées à la place de l'icône si elle manque (pack Raven absent) */

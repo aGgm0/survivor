@@ -485,7 +485,7 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
       choice.weapon.setEnchantment(choice.enchant);
       return;
     case 'awakening':
-      choice.weapon.awakened = true;
+      choice.weapon.awaken();
       return;
     case 'rareWeapon':
       build.weapons.push(rareWeapon(choice.def));

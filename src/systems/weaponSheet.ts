@@ -2,7 +2,7 @@
 // calculées par l'arme elle-même (niveaux et mutation compris), sans passifs ni bonus de perso.
 // Logique pure, sans DOM.
 
-import { NO_MUTATION, superKey, type Profile } from '../data/profile';
+import { NO_MUTATION, awakeningKey, superKey, type Profile } from '../data/profile';
 import { WEAPON_NOTES } from '../data/weaponNotes';
 import {
   WEAPON_LIST,
@@ -30,6 +30,8 @@ export interface WeaponVariant {
   readonly note: string;
   /** Clé dans `WeaponStats.variants` du profil */
   readonly key: string;
+  /** Super mutation : son Éveil, montré dans sa fiche */
+  readonly awakening?: Pick<WeaponVariant, 'description' | 'note' | 'key'>;
 }
 
 /** Arme, puis chaque mutation suivie de sa super mutation. */
@@ -64,6 +66,11 @@ export function variantsOf(def: WeaponDef): readonly WeaponVariant[] {
         description: m.superMutation.description,
         note: WEAPON_NOTES[superKey(m.id)] ?? '',
         key: superKey(m.id),
+        awakening: m.superMutation.awakening && {
+          description: m.superMutation.awakening.description,
+          note: WEAPON_NOTES[awakeningKey(m.id)] ?? '',
+          key: awakeningKey(m.id),
+        },
       },
     );
   }
@@ -80,6 +87,16 @@ export function isVariantPlayed(
   if (!stats) return false;
   // L'arme de base : jouée dès qu'elle a été dans une partie (les anciennes n'ont pas de détail)
   return variant.kind === 'base' ? stats.runs > 0 : (stats.variants[variant.key]?.runs ?? 0) > 0;
+}
+
+/** Vrai si l'Éveil de cette super mutation a servi dans une partie terminée. */
+export function isAwakeningPlayed(
+  profile: Readonly<Profile>,
+  def: WeaponDef,
+  variant: WeaponVariant,
+): boolean {
+  const key = variant.awakening?.key;
+  return key !== undefined && (profile.weapons[def.id]?.variants[key]?.runs ?? 0) > 0;
 }
 
 export interface SheetTable {
@@ -112,7 +129,7 @@ export function variantTable(def: WeaponDef, variant: WeaponVariant): SheetTable
   };
 }
 
-/** Fiches révélées et total, toutes armes et variantes confondues. */
+/** Fiches révélées et total : toutes les variantes de toutes les armes, Éveils compris. */
 export function weaponDiscoveries(profile: Readonly<Profile>): { found: number; total: number } {
   let found = 0;
   let total = 0;
@@ -120,6 +137,10 @@ export function weaponDiscoveries(profile: Readonly<Profile>): { found: number; 
     for (const v of variantsOf(def)) {
       total++;
       if (isVariantPlayed(profile, def, v)) found++;
+      if (v.awakening) {
+        total++;
+        if (isAwakeningPlayed(profile, def, v)) found++;
+      }
     }
   }
   return { found, total };
