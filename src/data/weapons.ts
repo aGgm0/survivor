@@ -58,6 +58,8 @@ export interface SuperMutationDef {
   readonly description: string;
   /** Effet codé : remplace le ×2 provisoire */
   readonly coded?: true;
+  /** × les dégâts de l'arme mutée, en plus de l'effet */
+  readonly damageMult?: number;
   /**
    * Exécution (Guillotine) : un coup qui laisse un ennemi sous `threshold` × ses PV max le tue
    * (élites : `eliteThreshold`) ; jamais les boss ni le Champion.
@@ -332,6 +334,42 @@ export interface SuperMutationDef {
     readonly pullRange: number;
     readonly closeMult: number;
   };
+  /** Aurore (Prisme) : chaque division se divise encore en `splits` ; toutes font `splitRatio` des dégâts */
+  readonly aurora?: { readonly splits: number; readonly splitRatio: number };
+  /**
+   * Zénith (Focalisé) : à pleine charge, toutes les `period` s, une colonne de lumière tombe sur la
+   * cible en `fall` s : rayon `radius` px (× Taille), × `damageMult` une brûlure à pleine charge.
+   */
+  readonly zenith?: {
+    readonly period: number;
+    readonly fall: number;
+    readonly radius: number;
+    readonly damageMult: number;
+  };
+  /**
+   * Armée des morts (Légion) : les âmes ne s'éteignent plus ; elles tournent autour du joueur
+   * (`orbit` px, `spin` rad/s, `max` au plus) et bondissent sur un ennemi à moins de `leapRange` px
+   * d'elles, jamais à plus de `leash` px du joueur ; chacune frappe `strikes` fois.
+   */
+  readonly army?: {
+    readonly max: number;
+    readonly orbit: number;
+    readonly spin: number;
+    readonly leapRange: number;
+    readonly leash: number;
+    readonly strikes: number;
+  };
+  /**
+   * La Faucheuse (Moissonneuse) : toutes les `every` âmes libérées, un coup tout autour du joueur
+   * (`radius` px × Taille, dégâts × `damageMult`), `minGap` s au moins entre deux ; ceux qu'il tue
+   * ne libèrent pas d'âme.
+   */
+  readonly reaper?: {
+    readonly every: number;
+    readonly radius: number;
+    readonly damageMult: number;
+    readonly minGap: number;
+  };
   readonly lance?: {
     readonly pierce: number;
     readonly gainPerHit: number;
@@ -503,6 +541,12 @@ export interface MutationDef {
     readonly damageRatio: number;
     readonly tick: number;
   };
+  /** Rayon : charge, à la place de celle de l'arme */
+  readonly ramp?: BeamRamp;
+  /** Rayon : vise d'abord les élites et les boss */
+  readonly bigFirst?: true;
+  /** Faux : px, les âmes explosent en touchant */
+  readonly soulBlast?: number;
   /** Mêlée, onde de choc : multiplicateur de la portée du coup */
   readonly rangeMult?: number;
   /**
@@ -533,7 +577,9 @@ interface WeaponDefBase {
   readonly scope: string;
   /** Dégâts par coup au niveau 1 */
   readonly damage: number;
-  /** Physique ou magique : chaque ennemi résiste plus ou moins à chacun */
+  /** Arme rare : seulement lâchée par un boss (data/rareWeapons.ts) */
+  readonly rare?: true;
+  /** Physique ou magique : chaque ennemi résiste plus ou moins à chacun ; Lumière, Ténèbres : armes rares */
   readonly damageType: DamageType;
   /** Famille de l'arme : les persos ont un bonus sur une famille (CharacterBonus, data/player.ts) */
   readonly family: WeaponFamily;
@@ -739,6 +785,67 @@ export interface FlailWeaponDef extends WeaponDefBase {
   readonly strongPower: number;
 }
 
+/**
+ * Rayon continu sur l'ennemi le plus proche : une brûlure toutes les `cooldown` s, de plus en plus
+ * forte tant qu'il garde la même cible, et `count` divisions vers les voisins de la cible.
+ */
+export interface BeamWeaponDef extends WeaponDefBase {
+  readonly kind: 'beam';
+  /** s entre deux brûlures au niveau 1 */
+  readonly cooldown: number;
+  /** Divisions au niveau 1 */
+  readonly count: number;
+  /** px : portée pour prendre une cible ; elle la garde jusqu'à × `keepRange` */
+  readonly range: number;
+  readonly keepRange: number;
+  /** Divisions : px au plus entre la cible et son voisin, part des dégâts */
+  readonly splitRange: number;
+  readonly splitRatio: number;
+  /** Charge : × `max` les dégâts après `time` s sur la même cible */
+  readonly ramp: BeamRamp;
+}
+
+export interface BeamRamp {
+  readonly max: number;
+  readonly time: number;
+}
+
+/**
+ * Coup de faux vers l'ennemi le plus proche (elle attend s'il n'y a personne) ; chaque ennemi
+ * qu'elle tue, et chaque coup sur une élite ou un boss, libère `count` âmes.
+ */
+export interface ScytheWeaponDef extends WeaponDefBase {
+  readonly kind: 'scythe';
+  /** s entre deux coups au niveau 1 */
+  readonly cooldown: number;
+  /** Âmes par mort au niveau 1 */
+  readonly count: number;
+  /** px depuis le centre du joueur, et ouverture du coup en degrés */
+  readonly range: number;
+  readonly arcDeg: number;
+  readonly soul: {
+    /** Part des dégâts et du recul de la faux */
+    readonly damageRatio: number;
+    readonly knockbackMult: number;
+    /** px/s, px (hitbox), s de vie, px pour trouver une cible, âmes en même temps */
+    readonly speed: number;
+    readonly radius: number;
+    readonly life: number;
+    readonly range: number;
+    readonly max: number;
+    /** Départ : part de la vitesse, rad entre deux âmes d'un même mort, s avant de pouvoir frapper */
+    readonly burst: number;
+    readonly spread: number;
+    readonly wake: number;
+    /** Virage (/s), ralentissement près de sa place (/s), s entre deux coups d'une même âme */
+    readonly turn: number;
+    readonly settle: number;
+    readonly rest: number;
+    /** Part du Duplicateur qui donne une âme de plus par mort (arrondi au-dessus) */
+    readonly extraCountMult: number;
+  };
+}
+
 export type WeaponDef =
   | ProjectileWeaponDef
   | AuraWeaponDef
@@ -748,7 +855,9 @@ export type WeaponDef =
   | BoomerangWeaponDef
   | ZoneWeaponDef
   | ShockwaveWeaponDef
-  | FlailWeaponDef;
+  | FlailWeaponDef
+  | BeamWeaponDef
+  | ScytheWeaponDef;
 
 export const WEAPONS = {
   arcaneBolt: {
@@ -774,18 +883,21 @@ export const WEAPONS = {
       { description: '+5 dégâts', damage: 5 },
       { description: '+1 projectile', count: 1 },
       { description: 'Délai -20 %', cooldownPct: -0.2 },
-      { description: '+1 projectile', count: 1 },
+      // 2026-12-24 (demandé) : +30 % de dégâts au niveau 5 (23 → 30), puis ×1,15 pour chaque
+      // mutation et encore ×1,15 pour chaque super mutation
+      { description: '+7 dégâts · +1 projectile', damage: 7, count: 1 },
     ],
     mutations: [
       {
         id: 'piercingBolt',
         name: 'Trait perçant',
         short: 'Tp',
-        description: 'Traverse 5 ennemis · dégâts ×0,9 · pénétration +20',
+        description: 'Traverse 5 ennemis · dégâts ×1,035 · pénétration +20',
         superMutation: {
           name: 'Lance du néant',
-          description: 'Traverse 60 ennemis · +10 % dégâts par ennemi · portée ×3',
+          description: 'Traverse 60 ennemis · +10 % dégâts par ennemi · portée ×3 · dégâts ×1,15',
           coded: true,
+          damageMult: 1.15,
           // ×4 au plus (30e ennemi) : sans plafond, le 60e prendrait ×7. Portée ×3 = vitesse ×1,5
           // et durée ×2 (assez lente pour qu'on la voie passer)
           lance: {
@@ -800,17 +912,20 @@ export const WEAPONS = {
         color: '#9ad7ff',
         penetration: 20, // 0.3 : perce aussi les défenses (tank : −33 % → −23 %)
         pierce: 5, // 3 → 5 : retour de jeu, dégâts inchangés
-        damageMult: 0.9,
+        damageMult: 1.035, // 0,9 × 1,15
       },
       {
         id: 'burstBolt',
         name: 'Trait éclaté',
         short: 'Té',
-        description: 'Explosion 75 px · 70 % des dégâts',
+        description: 'Explosion 75 px · 70 % des dégâts · dégâts ×1,15',
+        damageMult: 1.15,
         superMutation: {
           name: "Feu d'artifice",
-          description: '4 étincelles par explosion · 2 générations · 21 explosions par trait',
+          description:
+            '4 étincelles par explosion · 2 générations · 21 explosions par trait · dégâts ×1,15',
           coded: true,
+          damageMult: 1.15,
           fireworks: {
             sparks: 4,
             knockbackMult: 0.5, // retour de jeu : « ça pousse tout »
@@ -1049,7 +1164,7 @@ export const WEAPONS = {
     short: 'Ha',
     description:
       'Lancée vers l’ennemi le plus proche, elle revient : touche à l’aller et au retour',
-    damage: 20,
+    damage: 17, // 20 → 17 (2026-12-24, −15 % demandé ; niveaux compris : 34 → 29 au niv 5)
     knockback: 150,
     cooldown: 1.6,
     count: 1,
@@ -1060,10 +1175,10 @@ export const WEAPONS = {
     color: '#c9d3da',
     scope: 'Aller-retour · vise le plus proche',
     levels: [
-      { description: '+6 dégâts', damage: 6 },
+      { description: '+5 dégâts', damage: 5 },
       { description: '+1 hache', count: 1 },
       { description: 'Délai -15 %', cooldownPct: -0.15 },
-      { description: '+8 dégâts · rayon +3 px', damage: 8, radius: 3 },
+      { description: '+7 dégâts · rayon +3 px', damage: 7, radius: 3 },
     ],
     mutations: [
       {
@@ -1129,7 +1244,7 @@ export const WEAPONS = {
     name: 'Éclair en chaîne',
     short: 'Éc',
     description: 'Frappe l’ennemi le plus proche puis saute sur 3 voisins (−15 % par saut)',
-    damage: 14,
+    damage: 10.5, // 14 → 10,5 (2026-12-24, −25 % demandé ; niveaux compris : 24 → 18 au niv 5)
     knockback: 60,
     cooldown: 1.3,
     count: 1,
@@ -1140,10 +1255,10 @@ export const WEAPONS = {
     color: '#9fe8ff',
     scope: 'Chaîne · vise le plus proche, saute de proche en proche',
     levels: [
-      { description: '+4 dégâts', damage: 4 },
+      { description: '+3 dégâts', damage: 3 },
       { description: '+1 saut', jumps: 1 },
       { description: 'Délai -15 %', cooldownPct: -0.15 },
-      { description: '+6 dégâts · +2 sauts', damage: 6, jumps: 2 },
+      { description: '+4,5 dégâts · +2 sauts', damage: 4.5, jumps: 2 },
     ],
     mutations: [
       {
@@ -1602,6 +1717,139 @@ export const WEAPONS = {
       },
     ],
   },
+  // Armes rares (0.6, fiche validée le 2026-12-24) : lâchées par les boss au niveau 5
+  prismaticBeam: {
+    kind: 'beam',
+    rare: true,
+    damageType: 'light',
+    id: 'prismaticBeam',
+    family: 'chain',
+    name: 'Rayon prismatique',
+    short: 'RP',
+    description: 'Un rayon continu, de plus en plus fort sur la même cible, qui se divise',
+    scope: 'Rayon · vise le plus proche',
+    damage: 5,
+    knockback: 0,
+    cooldown: 0.25,
+    count: 1,
+    range: 300,
+    keepRange: 1.15,
+    splitRange: 150,
+    splitRatio: 0.5,
+    ramp: { max: 2.5, time: 3 },
+    color: '#ffe27a',
+    levels: [
+      { description: '+2 dégâts', damage: 2 },
+      { description: '+1 division', count: 1 },
+      { description: 'Portée +50 px', range: 50 },
+      { description: '+2 dégâts', damage: 2 },
+    ],
+    mutations: [
+      {
+        id: 'prism',
+        name: 'Prisme',
+        short: 'Pr',
+        description: '5 divisions',
+        superMutation: {
+          name: 'Aurore',
+          description: 'Chaque division se divise encore en 2 · dégâts entiers',
+          coded: true,
+          // Dégâts entiers : à la moitié, elle restait loin des autres super mutations
+          aurora: { splits: 2, splitRatio: 1 },
+        },
+        color: '#fff2c0',
+        count: 5,
+      },
+      {
+        id: 'focusedBeam',
+        name: 'Focalisé',
+        short: 'Fo',
+        description: 'Un seul rayon · charge jusqu’à ×5 · vise les élites et les boss',
+        superMutation: {
+          name: 'Zénith',
+          description: 'À pleine charge · colonne de 120 px toutes les 2 s · dégâts ×10',
+          coded: true,
+          zenith: { period: 2, fall: 0.28, radius: 60, damageMult: 10 },
+        },
+        color: '#ffb84a',
+        count: 0,
+        extraCountMult: 0,
+        ramp: { max: 5, time: 4 },
+        bigFirst: true,
+      },
+    ],
+  },
+  soulScythe: {
+    kind: 'scythe',
+    rare: true,
+    damageType: 'dark',
+    id: 'soulScythe',
+    family: 'projectile',
+    name: 'Faux des âmes',
+    short: 'FA',
+    description: 'Fauche devant toi : chaque mort libère une âme qui en poursuit un autre',
+    scope: 'Faux · vise le plus proche',
+    damage: 20,
+    knockback: 140,
+    cooldown: 1.75,
+    count: 1,
+    range: 110,
+    arcDeg: 180,
+    soul: {
+      damageRatio: 0.8,
+      knockbackMult: 0.2,
+      speed: 400,
+      radius: 9,
+      life: 2.5,
+      range: 350,
+      max: 24,
+      burst: 0.7,
+      spread: 0.9,
+      wake: 0.2,
+      turn: 7,
+      settle: 5,
+      rest: 0.35,
+      extraCountMult: 0.5,
+    },
+    color: '#c26bff',
+    levels: [
+      { description: '+4 dégâts', damage: 4 },
+      { description: 'Portée +20 px', range: 20 },
+      { description: 'Délai -15 %', cooldownPct: -0.15 },
+      { description: '+6 dégâts', damage: 6 },
+    ],
+    mutations: [
+      {
+        id: 'legion',
+        name: 'Légion',
+        short: 'Lé',
+        description: '3 âmes par mort · dégâts ×0,7',
+        superMutation: {
+          name: 'Armée des morts',
+          description: 'Les âmes te gardent · 30 au plus · 3 coups chacune',
+          coded: true,
+          army: { max: 30, orbit: 95, spin: 1.6, leapRange: 170, leash: 300, strikes: 3 },
+        },
+        color: '#d79bff',
+        count: 3,
+        damageMult: 0.7,
+      },
+      {
+        id: 'harvester',
+        name: 'Moissonneuse',
+        short: 'Mo',
+        description: 'Les âmes explosent · 70 px',
+        superMutation: {
+          name: 'La Faucheuse',
+          description: 'Toutes les 10 âmes · faux géante de 300 px · dégâts ×4',
+          coded: true,
+          reaper: { every: 10, radius: 300, damageMult: 4, minGap: 1 },
+        },
+        color: '#e05ad0',
+        soulBlast: 70,
+      },
+    ],
+  },
 } as const satisfies Record<string, WeaponDef>;
 
 /**
@@ -1615,6 +1863,9 @@ export const MAX_MOONS = MAX_ORBS * 2;
 
 /** Toutes les armes du jeu (ordre d'affichage, armes à débloquer au level up...). */
 export const WEAPON_LIST: readonly WeaponDef[] = Object.values(WEAPONS);
+
+/** Sans les armes rares : level up, Boutique, arme de départ. */
+export const COMMON_WEAPONS: readonly WeaponDef[] = WEAPON_LIST.filter((w) => !w.rare);
 
 /** Portée d'une arme à projectiles : distance max parcourue par son projectile. */
 export function weaponRange(def: ProjectileWeaponDef): number {
@@ -1673,4 +1924,8 @@ export const MAX_RAIN_ARROWS = 96;
 export const MAX_REBOUNDS = 32;
 
 /** Ouragan d'acier : tornades au plus en même temps (tableau fixe de l'arme) */
+/** Rayon : ennemis touchés au plus (cible, 5 + 4 + 1 divisions, puis 2 par division avec Aurore) */
+export const MAX_BEAM_TARGETS = 31;
+/** Faux : âmes au plus en même temps (Armée des morts) */
+export const MAX_SOULS = 30;
 export const MAX_TORNADOES = 4; // 6 → 4 (2026-12-03, lisibilité avec la Hâte)

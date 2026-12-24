@@ -111,6 +111,16 @@ export const SFX = {
   'hydra-grow': { volume: 0.3, minGap: 0.3, maxVoices: 2, pitchJitter: 0.08 },
   // Garde : un coup bloqué, au plus une fois toutes les 10 s
   'guard-block': { volume: 0.45, minGap: 0.2, maxVoices: 1, pitchJitter: 0.04 },
+  // Armes rares (0.6). La brûlure du rayon tombe 4 fois par seconde et par ennemi : très basse
+  'beam-lock': { volume: 0.22, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
+  'beam-burn': { volume: 0.07, minGap: 0.09, maxVoices: 2, pitchJitter: 0.1 },
+  zenith: { volume: 0.5, minGap: 0.3, maxVoices: 1, pitchJitter: 0.03 },
+  'scythe-swing': { volume: 0.35, minGap: 0.1, maxVoices: 2, pitchJitter: 0.05 },
+  'soul-hit': { volume: 0.14, minGap: 0.05, maxVoices: 3, pitchJitter: 0.12 },
+  'soul-free': { volume: 0.22, minGap: 0.2, maxVoices: 2, pitchJitter: 0.1 },
+  'soul-burst': { volume: 0.25, minGap: 0.08, maxVoices: 3, pitchJitter: 0.1 },
+  reaper: { volume: 0.55, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
+  'rare-weapon': { volume: 0.65, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   // Prince des démons (0.5.2) : annonces sans variation de hauteur, elle changerait leur durée
   'prince-claws': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-slash': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0.05 },
@@ -166,6 +176,8 @@ export const HIT_SOUNDS = {
   zone: 'metal-hit',
   shockwave: 'enemy-hit',
   flail: 'flail-hit',
+  beam: 'beam-burn',
+  scythe: 'soul-hit',
 } as const satisfies Record<WeaponDef['kind'], SfxName>;
 
 /**
@@ -182,6 +194,8 @@ export const FIRE_SOUNDS = {
   zone: 'spike-place',
   shockwave: 'hammer-slam',
   flail: 'flail-whip',
+  beam: 'beam-lock',
+  scythe: 'scythe-swing',
 } as const satisfies Record<WeaponDef['kind'], SfxName | null>;
 
 /** Départ d'une arme à projectiles qui tire des flèches (`look: 'arrow'`) : corde d'arc. */

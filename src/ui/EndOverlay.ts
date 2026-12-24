@@ -80,7 +80,7 @@ export class EndOverlay {
       ...report.weapons.map((w) =>
         meterRow(
           iconElement(weaponIconId(w.icon, w.superMutation), w.short),
-          `${w.name} (niv ${w.level})`,
+          `${w.name} (${w.replaced ? 'échangée' : `niv ${w.level}`})`,
           w.color,
           w.damage,
           w.share,

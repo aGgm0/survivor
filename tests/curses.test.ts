@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeHeadlessDeps } from '../sim/headlessDeps';
+import { Rng } from '../src/core/math';
+import { Pool } from '../src/core/Pool';
 import {
   CURSES,
   NO_CURSE,
@@ -14,6 +16,7 @@ import { emptyProfile, recordRun } from '../src/data/profile';
 import { Enemy } from '../src/entities/Enemy';
 import { parseProfile, serializeProfile } from '../src/save/profileSave';
 import { GameScene } from '../src/scenes/GameScene';
+import { SpawnSystem } from '../src/systems/SpawnSystem';
 import type { RunReport } from '../src/types/RunReport';
 
 const win = (curse: number, victory = true): RunReport => ({
@@ -37,12 +40,13 @@ describe('malédictions — données', () => {
     expect(curseLines(2)).toEqual([
       { text: 'PV des ennemis +20 %', good: false },
       { text: 'dégâts reçus +25 %', good: false },
+      { text: 'nombre d’ennemis +10 %', good: false },
       { text: 'or +30 %', good: true },
     ]);
   });
 
   it('chaque cran garde les effets du précédent, et donne plus d’or', () => {
-    const keys = ['hpMult', 'bossHpMult', 'damageMult', 'speedMult'] as const;
+    const keys = ['hpMult', 'bossHpMult', 'damageMult', 'speedMult', 'spawnMult'] as const;
     let before = NO_CURSE;
     for (const { effects } of CURSES) {
       for (const k of keys) expect(effects[k]).toBeGreaterThanOrEqual(before[k]);
@@ -50,7 +54,10 @@ describe('malédictions — données', () => {
       before = effects;
     }
     expect(curseEffects(0)).toBe(NO_CURSE);
-    expect(curseSummary(2)).toBe('PV des ennemis +20 % · dégâts reçus +25 % · or +30 %');
+    expect(curseSummary(2)).toBe(
+      'PV des ennemis +20 % · dégâts reçus +25 % · nombre d’ennemis +10 % · or +30 %',
+    );
+    expect(CURSES.map((c) => c.effects.spawnMult)).toEqual([1.05, 1.1, 1.15, 1.2]);
   });
 
   it('un cran après l’autre ; une victoire d’avant ouvre le I ; une défaite n’ouvre rien', () => {
@@ -108,6 +115,17 @@ describe('malédictions — ennemis', () => {
 });
 
 describe('malédictions — en partie', () => {
+  it('+20 % d’apparitions au cran IV', () => {
+    const count = (level: number) => {
+      const pool = new Pool(600, (i) => new Enemy(i));
+      const spawner = new SpawnSystem(pool, new Rng(1));
+      spawner.spawnMult = curseEffects(level).spawnMult;
+      for (let i = 0; i < 100 * 60; i++) spawner.update(1 / 60, 40, 0, 0);
+      return pool.items.filter((e) => e.active && !e.type.prop).length;
+    };
+    expect(count(4) / count(0)).toBeCloseTo(1.2, 1);
+  });
+
   const scene = (curse: number) => new GameScene(makeHeadlessDeps().deps, 1, { curse });
 
   it('dégâts reçus et or ; tous les ennemis de la partie sont maudits', () => {

@@ -12,6 +12,8 @@ export const ICON_GROUPS = {
     throwingAxe: 1464, // petite hache (1457 jusqu'au 2026-11-27)
     caltrops: 1016, // pointes qui sortent du sol
     chainLightning: 1025, // éclair (celui de la Hâte jusqu'au 2026-11-23)
+    prismaticBeam: 1034, // rayon doré
+    soulScythe: 1695, // faux violette
     flail: 1634, // fléau d'acier bleu
     seismicHammer: 1477, // marteau d'acier (l'Impact a le marteau doré)
   },
@@ -33,6 +35,10 @@ export const ICON_GROUPS = {
     thunderstorm: 1031, // nuage d'orage
     unbrokenArc: 1037, // arcs entrelacés
     wreckingBall: 1710, // boule violette au bout d'un manche
+    prism: 1045, // éventail de rayons
+    focusedBeam: 1026, // rayon fin
+    legion: 1232, // trois crânes (repeints en violet)
+    harvester: 1770, // faux à chaîne rouge
     threeHeads: 828, // traits violets en éventail
     quake: 988, // ondes qui s'étendent
     rift: 1108, // pierre fendue
@@ -120,6 +126,10 @@ export const ICON_GROUPS = {
     'super-threeHeads': 1054, // Hydre : tentacules
     'super-quake': 1000, // Cataclysme : éruption
     'super-rift': 793, // Gouffre : tourbillon gris
+    'super-prism': 1047, // Aurore : soleil éclaté
+    'super-focusedBeam': 1149, // Zénith : colonne de lumière
+    'super-legion': 1049, // Armée des morts : crâne violet
+    'super-harvester': 1118, // La Faucheuse : spectre au manteau violet
     'super-thrust': 731, // Percée céleste : épée de glace qui scintille
   },
   // Règles débloquées par des exploits (2026-12-23) : « rule-<id> », data/feats.ts
@@ -141,6 +151,7 @@ export const ICON_GROUPS = {
  * saturation et luminosité gardées (le dessin reste celui du pack, au pixel près).
  */
 export const RECOLORS = {
+  legion: { hue: 280 }, // rouge → violet, comme la Faux
   'super-orbStorm': { hue: 275 }, // violet, comme les Orbes runiques
 };
 

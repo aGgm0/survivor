@@ -3,7 +3,7 @@
 // verrouillée ne sort jamais au level up.
 import { CHARACTERS, type CharacterDef } from './characters';
 import type { Profile } from './profile';
-import { WEAPONS } from './weapons';
+import { COMMON_WEAPONS, WEAPONS } from './weapons';
 
 /** Prix d'un perso (sans son arme) */
 export const CHARACTER_PRICE = 300;
@@ -53,7 +53,8 @@ export function buyCharacter(profile: Profile, character: CharacterDef): boolean
 /** Achète une arme. Faux (rien ne change) si elle est déjà débloquée ou trop chère. */
 export function buyWeapon(profile: Profile, weaponId: string): boolean {
   const price = weaponPrice(weaponId, profile);
-  if (price === null || profile.gold < price || !(weaponId in WEAPONS)) return false;
+  if (price === null || profile.gold < price || !COMMON_WEAPONS.some((w) => w.id === weaponId))
+    return false;
   profile.gold -= price;
   profile.unlockedWeapons.push(weaponId);
   return true;
@@ -61,7 +62,7 @@ export function buyWeapon(profile: Profile, weaponId: string): boolean {
 
 /** Armes que la partie ne propose pas au level up (celles que le profil n'a pas débloquées). */
 export function lockedWeaponIds(profile: Readonly<Profile>): ReadonlySet<string> {
-  return new Set(Object.keys(WEAPONS).filter((id) => !isWeaponUnlocked(id, profile)));
+  return new Set(COMMON_WEAPONS.map((w) => w.id).filter((id) => !isWeaponUnlocked(id, profile)));
 }
 
 /** Ids des persos qui existent (lecture de la sauvegarde) */

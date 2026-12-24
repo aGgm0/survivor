@@ -44,6 +44,9 @@ const CARD_STYLES: Readonly<Record<string, { readonly tag: string; readonly css:
   // Enchantement (passif au niveau max), puis le choix de l'arme qui le reçoit
   enchant: { tag: 'Enchantement', css: 'choice-enchant' },
   enchantWeapon: { tag: 'Enchanter', css: 'choice-enchant' },
+  // Arme rare d'un boss, puis l'arme qu'elle remplace (build plein)
+  rareWeapon: { tag: 'Arme rare', css: 'choice-mutation' },
+  replaceWeapon: { tag: 'Remplacer', css: 'choice-weapon' },
   heal: { tag: 'Soin', css: 'choice-heal' },
   gold: { tag: 'Or', css: 'choice-gold' },
   // Récompense du donjon du duel : la mise en page des mutations, avec son propre cadre et fond
@@ -237,6 +240,13 @@ export class LevelUpOverlay {
     const clicked = this.banishClicked;
     this.banishClicked = false;
     return clicked;
+  }
+
+  /** Arme rare : le bouton de relance devient « Refuser » (lu par `takeReroll`). */
+  setRefuse(): void {
+    this.rerollButton.hidden = false;
+    this.rerollButton.textContent = 'Refuser';
+    this.rerollButton.disabled = false;
   }
 
   /** Écran sans relance (récompense du duel) */

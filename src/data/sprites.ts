@@ -535,6 +535,9 @@ export const EFFECT_DIRS = {
   shockRing: `${PVFX}shockwave-ring/`,
   meteor: `${PVFX}meteor-strike/`,
   tendrils: `${PVFX}shadow-tendrils/`,
+  // Armes rares (0.6) : colonne du Zénith, âme de la Moissonneuse qui explose
+  divineBeam: `${PVFX}divine-beam/`,
+  shadowBurst: `${PVFX}shadow-burst/`,
   // Souffle de la Bête de feu (2026-12-01, choisis sur la planche)
   flamethrower: `${PVFX}flamethrower/`,
   fireBreath: `${PVFX}fire-breath/`,
@@ -580,6 +583,9 @@ export const ONE_SHOT_FX = {
   meteor: { speed: 1 },
   /** Hydre : une tête pousse */
   tendrils: { speed: 2 },
+  /** Zénith : la colonne s'allume à l'image 8 (0,56 s dans le pack), soit 0,28 s : `zenith.fall` */
+  divineBeam: { speed: 2 },
+  shadowBurst: { speed: 2.4 },
 } as const satisfies Partial<Record<EffectName, { speed: number }>>;
 export type OneShotName = keyof typeof ONE_SHOT_FX;
 
@@ -882,6 +888,9 @@ export const CREVASSE_FX = {
   cover: 0.75,
   fadeOut: 0.35,
 } as const satisfies { effect: EffectName; [key: string]: unknown };
+
+/** Zénith : `cover` = largeur visible de l'effet (cercle au sol) / diamètre de la zone */
+export const ZENITH_FX = { effect: 'divineBeam', cover: 1.1 } as const;
 
 /** Comète : `cover` = largeur de tout l'effet / diamètre de l'explosion (la fumée déborde) */
 export const METEOR_FX = { effect: 'meteor', cover: 1.12 } as const;

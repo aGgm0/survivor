@@ -1,8 +1,8 @@
 // Types d'ennemis (voir CLAUDE.md § 5.5). Leur fréquence d'apparition est dans waves.ts.
-import type { DamageType } from './combat';
+import type { ResistType } from './combat';
 
 /** Résistance à chaque type de dégâts (absent = 0) */
-export type Resistances = Readonly<Partial<Record<DamageType, number>>>;
+export type Resistances = Readonly<Partial<Record<ResistType, number>>>;
 
 /** Projectile lancé par un ennemi (Chaman ; les boss du bloc C en auront d'autres) */
 export interface EnemyShotDef {
@@ -12,7 +12,7 @@ export interface EnemyShotDef {
   readonly radius: number;
   readonly damage: number;
   /** Type du coup (résistances du joueur) : sort magique, ou lame physique du Champion */
-  readonly damageType: DamageType;
+  readonly damageType: ResistType;
   /** s avant de disparaître */
   readonly life: number;
   /** Couleurs : contour sombre, corps, cœur clair */
@@ -944,8 +944,8 @@ export function resistTierAt(now: number): number {
 
 function tiered(base: Resistances | undefined, tier: number): Resistances | undefined {
   if (!base || tier === 0) return base;
-  const out: Partial<Record<DamageType, number>> = {};
-  for (const key of Object.keys(base) as DamageType[]) {
+  const out: Partial<Record<ResistType, number>> = {};
+  for (const key of Object.keys(base) as ResistType[]) {
     const v = base[key] ?? 0;
     out[key] = v > 0 ? Math.max(v, Math.min(RESIST_TIERS.cap, v + RESIST_TIERS.bonus * tier)) : v;
   }

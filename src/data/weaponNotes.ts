@@ -57,6 +57,22 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   wreckingBall: 'Lente à lancer : garde de l’élan. Chaque boule du Duplicateur est aussi énorme.',
   threeHeads: 'Les trois chaînes ont des longueurs différentes : elles balaient plus large.',
 
+  prismaticBeam:
+    'Arme rare. La charge repart de zéro à chaque nouvelle cible. Les divisions font la moitié des dégâts.',
+  soulScythe:
+    'Arme rare. Chaque coup sur une élite ou un boss libère aussi une âme. Une âme qui tue n’en libère pas d’autre.',
+  prism: 'Il couvre un groupe serré, mais ne charge pas plus vite.',
+  focusedBeam:
+    'Il lâche un petit ennemi dès qu’une élite ou un boss est à portée. Le Duplicateur ne lui sert à rien.',
+  legion: 'Les trois âmes partent en éventail et choisissent chacune leur cible.',
+  harvester: 'Chaque âme explose sur le premier ennemi qu’elle touche.',
+
+  [superKey('prism')]: 'Jusqu’à 16 ennemis touchés à la fois, 28 avec le Duplicateur au maximum.',
+  [superKey('focusedBeam')]:
+    'La colonne vaut 10 brûlures à pleine charge. Changer de cible fait perdre la charge.',
+  [superKey('legion')]:
+    'Les âmes ne s’éteignent plus. Elles bondissent sur ce qui approche, puis reprennent leur place.',
+  [superKey('harvester')]: 'Les ennemis tués par la faux géante ne libèrent pas d’âme.',
   [superKey('piercingBolt')]: `Chaque ennemi traversé augmente les dégâts, jusqu’à ×${lanceMax}.`,
   [superKey('burstBolt')]:
     'Une étincelle éclate au premier ennemi, ou en fin de vol sans rien toucher.',

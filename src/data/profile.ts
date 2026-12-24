@@ -218,15 +218,18 @@ export function recordRun(profile: Profile, report: RunReport, now = Date.now())
     level: report.level,
     maxedAt: report.maxedAt,
     at: now,
-    weapons: report.weapons.map((w) => ({
-      id: w.id,
-      icon: w.icon,
-      short: w.short,
-      level: w.level,
-      share: w.share,
-      enchantment: w.enchantment,
-      superMutation: w.superMutation,
-    })),
+    // Les cases de l'historique montrent le build de fin (sans l'arme échangée)
+    weapons: report.weapons
+      .filter((w) => !w.replaced)
+      .map((w) => ({
+        id: w.id,
+        icon: w.icon,
+        short: w.short,
+        level: w.level,
+        share: w.share,
+        enchantment: w.enchantment,
+        superMutation: w.superMutation,
+      })),
     passives: report.passives.map((p) => ({ id: p.id, level: p.level })),
   });
   profile.history.length = Math.min(profile.history.length, HISTORY_SIZE);

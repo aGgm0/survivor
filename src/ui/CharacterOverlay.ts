@@ -1,5 +1,5 @@
 import { characterStats, type CharacterDef } from '../data/characters';
-import { RESIST_ICONS, type DamageType } from '../data/combat';
+import { RESIST_ICONS, type ResistType } from '../data/combat';
 import type { CharacterBonus } from '../data/player';
 import type { Profile } from '../data/profile';
 import { SKIN_NAMES, type Wardrobe } from '../data/skins';
@@ -20,7 +20,7 @@ const FAMILY_NAMES: Readonly<Record<WeaponFamily, string>> = {
   orbit: 'Orbites',
   chain: 'Chaînes',
 };
-const TYPE_NAMES: Readonly<Record<DamageType, string>> = {
+const TYPE_NAMES: Readonly<Record<ResistType, string>> = {
   physical: 'physique',
   magical: 'magique',
 };
@@ -35,10 +35,10 @@ const pct = (x: number): string => `${Math.round(x * 100)}\u00a0%`;
 export function characterBonusLines(bonus: CharacterBonus | undefined): [string, string][] {
   if (!bonus) return [];
   const lines: [string, string][] = [];
-  for (const [type, v] of Object.entries(bonus.typeDamage ?? {}) as [DamageType, number][]) {
+  for (const [type, v] of Object.entries(bonus.typeDamage ?? {}) as [ResistType, number][]) {
     lines.push(['', `Dégâts ${TYPE_NAMES[type]}s +${pct(v)}`]);
   }
-  for (const [type, v] of Object.entries(bonus.typePenetration ?? {}) as [DamageType, number][]) {
+  for (const [type, v] of Object.entries(bonus.typePenetration ?? {}) as [ResistType, number][]) {
     lines.push(['', `Pénétration ${TYPE_NAMES[type]} +${v}`]);
   }
   const f = bonus.family;

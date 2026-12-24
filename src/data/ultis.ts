@@ -5,7 +5,7 @@
 // mutation ou super mutation) : elle réutilise son comportement, son dessin et ses sons. Ses
 // dégâts de base sont multipliés par les PV de la vague au lancement (`ultiDamageMult`), puis par
 // la Puissance et les bonus du perso comme une arme ; les boss n'en prennent que ×0,25.
-import type { DamageType } from './combat';
+import type { ResistType } from './combat';
 import type { SfxName } from './audio';
 import { WEAPONS, type MutationDef, type SuperMutationDef, type WeaponDef } from './weapons';
 
@@ -31,7 +31,7 @@ export interface RageEffect {
   readonly kind: 'rage';
   readonly duration: number;
   /** Dégâts en plus, par type (additionnés à la Puissance, comme le bonus de type du perso) */
-  readonly typeDamage: Readonly<Partial<Record<DamageType, number>>>;
+  readonly typeDamage: Readonly<Partial<Record<ResistType, number>>>;
   /** Vitesse de marche en plus (×1 + speed) */
   readonly speed: number;
   readonly healPerKill: number;

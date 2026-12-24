@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aura ardente — comparaison</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #15111a;
+        color: #e8dcc8;
+        font: 16px/1.4 system-ui, sans-serif;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: #a89a88;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      figure {
+        margin: 0;
+        width: 500px;
+      }
+      canvas {
+        display: block;
+        image-rendering: pixelated;
+        border: 1px solid #3a3028;
+      }
+      figcaption {
+        padding: 6px 2px;
+      }
+      figcaption b {
+        color: #ffd35a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Aura ardente sans mutation : quel visuel ?</h1>
+    <p>
+      Taille réelle du jeu. À gauche le niveau 1 (rayon 70 px), à droite le niveau 5 (120 px). La zone
+      de dégâts ne change pas : elle s'arrête au bord du cercle.
+      <label><input id="guide" type="checkbox" /> montrer la zone exacte</label>
+    </p>
+    <div class="grid" id="grid"></div>
+    <script type="module">
+      import { EffectSheet, clipFrameIndex } from '/src/core/EffectSheet.ts';
+
+      const W = 500;
+      const H = 300;
+      const SPOTS = [
+        { x: 105, y: 160, r: 70 },
+        { x: 345, y: 160, r: 120 },
+      ];
+      /** Un pixel d'art = 2 px à l'écran, comme les sprites du jeu */
+      const PX = 2;
+      const LIST = '/assets/sprites/0x72/tile_list_v1.7';
+      const ATLAS = '/assets/sprites/0x72/0x72_DungeonTilesetII_v1.7.png';
+
+      const atlas = new Image();
+      atlas.src = ATLAS;
+      const [text, immolate] = await Promise.all([
+        fetch(LIST).then((r) => r.text()),
+        EffectSheet.load('/assets/sprites/pixel-spells/immolate/').catch(() => null),
+        atlas.decode(),
+      ]);
+      const tiles = Object.fromEntries(
+        text.split('\n').map((l) => {
+          const [name, ...n] = l.trim().split(/\s+/);
+          return [name, n.map(Number)];
+        }),
+      );
+
+      function sprite(ctx, name, x, y, t, flip = false) {
+        const [sx, sy, w, h] = tiles[`${name}_f${Math.floor(t * 8) % 4}`];
+        ctx.save();
+        ctx.translate(x, y);
+        if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(atlas, sx, sy, w, h, -w, -h * 2, w * 2, h * 2);
+        ctx.restore();
+      }
+
+      /** Hasard stable : même valeur pour les mêmes entrées */
+      const hash = (a, b = 0) => {
+        const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+        return s - Math.floor(s);
+      };
+      const dot = (ctx, x, y, color, size = 1) => {
+        ctx.fillStyle = color;
+        const s = PX * size;
+        ctx.fillRect(Math.round(x / PX) * PX, Math.round(y / PX) * PX, s, s);
+      };
+
+      const FIRE = ['#fff0a8', '#ffb347', '#ff6a2a', '#b8321a', '#6a1c14'];
+
+      /** Langue de feu en pixels : large en bas, pointe qui ondule, cœur clair */
+      function tongue(ctx, x, y, h, w, t, seed) {
+        const rows = Math.max(1, Math.round(h / PX));
+        for (let i = 0; i < rows; i++) {
+          const k = i / rows;
+          const half = (w / 2) * (1 - k) ** 0.8;
+          const sway = Math.sin(t * 7 + seed * 6 - k * 4) * 3 * k;
+          for (let dx = -half; dx <= half; dx += PX) {
+            const edge = Math.abs(dx) / (half + 0.01);
+            const heat = k * 0.75 + edge * 0.45;
+            const c = heat < 0.3 ? 0 : heat < 0.55 ? 1 : heat < 0.85 ? 2 : 3;
+            dot(ctx, x + dx + sway, y - i * PX, FIRE[c]);
+          }
+        }
+      }
+
+      const BASE = [
+        {
+          name: 'A — Couronne de flammes',
+          text: 'De petites langues de feu dansent sur tout le bord. Le centre reste vide : on voit bien les ennemis.',
+          draw(ctx, { x, y, r }, t, front) {
+            const n = Math.round((Math.PI * 2 * r) / 13);
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2;
+              if (Math.sin(a) > 0 !== front) continue;
+              const h = 9 + 9 * (0.5 + 0.5 * Math.sin(t * 5 + hash(i) * 20)) + hash(i, 2) * 4;
+              tongue(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r + 2, h, 11, t, hash(i, 1));
+            }
+          },
+        },
+        {
+          name: 'B — Sol en braise',
+          text: 'Le sol est fissuré et rougeoie par vagues, avec un liseré net au bord. Rien ne dépasse par-dessus les ennemis.',
+          draw(ctx, { x, y, r }, t, front) {
+            if (front) return;
+            ctx.fillStyle = 'rgba(120, 30, 12, 0.22)';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            const cracks = Math.round(r / 9);
+            for (let c = 0; c < cracks; c++) {
+              let a = (c / cracks) * Math.PI * 2 + hash(c) * 0.5;
+              let d = 16 + hash(c, 1) * 18;
+              for (let s = 0; d < r - 4; s++) {
+                a += (hash(c, s + 3) - 0.5) * 0.16;
+                d += PX;
+                const glow = Math.sin(t * 3 - d * 0.07 + c) * 0.5 + 0.5;
+                dot(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, FIRE[glow > 0.8 ? 1 : glow > 0.4 ? 2 : 3]);
+              }
+            }
+            const n = Math.round((Math.PI * 2 * r) / PX);
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2;
+              const glow = Math.sin(a * 5 + t * 2.5) * 0.5 + 0.5;
+              dot(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, FIRE[glow > 0.7 ? 1 : glow > 0.25 ? 2 : 3]);
+            }
+          },
+        },
+        {
+          name: 'C — Cercle rituel',
+          text: 'Deux cercles fins et des runes de feu qui tournent lentement entre les deux. Le plus « magie ».',
+          draw(ctx, { x, y, r }, t, front) {
+            if (front) return;
+            const ring = (rad, color, gap) => {
+              const n = Math.round((Math.PI * 2 * rad) / PX);
+              for (let i = 0; i < n; i++) {
+                if (gap && i % gap === 0) continue;
+                const a = (i / n) * Math.PI * 2;
+                dot(ctx, x + Math.cos(a) * rad, y + Math.sin(a) * rad, color);
+              }
+            };
+            ring(r, FIRE[2]);
+            ring(r - 18, FIRE[3], 4);
+            const n = Math.round(r / 8);
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2 + t * 0.25;
+              const cx = x + Math.cos(a) * (r - 9);
+              const cy = y + Math.sin(a) * (r - 9);
+              const lit = Math.sin(t * 3 - i * 0.9) > 0.3;
+              // Rune : 3 × 5 pixels, tirée une fois, symétrique
+              for (let gy = 0; gy < 5; gy++)
+                for (let gx = 0; gx < 3; gx++)
+                  if (gx === 1 ? hash(i, gy + 9) > 0.35 : hash(i, gy + 1) > 0.5)
+                    dot(ctx, cx + (gx - 1) * PX, cy + (gy - 2) * PX, FIRE[lit ? 0 : 2]);
+            }
+          },
+        },
+        {
+          name: 'D — Tourbillon de feu',
+          text: 'Trois traînées de flammes tournent sur le bord comme des comètes et laissent des braises. Le plus vivant.',
+          draw(ctx, { x, y, r }, t, front) {
+            if (!front) {
+              const n = Math.round((Math.PI * 2 * r) / 6);
+              for (let i = 0; i < n; i++) {
+                const a = (i / n) * Math.PI * 2;
+                dot(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, FIRE[3]);
+              }
+            }
+            const len = Math.round((r * 1.7) / PX);
+            for (let k = 0; k < 3; k++) {
+              const head = t * 2.2 + (k * Math.PI * 2) / 3;
+              for (let i = len; i >= 0; i--) {
+                const p = i / len;
+                const a = head - p * 1.7;
+                if (Math.sin(a) > 0 !== front) continue;
+                const thick = Math.max(1, Math.round(5 * (1 - p)));
+                for (let j = 0; j < thick; j++) {
+                  const rr = r - j * PX + Math.sin(i * 0.5 + t * 9) * 2 * p;
+                  const heat = p + (j / thick) * 0.25;
+                  const c = heat < 0.12 ? 0 : heat < 0.35 ? 1 : heat < 0.7 ? 2 : 3;
+                  dot(ctx, x + Math.cos(a) * rr, y + Math.sin(a) * rr, FIRE[c]);
+                }
+              }
+            }
+          },
+        },
+        {
+          name: 'E — Flammes du pack (Immolate)',
+          text: 'Les mêmes flammes que l’anneau du Cœur de soleil, en plus petit. Risque : confondre les deux.',
+          draw(ctx, { x, y, r }, t, front) {
+            if (!immolate) return;
+            const b = immolate.clip.bounds;
+            const flame = 24;
+            const s = flame / (b[2] - b[0]);
+            const n = Math.round((Math.PI * 2 * r) / (flame * 0.7));
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2;
+              if (Math.sin(a) > 0 !== front) continue;
+              const idx = clipFrameIndex(immolate.clip, t * 1000 + i * 679);
+              immolate.drawAtPivot(ctx, idx, x + Math.cos(a) * r, y + Math.sin(a) * r + 6, i % 2 ? -s : s, s);
+            }
+          },
+        },
+        {
+          name: 'Aujourd’hui',
+          text: 'Pour comparer : anneau de braises carrées, disque presque invisible.',
+          draw(ctx, { x, y, r }, t, front) {
+            if (front) return;
+            ctx.fillStyle = 'rgba(255, 122, 61, 0.03)';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+            const n = Math.round((Math.PI * 2 * r) / 8);
+            for (let i = 0; i < n; i++) {
+              const a = (i / n) * Math.PI * 2 + t * 0.5;
+              const c = ['#ffd27a', '#ff7a3d', '#b8402a'][Math.floor(hash(i, Math.floor(t * 6 + hash(i) * 5)) * 3)];
+              dot(ctx, x + Math.cos(a) * r - 2, y + Math.sin(a) * r - 2, c, 2);
+            }
+          },
+        },
+      ];
+
+      const of = (letter) => BASE.find((v) => v.name.startsWith(letter));
+      // Mix B + D (demandé) : le sol en braise sous les ennemis, les 3 comètes de feu sur le bord
+      const VARIANTS = [
+        {
+          name: 'B + D — Sol en braise et tourbillon',
+          text: 'Le sol fissuré de B, moins chargé (moitié moins de fissures, plus sombres), et les 3 traînées de feu de D qui tournent sur le bord. Une fissure s’allume quand une traînée passe devant.',
+          draw(ctx, { x, y, r }, t, front) {
+            if (!front) {
+              ctx.fillStyle = 'rgba(120, 30, 12, 0.16)';
+              ctx.beginPath();
+              ctx.arc(x, y, r, 0, Math.PI * 2);
+              ctx.fill();
+              const cracks = Math.round(r / 16);
+              for (let c = 0; c < cracks; c++) {
+                const base = (c / cracks) * Math.PI * 2 + hash(c) * 0.5;
+                let a = base;
+                let d = 22 + hash(c, 1) * 18;
+                // Temps écoulé (en tours) depuis le passage de la dernière traînée devant la fissure
+                const since = (((t * 2.2 - base) / ((Math.PI * 2) / 3)) % 1 + 1) % 1;
+                for (let s = 0; d < r - 4; s++) {
+                  a += (hash(c, s + 3) - 0.5) * 0.16;
+                  d += PX;
+                  // La chaleur part du bord et rentre vers le joueur en s'éteignant
+                  const heat = Math.max(0, 1 - since * 1.3 - (1 - d / r) * 0.5);
+                  dot(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, FIRE[heat > 0.7 ? 1 : heat > 0.35 ? 2 : heat > 0.1 ? 3 : 4]);
+                }
+              }
+            }
+            of('D').draw(ctx, { x, y, r }, t, front);
+          },
+        },
+        ...BASE,
+      ];
+
+      const grid = document.getElementById('grid');
+      const panels = VARIANTS.map((v) => {
+        const fig = document.createElement('figure');
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const cap = document.createElement('figcaption');
+        const b = document.createElement('b');
+        b.textContent = v.name;
+        cap.append(b, document.createElement('br'), v.text);
+        fig.append(canvas, cap);
+        grid.append(fig);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        return { v, ctx };
+      });
+
+      function floor(ctx) {
+        const [sx, sy, w, h] = tiles.floor_1;
+        for (let y = 0; y < H; y += 32)
+          for (let x = 0; x < W; x += 32) ctx.drawImage(atlas, sx, sy, w, h, x, y, 32, 32);
+        // Même assombrissement que le sol du jeu, à peu près
+        ctx.fillStyle = 'rgba(14, 10, 16, 0.62)';
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const guide = document.getElementById('guide');
+      const start = performance.now();
+      function frame(now) {
+        const t = (now - start) / 1000;
+        for (const { v, ctx } of panels) {
+          floor(ctx);
+          for (const s of SPOTS) v.draw(ctx, s, t, false);
+          for (const s of SPOTS) {
+            // Des démons qui tournent dans la zone et sur son bord : c'est eux qu'il faut voir
+            for (let i = 0; i < 6; i++) {
+              const a = i * 1.05 + t * 0.2;
+              const d = s.r * (i % 2 ? 0.98 : 0.55);
+              const x = s.x + Math.cos(a) * d;
+              sprite(ctx, i % 3 ? 'chort_run_anim' : 'imp_run_anim', x, s.y + Math.sin(a) * d + 14, t + i, x > s.x);
+            }
+            sprite(ctx, 'wizzard_f_idle_anim', s.x, s.y + 16, t);
+          }
+          for (const s of SPOTS) v.draw(ctx, s, t, true);
+          if (guide.checked)
+            for (const s of SPOTS) {
+              ctx.strokeStyle = '#fff';
+              ctx.setLineDash([3, 5]);
+              ctx.beginPath();
+              ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>

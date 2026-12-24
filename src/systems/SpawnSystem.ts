@@ -35,6 +35,9 @@ export class SpawnSystem {
   /** Palier de résistances des ennemis qui apparaissent (fixé à chaque appel daté) */
   private tier = 0;
 
+  /** Malédiction : × les apparitions des vagues et des rushs (ni élites ni boss) */
+  spawnMult = 1;
+
   private timer = 0;
   /** Prochain boss du niveau (`stage.bosses`) à faire apparaître */
   private nextBoss = 0;
@@ -92,7 +95,7 @@ export class SpawnSystem {
     this.tier = resistTierAt(now);
     const wave = this.currentWave(now);
     // +2 % d'apparitions par minute ; en sans fin, ce bonus reste celui de son début
-    const growth = spawnGrowth(this.endlessStart ?? now);
+    const growth = spawnGrowth(this.endlessStart ?? now) * this.spawnMult;
     const interval = 1 / (wave.perSecond * growth);
     this.timer += dt;
     // Tolérance : un intervalle comme 0,4 s ajouté plusieurs fois n'est pas exact en virgule

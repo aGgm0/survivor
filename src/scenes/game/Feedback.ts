@@ -378,6 +378,35 @@ export class Feedback implements RunEvents {
     this.sound('hydra-grow');
   }
 
+  /** Zénith : la colonne de lumière touche le sol (l'effet du pack est parti avant elle) */
+  zenith(x: number, y: number, radius: number): void {
+    this.deps.effects.explosion(x, y, radius, '#ffe27a');
+    this.shake('zenith');
+    this.sound('zenith');
+  }
+
+  /** Faux des âmes : des âmes partent */
+  soulFreed(): void {
+    this.sound('soul-free');
+  }
+
+  /** Moissonneuse : une âme explose */
+  soulBurst(x: number, y: number, radius: number): void {
+    this.effect('shadowBurst', x, y, radius * 2);
+    this.sound('soul-burst');
+  }
+
+  /** La Faucheuse : la faux géante */
+  reaper(): void {
+    this.shake('reaper');
+    this.sound('reaper');
+  }
+
+  /** Un boss lâche une arme rare */
+  rareWeaponFound(): void {
+    this.sound('rare-weapon');
+  }
+
   /** Gouffre : la crevasse se referme */
   chasmClosed(): void {
     this.sound('chasm-close');

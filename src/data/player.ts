@@ -1,4 +1,4 @@
-import type { DamageType } from './combat';
+import type { ResistType } from './combat';
 import type { WeaponFamily } from './weapons';
 
 // Stats de base du joueur (voir CLAUDE.md § 5.2). Chaque perso peut avoir les siennes
@@ -31,9 +31,9 @@ export interface PlayerBaseStats {
  */
 export interface CharacterBonus {
   /** Dégâts des armes de ce type : 0.1 = +10 % */
-  readonly typeDamage?: Readonly<Partial<Record<DamageType, number>>>;
+  readonly typeDamage?: Readonly<Partial<Record<ResistType, number>>>;
   /** Pénétration des armes de ce type */
-  readonly typePenetration?: Readonly<Partial<Record<DamageType, number>>>;
+  readonly typePenetration?: Readonly<Partial<Record<ResistType, number>>>;
   readonly family?: FamilyBonus;
 }
 

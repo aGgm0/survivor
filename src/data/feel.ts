@@ -80,7 +80,33 @@ export interface AuraLook {
   readonly sparkRise: number;
   readonly sparkLife: number;
   readonly sparkSize: number;
+  /** Sol en braise et traînées de feu (weapons/emberFloor.ts) à la place du disque et de l'anneau */
+  readonly emberFloor?: true;
 }
+
+/**
+ * Aura ardente sans mutation (0.6), choisie sur `tools/vfx/aura-preview.html` (mix B + D) : sol
+ * fissuré sous la horde, et des traînées de feu qui tournent sur le bord. Une fissure s'allume
+ * quand une traînée passe devant elle. Angles en rad, longueurs en px.
+ */
+export const EMBER_FLOOR_LOOK = {
+  /** Un pixel d'art = 2 px, comme les sprites */
+  pixel: 2,
+  /** Du plus chaud au plus froid */
+  colors: ['#fff0a8', '#ffb347', '#ff6a2a', '#b8321a', '#6a1c14'],
+  fill: 'rgba(120, 30, 12, 0.16)',
+  /** Une fissure tous les `crackEvery` px de rayon ; elle commence à `crackStart` px du joueur, au moins */
+  crackEvery: 16,
+  crackStart: 22,
+  comets: 3,
+  /** rad/s, et longueur d'une traînée */
+  spin: 2.2,
+  trail: 1.7,
+  /** Pixels d'épaisseur en tête de traînée */
+  thickness: 5,
+  /** Points du bord entre les traînées : un tous les `edgeGap` px */
+  edgeGap: 6,
+} as const;
 
 /**
  * Par id d'arme ou de mutation (la mutation remplace l'apparence de l'arme).
@@ -100,6 +126,7 @@ export const AURA_LOOKS: Readonly<Record<string, AuraLook | undefined>> = {
     sparkRise: 170,
     sparkLife: 0.7,
     sparkSize: 4,
+    emberFloor: true,
   },
   // Aura de givre : bleu glacé, tourne lentement, flocons qui montent à peine et durent
   frostAura: {
@@ -252,6 +279,8 @@ export const SHAKE_EVENTS = {
   chasm: { amount: 0.25, cap: 0.5 },
   /** Comète : toutes les 4 s */
   comet: { amount: 0.35, cap: 0.6 },
+  zenith: { amount: 0.25, cap: 0.5 },
+  reaper: { amount: 0.35, cap: 0.6 },
   /** Rituel de la crypte : à chaque update, un peu plus que ce qui s'éteint (tremblement continu) */
   ritual: { amount: 0.035, cap: 0.4 },
 } as const;
@@ -864,6 +893,60 @@ export const FLAIL_LOOK = {
   /** Largeur de l'effet d'un coup fort (× rayon de la boule), et s entre deux pour une boule */
   fxSize: 3.2,
   fxGap: 0.2,
+};
+
+/** Rayon prismatique : largeurs en px (la charge épaissit le rayon principal), grains qui filent */
+export const BEAM_LOOK = {
+  widths: { min: 4, max: 20, split: 4 },
+  core: '#ffffff',
+  glow: 3,
+  glowAlpha: 0.35,
+  pulse: 1,
+  pulseSpeed: 24,
+  grain: 4,
+  grainGap: 46,
+  grainSpeed: 420,
+  /** px : le rayon part du bord du perso */
+  start: 16,
+  /** Couleurs des divisions, l'une après l'autre */
+  prism: ['#ff6b81', '#ffd23a', '#5dffa0', '#5ac8ff', '#c88bff'],
+};
+
+/** Faux des âmes : croissant en pixels ; `sweep` s pour balayer l'arc, puis `fade` s pour s'effacer */
+export const SCYTHE_LOOK = {
+  sweep: 0.12,
+  fade: 0.2,
+  /** Part de la portée, au milieu du coup */
+  thickness: 0.3,
+  pixel: 4,
+  /** Portée à partir de laquelle les pixels grossissent (faux géante : bien moins de carrés) */
+  bigFrom: 220,
+  bigPixel: 8,
+  /** Du bord extérieur vers l'intérieur */
+  colors: ['#f3e6ff', '#c9a0ff', '#8a4bd8', '#4a2a80'],
+};
+
+/** Âme : petit fantôme (`#` contour, `w` corps, `o` ombre à la couleur de l'arme) et sa traînée */
+export const SOUL_LOOK = {
+  pixel: 2,
+  art: [
+    '..####..',
+    '.#wwww#.',
+    '#wwwwww#',
+    '#w#ww#w#',
+    '#w#ww#w#',
+    '#owwwwo#',
+    '#oowwoo#',
+    '#o#oo#o#',
+    '.#.##.#.',
+  ],
+  outline: '#2a1440',
+  body: '#f6ecff',
+  trail: 4,
+  trailTime: 0.09,
+  trailSize: 10,
+  fadeOut: 0.4,
+  margin: 24,
 };
 
 export const TORNADO_LOOK = {

@@ -227,6 +227,7 @@ function hitArc(
     }
     const dirX = dist > 0 ? dx / dist : facingX;
     const dirY = dist > 0 ? dy / dist : facingY;
+    const kills = weapon.kills;
     damageEnemy(
       weapon,
       e,
@@ -237,8 +238,9 @@ function hitArc(
       'direct',
       knockbackMult,
     );
-    if (celestial && !e.active && !e.type.prop)
-      queueRebound(weapon, e.x, e.y, ctx.now, celestial.reboundGap);
+    // Par les kills et la position d'avant : la place d'un mort peut déjà resservir (Diviseur)
+    if (celestial && weapon.kills > kills)
+      queueRebound(weapon, x + dx, y + dy, ctx.now, celestial.reboundGap);
   }
 }
 

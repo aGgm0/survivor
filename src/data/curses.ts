@@ -12,6 +12,8 @@ export interface CurseEffects {
   readonly damageMult: number;
   /** Vitesse des ennemis, sauf les boss : leurs attaques annoncées restent esquivables */
   readonly speedMult: number;
+  /** Apparitions des vagues et des rushs (ni élites ni boss) : +5 % par cran */
+  readonly spawnMult: number;
   /** Or gagné en plus (0,15 = +15 %), ajouté à celui de la Fortune */
   readonly goldPct: number;
 }
@@ -30,13 +32,14 @@ export const NO_CURSE: CurseEffects = {
   bossHpMult: 1,
   damageMult: 1,
   speedMult: 1,
+  spawnMult: 1,
   goldPct: 0,
 };
 
-const I: CurseEffects = { ...NO_CURSE, hpMult: 1.2, goldPct: 0.15 };
-const II: CurseEffects = { ...I, damageMult: 1.25, goldPct: 0.3 };
-const III: CurseEffects = { ...II, speedMult: 1.1, goldPct: 0.5 };
-const IV: CurseEffects = { ...III, bossHpMult: 1.5, goldPct: 0.75 };
+const I: CurseEffects = { ...NO_CURSE, hpMult: 1.2, spawnMult: 1.05, goldPct: 0.15 };
+const II: CurseEffects = { ...I, damageMult: 1.25, spawnMult: 1.1, goldPct: 0.3 };
+const III: CurseEffects = { ...II, speedMult: 1.1, spawnMult: 1.15, goldPct: 0.5 };
+const IV: CurseEffects = { ...III, bossHpMult: 1.5, spawnMult: 1.2, goldPct: 0.75 };
 
 /** Crans I à IV : le cran n est `CURSES[n - 1]`, 0 = aucune malédiction. */
 export const CURSES: readonly CurseDef[] = [
@@ -55,18 +58,25 @@ export function unlockedCurse(profile: Pick<Readonly<Profile>, 'victories' | 'be
   return profile.victories > 0 ? Math.min(CURSES.length, profile.bestCurse + 1) : 0;
 }
 
+/** Malus d'un cran, un texte par effet : ceux de chaque cran, puis le nombre d'ennemis cumulé. */
+function curseMaluses(level: number): string[] {
+  const spawns = Math.round((curseEffects(level).spawnMult - 1) * 100);
+  return [...CURSES.slice(0, level).map((c) => c.adds), `nombre d’ennemis +${spawns} %`];
+}
+
 /** Tout ce que change un cran, or compris : « PV des ennemis +20 % · dégâts reçus +25 % · or +30 % ». */
 export function curseSummary(level: number): string {
   if (level <= 0) return 'Partie normale';
-  const adds = CURSES.slice(0, level).map((c) => c.adds);
-  return [...adds, `or +${Math.round(curseEffects(level).goldPct * 100)} %`].join(' · ');
+  return [...curseMaluses(level), `or +${Math.round(curseEffects(level).goldPct * 100)} %`].join(
+    ' · ',
+  );
 }
 
 /** Ce qu'un cran change, une ligne par effet : `good` = à l'avantage du joueur (menu pause). */
 export function curseLines(level: number): { readonly text: string; readonly good: boolean }[] {
   if (level <= 0) return [];
   return [
-    ...CURSES.slice(0, level).map((c) => ({ text: c.adds, good: false })),
+    ...curseMaluses(level).map((text) => ({ text, good: false })),
     { text: `or +${Math.round(curseEffects(level).goldPct * 100)} %`, good: true },
   ];
 }

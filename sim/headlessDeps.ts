@@ -89,6 +89,7 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
       },
       setRerolls: (left, enabled) => (ui.rerolls = { left, enabled }),
       hideReroll: () => {},
+      setRefuse: () => null,
       setBanishes: (left, enabled, active) => (ui.banishes = { left, enabled, active }),
       takeBanish: () => {
         const c = ui.banishClick;

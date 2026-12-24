@@ -1,7 +1,7 @@
 import type { Profile } from '../data/profile';
 import { SHOP_ITEMS, nextPrice, shopRank } from '../data/shop';
 import { STARTER_WEAPON_IDS, weaponPrice } from '../data/unlocks';
-import { WEAPON_LIST, type WeaponFamily } from '../data/weapons';
+import { COMMON_WEAPONS, type WeaponFamily } from '../data/weapons';
 import { formatNumber } from './formatNumber';
 import { iconElement } from './icons';
 
@@ -151,7 +151,7 @@ export class ShopOverlay {
   /** Grille des armes : type et famille, puis « Offerte », « Débloquée » ou son prix. */
   private refreshWeapons(profile: Readonly<Profile>): void {
     this.weaponsEl.replaceChildren(
-      ...WEAPON_LIST.map((weapon) => {
+      ...COMMON_WEAPONS.map((weapon) => {
         const price = weaponPrice(weapon.id, profile);
         const row = document.createElement('div');
         row.className = price === null ? 'shop-row shop-weapon is-owned' : 'shop-row shop-weapon';

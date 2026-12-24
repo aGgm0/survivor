@@ -3,11 +3,12 @@
 
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
 import { GOLD_UPGRADE, HEAL_UPGRADE, type PassiveDef, passiveAmountTotal } from '../data/upgrades';
-import { DAMAGE_TYPE_NAMES } from '../data/combat';
+import { DAMAGE_TYPE_NAMES, RARE_TYPE_BONUS, type DamageType } from '../data/combat';
 import { weaponFinalLevel, type WeaponDef } from '../data/weapons';
 import { Weapon } from '../entities/Weapon';
 import { formatNumber as fmt } from '../ui/formatNumber';
 import { behaviorOf } from '../weapons/registry';
+import { RARE_WEAPON } from '../data/rareWeapons';
 import type { Build, UpgradeChoice } from './upgrades';
 
 /** Une stat qui change, avec sa valeur avant et après (déjà mises en forme). */
@@ -63,11 +64,18 @@ function weaponLevelChanges(weapon: Weapon, build: Build): StatChange[] {
  * Stats d'une arme qu'on n'a pas encore, au niveau 1 avec les passifs du joueur : `before` vide,
  * la carte n'écrit que « dégâts : 19 » (pas de phrase sur les cartes d'armes, 2026-12-02).
  */
-function newWeaponStats(def: WeaponDef, build: Build): StatChange[] {
+function newWeaponStats(def: WeaponDef, build: Build, level = 1): StatChange[] {
   const weapon = new Weapon(def);
+  weapon.level = level;
   weapon.recompute(build.player);
   return weaponStats(weapon).map(([label, after]) => ({ label, before: '', after }));
 }
+
+/** Ce que fait un type rare (bas de la carte de l'arme) */
+const RARE_NOTES: Readonly<Partial<Record<DamageType, string>>> = {
+  light: `+${fmt(RARE_TYPE_BONUS * 100)} % sur élites et boss`,
+  dark: `+${fmt(RARE_TYPE_BONUS * 100)} % sur ennemis ordinaires`,
+};
 
 /** Bonus total d'un passif à `level` niveaux, mis en forme selon sa stat. */
 export function passiveTotal(passive: PassiveDef, level: number): string {
@@ -145,6 +153,26 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
         changes: [],
         scope: weaponScope(choice.weapon.def),
       };
+    case 'rareWeapon':
+      return {
+        changes: newWeaponStats(choice.def, build, RARE_WEAPON.level),
+        scope: `${weaponScope(choice.def)} · ${RARE_NOTES[choice.def.damageType] ?? ''}`,
+      };
+    // Ce qu'on perd en la remplaçant : sa part des dégâts et son enchantement
+    case 'replaceWeapon': {
+      const { weapon } = choice;
+      const total = build.weapons.reduce((sum, w) => sum + w.totalDamage, 0);
+      const share = total > 0 ? Math.round((weapon.totalDamage / total) * 100) : 0;
+      return {
+        changes: [
+          { label: 'dégâts de la partie', before: '', after: `${share} %` },
+          ...(weapon.enchantment
+            ? [{ label: 'enchantement perdu', before: '', after: weapon.enchantment.name }]
+            : []),
+        ],
+        scope: `Remplacée par ${choice.def.name}`,
+      };
+    }
     case 'heal': {
       const { hp, maxHp } = build.player;
       return {

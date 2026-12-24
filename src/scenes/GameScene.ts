@@ -10,7 +10,7 @@ import type { Scene } from '../core/Scene';
 import type { SpriteAtlas } from '../core/SpriteAtlas';
 import type { EffectSheet } from '../core/EffectSheet';
 import { weaponIconId, type EffectName, type SpriteDef } from '../data/sprites';
-import { CONTACT_HIT_COOLDOWN, DAMAGE_TYPES } from '../data/combat';
+import { CONTACT_HIT_COOLDOWN, RESIST_TYPES } from '../data/combat';
 import {
   LOW_HP,
   PARTICLES,
@@ -37,6 +37,7 @@ import { updateHpTrail } from '../systems/hpTrail';
 import { applyOptionsAction } from './options';
 import { CONTROLS } from '../data/controls';
 import {
+  MAX_WEAPONS,
   MAXED_XP_MULT,
   EARLY_PASSIVES,
   NEW_WEAPON_GUARANTEE_BELOW,
@@ -50,6 +51,7 @@ import { ENEMY_POOL_SIZE, SPAWN } from '../data/spawn';
 import { ENEMY_BY_ID, ENEMY_TYPE_LIST, ENEMY_TYPES } from '../data/enemies';
 import { DEFAULT_STAGE, type StageDef } from '../data/stages';
 import { BOSS_ABILITIES } from '../data/waves';
+import { RARE_WEAPON, RARE_WEAPONS } from '../data/rareWeapons';
 import { PROJECTILE_POOL_SIZE, WEAPONS, type WeaponDef } from '../data/weapons';
 import { PASSIVES } from '../data/upgrades';
 import { FURNITURE, PICKUPS, RARE_DROPS, RARE_KINDS, type RareKind } from '../data/furniture';
@@ -99,6 +101,8 @@ import {
   choiceKey,
   enchantWeaponChoices,
   missingDamageType,
+  rareWeaponChoices,
+  replaceWeaponChoices,
   rollReplacement,
   rollUpgradeChoices,
   type Build,
@@ -133,6 +137,8 @@ const PARTICLE_SEED_SALT = 0xc2b2ae35;
 const GOLD_SEED_SALT = 0x165667b1;
 /** Constante quelconque pour la seed du tirage des objets rares (séparé : la partie ne change pas) */
 const LOOT_SEED_SALT = 0x27220a95;
+/** Armes rares des boss : tirage à part, les autres tirages ne changent pas */
+const RARE_WEAPON_SEED_SALT = 0x51e2c70d;
 /** Et pour la place des bâtiments de la quête */
 const QUEST_SEED_SALT = 0x4cf5ad43;
 /** s : flash des élites touchées par la Bombe */
@@ -156,6 +162,7 @@ export interface GameSceneDeps {
     | 'hideReroll'
     | 'markChosen'
     | 'setBanishes'
+    | 'setRefuse'
     | 'takeBanish'
   >;
   hud: Pick<
@@ -236,6 +243,12 @@ export class GameScene implements Scene, Build {
   private duelRewardTime = 0;
   /** Carte choisie, et quand : on la montre `SUPER_CARD_ARRIVAL.outro` s avant de partir */
   private duelRewardPick: { index: number; at: number } | null = null;
+  /** Armes rares : tirage à part, celle qui attend son écran, déjà proposée cette partie */
+  private readonly rareRng: Rng;
+  private rarePending: WeaponDef | null = null;
+  private rareOffered = false;
+  /** Arme échangée contre une arme rare : ses dégâts restent dans le bilan */
+  private readonly replacedWeapons: Weapon[] = [];
   /** Le Champion vient de tomber : écran de récompense à la fin de cette update */
   private championDown = false;
   /** L'autre monde et les attaques du Prince des démons (cran IV) */
@@ -429,6 +442,7 @@ export class GameScene implements Scene, Build {
     this.stage = options.stage ?? DEFAULT_STAGE;
     this.rng = new Rng(seed);
     this.spawner = new SpawnSystem(this.hordeEnemies, this.rng, this.stage);
+    this.spawner.spawnMult = curse.spawnMult;
     this.flow = new RunFlow(
       deps,
       {
@@ -459,6 +473,10 @@ export class GameScene implements Scene, Build {
       onComet: () => this.feedback.cometCrash(),
       onHydraHead: (x, y) => this.feedback.hydraHead(x, y),
       onChasmClose: () => this.feedback.chasmClosed(),
+      onZenith: (x, y, r) => this.feedback.zenith(x, y, r),
+      onSoul: () => this.feedback.soulFreed(),
+      onSoulBurst: (x, y, r) => this.feedback.soulBurst(x, y, r),
+      onReaper: () => this.feedback.reaper(),
       onCelestial: () => this.feedback.celestial(),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
@@ -483,6 +501,7 @@ export class GameScene implements Scene, Build {
     this.goldRng = new Rng(seed ^ GOLD_SEED_SALT);
     this.questRng = new Rng(seed ^ QUEST_SEED_SALT);
     this.lootRng = new Rng(seed ^ LOOT_SEED_SALT);
+    this.rareRng = new Rng(seed ^ RARE_WEAPON_SEED_SALT);
     this.feedback = new Feedback(
       {
         camera: this.camera,
@@ -686,7 +705,13 @@ export class GameScene implements Scene, Build {
       const banishClicked = this.readBanishInput();
       if (index !== null && this.banishing) this.banishChoice(index);
       else if (index !== null) this.chooseUpgrade(index);
-      else if (this.readRerollInput()) this.rerollChoices();
+      // « Refuser » : au clic seulement, la touche de relance ferait perdre l'arme par réflexe
+      else if (this.isRareScreen) {
+        if (this.deps.levelUpOverlay.takeReroll()) {
+          this.feedback.uiClick();
+          this.closeChoices();
+        }
+      } else if (this.readRerollInput()) this.rerollChoices();
       else if (banishClicked) this.toggleBanish();
       return;
     }
@@ -878,7 +903,63 @@ export class GameScene implements Scene, Build {
       this.duelWon(); // les level up éventuels suivront, une fois la récompense choisie
       return;
     }
-    if (this.pendingLevelUps > 0) this.openLevelUp();
+    // Arme rare avant les level up en attente ; pas dans une arène (on en sort d'abord)
+    if (this.rarePending && !this.isAway) this.openRareWeapon(this.rarePending);
+    else if (this.pendingLevelUps > 0) this.openLevelUp();
+  }
+
+  /** Boss tué : une chance d'arme rare, une seule par partie. Tirage à part de ceux du jeu. */
+  private rollRareWeapon(): void {
+    if (this.rareOffered || this.rareRng.next() >= RARE_WEAPON.bossChance) return;
+    const def = RARE_WEAPONS[this.rareRng.int(0, RARE_WEAPONS.length - 1)];
+    if (!def) return;
+    this.rareOffered = true;
+    this.rarePending = def;
+  }
+
+  /** Écran de l'arme rare : sa carte, ou « Refuser ». */
+  private openRareWeapon(def: WeaponDef): void {
+    this.rarePending = null;
+    this.feedback.rareWeaponFound();
+    this.choices = rareWeaponChoices(def);
+    this.showChoices(0, 'ARME RARE', 'Lâchée par le boss');
+    this.deps.levelUpOverlay.setRefuse();
+  }
+
+  /** Écran d'arme rare ouvert (carte de l'arme, ou choix de celle qu'elle remplace) */
+  private get isRareScreen(): boolean {
+    const kind = this.choices?.[0]?.kind;
+    return kind === 'rareWeapon' || kind === 'replaceWeapon';
+  }
+
+  /** Carte prise. Build plein : 2e écran, l'arme à remplacer. */
+  private takeRareWeapon(choice: UpgradeChoice): void {
+    if (choice.kind === 'rareWeapon' && this.weapons.length >= MAX_WEAPONS) {
+      this.choices = replaceWeaponChoices(this.weapons, choice.def);
+      this.showChoices(0, 'ÉCHANGER', `${choice.def.name} : à la place de quelle arme ?`);
+      this.deps.levelUpOverlay.setRefuse();
+      return;
+    }
+    if (choice.kind === 'replaceWeapon') this.replacedWeapons.push(choice.weapon);
+    applyUpgrade(choice, this);
+    this.afterBuildChange();
+    this.closeChoices();
+  }
+
+  private closeChoices(): void {
+    this.choices = null;
+    this.deps.levelUpOverlay.hide();
+  }
+
+  /** Une arme ou un passif a changé : stats, HUD, et XP du prochain niveau (build complet ou non). */
+  private afterBuildChange(): void {
+    this.recomputeWeapons();
+    this.buildVersion++;
+    // Plus rien à améliorer (mutations comprises) : les prochains niveaux demandent plus d'XP.
+    const maxedOut = availableUpgrades(this).length === 0;
+    this.progression.xpMult = maxedOut ? MAXED_XP_MULT : 1;
+    // Noté une seule fois, pour l'équilibrage : à quel moment le build a été complet.
+    if (maxedOut && this.maxedAt === null) this.maxedAt = this.stageTime;
   }
 
   /** 3 cartes, ou 4 avec la règle débloquée (et pas coupée dans les Options) */
@@ -930,6 +1011,7 @@ export class GameScene implements Scene, Build {
   get canBanish(): boolean {
     const kind = this.choices?.[0]?.kind;
     if (!kind || kind === 'heal' || kind === 'gold' || kind === 'enchantWeapon') return false;
+    if (this.isRareScreen) return false;
     return this.banishesLeft > 0;
   }
 
@@ -1005,7 +1087,7 @@ export class GameScene implements Scene, Build {
   /** Relance possible : il en reste, et il y a de vraies cartes (pas seulement le soin). */
   get canReroll(): boolean {
     // 2e écran d'un enchantement : on choisit l'arme, pas de relance
-    if (this.choices?.[0]?.kind === 'enchantWeapon') return false;
+    if (this.choices?.[0]?.kind === 'enchantWeapon' || this.isRareScreen) return false;
     return this.rerollsLeft > 0 && availableUpgrades(this, this.stageTime).length > 0;
   }
 
@@ -1049,20 +1131,17 @@ export class GameScene implements Scene, Build {
       this.deps.levelUpOverlay.hideReroll();
       return;
     }
+    if (choice.kind === 'rareWeapon' || choice.kind === 'replaceWeapon') {
+      this.takeRareWeapon(choice);
+      return;
+    }
     applyUpgrade(choice, this);
-    this.recomputeWeapons();
-    this.buildVersion++;
-    // Plus rien à améliorer (mutations comprises) : les prochains niveaux demandent ×4 d'XP.
-    const maxedOut = availableUpgrades(this).length === 0;
-    this.progression.xpMult = maxedOut ? MAXED_XP_MULT : 1;
-    // Noté une seule fois, pour l'équilibrage : à quel moment le build a été complet.
-    if (maxedOut && this.maxedAt === null) this.maxedAt = this.stageTime;
+    this.afterBuildChange();
     this.pendingLevelUps--;
     if (this.pendingLevelUps > 0) {
       this.openLevelUp();
     } else {
-      this.choices = null;
-      this.deps.levelUpOverlay.hide();
+      this.closeChoices();
     }
   }
 
@@ -1117,7 +1196,7 @@ export class GameScene implements Scene, Build {
     const now = this.elapsed;
     switch (effect.kind) {
       case 'rage':
-        for (const type of DAMAGE_TYPES) {
+        for (const type of RESIST_TYPES) {
           this.player.ultiTypeDamage[type] = effect.typeDamage[type] ?? 0;
         }
         this.player.ultiSpeedMult = 1 + effect.speed;
@@ -1150,7 +1229,7 @@ export class GameScene implements Scene, Build {
 
   /** Fin de la durée de l'ulti : bonus retirés ; son arme n'attaque plus mais finit ce qu'elle a posé. */
   private endUlti(): void {
-    for (const type of DAMAGE_TYPES) this.player.ultiTypeDamage[type] = 0;
+    for (const type of RESIST_TYPES) this.player.ultiTypeDamage[type] = 0;
     this.player.ultiSpeedMult = 1;
     this.player.invulnerable = false;
     const w = this.ultiWeapon;
@@ -1225,7 +1304,10 @@ export class GameScene implements Scene, Build {
     // Champion tué : la récompense attend la fin de l'update (on est au milieu des armes)
     if (this.duel.inArena && e.type === ENEMY_TYPES.champion) this.championDown = true;
     if (this.abyss.inside && e.type === ENEMY_TYPES.demonPrince) this.princeDown = true;
-    if (e.type.boss) this.gold += FURNITURE.bossGold;
+    if (e.type.boss) {
+      this.gold += FURNITURE.bossGold;
+      this.rollRareWeapon();
+    }
     if (e.type.elite) this.gold += BOSS_ABILITIES.eliteGold;
     // Objets lâchés en plus de la gemme : écartés de part et d'autre (sinon ils se superposent).
     const spreadAngle = this.goldRng.range(0, Math.PI * 2);
@@ -1762,7 +1844,8 @@ export class GameScene implements Scene, Build {
     const def = this.ulti.def;
     const damage = this.ultiTotalDamage;
     if (!def || damage <= 0) return null;
-    const weaponsDamage = this.weapons.reduce((sum, w) => sum + w.totalDamage, 0);
+    const sum = (list: readonly Weapon[]) => list.reduce((n, w) => n + w.totalDamage, 0);
+    const weaponsDamage = sum(this.weapons) + sum(this.replacedWeapons);
     return {
       name: def.name,
       icon: def.icon,
@@ -1783,7 +1866,7 @@ export class GameScene implements Scene, Build {
       skin: this.skin,
       curse: this.curse,
       maxedAt: this.maxedAt,
-      weapons: buildDamageReport(this.weapons, this.ultiTotalDamage),
+      weapons: buildDamageReport(this.weapons, this.ultiTotalDamage, this.replacedWeapons),
       ulti: this.ultiReport(),
       // Une seule fois, en fin de partie : créer ce tableau ici est sans risque.
       passives: PASSIVES.flatMap((p) => {
@@ -1932,6 +2015,12 @@ export class GameScene implements Scene, Build {
         if (this.flow.isEndless) return;
         this.elapsed = Math.max(this.stageTime, this.flow.duration) + this.awayTime;
         this.flow.startEndless();
+        return;
+      case 'rareWeapon':
+        if (!this.choices && !this.isAway) {
+          const def = RARE_WEAPONS.find((w) => w.id === action.id);
+          if (def) this.openRareWeapon(def);
+        }
         return;
       case 'spawn':
         this.spawner.spawnBatch(action.count, this.stageTime, player.x, player.y);

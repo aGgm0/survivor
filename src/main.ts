@@ -48,7 +48,7 @@ import {
   type EffectName,
 } from './data/sprites';
 import { WEAPON_LIST, type WeaponDef } from './data/weapons';
-import { DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from './data/combat';
+import { RESIST_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from './data/combat';
 import type { ResistIcons } from './scenes/game/WorldRenderer';
 import { loadImage } from './core/loadImage';
 import type { HpBarSkin } from './scenes/game/hpBar';
@@ -322,7 +322,7 @@ const hpBarsLoading = Promise.all([loadImage(HP_BAR_URLS.frame), loadImage(HP_BA
 let resistIcons: ResistIcons | null = null;
 const resistIconsLoading = Promise.all(
   [RESIST_ICONS, RESIST_DOWN_ICONS].flatMap((names) =>
-    DAMAGE_TYPES.map((t) => loadImage(ravenIconUrl(names[t]))),
+    RESIST_TYPES.map((t) => loadImage(ravenIconUrl(names[t]))),
   ),
 )
   .then(([physical, magical, physicalDown, magicalDown]) => {

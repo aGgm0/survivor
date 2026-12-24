@@ -6,7 +6,7 @@ import type { EffectSheet } from '../../core/EffectSheet';
 import { clamp, lerp, Rng } from '../../core/math';
 import type { Pool } from '../../core/Pool';
 import { frameAt, type SpriteAtlas } from '../../core/SpriteAtlas';
-import { DAMAGE_TYPES, type DamageType } from '../../data/combat';
+import { RESIST_TYPES, type ResistType } from '../../data/combat';
 import { ENEMY_TYPES, ENEMY_TYPE_LIST } from '../../data/enemies';
 import {
   CHARGE_TELEGRAPH,
@@ -138,9 +138,9 @@ export interface WorldView {
 }
 
 /** Icône de résistance de chaque type de dégâts (bouclier gris, bouclier bleu) */
-export type ResistIcons = Readonly<Record<DamageType, CanvasImageSource>> & {
+export type ResistIcons = Readonly<Record<ResistType, CanvasImageSource>> & {
   /** Boucliers à flèche rouge : résistance baissée par Brise-armure (absents : boucliers normaux) */
-  readonly down?: Readonly<Record<DamageType, CanvasImageSource>>;
+  readonly down?: Readonly<Record<ResistType, CanvasImageSource>>;
 };
 
 /** Ressources graphiques (absentes dans les tests ou avant chargement : formes simples). */
@@ -340,8 +340,8 @@ export class WorldRenderer {
     const { size, gap } = HP_BARS.resistIcon;
     let x = barLeft - gap - size;
     // Dernier type le plus près de la barre : on dessine de droite à gauche.
-    for (let i = DAMAGE_TYPES.length - 1; i >= 0; i--) {
-      const type = DAMAGE_TYPES[i];
+    for (let i = RESIST_TYPES.length - 1; i >= 0; i--) {
+      const type = RESIST_TYPES[i];
       if (!type || (resistances[type] ?? 0) <= 0) continue;
       const broken = e.armorBroken(this.world.runTime) > 0;
       const icon = broken && icons.down ? icons.down[type] : icons[type];

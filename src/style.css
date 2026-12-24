@@ -33,6 +33,8 @@
   /* types de dégâts (coin des cases d'armes) */
   --dmg-physical: #bfddd1; /* clair du bouclier gris (Raven 597) */
   --dmg-magical: #009ce9; /* bleu du bouclier magique (Raven 598) */
+  --dmg-light: #fff3b0; /* armes rares : Lumière */
+  --dmg-dark: #e0409c; /* armes rares : Ténèbres (rose, le violet est aux enchantements) */
   --ui-tan: #9f8873; /* texte secondaire */
   --ui-text: #ece6d6;
   --ui-blue: #4f8fd0; /* XP, valeurs */
@@ -390,7 +392,9 @@ body {
 
 /* Type de dégâts d'une arme : petit coin en pixels en haut à gauche de sa case */
 .slot-physical::before,
-.slot-magical::before {
+.slot-magical::before,
+.slot-light::before,
+.slot-dark::before {
   content: '';
   position: absolute;
   left: -6px;
@@ -406,6 +410,14 @@ body {
 
 .slot-magical::before {
   background: var(--dmg-magical);
+}
+
+.slot-light::before {
+  background: var(--dmg-light);
+}
+
+.slot-dark::before {
+  background: var(--dmg-dark);
 }
 
 /*
@@ -2207,9 +2219,14 @@ body {
 
 /* Malédiction : une ligne au-dessus des armes, ce qui durcit en rouge, l'or en vert */
 .pause-curse {
+  /* Au cran IV, tout ne tient pas sur une ligne : on passe à la ligne entre deux effets */
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  justify-content: center;
+  max-width: 1000px;
+  gap: 0 18px;
+  white-space: nowrap;
   padding: 2px 12px;
   font-family: var(--ui-font-text);
   font-size: var(--ui-text-small);

@@ -25,7 +25,7 @@ describe('fiche d’une arme (bestiaire)', () => {
   it('stats du premier et du dernier niveau, sans passifs', () => {
     const table = variantTable(WEAPONS.arcaneBolt, base);
     expect(table.levels).toEqual([1, 5]);
-    expect(value(table, 'dégâts')).toEqual(['21', '27']); // 16 et 21, ×1,15, arrondis au-dessus
+    expect(value(table, 'dégâts')).toEqual(['21', '35']); // 18 et 30, ×1,15, arrondis au-dessus
     expect(value(table, 'projectiles')).toEqual(['1', '3']);
     expect(value(table, 'pénétration')).toBeUndefined();
   });
@@ -44,7 +44,7 @@ describe('fiche d’une arme (bestiaire)', () => {
         expect(rows.length).toBeGreaterThan(2);
         for (const r of rows) {
           expect(r.values).toHaveLength(2);
-          for (const text of r.values) expect(text).toMatch(/^-?\d/);
+          for (const text of r.values) expect(text).toMatch(/^[-×]?\d/);
         }
       }
     }
@@ -52,7 +52,7 @@ describe('fiche d’une arme (bestiaire)', () => {
 
   it('révélée quand elle a été jouée ; une arme jouée avant la 0.3.7 n’a que sa base', () => {
     const profile = emptyProfile();
-    expect(weaponDiscoveries(profile)).toEqual({ found: 0, total: 50 });
+    expect(weaponDiscoveries(profile)).toEqual({ found: 0, total: 60 });
     const stats = { runs: 2, damage: 10, kills: 3, variants: {}, enchantments: {} };
     profile.weapons.arcaneBolt = stats;
     expect(isVariantPlayed(profile, WEAPONS.arcaneBolt, base)).toBe(true);

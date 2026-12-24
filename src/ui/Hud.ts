@@ -1,4 +1,4 @@
-import { DAMAGE_TYPE_NAMES, DAMAGE_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from '../data/combat';
+import { DAMAGE_TYPE_NAMES, RESIST_TYPES, RESIST_DOWN_ICONS, RESIST_ICONS } from '../data/combat';
 import { CURSES, curseSummary } from '../data/curses';
 import type { Resistances } from '../data/enemies';
 import { PASSIVES } from '../data/upgrades';
@@ -267,7 +267,7 @@ function slot(
  */
 function resistBadges(resistances: Resistances | undefined, broken: number): HTMLElement[] {
   const badges: HTMLElement[] = [];
-  for (const type of DAMAGE_TYPES) {
+  for (const type of RESIST_TYPES) {
     const base = resistances?.[type] ?? 0;
     if (base <= 0) continue;
     // Brise-armure : bouclier à flèche rouge et valeur baissée

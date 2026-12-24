@@ -1,4 +1,4 @@
-import { KNOCKBACK, MIN_DAMAGE, resistReduction } from '../data/combat';
+import { isResistType, KNOCKBACK, MIN_DAMAGE, rareTypeMult, resistReduction } from '../data/combat';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
 import type { EnchantEffect } from '../data/enchantments';
@@ -50,6 +50,14 @@ export interface HitEvents {
   onHydraHead?(x: number, y: number): void;
   /** Gouffre : la crevasse se referme, milieu en (x, y) */
   onChasmClose?(x: number, y: number): void;
+  /** Zénith : la colonne de lumière touche le sol en (x, y) */
+  onZenith?(x: number, y: number, radius: number): void;
+  /** Faux des âmes : un ennemi libère ses âmes (son) */
+  onSoul?(): void;
+  /** Moissonneuse : une âme explose en (x, y) */
+  onSoulBurst?(x: number, y: number, radius: number): void;
+  /** La Faucheuse : la faux géante part */
+  onReaper?(): void;
   /** Tempête de fer : une hache ricoche (son) */
   onRicochet?(): void;
   /** Baliste : le carreau explose en (x, y) */
@@ -100,11 +108,14 @@ export function damageEnemy(
   // Ulti : les boss n'en prennent qu'une part
   if (enemy.type.boss) amount *= source.bossDamageMult;
   const raw = amount;
+  // Lumière et Ténèbres : plus fortes sur les gros, ou sur tous les autres
+  amount *= rareTypeMult(source.damageType, enemy.type.boss === true || enemy.type.elite === true);
   // Résistance de l'ennemi au type de l'arme, moins la pénétration de l'arme.
   // Brise-armure : ce que les coups enchantés ont retiré compte pour toutes les armes.
   const resistance = Math.max(
     0,
-    (enemy.resistances?.[source.damageType] ?? 0) - enemy.armorBroken(source.now),
+    (isResistType(source.damageType) ? (enemy.resistances?.[source.damageType] ?? 0) : 0) -
+      enemy.armorBroken(source.now),
   );
   const reduction = resistance > 0 ? resistReduction(resistance, source.penetration) : 0;
   amount *= 1 - reduction;

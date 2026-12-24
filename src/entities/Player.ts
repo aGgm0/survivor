@@ -1,7 +1,7 @@
 import { GuardShield } from './GuardShield';
 import { lerp, normalizeInto, type Vec2 } from '../core/math';
 import { PLAYER_BASE, type CharacterBonus, type PlayerBaseStats } from '../data/player';
-import { playerDamage, type DamageType } from '../data/combat';
+import { playerDamage, type ResistType } from '../data/combat';
 import { frameAt, type SpriteAtlas } from '../core/SpriteAtlas';
 import { HIT_FLASH_TINT, PLAYER_SPRITE, type SpriteDef } from '../data/sprites';
 
@@ -53,10 +53,10 @@ export class Player {
   /** Ulti rechargé plus vite, en fraction (passif Ferveur) ; s'ajoute au bonus de la Boutique */
   ultiPct = 0;
   /** En plus, seulement pour les armes de ce type (bonus des persos, bloc B de la 0.5) */
-  readonly typePenetration: Record<DamageType, number> = { physical: 0, magical: 0 };
+  readonly typePenetration: Record<ResistType, number> = { physical: 0, magical: 0 };
 
   /** Pendant un ulti (Rage) : dégâts en plus par type et vitesse de marche ×. Remis à 0 / 1 à sa fin */
-  readonly ultiTypeDamage: Record<DamageType, number> = { physical: 0, magical: 0 };
+  readonly ultiTypeDamage: Record<ResistType, number> = { physical: 0, magical: 0 };
   ultiSpeedMult = 1;
   /** Marche × quand il porte l'eau pure (défi des Fontaines) */
   burdenMult = 1;
@@ -123,7 +123,7 @@ export class Player {
    * c'est chaque ennemi qui a son propre délai entre deux coups (voir GameScene). Renvoie vrai si
    * le coup a porté.
    */
-  takeHit(rawDamage: number, type: DamageType): boolean {
+  takeHit(rawDamage: number, type: ResistType): boolean {
     if (this.isDead || this.invulnerable) return false;
     if (this.guard.blocks(rawDamage * this.damageTakenMult)) return false;
     const resistance = type === 'physical' ? this.physicalResist : this.magicalResist;

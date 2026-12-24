@@ -34,9 +34,13 @@ function makeDeps() {
  * `armed: false` retire les armes : utile pour tester le contact sans que l'arme tue l'ennemi.
  * `runDuration` raccourcit la partie (s) pour tester la victoire sans simuler 10 minutes.
  */
-function newScene({ armed = true, runDuration }: { armed?: boolean; runDuration?: number } = {}) {
+function newScene({
+  armed = true,
+  runDuration,
+  seed = 1234,
+}: { armed?: boolean; runDuration?: number; seed?: number } = {}) {
   const ctx = makeDeps();
-  const scene = new GameScene(ctx.deps, 1234, runDuration ? { runDuration } : {});
+  const scene = new GameScene(ctx.deps, seed, runDuration ? { runDuration } : {});
   if (!armed) scene.weapons.length = 0;
   scene.enter();
   return { scene, ...ctx };
@@ -923,7 +927,8 @@ describe('GameScene — mobilier et or', () => {
   });
 
   it('boss tué : de l’or (FURNITURE.bossGold) ; l’or de la partie est dans le bilan', () => {
-    const { scene, ui } = newScene({ armed: false });
+    // Seed sans arme rare : son écran figerait la partie
+    const { scene, ui } = newScene({ armed: false, seed: 1 });
     const boss = scene.enemies.acquire();
     if (!boss) throw new Error();
     boss.spawn(ENEMY_TYPES.boss, scene.player.x + 300, scene.player.y);
@@ -1166,5 +1171,78 @@ describe('GameScene — nourriture des élites', () => {
 
   it('en sans fin, plus aucun élite ne lâche de nourriture', () => {
     expect(killElite((s) => s.applyDevAction({ kind: 'endless' }))).toBe(0);
+  });
+});
+
+describe('GameScene — arme rare d’un boss', () => {
+  /** Tue un boss au contact des Orbes ; seed 1234 : il lâche une arme rare. */
+  function killBoss(scene: GameScene) {
+    const boss = scene.enemies.acquire();
+    if (!boss) throw new Error();
+    boss.spawn(ENEMY_TYPES.boss, scene.player.x, scene.player.y);
+    boss.hp = 0.01;
+    const orbs = scene.weapons.find((w) => w.def.id === 'runicOrbs');
+    boss.teleport(scene.player.x + (orbs?.orbitDistance ?? 0), scene.player.y);
+    for (let i = 0; i < 120 && boss.active; i++) scene.update(DT);
+    scene.update(DT);
+  }
+
+  it('écran avec une seule carte ; prise : arme en plus au niveau 5, la partie reprend', () => {
+    const { scene, ui } = newScene();
+    scene.weapons[0] = new Weapon(WEAPONS.runicOrbs);
+    killBoss(scene);
+    expect(ui.levelUpShown?.titles).toHaveLength(1);
+    ui.click = 0;
+    scene.update(DT);
+    expect(ui.levelUpShown).toBeNull();
+    expect(scene.weapons).toHaveLength(2);
+    expect(scene.weapons[1]).toMatchObject({ level: 5, def: { rare: true } });
+    // Une seule par partie : aucun autre boss n'en lâche
+    for (let n = 0; n < 40; n++) {
+      killBoss(scene);
+      expect(ui.levelUpShown).toBeNull();
+    }
+  });
+
+  it('build plein : 2e écran, l’arme choisie est remplacée et reste au bilan', () => {
+    const { scene, ui } = newScene();
+    scene.weapons.length = 0;
+    for (const def of [
+      WEAPONS.runicOrbs,
+      WEAPONS.sword,
+      WEAPONS.bow,
+      WEAPONS.caltrops,
+      WEAPONS.flail,
+    ])
+      scene.weapons.push(new Weapon(def));
+    killBoss(scene);
+    ui.click = 0;
+    scene.update(DT);
+    expect(ui.levelUpShown?.titles).toEqual([
+      'Orbes runiques',
+      'Épée',
+      'Arc',
+      'Chausse-trapes',
+      'Fléau',
+    ]);
+    expect(scene.weapons).toHaveLength(5);
+    ui.click = 1;
+    scene.update(DT);
+    expect(ui.levelUpShown).toBeNull();
+    expect(scene.weapons).toHaveLength(5);
+    expect(scene.weapons[1]?.def.rare).toBe(true);
+    killPlayer(scene);
+    expect(ui.end?.weapons).toHaveLength(6);
+    expect(ui.end?.weapons.filter((w) => w.replaced).map((w) => w.name)).toEqual(['Épée']);
+  });
+
+  it('refusée : rien ne change', () => {
+    const { scene, ui } = newScene();
+    scene.weapons[0] = new Weapon(WEAPONS.runicOrbs);
+    killBoss(scene);
+    ui.rerollClick = true;
+    scene.update(DT);
+    expect(ui.levelUpShown).toBeNull();
+    expect(scene.weapons).toHaveLength(1);
   });
 });

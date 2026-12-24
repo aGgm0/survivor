@@ -2,7 +2,7 @@ import type { Input } from '../core/Input';
 import type { Scene } from '../core/Scene';
 import { CONTROLS } from '../data/controls';
 import { CHARACTERS, type CharacterDef } from '../data/characters';
-import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
+import { COMMON_WEAPONS, type WeaponDef } from '../data/weapons';
 import { CURSES, unlockedCurse } from '../data/curses';
 import { startWeaponChoices, startWeaponViews } from '../systems/startWeapons';
 import type { StartWeaponOverlay } from '../ui/StartWeaponOverlay';
@@ -323,7 +323,7 @@ export class MenuScene implements Scene {
   /** Tire les armes proposées au perso et ouvre leur écran. */
   private chooseWeapon(character: CharacterDef): void {
     const { profile, unlockAll } = this.deps;
-    const unlocked = WEAPON_LIST.filter(
+    const unlocked = COMMON_WEAPONS.filter(
       (w) => unlockAll === true || isWeaponUnlocked(w.id, profile),
     );
     const seed = this.deps.startWeaponSeed?.() ?? Date.now() >>> 0;

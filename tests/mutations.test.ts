@@ -128,14 +128,17 @@ describe('mutations du Trait arcanique', () => {
     expect(projectiles.activeCount).toBe(0);
   });
 
-  it('Trait perçant : dégâts ×0,9', () => {
+  it('Trait perçant : dégâts ×1,035, et ×1,15 de plus en super mutation', () => {
     const w = new Weapon(BOLT);
     w.level = weaponMaxLevel(BOLT);
     w.recompute(NO_MODS);
     const base = w.damage;
     w.mutation = PIERCE;
     w.recompute(NO_MODS);
-    expect(w.damage).toBeCloseTo(base * 0.9);
+    expect(w.damage).toBeCloseTo(base * 1.035);
+    w.setSuperMutation(PIERCE.superMutation);
+    w.recompute(NO_MODS);
+    expect(w.damage).toBeCloseTo(base * 1.035 * 1.15);
   });
 
   it('Trait éclaté : explose sur le 1er ennemi et touche ceux autour (pas ceux loin)', () => {

@@ -1,5 +1,5 @@
 import { Rng } from '../core/math';
-import { WEAPON_DAMAGE_MULT, type DamageType } from '../data/combat';
+import { isResistType, WEAPON_DAMAGE_MULT, type DamageType, type ResistType } from '../data/combat';
 import { DUEL_REWARD } from '../data/duel';
 import type { CharacterBonus, FamilyBonus } from '../data/player';
 import type { EnchantDef } from '../data/enchantments';
@@ -19,7 +19,9 @@ import {
 } from '../data/weapons';
 import { weaponIconId } from '../data/sprites';
 import { FLIGHT_STRIDE } from '../weapons/boomerang';
+import { releaseBeam, type BeamState } from '../weapons/beam';
 import { behaviorOf } from '../weapons/registry';
+import { clearSouls, SOUL_STRIDE } from '../weapons/scythe';
 import type { LevelTotals } from '../weapons/WeaponBehavior';
 
 /** Multiplicateurs venant du joueur (passifs), appliqués à toutes ses armes. */
@@ -36,11 +38,11 @@ export interface WeaponModifiers {
   /** Retirée de la résistance des ennemis (passif Pénétration). Absent = 0 */
   readonly penetration?: number;
   /** En plus, seulement pour les armes de ce type (bonus des persos). Absent = 0 */
-  readonly typePenetration?: Readonly<Record<DamageType, number>>;
+  readonly typePenetration?: Readonly<Record<ResistType, number>>;
   /** Bonus du perso : dégâts par type et bonus de famille (0.5). Absent = aucun */
   readonly characterBonus?: CharacterBonus | undefined;
   /** Dégâts en plus par type pendant un ulti (Rage), additionnés comme le bonus du perso */
-  readonly ultiTypeDamage?: Readonly<Record<DamageType, number>>;
+  readonly ultiTypeDamage?: Readonly<Record<ResistType, number>>;
 }
 
 /** Bonus des niveaux additionnés : un seul objet réutilisé par tous les recalculs. */
@@ -281,6 +283,20 @@ export class Weapon {
   /** Hydre : fin de chaque tête en plus, et kills déjà comptés */
   readonly hydraUntil = new Float64Array(MAX_FLAIL_HEADS);
   hydraKills = 0;
+  /** Rayon : ses cibles et sa charge (voir src/weapons/beam.ts) ; null pour les autres types */
+  beam: BeamState | null = null;
+  /** Rayon : distance d'une division (px), charge max (× les dégâts) et s pour l'atteindre */
+  beamSplitRange = 0;
+  beamRampMax = 1;
+  beamRampTime = 0;
+  /** Faux : âmes en vol (voir src/weapons/scythe.ts) ; null pour les autres types */
+  souls: Float64Array | null = null;
+  /** Faux : dernier coup, puis dernier coup géant (x, y, angle, temps), pour le dessin */
+  scytheSwing: Float64Array | null = null;
+  /** La Faucheuse : âmes libérées depuis son dernier coup, prochain coup permis, rayon */
+  soulsFreed = 0;
+  reaperReadyAt = 0;
+  reaperRadius = 0;
   /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */
   ogivePoses = 0;
   /** Jugement : temps avant la prochaine foudre du nuage (s) */
@@ -323,6 +339,13 @@ export class Weapon {
         rope[o + 2] = rope[o] ?? 0;
         rope[o + 3] = rope[o + 1] ?? 0;
       }
+    // Âmes de la Faux : x, y aux index 0, 1 ; précédents aux index 2, 3
+    const souls = this.souls;
+    if (souls)
+      for (let o = 0; o < souls.length; o += SOUL_STRIDE) {
+        souls[o + 2] = souls[o] ?? 0;
+        souls[o + 3] = souls[o + 1] ?? 0;
+      }
     const f = this.flights;
     if (!f) return;
     // Haches en vol : x, y aux index 1, 2 ; précédents aux index 3, 4 (voir boomerang.ts).
@@ -337,6 +360,12 @@ export class Weapon {
     // La Comète en l'air est rattrapée aussi : son point d'impact est resté de l'autre côté
     this.cometAt = -Infinity;
     this.cometLanded = true;
+    // Le Rayon lâche sa cible, les âmes de la Faux disparaissent : restées de l'autre côté
+    if (this.beam) {
+      releaseBeam(this.beam);
+      this.beam.zenithLanded = true;
+    }
+    clearSouls(this);
     const f = this.flights;
     if (!f) return;
     // État de chaque hache à l'index 0 de son bloc : 0 = libre (voir boomerang.ts).
@@ -418,25 +447,29 @@ export class Weapon {
     }
     // La mutation transforme les stats du niveau max, avant les passifs du joueur.
     const m = this.mutation;
+    // Lumière et Ténèbres : ni les bonus de type, ni la Pénétration ne comptent
+    const type = isResistType(def.damageType) ? def.damageType : null;
     this.damage =
       t.damage *
       (m?.damageMult ?? 1) *
       postDamage *
       (mods.damageMult +
-        (bonus?.typeDamage?.[def.damageType] ?? 0) +
-        (mods.ultiTypeDamage?.[def.damageType] ?? 0) +
+        ((type && bonus?.typeDamage?.[type]) ?? 0) +
+        ((type && mods.ultiTypeDamage?.[type]) ?? 0) +
         (family?.damage ?? 0)) *
       WEAPON_DAMAGE_MULT *
       this.superDamageMult *
+      (this.superMutation?.damageMult ?? 1) *
       this.ultiDamageMult;
     this.knockback =
       def.knockback * (m?.knockbackMult ?? 1) * (mods.knockbackMult + (family?.knockback ?? 0));
     // Pénétration : celle de l'arme, de sa mutation et du joueur s'additionnent.
-    this.penetration =
-      (def.penetration ?? 0) +
-      (m?.penetration ?? 0) +
-      (mods.penetration ?? 0) +
-      (mods.typePenetration?.[def.damageType] ?? 0);
+    this.penetration = type
+      ? (def.penetration ?? 0) +
+        (m?.penetration ?? 0) +
+        (mods.penetration ?? 0) +
+        (mods.typePenetration?.[type] ?? 0)
+      : 0;
     // Le reste dépend du type (Taille, Vélocité, Duplicateur, Hâte...). Taille du niveau 8 et
     // enchantements Gigantisme / Frénésie : ajoutés à ceux des passifs (créer un objet ici est
     // sans risque : seulement au level up).

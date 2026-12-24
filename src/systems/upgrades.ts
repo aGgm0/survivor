@@ -1,4 +1,5 @@
-import type { DamageType } from '../data/combat';
+import { RESIST_TYPES, type DamageType } from '../data/combat';
+import { RARE_WEAPON } from '../data/rareWeapons';
 import type { Rng } from '../core/math';
 import { ENCHANT_BY_PASSIVE, type EnchantDef } from '../data/enchantments';
 import { resetPlayerStats } from './playerStats';
@@ -14,7 +15,7 @@ import {
 import {
   postMutationLevel,
   POST_MUTATION_UNLOCK_TIME,
-  WEAPON_LIST,
+  COMMON_WEAPONS,
   weaponMaxLevel,
   type MutationDef,
   type WeaponDef,
@@ -37,6 +38,9 @@ export type UpgradeChoice = {
   | { readonly kind: 'enchant'; readonly passive: PassiveDef; readonly enchant: EnchantDef }
   /** 2e écran d'un enchantement : l'arme qui le reçoit */
   | { readonly kind: 'enchantWeapon'; readonly weapon: Weapon; readonly enchant: EnchantDef }
+  /** Arme rare lâchée par un boss, puis (build plein) l'arme qu'elle remplace */
+  | { readonly kind: 'rareWeapon'; readonly def: WeaponDef }
+  | { readonly kind: 'replaceWeapon'; readonly weapon: Weapon; readonly def: WeaponDef }
   | { readonly kind: 'heal' }
   | { readonly kind: 'gold' }
 );
@@ -56,7 +60,10 @@ export function choiceIconId(choice: UpgradeChoice): string | undefined {
     case 'enchant':
       return enchantIconId(choice.enchant.id);
     case 'enchantWeapon':
+    case 'replaceWeapon':
       return choice.weapon.iconId;
+    case 'rareWeapon':
+      return choice.def.id;
     case 'heal':
     case 'gold':
       return choice.kind;
@@ -126,7 +133,7 @@ export function availableUpgrades(build: Build, stageTime = Infinity): UpgradeCh
     });
   }
   if (build.weapons.length < MAX_WEAPONS) {
-    for (const def of WEAPON_LIST) {
+    for (const def of COMMON_WEAPONS) {
       if (build.weapons.some((w) => w.def === def)) continue; // déjà possédée
       if (build.lockedWeapons?.has(def.id)) continue; // pas encore achetée
       options.push({
@@ -313,11 +320,10 @@ function guaranteeType(
  * null s'il n'y a pas d'arme ou si les deux types sont déjà là.
  */
 export function missingDamageType(weapons: readonly Weapon[]): DamageType | null {
-  const first = weapons[0];
-  if (!first) return null;
-  const type = first.damageType;
-  if (weapons.some((w) => w.damageType !== type)) return null;
-  return type === 'physical' ? 'magical' : 'physical';
+  if (weapons.length === 0) return null;
+  // Une arme rare (Lumière, Ténèbres) ne remplace aucun des deux types
+  const missing = RESIST_TYPES.filter((t) => !weapons.some((w) => w.damageType === t));
+  return missing.length === 1 ? (missing[0] ?? null) : null;
 }
 
 function shufflePick(
@@ -403,6 +409,38 @@ export function mutationChoices(weapon: Weapon): UpgradeChoice[] {
   }));
 }
 
+/** Une arme rare telle qu'un boss la lâche : au niveau max d'avant la mutation. */
+export function rareWeapon(def: WeaponDef): Weapon {
+  const weapon = new Weapon(def);
+  weapon.level = Math.min(RARE_WEAPON.level, weaponMaxLevel(def));
+  return weapon;
+}
+
+/** Écran d'une arme rare : sa carte (la refuser reste possible, avec un bouton). */
+export function rareWeaponChoices(def: WeaponDef): UpgradeChoice[] {
+  return [
+    {
+      kind: 'rareWeapon',
+      def,
+      title: def.name,
+      description: '',
+      levelText: `Niv ${RARE_WEAPON.level}`,
+    },
+  ];
+}
+
+/** 2e écran, build plein : une carte par arme qu'elle peut remplacer. */
+export function replaceWeaponChoices(weapons: readonly Weapon[], def: WeaponDef): UpgradeChoice[] {
+  return weapons.map((weapon) => ({
+    kind: 'replaceWeapon' as const,
+    weapon,
+    def,
+    title: weapon.displayName,
+    description: '',
+    levelText: `Niv ${weapon.level}`,
+  }));
+}
+
 /** Applique le choix du joueur. Les armes doivent ensuite recalculer leurs stats (voir GameScene). */
 export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
   switch (choice.kind) {
@@ -427,6 +465,14 @@ export function applyUpgrade(choice: UpgradeChoice, build: Build): void {
     case 'enchantWeapon':
       choice.weapon.setEnchantment(choice.enchant);
       return;
+    case 'rareWeapon':
+      build.weapons.push(rareWeapon(choice.def));
+      return;
+    case 'replaceWeapon': {
+      const slot = build.weapons.indexOf(choice.weapon);
+      if (slot >= 0) build.weapons[slot] = rareWeapon(choice.def);
+      return;
+    }
     case 'heal':
       build.player.heal(HEAL_UPGRADE.amount);
       return;

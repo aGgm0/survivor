@@ -99,59 +99,12 @@
         padding: 14px 0;
         border-bottom: 1px solid #2a2633;
       }
-      .cands {
-        display: flex;
-        flex-wrap: wrap;
-        align-content: flex-start;
-        gap: 8px;
-      }
-      .cand {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 4px;
-        padding: 6px;
-        background: none;
-        border: 2px solid transparent;
-        color: #a89f8c;
-        font: inherit;
-        font-size: 18px;
-        cursor: pointer;
-      }
-      .cand:hover,
-      .cand:focus-visible {
-        border-color: #5a5068;
-        outline: none;
-      }
-      .cand[aria-pressed='true'] {
-        border-color: #e8c25a;
-        color: #e8c25a;
-      }
-      .cand canvas {
-        image-rendering: pixelated;
-      }
-      #recap {
-        display: block;
-        width: 100%;
-        margin-top: 28px;
-        padding: 12px;
-        background: #1e1a26;
-        border: 2px solid #3a3346;
-        color: inherit;
-        font: inherit;
-        text-align: left;
-        white-space: pre-wrap;
-        cursor: pointer;
-      }
     </style>
   </head>
   <body>
     <h1>Nouvelles armes et nouveaux passifs (0.6)</h1>
     <p class="hint">
-      Le Marteau et le Fléau sont ceux du jeu, en direct. Pour les autres armes, clique l'icône et
-      les effets que tu préfères (plusieurs effets possibles), puis clique le récapitulatif en bas
-      pour le copier.
+      Toutes les armes de la 0.6, en direct avec le vrai code du jeu.
     </p>
 
     <h2>Marteau sismique</h2>
@@ -162,12 +115,18 @@
     <p class="state">Déjà en jeu · magique · orbites</p>
     <div id="flail" class="live"></div>
 
+    <h2>Rayon prismatique</h2>
+    <p class="state">Déjà en jeu · arme rare · Lumière · chaînes</p>
+    <div id="prismaticBeam" class="live"></div>
+
+    <h2>Faux des âmes</h2>
+    <p class="state">Déjà en jeu · arme rare · Ténèbres · projectiles</p>
+    <div id="soulScythe" class="live"></div>
+
     <h2>Carapace et Ferveur</h2>
     <p class="state">Déjà en jeu · passifs et leurs enchantements</p>
     <div id="passives" class="live"></div>
 
-    <div id="todo"></div>
-    <button id="recap" type="button" title="Copier"></button>
 
     <script type="module">
       import { EffectSheet, clipFrameIndex } from '/src/core/EffectSheet.ts';
@@ -185,9 +144,6 @@
       import { WeaponSystem } from '/src/systems/WeaponSystem.ts';
       import { behaviorOf } from '/src/weapons/registry.ts';
 
-      const RAVEN = '/tools/ui/raven-pack/Separated%20Files/16x16/fa';
-      const PVFX = '/tools/vfx/pvfx-pack/effects/';
-      const SPELLS = '/tools/vfx/pixel-spells-';
 
       function el(tag, props = {}, ...children) {
         const node = Object.assign(document.createElement(tag), props);
@@ -202,7 +158,17 @@
       const VIEW = { w: 960, h: 640 };
       const effects = {};
       await Promise.all(
-        ['groundSlam', 'fissure', 'magicHit', 'shockRing', 'shadowClaw', 'meteor', 'tendrils'].map(
+        [
+          'groundSlam',
+          'fissure',
+          'magicHit',
+          'shockRing',
+          'shadowClaw',
+          'meteor',
+          'tendrils',
+          'divineBeam',
+          'shadowBurst',
+        ].map(
           async (name) => {
             effects[name] = await EffectSheet.load(EFFECT_DIRS[name]).catch(() => undefined);
           },
@@ -219,10 +185,14 @@
       const LIVE = [
         { def: WEAPONS.seismicHammer, path: () => 0 },
         { def: WEAPONS.flail, path: backAndForth },
+        // Ennemis arrêtés plus loin : on voit le rayon en entier
+        { def: WEAPONS.prismaticBeam, path: () => 0, stop: 190 },
+        // Ennemis à peu de PV : la Faux doit tuer pour libérer des âmes
+        { def: WEAPONS.soulScythe, path: () => 0, hp: 15 },
       ];
 
       /** Petite scène : le joueur suit son trajet, des ennemis immortels reviennent vers lui. */
-      function liveScene({ def, path }, mutationIndex, isSuper) {
+      function liveScene({ def, path, hp, stop = 60 }, mutationIndex, isSuper) {
         const weapon = new Weapon(def);
         const mutation = def.mutations[mutationIndex] ?? null;
         if (mutation) {
@@ -233,12 +203,14 @@
         weapon.recompute({ damageMult: 1, cooldownMult: 1, knockbackMult: 1 });
         const pool = new Pool(48, (i) => new Enemy(i));
         const rng = new Rng(7);
-        for (let i = 0; i < 40; i++) {
+        const spawn = (min, spread) => {
           const e = pool.acquire();
           const a = rng.next() * Math.PI * 2;
-          const r = 90 + rng.next() * 330;
+          const r = min + rng.next() * spread;
           e?.spawn(ENEMY_TYPES.basic, Math.cos(a) * r, Math.sin(a) * r);
-        }
+          if (e && hp) e.hp = e.maxHp = hp;
+        };
+        for (let i = 0; i < 40; i++) spawn(90, 330);
         const flash = new Map();
         const shots = []; // effets joués une fois (coups forts, Comète, Hydre)
         const play = (name, x, y, size, angle = 0) =>
@@ -254,7 +226,12 @@
           projectiles,
           {
             onHit: (e) => flash.set(e, time + 0.12),
-            onKill() {},
+            // Un mort est remplacé au bord de l'image
+            onKill(e) {
+              pool.release(e);
+              spawn(330, 120);
+            },
+            onSoulBurst: (x, y, r) => play('shadowBurst', x, y, r * 2),
             onEffect: play,
             onHydraHead: (x, y) => play('tendrils', x, y, 90),
           },
@@ -282,10 +259,10 @@
           }
           for (const e of pool.items) {
             if (!e.active) continue;
-            e.hp = e.maxHp = 1e6;
+            if (!hp) e.hp = e.maxHp = 1e6;
             const d = Math.hypot(e.x - px, e.y) || 1;
-            // Il marche vers le joueur et s'arrête à 60 px ; le recul s'amortit
-            const speed = d > 60 && !e.isFrozen(time) ? 55 : 0;
+            // Il marche vers le joueur et s'arrête à `stop` px ; le recul s'amortit
+            const speed = d > stop && !e.isFrozen(time) ? 55 : 0;
             e.x += (e.vx - ((e.x - px) / d) * speed) * DT;
             e.y += (e.vy - (e.y / d) * speed) * DT;
             e.vx *= 0.9;
@@ -377,183 +354,6 @@
           .append(el('div', {}, head, el('p', { className: 'hint', textContent: text })));
       }
 
-      // ------------------------------------------------------------- Armes à venir : candidats
-      // Icônes : n° du pack Raven. Effets : « catégorie/nom » (PVFX) ou « pack:Couleur/Nom » (Pixel Spells).
-      const TODO = [
-        {
-          name: 'Rayon prismatique',
-          info: '0.6.1 · arme rare · Lumière · super mutations pas encore décidées',
-          rows: [
-            [
-              'Rayon prismatique',
-              'Rayon continu qui se divise',
-              [1034, 1690, 1029],
-              [
-                'scifi/laser-beam',
-                'arcane/arcane-beam',
-                'holy:Gold/ChainLight',
-                'holy:Gold/HitMedium',
-              ],
-            ],
-            [
-              'Prisme',
-              'Mutation : plus de divisions',
-              [1122, 986, 984],
-              ['holy:Gold/ChainLight', 'projectiles/holy-lance-flight', 'holy:Gold/Nova'],
-            ],
-            [
-              'Focalisé',
-              'Mutation : un seul rayon, anti-boss',
-              [1149, 1039, 1026],
-              ['holy/divine-beam', 'holy:Gold/Smite', 'holy/holy-smite'],
-            ],
-          ],
-        },
-        {
-          name: 'Faux des âmes',
-          info: '0.6.1 · arme rare · Ténèbres · super mutations pas encore décidées',
-          rows: [
-            [
-              'Faux des âmes',
-              'Fauche, chaque mort libère une âme',
-              [1695, 1685, 1768],
-              ['melee/scythe-reap', 'unholy:Violet/ShadowBolt', 'shadow/soul-drain'],
-            ],
-            [
-              'Légion',
-              'Mutation : plus d’âmes',
-              [1232, 1166, 1053],
-              ['shadow/shadow-bolt', 'unholy:Violet/SoulChain', 'shadow/shadow-step'],
-            ],
-            [
-              'Moissonneuse',
-              'Mutation : les âmes explosent',
-              [1770, 1049],
-              ['shadow/shadow-burst', 'unholy:Violet/ShadowBoltHit', 'shadow/void-implosion'],
-            ],
-          ],
-        },
-      ];
-
-      /** Feuille et images d'un effet, quel que soit son pack. */
-      async function loadEffect(id) {
-        let image, frames, width, height;
-        const spell = /^(\w+):(\w+)\/(\w+)$/.exec(id);
-        const json = async (url) => {
-          const r = await fetch(url);
-          if (!r.ok) throw new Error(url);
-          return r.json();
-        };
-        const img = new Image();
-        if (spell) {
-          const [, pack, color, name] = spell;
-          const sample = `${pack[0].toUpperCase()}${pack.slice(1)}Sample`;
-          const base = `${SPELLS}${pack}/PixelSpells/${sample}/${color}/${name}/${name}`;
-          img.src = `${base}.png`;
-          frames = Object.values((await json(`${base}.json`)).frames).map((f) => ({
-            ...f.frame,
-            ms: f.duration,
-          }));
-          ({ w: width, h: height } = frames[0]);
-        } else {
-          const base = `${PVFX}${id}/strict/grid/`;
-          img.src = `${base}sprite-sheet.png`;
-          const m = await json(`${base}manifest.json`);
-          [width, height] = m.source_size;
-          frames = m.frames.map((f) => ({
-            x: f.sheet.x,
-            y: f.sheet.y,
-            w: f.sheet.width,
-            h: f.sheet.height,
-            ms: f.duration.numerator_ms / (f.duration.denominator || 1),
-          }));
-        }
-        await img.decode();
-        image = img;
-        const scale = Math.max(1, Math.floor(130 / Math.max(width, height)));
-        const canvas = el('canvas', { width, height });
-        canvas.style.width = `${width * scale}px`;
-        canvas.style.height = `${height * scale}px`;
-        return { image, frames, canvas, total: frames.reduce((s, f) => s + f.ms, 0) };
-      }
-
-      const players = [];
-      const choices = [];
-      const recap = document.getElementById('recap');
-      const showRecap = () => {
-        recap.textContent = choices
-          .map((c) => `${c.name} : icône ${c.icon} · effets ${[...c.fx].join(', ') || 'aucun'}`)
-          .join('\n');
-      };
-      recap.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(recap.textContent);
-        recap.textContent = 'Copié !';
-        setTimeout(showRecap, 900);
-      });
-
-      function candidate(content, label) {
-        return el('button', { className: 'cand', type: 'button' }, content, label);
-      }
-      const press = (button, on) => button.setAttribute('aria-pressed', String(on));
-
-      const missing = [];
-      for (const weapon of TODO) {
-        const box = document.getElementById('todo');
-        box.append(
-          el('h2', { textContent: weapon.name }),
-          el('p', { className: 'state todo', textContent: weapon.info }),
-        );
-        for (const [name, text, icons, fx] of weapon.rows) {
-          const choice = { name, icon: icons[0], fx: new Set(fx.slice(0, 1)) };
-          choices.push(choice);
-          const iconBox = el('div', { className: 'cands' });
-          for (const n of icons) {
-            const b = candidate(slot(`${RAVEN}${n}.png`), `${n}`);
-            press(b, n === choice.icon);
-            b.addEventListener('click', () => {
-              choice.icon = n;
-              for (const other of iconBox.children) press(other, other === b);
-              showRecap();
-            });
-            iconBox.append(b);
-          }
-          const fxBox = el('div', { className: 'cands' });
-          const loaded = await Promise.all(fx.map((id) => loadEffect(id).catch(() => null)));
-          fx.forEach((id, i) => {
-            const player = loaded[i];
-            if (!player) {
-              missing.push(id);
-              return;
-            }
-            players.push(player);
-            const b = candidate(player.canvas, id);
-            press(b, choice.fx.has(id));
-            b.addEventListener('click', () => {
-              if (!choice.fx.delete(id)) choice.fx.add(id);
-              press(b, choice.fx.has(id));
-              showRecap();
-            });
-            fxBox.append(b);
-          });
-          box.append(
-            el(
-              'div',
-              { className: 'row' },
-              el(
-                'div',
-                {},
-                el('h3', { textContent: name }),
-                el('p', { className: 'hint', textContent: text }),
-              ),
-              iconBox,
-              fxBox,
-            ),
-          );
-        }
-      }
-      if (missing.length) console.error('Effets introuvables :', missing.join(', '));
-      showRecap();
-
       // ------------------------------------------------------------- Une seule boucle
       let previous = performance.now();
       let debt = 0;
@@ -565,14 +365,6 @@
           debt -= DT;
         }
         for (const s of scenes) s.draw();
-        for (const p of players) {
-          // Petite pause avant de rejouer un effet
-          let t = now % (p.total + 400);
-          const f = p.frames.find((frame) => (t -= frame.ms) < 0);
-          const ctx = p.canvas.getContext('2d');
-          ctx.clearRect(0, 0, p.canvas.width, p.canvas.height);
-          if (f) ctx.drawImage(p.image, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
-        }
         requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);

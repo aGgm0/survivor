@@ -22,6 +22,7 @@ import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
+import { nearestBigFirst } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
 // Rangement d'une boule dans `Weapon.flails` : un bloc de FLAIL_STRIDE valeurs. Les positions
@@ -282,34 +283,13 @@ function cometBusy(weapon: Weapon, now: number): boolean {
   return comet !== undefined && now - weapon.cometAt < comet.fall + comet.back;
 }
 
-/** Comète : cible une élite ou un boss, sinon l'ennemi le plus proche. */
-function cometTarget(ctx: WeaponUpdateContext, range: number): Enemy | null {
-  const { candidates, x, y } = ctx;
-  const count = ctx.collisions.queryNeighbors(x, y, range, candidates);
-  let best: Enemy | null = null;
-  let bestDist = Infinity;
-  for (let i = 0; i < count; i++) {
-    const e = candidates[i];
-    if (!e?.active || e.untouchable || e.type.prop) continue;
-    const d = Math.hypot(e.x - x, e.y - y);
-    if (d > range) continue;
-    // Une élite ou un boss passe avant tout ennemi ordinaire
-    const rank = e.type.elite || e.type.boss ? d : d + range;
-    if (rank < bestDist) {
-      bestDist = rank;
-      best = e;
-    }
-  }
-  return best;
-}
-
 function updateComet(weapon: Weapon, ctx: WeaponUpdateContext): void {
   const comet = weapon.superMutation?.comet;
   if (!comet) return;
   const { now } = ctx;
   weapon.cometTimer -= ctx.dt;
   if (weapon.cometTimer <= 0 && !cometBusy(weapon, now)) {
-    const target = cometTarget(ctx, comet.range);
+    const target = nearestBigFirst(ctx, comet.range);
     if (!target) return; // personne : elle reste prête
     weapon.cometTimer = comet.period;
     weapon.cometAt = now;

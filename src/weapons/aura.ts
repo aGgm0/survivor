@@ -18,6 +18,7 @@ import { canFreeze, damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { applyPoison, applySlow } from '../systems/status';
 import { formatNumber } from '../ui/formatNumber';
+import { drawEmberFloor, drawFireTrails } from './emberFloor';
 import { prepareSolarNova, solarFront, type SolarNovaFrame } from './solarNova';
 import { cooldownStat, FLOAT_EPSILON, scaledCooldown } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
@@ -444,6 +445,10 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
     const px = rc.playerX;
     const py = rc.playerY;
     const look = AURA_LOOKS[w.mutation?.id ?? w.def.id];
+    if (look?.emberFloor) {
+      drawEmberFloor(ctx, px, py, w.radius, rc.time);
+      return;
+    }
     // Onde de feu (Fournaise) : rien de permanent autour du joueur, seulement l'onde
     // (retour de jeu : l'anneau constant ne servait à rien, c'est l'onde qui touche).
     const pulse = w.mutation?.pulse;
@@ -499,8 +504,12 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
     }
   },
 
-  /** Braises de la Nova solaire, par-dessus la horde ; les autres auras n'ont rien ici. */
+  /** Par-dessus la horde : avant des traînées de l'Aura ardente, braises de la Nova solaire. */
   renderAbove(ctx, w, _def, rc) {
+    if (AURA_LOOKS[w.mutation?.id ?? w.def.id]?.emberFloor) {
+      drawFireTrails(ctx, rc.playerX, rc.playerY, w.radius, rc.time, true);
+      return;
+    }
     const frame = solarNovaFrame(w, rc);
     if (!frame) return;
     const front = solarFront(frame);

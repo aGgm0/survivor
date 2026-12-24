@@ -19,6 +19,7 @@ const DEV_ENEMY_NAMES: Readonly<Record<string, string>> = {
   fireBeast: 'Bête de feu (boss)',
   champion: 'Champion (duel)',
 };
+import { RARE_WEAPONS } from '../data/rareWeapons';
 import { WEAPON_LIST } from '../data/weapons';
 
 /** Ce que le menu de test peut demander à la partie. */
@@ -59,6 +60,8 @@ export type DevAction =
   | { readonly kind: 'abyss' }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
   | { readonly kind: 'rare'; readonly item: RareKind; readonly drop: boolean }
+  /** Écran d'arme rare, comme si un boss venait de la lâcher */
+  | { readonly kind: 'rareWeapon'; readonly id: string }
   | { readonly kind: 'close' };
 
 /** État affiché par le panneau (fourni par la scène après chaque action). */
@@ -217,6 +220,10 @@ export class DevPanel {
     rares.append(
       this.button('Poser les 4 au sol', { kind: 'rare', item: 'hourglass', drop: true }),
     );
+
+    for (const def of RARE_WEAPONS) {
+      rares.append(this.button(`Proposer : ${def.name}`, { kind: 'rareWeapon', id: def.id }));
+    }
 
     const enemies = this.section('Ennemis');
     enemies.append(

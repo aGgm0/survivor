@@ -9,7 +9,7 @@ import {
   type BestiaryEntry,
   type BestiaryGroup,
 } from '../data/bestiary';
-import { DAMAGE_TYPES, RESIST_ICONS } from '../data/combat';
+import { RESIST_TYPES, RESIST_ICONS } from '../data/combat';
 import type { Resistances } from '../data/enemies';
 import type { Profile } from '../data/profile';
 import { enemySprite } from '../data/sprites';
@@ -258,7 +258,7 @@ function resistances(values: Resistances): HTMLElement {
   return element(
     'span',
     'bestiary-resist',
-    ...DAMAGE_TYPES.flatMap((t) => [
+    ...RESIST_TYPES.flatMap((t) => [
       iconElement(RESIST_ICONS[t], t === 'physical' ? 'P' : 'M'),
       element('span', '', String(values[t] ?? 0)),
     ]),

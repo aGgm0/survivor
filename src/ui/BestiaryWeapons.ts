@@ -1,5 +1,6 @@
-import { DAMAGE_TYPES, DAMAGE_TYPE_NAMES } from '../data/combat';
+import { DAMAGE_TYPES, DAMAGE_TYPE_NAMES, type DamageType } from '../data/combat';
 import type { Profile } from '../data/profile';
+import { RARE_WEAPON } from '../data/rareWeapons';
 import { isWeaponUnlocked } from '../data/unlocks';
 import { WEAPON_LIST, type WeaponDef } from '../data/weapons';
 import {
@@ -18,6 +19,13 @@ const KIND_LABELS: Readonly<Record<VariantKind, string>> = {
   base: 'Arme',
   mutation: '★ Mutation · niveau 6',
   super: '★★ Super mutation · duel',
+};
+
+const GROUP_LABELS: Readonly<Record<DamageType, string>> = {
+  physical: 'Physiques',
+  magical: 'Magiques',
+  light: 'Lumière',
+  dark: 'Ténèbres',
 };
 
 /** Armes dans l'ordre de la grille (physiques puis magiques) : celui des flèches */
@@ -75,7 +83,7 @@ export class BestiaryWeapons {
         this.thumbs[index] = button;
         row.append(button);
       });
-      this.listEl.append(element('p', 'bestiary-group', `${DAMAGE_TYPE_NAMES[type]}s`), row);
+      this.listEl.append(element('p', 'bestiary-group', GROUP_LABELS[type]), row);
     }
   }
 
@@ -119,6 +127,8 @@ export class BestiaryWeapons {
   }
 
   private hint(def: WeaponDef): string {
+    if (def.rare)
+      return `Arme rare : ${Math.round(RARE_WEAPON.bossChance * 100)} % de chances par boss tué.`;
     return this.profile && !isWeaponUnlocked(def.id, this.profile)
       ? 'Débloque-la à la Boutique, puis joue-la.'
       : 'Joue-la dans une partie terminée pour révéler sa fiche.';

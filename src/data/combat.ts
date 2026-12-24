@@ -14,19 +14,43 @@ export const MIN_DAMAGE = 1;
  * Type de dégâts d'une arme. Chaque ennemi résiste plus ou moins à chacun (`resistances` dans
  * enemies.ts) : un build d'un seul type bute sur les ennemis qui y résistent.
  */
-export type DamageType = 'physical' | 'magical';
+export type ResistType = 'physical' | 'magical';
 
-/** Ordre d'affichage des types (boucliers des barres de PV) */
-export const DAMAGE_TYPES: readonly DamageType[] = ['physical', 'magical'];
+/**
+ * Lumière et Ténèbres : les types des armes rares (0.6). Aucun ennemi n'y résiste (pas dans
+ * `ResistType`), donc la Pénétration et les bonus de type des persos ne leur font rien.
+ */
+export type DamageType = ResistType | 'light' | 'dark';
+
+/** Types auxquels un ennemi peut résister, dans l'ordre des boucliers des barres de PV */
+export const RESIST_TYPES: readonly ResistType[] = ['physical', 'magical'];
+
+/** Tous les types, dans l'ordre d'affichage du Bestiaire */
+export const DAMAGE_TYPES: readonly DamageType[] = ['physical', 'magical', 'light', 'dark'];
+
+/** Dégâts en plus de la Lumière sur les élites et les boss, des Ténèbres sur tous les autres */
+export const RARE_TYPE_BONUS = 0.25;
+
+/** Multiplicateur de dégâts d'un type rare sur un ennemi (1 pour les types normaux). */
+export function rareTypeMult(type: DamageType, eliteOrBoss: boolean): number {
+  if (type === 'light') return eliteOrBoss ? 1 + RARE_TYPE_BONUS : 1;
+  if (type === 'dark') return eliteOrBoss ? 1 : 1 + RARE_TYPE_BONUS;
+  return 1;
+}
+
+/** Vrai pour un type auquel les ennemis peuvent résister */
+export function isResistType(type: DamageType): type is ResistType {
+  return type === 'physical' || type === 'magical';
+}
 
 /** Icône de résistance de chaque type (pack Raven, voir tools/ui/raven-icons.mjs) */
-export const RESIST_ICONS: Readonly<Record<DamageType, string>> = {
+export const RESIST_ICONS: Readonly<Record<ResistType, string>> = {
   physical: 'armor-physical',
   magical: 'armor-magical',
 };
 
 /** Icône d'une résistance baissée par Brise-armure (même bouclier, flèche rouge) */
-export const RESIST_DOWN_ICONS: Readonly<Record<DamageType, string>> = {
+export const RESIST_DOWN_ICONS: Readonly<Record<ResistType, string>> = {
   physical: 'armor-physical-down',
   magical: 'armor-magical-down',
 };
@@ -35,6 +59,8 @@ export const RESIST_DOWN_ICONS: Readonly<Record<DamageType, string>> = {
 export const DAMAGE_TYPE_NAMES: Readonly<Record<DamageType, string>> = {
   physical: 'Physique',
   magical: 'Magique',
+  light: 'Lumière',
+  dark: 'Ténèbres',
 };
 
 /**

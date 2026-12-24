@@ -7,7 +7,13 @@ import { ENEMY_TYPES } from '../src/data/enemies';
 import { PLAYER_BASE } from '../src/data/player';
 import { EARLY_PASSIVES, MAX_PASSIVES, MAX_WEAPONS, xpToNext } from '../src/data/progression';
 import { HEAL_UPGRADE, PASSIVES } from '../src/data/upgrades';
-import { WEAPON_LIST, WEAPONS, weaponFinalLevel, weaponMaxLevel } from '../src/data/weapons';
+import {
+  COMMON_WEAPONS,
+  WEAPON_LIST,
+  WEAPONS,
+  weaponFinalLevel,
+  weaponMaxLevel,
+} from '../src/data/weapons';
 import { Enemy } from '../src/entities/Enemy';
 import { Player } from '../src/entities/Player';
 import { Projectile } from '../src/entities/Projectile';
@@ -75,10 +81,10 @@ describe('XpSystem', () => {
 describe('upgrades — options et tirage', () => {
   it('au départ : Trait arcanique niv 2, toutes les autres armes et tous les passifs', () => {
     const options = availableUpgrades(makeBuild());
-    const others = WEAPON_LIST.length - 1;
+    const others = COMMON_WEAPONS.length - 1;
     expect(options).toHaveLength(1 + others + PASSIVES.length);
     expect(options.filter((o) => o.kind === 'newWeapon').map((o) => o.title)).toEqual(
-      WEAPON_LIST.filter((w) => w !== BOLT).map((w) => w.name),
+      COMMON_WEAPONS.filter((w) => w !== BOLT).map((w) => w.name),
     );
     const bolt = options.find((o) => o.kind === 'weaponLevel');
     expect(bolt?.levelText).toBe('Niv 2');
@@ -173,7 +179,7 @@ describe('upgrades — options et tirage', () => {
     expect(build.weapons.map((w) => w.def.id)).toEqual(['arcaneBolt', 'burningAura']);
     const again = availableUpgrades(build).filter((o) => o.kind === 'newWeapon');
     expect(again.map((o) => o.title)).toEqual(
-      WEAPON_LIST.filter((w) => w !== BOLT && w !== WEAPONS.burningAura).map((w) => w.name),
+      COMMON_WEAPONS.filter((w) => w !== BOLT && w !== WEAPONS.burningAura).map((w) => w.name),
     );
   });
 
@@ -277,14 +283,14 @@ describe('Weapon — stats par niveau', () => {
     expect([w.count, w.cooldown]).toEqual([1, 1]);
     expect(w.damage).toBeCloseTo(BOLT.damage * WEAPON_DAMAGE_MULT);
 
-    w.level = 5; // +5 dégâts, +2 projectiles, cooldown -20 %
+    w.level = 5; // +5 puis +7 dégâts, +2 projectiles, cooldown -20 %
     w.recompute(mods);
-    expect(w.damage).toBeCloseTo((BOLT.damage + 5) * WEAPON_DAMAGE_MULT);
+    expect(w.damage).toBeCloseTo((BOLT.damage + 12) * WEAPON_DAMAGE_MULT);
     expect(w.count).toBe(3);
     expect(w.cooldown).toBeCloseTo(0.8);
 
     w.recompute({ damageMult: 1.5, cooldownMult: 0.5, knockbackMult: 1 });
-    expect(w.damage).toBeCloseTo((BOLT.damage + 5) * 1.5 * WEAPON_DAMAGE_MULT);
+    expect(w.damage).toBeCloseTo((BOLT.damage + 12) * 1.5 * WEAPON_DAMAGE_MULT);
     expect(w.cooldown).toBeCloseTo(0.4);
   });
 });
