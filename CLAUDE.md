@@ -810,7 +810,7 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
 
 **Sortie**
 - [x] Version 0.6.0 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.0-itch.zip` (2026-12-24), avant l'équilibrage (choix de l'utilisateur : « on le fera après »)
-- [ ] Zip testé sur itch, tag `v0.6.0` poussé
+- [x] Zip testé sur itch, tag `v0.6.0` poussé (2026-12-24)
 
 ### 0.6.1 — Équilibrage de la 0.6 `[petite]`
 Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de jeu.
