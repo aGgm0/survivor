@@ -827,7 +827,7 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 
 **Sortie**
 - [x] Version 0.6.1 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.1-itch.zip` (2026-12-26). Équilibrage au bot et partie au cran IV déplacés en 0.7
-- [ ] Zip testé sur itch, tag `v0.6.1` poussé
+- [x] Zip testé sur itch, tag `v0.6.1` poussé (2026-12-26)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
