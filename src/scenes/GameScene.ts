@@ -488,7 +488,7 @@ export class GameScene implements Scene, Build {
       onThorns: (x, y) => this.feedback.thorns(x, y),
       onStormBurst: () => this.feedback.stormBurst(),
       onOverloadBlast: (x, y, r) => this.feedback.overloadBlast(x, y, r),
-      onChasmClose: () => this.feedback.chasmClosed(),
+      onRiftClose: (w) => this.feedback.riftClosed(w),
       onZenith: (x, y, r) => this.feedback.zenith(x, y, r),
       onSoul: () => this.feedback.soulFreed(),
       onSoulBurst: (x, y, r) => this.feedback.soulBurst(x, y, r),

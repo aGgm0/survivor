@@ -410,7 +410,7 @@ describe('Éveils', () => {
       const system = new WeaponSystem(100, g.collisions, g.projectiles, {
         onHit: () => {},
         onKill: () => {},
-        onChasmClose: () => void n++,
+        onRiftClose: () => void n++,
       });
       const w = awakened('seismicHammer', 1, awake);
       for (let t = 1; t < 9; t += DT) {

@@ -69,8 +69,8 @@ export interface HitEvents {
   onStormBurst?(): void;
   /** Surcharge éveillée : la chaîne explose en (x, y) */
   onOverloadBlast?(x: number, y: number, radius: number): void;
-  /** Gouffre : la crevasse se referme, milieu en (x, y) */
-  onChasmClose?(x: number, y: number): void;
+  /** Faille, Gouffre : une crevasse de cette arme se referme */
+  onRiftClose?(weapon: Weapon): void;
   /** Zénith : la colonne de lumière touche le sol en (x, y) */
   onZenith?(x: number, y: number, radius: number): void;
   /** Faux des âmes : un ennemi libère ses âmes (son) */

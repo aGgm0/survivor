@@ -857,6 +857,74 @@ export const QUAKE_LOOK = {
   life: 0.45,
 };
 
+/** Couleurs d'une crevasse, du plus sombre au plus clair pour `depth` (le fond) */
+export interface RiftPalette {
+  readonly depth: readonly [string, string, string, string, string];
+  /** Chaleur du bord du fond, et ce que le milieu y ajoute (0 à 1 : quelle couleur de `depth`) */
+  readonly heat: number;
+  readonly core: number;
+  /** `core` une fois la fente ouverte depuis `coolTime` s : plus sombre, la horde se lit dessus */
+  readonly coolCore: number;
+  /** Paroi visible en haut de la fente, du bord vers le fond */
+  readonly wall: readonly [string, string, string];
+  /** Dalles soulevées : claire, normale, ombre */
+  readonly stone: readonly [string, string, string];
+  /** Sol autour */
+  readonly glow: string;
+  /** Jets et braises, de la base à la pointe ; les 2 premières servent au front de l'onde */
+  readonly jet: readonly [string, string, string];
+}
+
+/** Faille : fente pleine de lave */
+export const LAVA_RIFT: RiftPalette = {
+  depth: ['#5a1206', '#b32a0c', '#ee5f16', '#ffae34', '#fff3b4'],
+  heat: 0.12,
+  core: 0.6,
+  coolCore: 0.08,
+  wall: ['#a5603a', '#6b341f', '#3a160e'],
+  stone: ['#d9a878', '#8f6246', '#4c3026'],
+  glow: '#ff6a1f',
+  jet: ['#fff3b4', '#ffae34', '#e0480f'],
+};
+
+/** Gouffre : un vide sans fond, traversé d'éclairs violets */
+export const ABYSS_RIFT: RiftPalette = {
+  depth: ['#07030f', '#130a2b', '#34186c', '#8145e8', '#e4d2ff'],
+  heat: 0.3,
+  core: -0.15,
+  coolCore: -0.2,
+  wall: ['#8f7cc0', '#4b3a7d', '#1d1238'],
+  stone: ['#b9aecf', '#6d6288', '#37304c'],
+  glow: '#7b3fe0',
+  jet: ['#e4d2ff', '#a06bff', '#5a26b8'],
+};
+
+/** Crevasse (weapons/riftArt.ts) : `zoneHeight` px d'art = la largeur de la zone qui blesse. */
+export const RIFT_LOOK = {
+  art: { width: 320, height: 40, zoneHeight: 28 },
+  /** px d'art par tranche copiée */
+  slice: 5,
+  frames: 8,
+  fps: 10,
+  /** s : un point s'ouvre, reste chauffé à blanc, puis la fente se referme (éclair à la fin) */
+  openTime: 0.09,
+  hotTime: 0.12,
+  coolTime: 0.55,
+  closeTime: 0.3,
+  flashTime: 0.09,
+  /** Part d'ouverture en plus au moment où ça craque */
+  pop: 0.35,
+  /** Taille d'un pixel des jets et des braises */
+  pixel: 4,
+  /** Un jet tous les `jetEvery` px */
+  jetEvery: 30,
+  jetTime: 0.45,
+  jetHeight: 74,
+  emberRate: 0.9,
+  emberRise: 46,
+  dustRate: 1.4,
+};
+
 /**
  * Bouclier de Garde autour du joueur : `dots` carrés dorés qui tournent quand il est prêt ; plus
  * gros et plus vifs pendant l'instant d'invincibilité après un blocage.

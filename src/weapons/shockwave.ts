@@ -4,8 +4,8 @@
 // une crevasse qui ralentit et blesse ; Gouffre : elle aspire, puis se referme d'un coup).
 
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
-import { QUAKE_LOOK } from '../data/feel';
-import { CREVASSE_FX, QUAKE_FX } from '../data/sprites';
+import { ABYSS_RIFT, LAVA_RIFT, QUAKE_LOOK, RIFT_LOOK, type RiftPalette } from '../data/feel';
+import { QUAKE_FX } from '../data/sprites';
 import { MAX_QUAKES, type ShockwaveWeaponDef } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
 import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
@@ -13,6 +13,7 @@ import { applyKnockback, canFreeze, damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { applySlow } from '../systems/status';
 import { formatNumber } from '../ui/formatNumber';
+import { drawRift, drawRiftSparks, type Rift } from './riftArt';
 import { cooldownStat, scaledCooldown } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
@@ -307,7 +308,7 @@ function updateCrevasse(
     if (first && e.quakeHit === id) continue;
     damageEnemy(weapon, e, weapon.damage * crevasse.damageRatio, ctx.events, 0, 0, 'direct', 0);
   }
-  if (closing && chasm) ctx.events.onChasmClose?.(x + (dirX * length) / 2, y + (dirY * length) / 2);
+  if (closing) ctx.events.onRiftClose?.(weapon);
 }
 
 export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
@@ -343,7 +344,21 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
     updateQuakes(weapon, ctx);
   },
 
-  /** Rochers qui jaillissent au passage de l'onde, et crevasse : sous la horde */
+  /** Crevasses : avec le décor, sinon elles cachent les gemmes et les autres zones */
+  renderFloor(ctx, weapon, _def, rc) {
+    const q = weapon.quakes;
+    if (!q || !weapon.mutation?.crevasse) return;
+    for (let i = 0; i < MAX_QUAKES; i++) {
+      const o = i * STRIDE;
+      const age = rc.time - (q[o + BORN] ?? -Infinity);
+      if (age === Infinity || age < 0 || !((q[o + HALF] ?? 0) > 0)) continue;
+      const rift = riftOf(weapon, q, o, age);
+      if (rc.isOnScreen(rift.x, rift.y, rift.reach + rift.half))
+        drawRift(ctx, rift, paletteOf(weapon));
+    }
+  },
+
+  /** Rochers qui jaillissent au passage de l'onde : sous la horde */
   renderGround(ctx, weapon, _def, rc) {
     const q = weapon.quakes;
     if (!q) return;
@@ -355,7 +370,6 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
       const y = q[o + Y] ?? 0;
       if (!rc.isOnScreen(x, y, (q[o + REACH] ?? 0) + QUAKE_FX.width)) continue;
       if ((q[o + HALF] ?? 0) > 0) {
-        if (weapon.mutation?.crevasse) renderCrevasse(ctx, weapon, q, o, age, rc);
         renderLine(ctx, weapon, q, o, age, rc);
       } else renderCircle(ctx, weapon, q, o, age, rc);
     }
@@ -363,6 +377,7 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
 
   /** Front de l'onde, par-dessus la horde (pas de marteau dessiné : retour de jeu) */
   renderAbove(ctx, weapon, _def, rc) {
+    renderSparks(ctx, weapon, rc);
     renderFronts(ctx, weapon, rc);
   },
 
@@ -423,7 +438,9 @@ function renderFronts(
 ): void {
   const q = weapon.quakes;
   if (!q) return;
-  const { pixel, step, colors, ringFade } = QUAKE_LOOK;
+  const { pixel, step, ringFade } = QUAKE_LOOK;
+  // Crevasse : le front est déjà de la couleur de ce qui en sort
+  const colors = weapon.mutation?.crevasse ? paletteOf(weapon).jet : QUAKE_LOOK.colors;
   for (let i = 0; i < MAX_QUAKES; i++) {
     const o = i * STRIDE;
     const age = rc.time - (q[o + BORN] ?? -Infinity);
@@ -509,62 +526,55 @@ function renderCircle(
   }
 }
 
-function renderCrevasse(
-  ctx: CanvasRenderingContext2D,
-  weapon: Weapon,
-  q: Float64Array,
-  o: number,
-  age: number,
-  rc: WeaponRenderContext,
-): void {
-  const reach = q[o + REACH] ?? 0;
-  const travel = q[o + TRAVEL] ?? 1;
-  const half = q[o + HALF] ?? 0;
-  const dirX = q[o + DIR_X] ?? 0;
-  const dirY = q[o + DIR_Y] ?? 0;
-  const left = lifetimeOf(weapon, travel) - age;
-  const x = q[o + X] ?? 0;
-  const y = q[o + Y] ?? 0;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(Math.atan2(dirY, dirX));
-  // Vers la gauche : retournée dans sa hauteur, sinon les rochers seraient à l'envers
-  if (dirX < 0) ctx.scale(1, -1);
-  const sheet = rc.effects?.[CREVASSE_FX.effect];
-  if (sheet) drawFissure(ctx, sheet, reach, half, travel, age, left);
-  ctx.restore();
+/** Crevasse à dessiner, réutilisée d'une onde à l'autre (rien créé à chaque image) */
+const RIFT: Rift = {
+  x: 0,
+  y: 0,
+  dirX: 1,
+  dirY: 0,
+  reach: 0,
+  half: 0,
+  travel: 1,
+  since: 0,
+  left: 0,
+  seed: 0,
+};
+
+function riftOf(weapon: Weapon, q: Float64Array, o: number, age: number): Rift {
+  RIFT.x = q[o + X] ?? 0;
+  RIFT.y = q[o + Y] ?? 0;
+  RIFT.dirX = q[o + DIR_X] ?? 0;
+  RIFT.dirY = q[o + DIR_Y] ?? 0;
+  RIFT.reach = q[o + REACH] ?? 0;
+  RIFT.half = q[o + HALF] ?? 0;
+  RIFT.travel = q[o + TRAVEL] || 1;
+  RIFT.since = age;
+  RIFT.left = lifetimeOf(weapon, RIFT.travel) - age;
+  RIFT.seed = (q[o + ID] ?? 0) + o;
+  return RIFT;
 }
 
-/** La fente, morceau par morceau, dans le repère de l'onde (elle part de 0 vers +x). */
-function drawFissure(
+/** Faille : de la lave ; Gouffre : un abîme */
+function paletteOf(weapon: Weapon): RiftPalette {
+  return weapon.superMutation?.chasm ? ABYSS_RIFT : LAVA_RIFT;
+}
+
+/** Jets, braises ou poussière aspirée des crevasses ouvertes, par-dessus la horde. */
+function renderSparks(
   ctx: CanvasRenderingContext2D,
-  sheet: EffectSheet,
-  reach: number,
-  half: number,
-  travel: number,
-  age: number,
-  left: number,
+  weapon: Weapon,
+  rc: WeaponRenderContext,
 ): void {
-  const [, y0, , y1] = sheet.clip.bounds;
-  const thickness = (half * 2 * CREVASSE_FX.cover) / (y1 - y0 || 1);
-  const steps = Math.max(1, Math.round(reach / (CREVASSE_FX.length * thickness)));
-  for (let k = 0; k < steps; k++) {
-    const since = age - (k / steps) * travel;
-    if (since < 0) break;
-    const a = (k / steps) * reach;
-    // Les morceaux se chevauchent un peu : une seule fente, sans trou
-    const b = Math.min(reach, ((k + 1) / steps) * reach + CREVASSE_FX.overlap * thickness);
-    const open = Math.min(
-      CREVASSE_FX.holdFrame,
-      clipFrameIndex(sheet.clip, since * 1000, CREVASSE_FX.speed),
-    );
-    // Elle se referme : les dernières images, pendant `fadeOut` s
-    const last = sheet.clip.frames.length - 1;
-    const closing = 1 - Math.max(0, left) / CREVASSE_FX.fadeOut;
-    const index =
-      closing > 0
-        ? Math.round(CREVASSE_FX.holdFrame + (last - CREVASSE_FX.holdFrame) * closing)
-        : open;
-    sheet.drawStretched(ctx, index, a, 0, b, 0, thickness);
+  const q = weapon.quakes;
+  if (!q || !weapon.mutation?.crevasse) return;
+  const pull = weapon.superMutation?.chasm?.pullRange ?? 0;
+  for (let i = 0; i < MAX_QUAKES; i++) {
+    const o = i * STRIDE;
+    const age = rc.time - (q[o + BORN] ?? -Infinity);
+    if (age === Infinity || age < 0 || !((q[o + HALF] ?? 0) > 0)) continue;
+    const rift = riftOf(weapon, q, o, age);
+    if (rift.left <= 0 || !rc.isOnScreen(rift.x, rift.y, rift.reach + RIFT_LOOK.jetHeight))
+      continue;
+    drawRiftSparks(ctx, rift, paletteOf(weapon), pull);
   }
 }

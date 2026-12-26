@@ -11,6 +11,8 @@ Le **Marteau sismique** profite enfin du Duplicateur. Les sauvegardes de la 0.6.
 - **Marteau sismique** : chaque niveau de Duplicateur ajoute une onde, et elles partent tout autour de toi. Un ennemi n'est touché qu'une fois par coup.
 - **Séisme et Cataclysme** : 1 ou 2 cercles de plus avec le Duplicateur, à 50 % des dégâts.
 - **Faille et Gouffre** : 1 ou 2 crevasses de plus avec le Duplicateur.
+- **Faille et Gouffre** : nouveau visuel. La Faille ouvre une crevasse de lave d'où jaillissent des flammes, le Gouffre un abîme violet qui aspire.
+- **La Faille s'entend** : le sol se déchire quand elle s'ouvre, puis se referme en grondant.
 - Les cartes et le menu pause affichent le nombre d'ondes ou de cercles du Marteau.
 
 ## [0.6.2] — 2026-12-26

@@ -477,8 +477,12 @@ export class Feedback implements RunEvents {
     this.shake('eliteKill');
   }
 
-  /** Gouffre : la crevasse se referme */
-  chasmClosed(): void {
+  /** Une crevasse se referme : la Faille gronde, le Gouffre claque (il blesse) */
+  riftClosed(source: Weapon): void {
+    if (!source.superMutation?.chasm) {
+      this.sound('rift-close');
+      return;
+    }
     this.sound('chasm-close');
     this.shake('chasm');
   }
@@ -597,6 +601,7 @@ export class Feedback implements RunEvents {
   fired(source: Weapon): void {
     const def = source.def;
     if (def.kind === 'shockwave') this.shake('hammer');
+    if (source.mutation?.crevasse) this.sound('rift-open'); // en plus du coup de marteau
     if (source.superMutation?.lance) {
       this.sound('void-lance');
       return;

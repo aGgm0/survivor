@@ -103,6 +103,9 @@ export const SFX = {
   'eye-slam': { volume: 0.8, minGap: 0.2, maxVoices: 1, pitchJitter: 0.03 },
   // Marteau sismique (0.6) : une frappe toutes les ~1,5 s, elle doit peser
   'hammer-slam': { volume: 0.4, minGap: 0.1, maxVoices: 3, pitchJitter: 0.06 },
+  // La Faille n'avait aucun son à elle (retour de jeu) : le sol se déchire, puis se referme
+  'rift-open': { volume: 0.6, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
+  'rift-close': { volume: 0.4, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
   'chasm-close': { volume: 0.5, minGap: 0.2, maxVoices: 2, pitchJitter: 0.05 },
   // Fléau (0.6)
   'flail-hit': { volume: 0.2, minGap: 0.05, maxVoices: 3, pitchJitter: 0.08 },

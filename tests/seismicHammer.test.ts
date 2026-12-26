@@ -49,7 +49,7 @@ function strike(w: Weapon, placed: readonly Placed[], seconds: number, hold = tr
       onHit: (e, damage) => hits[list.indexOf(e)]?.push(damage),
       onKill: () => {},
       onFire: () => fired++,
-      onChasmClose: () => closed++,
+      onRiftClose: () => closed++,
     },
     new Rng(1),
   );

@@ -530,7 +530,6 @@ export const EFFECT_DIRS = {
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
   tornado: `${PVFX}tornado/`, // tornades de l'Ouragan d'acier (2026-12-03)
   groundSlam: `${PVFX}ground-slam/`, // rochers du Marteau sismique (0.6)
-  fissure: `${PVFX}fissure/`, // crevasse de la Faille (0.6)
   // Fléau (0.6) : coups forts (un par variante), Comète, tête de l'Hydre qui pousse
   magicHit: `${PVFX}magic-hit/`,
   shadowClaw: `${PVFX}shadow-claw/`,
@@ -864,22 +863,6 @@ export const QUAKE_FX = {
   spacing: 0.5,
   width: 110,
   rings: [0.4, 0.92],
-} as const satisfies { effect: EffectName; [key: string]: unknown };
-
-/**
- * Crevasse de la Faille : `fissure` posée bout à bout (morceaux de `length` px d'art), image
- * `holdFrame` tenue tant qu'elle est ouverte. `cover` : part de la largeur de la zone (sans
- * fond : « y'a un fond noir rectangulaire », retiré).
- */
-export const CREVASSE_FX = {
-  effect: 'fissure',
-  speed: 2,
-  holdFrame: 10,
-  length: 95,
-  /** px d’art : les morceaux se chevauchent */
-  overlap: 12,
-  cover: 0.75,
-  fadeOut: 0.35,
 } as const satisfies { effect: EffectName; [key: string]: unknown };
 
 /** Zénith : `cover` = largeur visible de l'effet (cercle au sol) / diamètre de la zone */
