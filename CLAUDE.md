@@ -852,7 +852,7 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] **Run de malédiction** (fiche validée le 2026-12-26, « ok reco ») : « Jouer » → écran « CHOISIS TA PARTIE » (`ui/ModeOverlay.ts`) : partie normale (sans malédiction) ou run, ouverte après une 1re victoire. Cran I → IV, un par victoire, build remis à zéro, perso et arme rechoisis à chaque cran ; mort ou partie quittée = cran I (confirmation dans la pause au-delà du cran I) ; **aucun bonus de la Boutique** (les règles gagnées par exploit restent). `data/curseRun.ts` : la run est mise en jeu dès le début de la partie (fermer l'onglet = perdu) et rendue dès la victoire, avant le sans fin ; `Profile.curseRun` / `curseRunsWon`, sauvegarde toujours v3. Remplace le choix libre du cran (0.5.1). Essai : http://localhost:5173/?tout&cran=3 (commence à ce cran, compte les parties de test, n'écrit pas la run dans le profil)
 - [x] Planche : les 6 sorts du Prince et sa résurrection, avec leurs sons, en haut de `tools/ui/mutations-preview.html` (vraies parties, `GameScene` sans interface)
 - [x] Version 0.6.3 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.3-itch.zip` (2026-12-26)
-- [ ] Zip refait avec tout ce qui précède, testé sur itch, tag `v0.6.3` poussé
+- [x] Zip refait avec tout ce qui précède, testé sur itch, tag `v0.6.3` poussé (2026-12-26)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
