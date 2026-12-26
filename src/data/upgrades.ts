@@ -135,7 +135,7 @@ export const PASSIVES: readonly PassiveDef[] = [
     description: '+1 projectile',
     // Le plus fort des passifs : seulement 3 niveaux (Tempête : 9 + 3 = 12 orbes, le maximum).
     maxLevel: 4, // 3 → 4 (2026-12-02)
-    scope: 'Toutes les armes sauf mêlée et Aura',
+    scope: 'Toutes les armes sauf l’Épée et l’Aura',
     stat: 'extraCount',
     amount: 1,
   },

@@ -6,7 +6,7 @@ import type { OneShotName } from './sprites';
 export const MAX_SKEWERED = 8;
 
 /** Marteau sismique : ondes et crevasses au plus en même temps (tableau fixe de l'arme) */
-export const MAX_QUAKES = 24; // 12 → 24 : le Cataclysme éveillé en lance 6 par coup
+export const MAX_QUAKES = 48; // 24 → 48 : Duplicateur, Hâte et Gouffre éveillé (3 crevasses et 6 petites par coup)
 
 /** Fléau : boules au plus (tableau fixe de l'arme), et valeurs par boule (src/weapons/flail.ts) */
 export const MAX_FLAIL_HEADS = 9;
@@ -624,7 +624,7 @@ export interface MutationDef {
   /** Zone : multiplicateur de la durée des zones */
   readonly durationMult?: number;
   /**
-   * Part du Duplicateur gardée (arrondi au-dessus) : Mines, ronces 0,5 = +1 mine aux niveaux 1-2, +2 aux
+   * Part du Duplicateur gardée (arrondi au-dessus) : Mines, ronces, Séisme, Faille 0,5 = +1 mine aux niveaux 1-2, +2 aux
    * niveaux 3-4. Absent = tout le Duplicateur.
    */
   readonly extraCountMult?: number;
@@ -684,6 +684,8 @@ export interface MutationDef {
     readonly radius: number;
     readonly travel: number;
     readonly stun: { readonly duration: number; readonly cooldown: number };
+    /** Cercle en plus du Duplicateur : `gap` s après le précédent, dégâts × `damageMult` */
+    readonly repeat: { readonly gap: number; readonly damageMult: number };
   };
   /**
    * Onde de choc : elle laisse une crevasse `duration` s, sur toute sa largeur, qui ralentit de
@@ -1925,7 +1927,14 @@ export const WEAPONS = {
         },
         color: '#ff9a4a',
         damageMult: 0.9,
-        quake: { radius: 220, travel: 0.4, stun: { duration: 0.4, cooldown: 1.5 } },
+        quake: {
+          radius: 220,
+          travel: 0.4,
+          stun: { duration: 0.4, cooldown: 1.5 },
+          repeat: { gap: 0.25, damageMult: 0.5 },
+        },
+        // Duplicateur : +1 cercle aux niveaux 1-2, +2 aux niveaux 3-4
+        extraCountMult: 0.5,
       },
       {
         id: 'rift',
@@ -1949,6 +1958,7 @@ export const WEAPONS = {
         damageMult: 1.8,
         rangeMult: 1.8,
         speedMult: 1.5,
+        extraCountMult: 0.5, // 3 crevasses au plus par coup : le sol reste lisible
         crevasse: { duration: 2, slow: 0.4, slowLinger: 0.2, damageRatio: 0.2, tick: 0.5 },
       },
     ],

@@ -37,7 +37,7 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
     'À l’arrêt, elle garde ta dernière direction. Le Duplicateur ne lui fait rien. Chaque ennemi touché a sa propre chance de critique. ' +
     CLOSE_NOTE,
   seismicHammer:
-    'L’onde touche chaque ennemi une seule fois. Sans cible à portée, il attend. Le Duplicateur ne lui fait rien.',
+    'L’onde touche chaque ennemi une seule fois. Sans cible à portée, il attend. Les ondes du Duplicateur partent tout autour de toi, sans toucher deux fois le même ennemi.',
   flail:
     'Plus la boule va vite, plus elle frappe fort : ×0,6 en marchant tout droit, ×1 à l’arrêt, jusqu’à ×2 juste après un demi-tour. La Hâte ne lui fait rien. ' +
     CLOSE_NOTE,
@@ -63,8 +63,8 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   thrust:
     'Vise l’ennemi le plus proche au lieu de ta direction, et attend s’il n’y en a pas. Il n’a pas le bonus de près de l’Épée.',
   quake:
-    'Ni les élites ni les boss ne sont étourdis. Un même ennemi l’est toutes les 1,5 s au plus.',
-  rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse.',
+    'Ni les élites ni les boss ne sont étourdis. Un même ennemi l’est toutes les 1,5 s au plus. Duplicateur : 1 ou 2 cercles de plus, à 50 % des dégâts.',
+  rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse. Duplicateur : 1 ou 2 crevasses de plus.',
   wreckingBall: 'Lente à lancer : garde de l’élan. Chaque boule du Duplicateur est aussi énorme.',
   threeHeads: 'Les trois chaînes ont des longueurs différentes : elles balaient plus large.',
 

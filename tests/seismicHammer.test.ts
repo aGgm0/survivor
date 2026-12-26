@@ -99,17 +99,59 @@ describe('Marteau sismique', () => {
     expect(strike(hammer(), placed, 0.3).hits.map((h) => h.length)).toEqual([1, 0]);
   });
 
-  it('niveau 5 : 42 de base, 1,7 s, 360 × 110 px ; ni Duplicateur ni plus d’ondes', () => {
+  it('niveau 5 : 42 de base, 1,7 s, 360 × 110 px, une onde', () => {
     const w = new Weapon(HAMMER);
     w.recompute(NO_MODS);
     const first = w.damage;
     w.level = 5;
-    w.recompute({ ...NO_MODS, extraCount: 3 });
+    w.recompute(NO_MODS);
     expect(w.damage / first).toBeCloseTo(42 / 28);
     expect(w.cooldown).toBeCloseTo(1.7);
     expect(w.range).toBe(360);
     expect(w.radius * 2).toBe(110);
     expect(w.count).toBe(1);
+  });
+});
+
+describe('Duplicateur sur le Marteau', () => {
+  it('une onde de plus par niveau, la moitié pour les mutations', () => {
+    const counts = (mutation: number) =>
+      [0, 1, 2, 3, 4].map((extraCount) => hammer(mutation, false, { extraCount }).count);
+    expect(counts(-1)).toEqual([1, 2, 3, 4, 5]);
+    expect(counts(0)).toEqual([1, 2, 2, 3, 3]);
+    expect(counts(1)).toEqual([1, 2, 2, 3, 3]);
+  });
+
+  it('les ondes partent tout autour, et ne touchent qu’une fois un ennemi au corps à corps', () => {
+    const placed: Placed[] = [
+      [20, 0, 'basic'], // là où les 4 ondes se chevauchent
+      [-200, 0, 'basic'],
+      [0, 200, 'basic'],
+      [0, -200, 'basic'],
+      [150, 150, 'basic'], // entre deux ondes
+    ];
+    const { hits } = strike(hammer(-1, false, { extraCount: 3 }), placed, 1);
+    expect(hits.map((h) => h.length)).toEqual([1, 1, 1, 1, 0]);
+  });
+
+  it('Séisme : 2 cercles de plus, à la moitié des dégâts', () => {
+    const w = hammer(0, false, { extraCount: 4 });
+    const { hits } = strike(w, [[150, 0, 'basic']], 1.5);
+    const full = hits[0]?.[0] ?? 0;
+    expect(hits[0]).toEqual([full, Math.ceil(w.damage / 2), Math.ceil(w.damage / 2)]);
+  });
+
+  it('Cataclysme : ses 3 cercles, plus les 2 du Duplicateur', () => {
+    const { hits } = strike(hammer(0, true, { extraCount: 4 }), [[150, 0, 'basic']], 2);
+    expect(hits[0]).toHaveLength(5);
+  });
+
+  it('Gouffre : 3 crevasses se referment, une seule fermeture par ennemi', () => {
+    const w = hammer(1, true, { extraCount: 4 });
+    const { hits, closed } = strike(w, [[20, 0, 'basicElite']], 4);
+    expect(closed).toBe(3);
+    const close = Math.ceil(w.damage * 3);
+    expect(hits[0]?.filter((d) => d >= close * 0.6)).toHaveLength(1);
   });
 });
 

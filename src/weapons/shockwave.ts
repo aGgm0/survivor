@@ -30,7 +30,7 @@ const REACH = 5;
 const HALF = 6;
 /** s pour arriver au bout */
 const TRAVEL = 7;
-/** N° de l'onde (compare à `Enemy.quakeHit`) */
+/** N° de l'onde (compare à `Enemy.quakeHit`) ; le même pour toutes les ondes parties ensemble */
 const ID = 8;
 /** Part du recul de l'arme */
 const PUSH = 9;
@@ -40,7 +40,9 @@ const HEARD = 10;
 const KIND = 11;
 const CLOSING = 1;
 const SIDE = 2;
-const STRIDE = 12;
+/** Part des dégâts de l'arme (cercles en plus du Duplicateur) */
+const POWER = 12;
+const STRIDE = 13;
 export const QUAKES_SIZE = MAX_QUAKES * STRIDE;
 
 /** Lance une onde (place libre, sinon la plus vieille est remplacée). */
@@ -56,6 +58,8 @@ function launch(
   travel: number,
   push: number,
   kind = 0,
+  power = 1,
+  id = ++weapon.quakeIndex,
 ): void {
   const q = weapon.quakes;
   if (!q) return;
@@ -77,9 +81,10 @@ function launch(
   q[o + REACH] = reach;
   q[o + HALF] = half;
   q[o + TRAVEL] = travel;
-  q[o + ID] = ++weapon.quakeIndex;
+  q[o + ID] = id;
   q[o + PUSH] = push;
   q[o + KIND] = kind;
+  q[o + POWER] = power;
   q[o + HEARD] = born === weapon.quakeAt ? 1 : 0; // le coup de marteau s'annonce lui-même
 }
 
@@ -94,22 +99,37 @@ function strike(weapon: Weapon, def: ShockwaveWeaponDef, ctx: WeaponUpdateContex
   const circle = weapon.mutation?.quake;
   if (!circle) {
     const travel = weapon.range / (def.speed * (weapon.mutation?.speedMult ?? 1));
-    launch(weapon, now, x, y, dirX, dirY, weapon.range, weapon.radius, travel, 1);
+    // Duplicateur : les ondes partent tout autour, la 1re droit sur la cible. Un seul n° pour toutes :
+    // près du joueur elles se chevauchent, et chaque ennemi n'est touché qu'une fois par coup.
+    const id = ++weapon.quakeIndex;
+    for (let i = 0; i < weapon.count; i++) {
+      const a = (i / weapon.count) * Math.PI * 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      const dx = dirX * cos - dirY * sin;
+      const dy = dirX * sin + dirY * cos;
+      launch(weapon, now, x, y, dx, dy, weapon.range, weapon.radius, travel, 1, 0, 1, id);
+    }
     return true;
   }
   launch(weapon, now, x, y, 0, 0, weapon.radius, 0, circle.travel, 1);
+  // Duplicateur : le même cercle encore, plus faible, avant ceux du Cataclysme
+  const { gap, damageMult } = circle.repeat;
+  const last = now + (weapon.count - 1) * gap;
+  for (let i = 1; i < weapon.count; i++)
+    launch(weapon, now + i * gap, x, y, 0, 0, weapon.radius, 0, circle.travel, 1, 0, damageMult);
   const more = weapon.superMutation?.cataclysm;
   if (!more) return true;
   for (let i = 0; i < more.ringScales.length; i++) {
     const reach = weapon.radius * (more.ringScales[i] ?? 1);
-    const born = now + (i + 1) * more.gap;
+    const born = last + (i + 1) * more.gap;
     launch(weapon, born, x, y, 0, 0, reach, 0, circle.travel, more.knockbackMult);
   }
   // Éveillé : une fois le dernier cercle au bout, ils se referment, du plus grand au plus petit
   const back = weapon.awakening?.ringsReturn;
   if (!back) return true;
   const n = more.ringScales.length;
-  const turn = now + n * more.gap + circle.travel;
+  const turn = last + n * more.gap + circle.travel;
   for (let i = 0; i <= n; i++) {
     const reach = weapon.radius * (more.ringScales[n - 1 - i] ?? 1);
     const born = turn + i * back.gap;
@@ -162,8 +182,10 @@ function openSides(weapon: Weapon, ctx: WeaponUpdateContext, o: number): void {
   const half = (q[o + HALF] ?? 0) * sides.widthMult;
   const length = reach * sides.lengthMult;
   const travel = (q[o + TRAVEL] ?? 1) * sides.lengthMult;
-  launch(weapon, ctx.now, x, y, -dirY, dirX, length, half, travel, 1, SIDE);
-  launch(weapon, ctx.now, x, y, dirY, -dirX, length, half, travel, 1, SIDE);
+  // Un n° commun à toutes les petites crevasses du coup, différent de celui des grandes
+  const id = (q[o + ID] ?? 0) + 0.5;
+  launch(weapon, ctx.now, x, y, -dirY, dirX, length, half, travel, 1, SIDE, 1, id);
+  launch(weapon, ctx.now, x, y, dirY, -dirX, length, half, travel, 1, SIDE, 1, id);
 }
 
 /** Le front de l'onde passe de `from` à `to` (0 à 1 de sa portée) : touche ce qu'il croise. */
@@ -189,7 +211,10 @@ function sweep(
   const back = closing ? reach * (1 - Math.min(1, to)) : reach * from;
   const front = closing ? reach * (1 - from) : reach * Math.min(1, to);
   const outward = closing ? -1 : 1;
-  const damage = weapon.damage * (closing ? (weapon.awakening?.ringsReturn?.damageMult ?? 1) : 1);
+  const damage =
+    weapon.damage *
+    (q[o + POWER] ?? 1) *
+    (closing ? (weapon.awakening?.ringsReturn?.damageMult ?? 1) : 1);
   const stun = weapon.mutation?.quake?.stun;
   const line = half > 0;
   // Ligne : cercle de recherche autour du front ; cercle : tout ce que l'onde a déjà couvert
@@ -238,6 +263,7 @@ function updateCrevasse(
   const dirX = q[o + DIR_X] ?? 0;
   const dirY = q[o + DIR_Y] ?? 0;
   const half = q[o + HALF] ?? 0;
+  const id = q[o + ID] ?? 0;
   const length = (q[o + REACH] ?? 0) * Math.min(1, opened);
   const chasm = weapon.superMutation?.chasm;
   const pullRange = chasm && !closing ? chasm.pullRange : 0;
@@ -266,8 +292,11 @@ function updateCrevasse(
     }
     if (away > half + r) continue;
     if (closing) {
-      if (chasm)
+      // Une fois par coup : les crevasses du Duplicateur se chevauchent près du joueur
+      if (chasm && e.chasmHit !== id) {
+        e.chasmHit = id;
         damageEnemy(weapon, e, weapon.damage * chasm.closeMult, ctx.events, 0, 0, 'direct', 0);
+      }
       continue;
     }
     applySlow(e, crevasse.slow, crevasse.slowLinger, ctx.now);
@@ -275,7 +304,7 @@ function updateCrevasse(
     // Le premier coup vient de l'onde elle-même : la crevasse attend un tick
     const first = e.nextCrevasseHitAt === 0 || ctx.now - e.nextCrevasseHitAt > crevasse.tick;
     e.nextCrevasseHitAt = ctx.now + crevasse.tick;
-    if (first && e.quakeHit === q[o + ID]) continue;
+    if (first && e.quakeHit === id) continue;
     damageEnemy(weapon, e, weapon.damage * crevasse.damageRatio, ctx.events, 0, 0, 'direct', 0);
   }
   if (closing && chasm) ctx.events.onChasmClose?.(x + (dirX * length) / 2, y + (dirY * length) / 2);
@@ -297,7 +326,8 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
     const size = mods.sizeMult ?? 1;
-    weapon.count = 1; // pas de Duplicateur, comme l'Épée
+    // Duplicateur : une onde de plus par niveau, un cercle ou une crevasse tous les 2 niveaux
+    weapon.count = 1 + Math.ceil((mods.extraCount ?? 0) * (m?.extraCountMult ?? 1));
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
     // Séisme : `radius` est le rayon du cercle, et la portée à laquelle il se déclenche.
     weapon.radius = (m?.quake?.radius ?? t.radius) * size;
@@ -340,11 +370,16 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
     const more = weapon.superMutation?.cataclysm;
     if (weapon.mutation?.quake) {
       const last = more?.ringScales.at(-1) ?? 1;
-      return [['rayon', `${formatNumber(weapon.radius * last)} px`], cooldownStat(weapon.cooldown)];
+      return [
+        ['rayon', `${formatNumber(weapon.radius * last)} px`],
+        ['cercles', formatNumber(weapon.count + (more?.ringScales.length ?? 0))],
+        cooldownStat(weapon.cooldown),
+      ];
     }
     return [
       ['longueur', `${formatNumber(weapon.range)} px`],
       ['largeur', `${formatNumber(weapon.radius * 2)} px`],
+      ['ondes', formatNumber(weapon.count)],
       cooldownStat(weapon.cooldown),
     ];
   },

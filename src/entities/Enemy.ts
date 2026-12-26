@@ -179,6 +179,8 @@ export class Enemy implements Poolable {
   nextTornadoHitAt = 0;
   /** Marteau sismique : n° de la dernière onde qui l'a touché, prochain étourdissement possible */
   quakeHit = 0;
+  /** N° du dernier coup de marteau dont une crevasse s'est refermée sur lui (Gouffre) */
+  chasmHit = 0;
   nextQuakeStunAt = 0;
   /** Crevasses de la Faille : prochain coup possible (une horloge pour toutes) */
   nextCrevasseHitAt = 0;
@@ -416,6 +418,7 @@ export class Enemy implements Poolable {
     this.nextFieldHitAt = 0;
     this.nextTornadoHitAt = 0;
     this.quakeHit = 0;
+    this.chasmHit = 0;
     this.nextQuakeStunAt = 0;
     this.nextCrevasseHitAt = 0;
     this.nextSunRingHitAt = 0;
