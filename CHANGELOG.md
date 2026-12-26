@@ -2,6 +2,14 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.6] — 2026-12-26
+
+Correctif. Les sauvegardes de la 0.6.5 sont reprises.
+
+### Corrigé
+
+- **Haches** : elles ne revenaient jamais quand tu courais plus vite qu'elles (Célérité au maximum, surtout avec la Hache du bourreau). Elles accélèrent maintenant quand elles prennent du retard.
+
 ## [0.6.5] — 2026-12-26
 
 Retours de jeu : armes rares, nouveaux visuels et nouveaux sons. Les sauvegardes de la 0.6.4 sont reprises.

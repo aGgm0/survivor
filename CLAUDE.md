@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.5 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.6 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -870,6 +870,11 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] **Fond de l'écran d'accueil refait** (2026-12-26, avancé de la 0.7) : le monde du Prince des démons, une éclipse derrière le titre et 4 chaînes de montagnes dans la brume rouge, sans monstres ; pics pointus au fond, formes variées devant (cornes, aiguilles, plateaux, pics : `MountainKind`) ; sur les pics du fond, ombres de nuages qui glissent et un peu de cendre au vent (`life`) (`scenes/menuBackdrop.ts`, `MENU_BACKDROP` ; peinture partagée avec l'autre monde : `core/pixelPaint.ts`). Essayés puis écartés : îles flottantes, mer de lave, château et ruines, vallée, volcan
 - [x] Version 0.6.5 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.5-itch.zip` (2026-12-26)
 - [x] Zip testé sur itch, tag `v0.6.5` poussé (2026-12-26)
+
+### 0.6.6 — Haches `[petite]`
+- [x] **Haches qui ne revenaient jamais** (retour de jeu, Célérité au max) : au retour, passé sa portée, une hache accélère sans cesse (`returnBoost`, data/weapons.ts) ; celle du Bourreau (294 px/s) était plus lente que le joueur
+- [x] Version 0.6.6 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.6-itch.zip` (2026-12-26)
+- [ ] Zip testé sur itch, tag `v0.6.6` poussé
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
