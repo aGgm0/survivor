@@ -857,6 +857,13 @@ Décidé le 2026-12-01 : la 0.4 s'arrête à 20 min ; les 30 min viennent seulem
 - [ ] Tag `v1.0.0`, page itch finale (captures, GIF), annonce
 
 ### Après la 1.0
+- [ ] **1.1 — Coop locale à 2** (idée de l'utilisateur, « ok reco » le 2026-12-26 ; fiche détaillée à valider avant de coder), **avant le 2e niveau**, pour qu'il soit pensé pour 1 ou 2 joueurs :
+  - même écran : clavier partagé (ZQSD + flèches) ou manette (0.7) ; une seule caméra centrée entre les deux, avec une distance max
+  - XP commune, chacun choisit sa carte au level up (jeu en pause) ; un joueur à terre est relevé par l'autre resté quelques secondes à côté ; les deux à terre = fin de la partie
+  - duel et crypte à deux, boss avec plus de PV ; équilibrage à deux séparé du solo
+  - touches de chaque joueur rangées à part dès le début (l'en ligne s'y branchera)
+- [ ] **Test de faisabilité de l'en ligne** : la même partie dans deux navigateurs (Chrome et Firefox), 20 min sans désynchro
+- [ ] **1.2 — Coop en ligne**, seulement si ce test passe : **lockstep** (on n'envoie que les touches, chaque PC calcule la même partie avec la même seed), connexion directe entre navigateurs (WebRTC), code à envoyer à son ami <!-- TODO: service de mise en relation et relais, que faire si un joueur se déconnecte -->
 - [ ] 2e niveau (autre bestiaire) ; puis d'autres niveaux. **Idée de l'utilisateur (2026-12-24, à concevoir)** : le Prince des démons ferme le niveau 1, le niveau 2 est une autre map sur le thème de la **Lumière**, bien plus énervée : ses propres mobs de lumière, des boss à la chaîne, **pas de limite de super mutations**, et le **Prince de lumière** à la fin (à la place des morts-vivants envisagés) <!-- TODO: comment on y entre (le Prince des démons n'existe qu'au cran IV), si le build du niveau 1 est gardé -->
 - [ ] Version PC (Electron ou Tauri)
 - [ ] Langue anglaise (i18n) <!-- TODO: à décider ; si oui, la mettre en place avant d'écrire beaucoup de textes -->
@@ -1239,6 +1246,7 @@ Format : date — décision — raison.
 | 2026-12-02 | Cartes de level up et du duel : des stats seulement, une par ligne ; les phrases, comportements et exceptions (élites, boss) vont dans le wiki (0.5) | Demandé. En pleine partie, on compare des chiffres ; une phrase se lit une fois, dans le wiki. La phrase des armes reste au choix du perso et dans le Profil, où on a le temps de la lire |
 | 2026-11-27 | `RunFlow` : la scène lui demande « est-ce fini ? » (`reachedVictory`, `playerDied`, `updateDying`) et lui confie l'écran de fin ; il ne connaît la partie que par 2 fonctions (`stats()` pour le bilan, `startEndless()`) | Bloc A de la 0.4. Les règles de fin de partie (une seule inscription, sans fin = victoire, partie de test jamais enregistrée) se testent sans faire tourner une partie. Pas de bus d'événements : un seul écouteur, comme décidé le 2026-11-22 |
 | 2026-11-27 | pixelfx (patch-gg, MIT) cloné dans `tools/vfx/pixelfx/`, ignoré par git et par ESLint ; rendu en sprite sheets par son propre outil (sans dépendance, format Aseprite comme Pixel Spells) | Demandé, pour les prochains effets. MIT : les effets rendus pourront aller dans `public/` (à créditer dans `LICENSES.md`), contrairement à Pixel Spells. Effets dessinés en vue de côté : ceux au sol seront à aplatir |
+| 2026-12-26 | Coop à 2 après la 1.0 : locale en 1.1 (avant le 2e niveau), en ligne en 1.2 en lockstep, si un test de 20 min sans désynchro passe | « ok reco ». Avant la 1.0, elle repousserait la sortie et doublerait les réglages. Locale d'abord : gérer 2 joueurs est obligatoire dans les deux cas. Lockstep : le jeu a déjà des updates fixes et un aléatoire seedé, donc pas besoin d'envoyer 1 000 ennemis. Risque : `Math.sin` / `cos` peuvent différer d'un navigateur à l'autre |
 | 2026-11-09 | Limite connue acceptée : quelques petits restent coincés au contact, entre deux tanks | Essai de "recul des petits écrasés" non concluant (ils sont à côté des tanks, pas devant), annulé. À revoir si gênant une fois les ennemis tuables |
 | 2026-11-09 | F3 : éteint → stats → stats + hitboxes | Dessiner 1000 hitboxes fait tomber à ~48 FPS et fausse la mesure |
 
