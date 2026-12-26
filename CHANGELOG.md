@@ -2,6 +2,19 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.2] — 2026-12-26
+
+Les **ronces** calmées et rangées au sol. Les sauvegardes de la 0.6.1 sont reprises.
+
+### Modifié
+
+- **Champ de ronces** moins fort et moins envahissant : dégâts −25 %, ronces de 9 s → 7,2 s, et le Duplicateur n'en ajoute plus que la moitié (comme pour les Mines). La **Forêt vivante** fait repousser 8 ronces au plus, au lieu de 12.
+
+### Corrigé
+
+- Les ronces passaient devant l'XP, l'or et les zones des autres armes : elles sont maintenant dessinées avec le sol.
+- Menu pause : chaque bonus de passif dit de quoi il parle (« dégâts +80 % » au lieu de « +80 % »), et la régénération de la Vitalité est affichée.
+
 ## [0.6.1] — 2026-12-26
 
 Retours de jeu sur la 0.6.0 : les **armes rares** et le **corps à corps** valent enfin le coup. Les sauvegardes de la 0.6.0 sont reprises.

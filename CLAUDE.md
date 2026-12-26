@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.1 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.2 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -829,6 +829,13 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] Version 0.6.1 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.1-itch.zip` (2026-12-26). Équilibrage au bot et partie au cran IV déplacés en 0.7
 - [x] Zip testé sur itch, tag `v0.6.1` poussé (2026-12-26)
 
+### 0.6.2 — Ronces et menu pause `[petite]`
+- [x] **Nerf du Champ de ronces** (2026-12-26, demandé : dégâts et nombre) : dégâts ×0,75, durée ×1,5 → ×1,2, moitié du Duplicateur comme les Mines (`extraCountMult` 0,5), Forêt vivante 12 → 8 ronces repoussées au plus. Mesuré sur une horde fixe de 400 ennemis : niv 6 sans passif 9 → 7 ronces en même temps et −31 % de dégâts ; niv 8, Duplicateur et Hâte au max, 48 (réserve pleine) → 30 et −34 %. Mines et pointes inchangées
+- [x] **Ronces dessinées avec le sol** (`renderFloor`, WeaponBehavior), sous les gemmes, les objets et les zones des autres armes
+- [x] **Menu pause** : nom de la stat devant chaque bonus de passif (`passiveBonuses`), régénération de la Vitalité affichée
+- [x] Version 0.6.2 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.2-itch.zip` (2026-12-26)
+- [ ] Zip testé sur itch, tag `v0.6.2` poussé
+
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
 - [ ] Tutoriel léger au premier lancement
@@ -1246,6 +1253,7 @@ Format : date — décision — raison.
 | 2026-12-02 | Cartes de level up et du duel : des stats seulement, une par ligne ; les phrases, comportements et exceptions (élites, boss) vont dans le wiki (0.5) | Demandé. En pleine partie, on compare des chiffres ; une phrase se lit une fois, dans le wiki. La phrase des armes reste au choix du perso et dans le Profil, où on a le temps de la lire |
 | 2026-11-27 | `RunFlow` : la scène lui demande « est-ce fini ? » (`reachedVictory`, `playerDied`, `updateDying`) et lui confie l'écran de fin ; il ne connaît la partie que par 2 fonctions (`stats()` pour le bilan, `startEndless()`) | Bloc A de la 0.4. Les règles de fin de partie (une seule inscription, sans fin = victoire, partie de test jamais enregistrée) se testent sans faire tourner une partie. Pas de bus d'événements : un seul écouteur, comme décidé le 2026-11-22 |
 | 2026-11-27 | pixelfx (patch-gg, MIT) cloné dans `tools/vfx/pixelfx/`, ignoré par git et par ESLint ; rendu en sprite sheets par son propre outil (sans dépendance, format Aseprite comme Pixel Spells) | Demandé, pour les prochains effets. MIT : les effets rendus pourront aller dans `public/` (à créditer dans `LICENSES.md`), contrairement à Pixel Spells. Effets dessinés en vue de côté : ceux au sol seront à aplatir |
+| 2026-12-26 | Champ de ronces : dégâts ×0,75, durée ×1,2, moitié du Duplicateur, 8 repousses au plus | Demandé (dégâts et nombre). Le nombre venait surtout du Duplicateur et de la Hâte : 48 ronces à la fois au max. Même règle que les Mines plutôt qu'un plafond : on voit toujours l'effet du passif |
 | 2026-12-26 | Coop à 2 après la 1.0 : locale en 1.1 (avant le 2e niveau), en ligne en 1.2 en lockstep, si un test de 20 min sans désynchro passe | « ok reco ». Avant la 1.0, elle repousserait la sortie et doublerait les réglages. Locale d'abord : gérer 2 joueurs est obligatoire dans les deux cas. Lockstep : le jeu a déjà des updates fixes et un aléatoire seedé, donc pas besoin d'envoyer 1 000 ennemis. Risque : `Math.sin` / `cos` peuvent différer d'un navigateur à l'autre |
 | 2026-11-09 | Limite connue acceptée : quelques petits restent coincés au contact, entre deux tanks | Essai de "recul des petits écrasés" non concluant (ils sont à côté des tanks, pas devant), annulé. À revoir si gênant une fois les ennemis tuables |
 | 2026-11-09 | F3 : éteint → stats → stats + hitboxes | Dessiner 1000 hitboxes fait tomber à ~48 FPS et fausse la mesure |
