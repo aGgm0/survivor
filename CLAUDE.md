@@ -834,7 +834,7 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] **Ronces dessinées avec le sol** (`renderFloor`, WeaponBehavior), sous les gemmes, les objets et les zones des autres armes
 - [x] **Menu pause** : nom de la stat devant chaque bonus de passif (`passiveBonuses`), régénération de la Vitalité affichée
 - [x] Version 0.6.2 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.2-itch.zip` (2026-12-26)
-- [ ] Zip testé sur itch, tag `v0.6.2` poussé
+- [x] Zip testé sur itch, tag `v0.6.2` poussé (2026-12-26)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
