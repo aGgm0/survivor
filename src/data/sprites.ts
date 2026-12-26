@@ -741,6 +741,57 @@ export const MENU_BACKDROP = {
   frameTime: 0.1,
 } as const;
 
+/**
+ * Salle aux 2 portes de « CHOISIS TA PARTIE » (ui/modeArt.ts), en px de l'interface (1280 × 720) :
+ * 16 × 9 dalles du pack agrandies ×5.
+ */
+export const MODE_ROOM = {
+  width: 1280,
+  height: 720,
+  scale: 5,
+  /** px d'une dalle agrandie */
+  tile: 80,
+  /** s par image des sprites */
+  frameTime: 0.1,
+  background: '#0b0a0e',
+  /** Haut du mur et bas du mur (le sol commence là) */
+  wallTop: 144,
+  floorY: 320,
+  /** Le sol du menu est déjà agrandi ×2 */
+  floorScale: 2.5,
+  /** Décor accroché au mur, en dalles */
+  wall: [
+    { name: 'wall_banner_yellow', col: 1, row: 2 },
+    { name: 'wall_banner_yellow', col: 6, row: 2 },
+    { name: 'wall_hole_1', col: 7, row: 3 },
+    { name: 'wall_hole_2', col: 8, row: 3 },
+    { name: 'wall_banner_red', col: 9, row: 2 },
+    { name: 'wall_banner_red', col: 14, row: 2 },
+  ],
+  props: [
+    { name: 'crate', x: 178, y: 380, scale: 4 },
+    { name: 'crate', x: 110, y: 400, scale: 4 },
+    { name: 'skull', x: 1180, y: 350, scale: 4 },
+    { name: 'skull', x: 830, y: 372, scale: 4 },
+    { name: 'skull', x: 1100, y: 392, scale: 4 },
+  ],
+  /** `inside` : ce qu'on voit derrière la porte ouverte ; `light` : lumière au sol (r, v, b) */
+  doors: {
+    normal: { x: 320, inside: ['#ffdf8a', '#fff3c4'], light: '255, 208, 110' },
+    curse: { x: 960, inside: ['#2a0610'], light: '255, 50, 40' },
+  },
+  /** Lumière au sol : bandes de `band` px, chacune plus large de `spread` px de chaque côté */
+  glow: { alphas: [0.34, 0.29, 0.24, 0.19, 0.14, 0.09], band: 32, spread: 28, closed: 0.25 },
+  /** Rouge ajouté par dalle en allant vers la droite */
+  redden: { color: '110, 10, 24', step: 0.05 },
+  /** Paires d'yeux derrière la porte maudite */
+  eyes: { base: 3, perLevel: 3, perRow: 4, colors: ['#ff4a3d', '#ffb347'] },
+  /** Place de départ et vitesse (px/s) du perso */
+  hero: { x: 640, y: 486, speed: 420 },
+  /** Bas de l'écran assombri, derrière les textes */
+  shade: { color: '8, 6, 10', y: 504, band: 12, alphas: [0.3, 0.55, 0.8] },
+} as const;
+
 /** Objets ramassables */
 export const PICKUP_SPRITES = {
   gold: { anim: 'coin_anim', scale: 2, frameTime: 0.12 },

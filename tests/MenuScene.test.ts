@@ -200,6 +200,8 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false, continueC
     wardrobe: new Wardrobe(profile, unlockAll),
     startWeaponSeed: () => 7,
     modeOverlay: {
+      draw: () => {},
+      update: () => {},
       show: (run) => {
         ui.modeVisible = true;
         ui.mode = run;

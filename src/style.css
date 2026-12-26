@@ -4201,96 +4201,153 @@ button.profile-weapon:focus-visible {
   line-height: var(--ui-text-small-line);
 }
 
-.mode-cards {
-  display: flex;
-  gap: 24px;
-  align-items: stretch;
+/* Salle aux 2 portes : le décor est un canvas plein écran, chaque moitié est un bouton */
+.mode-doors {
+  position: absolute;
+  inset: 0;
 }
 
-.mode-card {
+.mode-room {
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+.mode-title {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: 4px;
+  text-align: center;
+  text-shadow: 3px 3px 0 #000;
+  pointer-events: none;
+}
+
+.mode-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 640px;
+  padding: 0;
+  font: inherit;
+  color: var(--ui-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.mode-door.mode-curse {
+  left: 640px;
+}
+
+.mode-door:hover:not(:disabled),
+.mode-door:focus-visible {
+  opacity: 1;
+  outline: none;
+}
+
+.mode-door:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mode-name {
+  position: absolute;
+  top: 72px;
+  left: 0;
+  right: 0;
+  font-size: 40px;
+  line-height: 56px;
+  letter-spacing: 4px;
+  color: var(--ui-gold);
+  text-shadow: 4px 4px 0 #000;
+}
+
+.mode-curse .mode-name {
+  color: #ff6a5e;
+}
+
+.mode-info {
+  position: absolute;
+  top: 548px;
+  left: 40px;
+  right: 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 520px;
-  min-height: 320px;
-  padding: 20px;
-  font: inherit;
-  color: var(--ui-text);
-  text-align: center;
-  cursor: pointer;
-  background: rgba(16, 13, 20, 0.92);
-  border: 4px solid var(--ui-charcoal);
-}
-
-.mode-card.mode-curse {
-  background: rgba(38, 10, 14, 0.92);
-  border-color: #6a1c22;
-}
-
-.mode-card:hover:not(:disabled) {
-  border-color: var(--ui-gold);
-}
-
-.mode-card:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.mode-name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 32px;
-  margin-bottom: 10px;
-  font-size: 24px;
-  color: var(--ui-gold);
-}
-
-.mode-curse .mode-name {
-  color: var(--ui-red-light);
-}
-
-.mode-text {
-  margin: 0;
   font-family: var(--ui-font-text);
   font-size: var(--ui-text-size);
-  line-height: 26px;
+  line-height: 28px;
+  text-shadow: 2px 2px 0 #000;
 }
 
-.mode-text.curse-bad {
-  color: var(--ui-red-light);
+.mode-info p {
+  margin: 0;
 }
 
-.mode-text.curse-good {
+.mode-info .mode-small {
+  font-size: var(--ui-text-small);
+  line-height: 24px;
+}
+
+.mode-good {
   color: #7fe08a;
+}
+
+.mode-bad {
+  color: #ff9a90;
 }
 
 .mode-rule {
   color: var(--ui-tan);
 }
 
-.mode-rule:nth-last-of-type(2) {
-  margin-top: auto;
-}
-
 .mode-won {
   color: var(--ui-gold);
 }
 
+.mode-record {
+  display: flex;
+  gap: 32px;
+}
+
+/* Chemin des 4 crans, reliés par une chaîne de carrés */
 .mode-steps {
   display: flex;
-  gap: 10px;
-  margin-bottom: 8px;
+  font-family: var(--ui-font);
+  line-height: normal;
+  text-shadow: none;
+  gap: 36px;
 }
 
 .mode-step {
+  position: relative;
   min-width: 48px;
   padding: 8px 0;
   font-size: 16px;
   color: var(--ui-tan);
-  background: rgba(0, 0, 0, 0.45);
+  background: #0c0508;
   border: 2px solid var(--ui-charcoal);
+}
+
+.mode-step + .mode-step::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  background: #6a1c22;
+  box-shadow:
+    -8px 0 #6a1c22,
+    -16px 0 #6a1c22;
 }
 
 .mode-step.is-done {
@@ -4301,6 +4358,23 @@ button.profile-weapon:focus-visible {
 
 .mode-step.is-next {
   color: #fff;
-  background: #7a1c22;
-  border-color: var(--ui-red-light);
+  background: #a3192e;
+  border-color: var(--ui-gold);
+}
+
+/* Malus et bonus du cran sur 2 colonnes : 4 lignes au cran IV */
+.mode-effects {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 24px;
+  justify-content: center;
+  text-align: left;
+}
+
+.menu-buttons.mode-back {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  width: 200px;
+  margin: 0;
 }

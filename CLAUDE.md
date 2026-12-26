@@ -858,6 +858,8 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
 - [ ] Tutoriel léger au premier lancement
 - [ ] Manette (Gamepad API, sans dépendance), choix des touches
+- [x] **Écran « CHOISIS TA PARTIE » redessiné** (2026-12-26, « les deux portes », choisi parmi 3 versions) : une salle du donjon, portes « Normal » et « Malédiction », une moitié d'écran cliquable chacune ; la porte survolée s'ouvre et le perso de la dernière partie marche vers elle, les yeux derrière la porte maudite augmentent avec le cran (`ui/modeArt.ts`, réglages `MODE_ROOM` dans data/sprites.ts)
+- [ ] **Refaire les malédictions et la run de malédiction** (demandé le 2026-12-26) : fiche à valider avant de coder <!-- TODO: ce qui ne va pas aujourd'hui (effets des crans, longueur, retour au cran I, récompense...) -->
 - [ ] **Passe UX complète**, guidée par des testeurs qui découvrent le jeu :
   - ↪ 0.4 bloc F : infos en partie (armes et passifs avec leurs vraies stats dans le menu pause)
   - lisibilité dans la mêlée : nombres de dégâts, effets avec 500 ennemis à l'écran, d'où viennent les coups reçus

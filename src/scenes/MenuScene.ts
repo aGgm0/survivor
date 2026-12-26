@@ -15,6 +15,7 @@ import {
 } from '../data/unlocks';
 import type { Profile } from '../data/profile';
 import type { Wardrobe } from '../data/skins';
+import type { ModeArt } from '../ui/modeArt';
 import type { ModeOverlay } from '../ui/ModeOverlay';
 import type { CharacterOverlay } from '../ui/CharacterOverlay';
 import type { BestiaryOverlay } from '../ui/BestiaryOverlay';
@@ -32,7 +33,13 @@ import type { ImportError } from '../save/transfer';
 import { Rng } from '../core/math';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../core/Renderer';
 import { frameAt, type SpriteAtlas } from '../core/SpriteAtlas';
-import { FLOOR, MENU_BACKDROP } from '../data/sprites';
+import {
+  characterLook,
+  FLOOR,
+  MENU_BACKDROP,
+  PLAYER_SPRITE,
+  type SpriteDef,
+} from '../data/sprites';
 import { buildFloor } from './floor';
 import { applyOptionsAction } from './options';
 
@@ -98,7 +105,7 @@ export interface MenuSceneDeps {
   /** Lance une partie avec ce perso et cette arme : main.ts crée une GameScene neuve. */
   onPlay: (character: CharacterDef, weapon: WeaponDef, cursed: boolean) => void;
   /** Partie normale ou run de malédiction */
-  modeOverlay: Pick<ModeOverlay, 'show' | 'hide' | 'takeChoice' | 'takeBack'>;
+  modeOverlay: Pick<ModeOverlay, 'show' | 'hide' | 'takeChoice' | 'takeBack' | 'update' | 'draw'>;
   /** Run de malédiction en cours (le profil, sauf avec le lien de test ?cran) */
   curseRun: Readonly<CurseRunState>;
   /** Cran gagné : le menu s'ouvre sur le choix du perso pour le suivant */
@@ -201,7 +208,7 @@ export class MenuScene implements Scene {
       case 'main':
         return this.updateMain();
       case 'mode':
-        return this.updateMode();
+        return this.updateMode(dt);
       case 'characters':
         return this.updateCharacters();
       case 'weapons':
@@ -244,6 +251,19 @@ export class MenuScene implements Scene {
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     if (sprites && this.screen === 'bestiary')
       this.deps.bestiaryOverlay.draw(sprites, this.elapsed);
+    if (sprites && this.screen === 'mode')
+      this.deps.modeOverlay.draw(sprites, this.floor, this.modeArt(), this.elapsed);
+  }
+
+  /** Salle du choix de la partie : le perso de la dernière partie (l'Arcaniste sinon) */
+  private modeArt(): ModeArt {
+    const id = this.deps.profile.history[0]?.character ?? '';
+    const look = characterLook(id, this.deps.wardrobe.isWorn(id)) ?? PLAYER_SPRITE;
+    const looks: SpriteDef[] = look.fallback ? [look, look.fallback] : [look];
+    return {
+      heroRun: looks.map((l) => l.run),
+      heroIdle: looks.map((l) => l.idle),
+    };
   }
 
   /** Démons qui traversent l'écran en boucle, chacun à sa vitesse et sur sa ligne. */
@@ -275,8 +295,9 @@ export class MenuScene implements Scene {
   }
 
   /** Partie normale (1, Entrée) ou run de malédiction (2). Échap = retour. */
-  private updateMode(): void {
+  private updateMode(dt: number): void {
     const { input, modeOverlay } = this.deps;
+    modeOverlay.update(dt);
     let mode = modeOverlay.takeChoice();
     if (mode === null && (input.wasPressed(CONTROLS.choice1) || input.wasPressed(CONTROLS.confirm)))
       mode = 'normal';
@@ -494,11 +515,14 @@ export class MenuScene implements Scene {
     this.deps.modeOverlay.hide();
     if (screen === 'main') menuOverlay.show();
     else if (screen === 'mode')
-      this.deps.modeOverlay.show({
-        unlocked: this.curseUnlocked,
-        level: nextCurse(this.deps.curseRun),
-        runsWon: this.deps.curseRun.curseRunsWon,
-      });
+      this.deps.modeOverlay.show(
+        {
+          unlocked: this.curseUnlocked,
+          level: nextCurse(this.deps.curseRun),
+          runsWon: this.deps.curseRun.curseRunsWon,
+        },
+        this.deps.profile,
+      );
     else if (screen === 'weapons' && this.chosen)
       this.deps.startWeaponOverlay.show(
         startWeaponViews(this.chosen, this.weaponChoices),

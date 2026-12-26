@@ -2,6 +2,12 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## À venir (0.7)
+
+### Modifié
+
+- **Choix de la partie** redessiné : une salle du donjon et ses deux portes, « Normal » et « Malédiction ». Ton dernier perso marche vers celle que tu survoles, et elle s'ouvre : de la lumière d'un côté, les yeux de la horde de l'autre, plus nombreux à chaque cran. Ton meilleur temps et tes victoires sont rappelés sous la porte normale.
+
 ## [0.6.3] — 2026-12-26
 
 Le **Prince des démons** devient un vrai boss final, et le **Marteau sismique** profite enfin du Duplicateur. Les sauvegardes de la 0.6.2 sont reprises.

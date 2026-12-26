@@ -41,7 +41,7 @@ describe('malédictions — données', () => {
       { text: 'PV des ennemis +20 %', good: false },
       { text: 'dégâts reçus +25 %', good: false },
       { text: 'nombre d’ennemis +10 %', good: false },
-      { text: 'sans les bonus de la Boutique', good: false },
+      { text: 'sans bonus de Boutique', good: false },
       { text: 'or +30 %', good: true },
     ]);
   });
@@ -56,7 +56,7 @@ describe('malédictions — données', () => {
     }
     expect(curseEffects(0)).toBe(NO_CURSE);
     expect(curseSummary(2)).toBe(
-      'PV des ennemis +20 % · dégâts reçus +25 % · nombre d’ennemis +10 % · sans les bonus de la Boutique · or +30 %',
+      'PV des ennemis +20 % · dégâts reçus +25 % · nombre d’ennemis +10 % · sans bonus de Boutique · or +30 %',
     );
     expect(CURSES.map((c) => c.effects.spawnMult)).toEqual([1.05, 1.1, 1.15, 1.2]);
   });

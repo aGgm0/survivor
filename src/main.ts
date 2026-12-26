@@ -160,7 +160,7 @@ const startWeaponOverlay = new StartWeaponOverlay(
 );
 const modeOverlay = new ModeOverlay(
   getElement('mode-overlay', HTMLDivElement),
-  getElement('mode-cards', HTMLDivElement),
+  getElement('mode-doors', HTMLDivElement),
   getElement('mode-back', HTMLButtonElement),
 );
 const characterOverlay = new CharacterOverlay(

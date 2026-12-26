@@ -56,7 +56,7 @@ function curseMaluses(level: number): string[] {
   return [
     ...CURSES.slice(0, level).map((c) => c.adds),
     `nombre d’ennemis +${spawns} %`,
-    'sans les bonus de la Boutique',
+    'sans bonus de Boutique',
   ];
 }
 
