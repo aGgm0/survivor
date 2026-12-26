@@ -2,7 +2,9 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
-## [0.6.1] — à venir
+## [0.6.1] — 2026-12-26
+
+Retours de jeu sur la 0.6.0 : les **armes rares** et le **corps à corps** valent enfin le coup. Les sauvegardes de la 0.6.0 sont reprises.
 
 ### Modifié
 
@@ -18,6 +20,7 @@ Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepac
 
 - Des ennemis tués par le Rayon mouraient sans qu'on voie le rayon les toucher.
 - Certains rayons du Prisme semblaient ne pas se diviser.
+- Les cartes des niveaux 7 et 8 annonçaient une perte sur une arme enchantée (Frénésie, Gigantisme).
 
 ## [0.6.0] — 2026-12-24
 

@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.0 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.1 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -814,7 +814,7 @@ Au cran IV seulement, facultatif : une crypte sur la carte, 3 défis, une clé, 
 - [x] Version 0.6.0 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.0-itch.zip` (2026-12-24), avant l'équilibrage (choix de l'utilisateur : « on le fera après »)
 - [x] Zip testé sur itch, tag `v0.6.0` poussé (2026-12-24)
 
-### 0.6.1 — Équilibrage de la 0.6 `[petite]`
+### 0.6.1 — Retours de la 0.6 `[petite]`
 Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de jeu.
 - [x] **Écran de fin en deux temps** (2026-12-25, variante C de la planche `tools/ui/end-screen-preview.html`) : avec 4 déblocages, le titre sortait par le haut et les chiffres par la droite. D'abord les déblocages en cartes (« Voir le bilan »), puis 3 gros chiffres, une ligne (or, build complet, malédiction) et le damage meter allégé : part et total arrondi (`formatShort`), dégâts exacts et kills au survol. Rien de débloqué : directement le bilan
 - [x] **Rayon prismatique et Faux des âmes refaits** (2026-12-25, « crée de nouveaux effets de base pour qu'il soit bien cheater », fiche validée « ok reco » ; § 5.4). Mesuré : la charge du Rayon repartait de zéro à chaque cible, donc Focalisé faisait moins bien que l'arme de base (227 dégâts/s contre 375 à 13:00) et Zénith ne tombait jamais dans la horde ; la Faux ne faisait que 7 % des dégâts à côté de 4 autres armes. Part des dégâts à 18:30 dans un build de 5 armes, avant → après : Rayon 7 → 22 %, Prisme 11 → 39 %, Focalisé 5 → 38 %, Aurore 39 → 67 %, Zénith 7 → 44 % ; Faux 10 → 23 %, Légion 9 → 21 %, Moissonneuse 13 → 45 %, Armée des morts 11 → 32 %, La Faucheuse 27 → 66 %. Prisme à ×0,6 : à pleins dégâts, il montait à 90 % à 13:00
@@ -824,8 +824,10 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] **Corps à corps renforcé** (2026-12-26, retour de jeu : « pas assez fortes », fiche validée « ok reco ») : Épée dégâts +30 % et portée +15 %, Aura ardente dégâts +30 %, Fléau +20 %, Chausse-trapes dégâts +20 % (9,5, +3,5 par niveau) et zones +15 % (46 px, +12), Orbes +10 % ; règle « Corps à corps » : +20 % à moins de 100 px (§ 5.4). Estoc inchangé. Écrit sur la carte de l'arme et dans le Bestiaire. Pas mesuré au bot (choix de l'utilisateur) ; un coup d'Épée ou d'Orbe de près tue maintenant un Basique du début en 1 coup au lieu de 2 : à surveiller
 - [x] **Critique de base de l'Épée** (2026-12-26, « pour la rendre plus jouable », « ok reco ») : 15 % par ennemi touché, ×2, 25 % au niveau 5, mutations comprises ; s'ajoute à l'enchantement Critique (`crit` dans data/weapons.ts, `Weapon.critChance` / `critMult`) ; pas sur la Danse des lames. Corrigé au passage : la carte des niveaux 7 et 8 oubliait l'enchantement de l'arme (Frénésie, Gigantisme) et annonçait une perte. Écarté pour l'instant : viser l'ennemi le plus proche
 - [x] **Visuel de l'Épée et du Tourbillon** (2026-12-26, « trop visible, ça rend le jeu moins lisible ») : la lame du pack (`axe-smear`, toute la zone pendant 0,45 s, 3 fois pour le Tourbillon) est remplacée par un croissant en pixels qui balaie l'arc en 0,16 s puis s'efface en 0,14 s : lame vive au bord, voile à 20 % jusqu'à 60 % de la portée (`SLASH_LOOK`, data/feel.ts)
-- [ ] Équilibrage au bot (`SIM_FORCE`) et en jeu : aucune arme sous ~10 % du damage meter (4 nouvelles armes, super mutations, Éveils)
-- [ ] Une vraie partie au cran IV jusqu'au Prince des démons (PV et dégâts, voir 0.5.2)
+
+**Sortie**
+- [x] Version 0.6.1 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.1-itch.zip` (2026-12-26). Équilibrage au bot et partie au cran IV déplacés en 0.7
+- [ ] Zip testé sur itch, tag `v0.6.1` poussé
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
@@ -839,6 +841,8 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
   - cohérence : mêmes boutons et raccourcis affichés partout, retour sonore et visuel sur chaque action
   - **refonte UX et UI de l'écran Profil** (demandée le 2026-11-21) : organisation des stats, lisibilité, place du bestiaire et des stats par perso (0.5) <!-- TODO: ce qui ne va pas aujourd'hui, ce qu'on veut y voir -->
 - [ ] Son (déplacé de la 0.2 le 2026-11-21 : pas bloquant pour « une partie juste ») : musique de partie plus longue (44 s aujourd'hui) et musiques du niveau de 30 min, reprise là où elle en était après un boss, retouches des bruitages et des jingles
+- [ ] Équilibrage au bot (`SIM_FORCE`) et en jeu : aucune arme sous ~10 % du damage meter (4 nouvelles armes, super mutations, Éveils)
+- [ ] Une vraie partie au cran IV jusqu'au Prince des démons (PV et dégâts, voir 0.5.2)
 - [ ] Testeurs extérieurs, corrections, équilibrage final, perf ; reportés de la 0.4 : PV du Champion (≈ 80 s pour le tuer avec 3 armes mutées et Puissance / Pénétration / Hâte au max, mesuré le 2026-12-02), courbe d'XP et « build complet à » revus au bot
 - **Finie quand :** quelqu'un qui découvre le jeu le comprend sans explication ; deux semaines sans bug bloquant signalé.
 
