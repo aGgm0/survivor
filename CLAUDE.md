@@ -874,7 +874,7 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 ### 0.6.6 — Haches `[petite]`
 - [x] **Haches qui ne revenaient jamais** (retour de jeu, Célérité au max) : au retour, passé sa portée, une hache accélère sans cesse (`returnBoost`, data/weapons.ts) ; celle du Bourreau (294 px/s) était plus lente que le joueur
 - [x] Version 0.6.6 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.6-itch.zip` (2026-12-26)
-- [ ] Zip testé sur itch, tag `v0.6.6` poussé
+- [x] Zip testé sur itch, tag `v0.6.6` poussé (2026-12-26)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
