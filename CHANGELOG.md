@@ -8,7 +8,7 @@ Les **ronces** calmées et rangées au sol. Les sauvegardes de la 0.6.1 sont rep
 
 ### Modifié
 
-- **Champ de ronces** moins fort et moins envahissant : dégâts −25 %, ronces de 9 s → 7,2 s, et le Duplicateur n'en ajoute plus que la moitié (comme pour les Mines). La **Forêt vivante** fait repousser 8 ronces au plus, au lieu de 12, et immobilise 0,75 s au lieu de 1,5 s.
+- **Champ de ronces** moins fort et moins envahissant : dégâts −25 %, ronces de 9 s → 7,2 s, et le Duplicateur n'en ajoute plus que la moitié (comme pour les Mines). La **Forêt vivante** fait repousser 8 ronces au plus, au lieu de 12, et immobilise 0,75 s au lieu de 1,5 s, avec 2,5 s de répit au lieu de 1,5 s.
 
 ### Corrigé
 

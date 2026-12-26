@@ -1350,7 +1350,7 @@ export const WEAPONS = {
           coded: true,
           forest: {
             rootDuration: 0.75, // 1,5 → 0,75 (0.6.2, demandé)
-            rootCooldown: 1.5,
+            rootCooldown: 2.5, // 1,5 → 2,5 (0.6.2, demandé)
             growScale: 0.6,
             growDuration: 4,
             maxGrown: 8, // 12 → 8 (0.6.2)
