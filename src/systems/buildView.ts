@@ -6,7 +6,8 @@ import { CURSES, curseLines } from '../data/curses';
 import { PASSIVES } from '../data/upgrades';
 import { weaponFinalLevel, weaponMaxLevel } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
-import { passiveTotal, weaponStats } from './choiceDetails';
+import { weaponStats } from './choiceDetails';
+import { passiveBonuses } from './passiveSheet';
 
 export interface WeaponView {
   /** Icône : celle de la super mutation, sinon de la mutation, sinon de l'arme */
@@ -42,8 +43,8 @@ export interface PassiveView {
   readonly name: string;
   readonly level: number;
   readonly maxLevel: number;
-  /** Bonus total (« +80 % ») */
-  readonly total: string;
+  /** Bonus total, une ligne par stat : « dégâts » et « +80 % » */
+  readonly bonuses: readonly (readonly [string, string])[];
   /** Enchantement pris (nom), null : pas encore */
   readonly enchantment: string | null;
   /** Id de l'enchantement pris (son icône), null : pas encore */
@@ -102,7 +103,7 @@ export function buildView(
           name: p.name,
           level,
           maxLevel: p.maxLevel,
-          total: passiveTotal(p, level),
+          bonuses: passiveBonuses(p, level),
           enchantment: enchanted?.enchantment?.name ?? null,
           enchantmentId: enchanted?.enchantment?.id ?? null,
           enchantReady: !enchanted && level >= p.maxLevel,

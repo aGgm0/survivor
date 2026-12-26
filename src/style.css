@@ -2487,14 +2487,15 @@ body {
   height: 36px;
 }
 
+.pause-passive .pause-stats,
 .pause-passive .pause-tag {
   grid-column: 1 / -1;
   justify-self: start;
 }
 
-.pause-total {
-  font: 20px / 16px var(--ui-font-text);
-  color: var(--ui-green);
+/* 20 px : « recharge de l'ulti +40 % » tient sur une ligne */
+.pause-passive .pause-stat {
+  font: 20px / 18px var(--ui-font-text);
 }
 
 /*

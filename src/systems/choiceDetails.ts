@@ -124,7 +124,7 @@ function rareEffect(def: WeaponDef): StatChange[] {
 }
 
 /** Nom de la stat d'un passif devant son bonus total (« total : +16 % » ne disait pas de quoi) */
-const PASSIVE_LABELS: Readonly<Record<PassiveDef['stat'], string>> = {
+export const PASSIVE_LABELS: Readonly<Record<PassiveDef['stat'], string>> = {
   maxHp: 'PV max',
   speedPct: 'vitesse',
   pickupPct: 'aimant',

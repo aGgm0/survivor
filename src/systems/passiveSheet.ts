@@ -5,23 +5,8 @@ import { ENCHANTMENTS } from '../data/enchantments';
 import type { Profile } from '../data/profile';
 import { LATE_PASSIVE_LEVEL, PASSIVES, type PassiveDef, type PassiveStat } from '../data/upgrades';
 import { formatNumber } from '../ui/formatNumber';
-import { passiveTotal } from './choiceDetails';
+import { PASSIVE_LABELS, passiveTotal } from './choiceDetails';
 import type { SheetTable } from './weaponSheet';
-
-const STAT_LABELS: Readonly<Record<PassiveStat, string>> = {
-  maxHp: 'PV max',
-  speedPct: 'vitesse',
-  pickupPct: 'aimant',
-  damagePct: 'dégâts',
-  cooldownPct: 'délai',
-  knockbackPct: 'recul',
-  sizePct: 'taille',
-  velocityPct: 'vitesse',
-  extraCount: 'en plus',
-  penetration: 'pénétration',
-  resist: 'armure et rés. magique',
-  ultiPct: 'recharge de l’ulti',
-};
 
 /** Ce qui change le joueur lui-même ; le reste améliore ses armes */
 const PLAYER_STATS: ReadonlySet<PassiveStat> = new Set([
@@ -40,20 +25,23 @@ export const PASSIVE_GROUPS: readonly {
   { name: 'Pour tes armes', passives: PASSIVES.filter((p) => !PLAYER_STATS.has(p.stat)) },
 ];
 
+/** Bonus total d'un passif à `level` niveaux, une ligne par stat : [« dégâts », « +80 % »]. */
+export function passiveBonuses(passive: PassiveDef, level: number): [string, string][] {
+  const lines: [string, string][] = [[PASSIVE_LABELS[passive.stat], passiveTotal(passive, level)]];
+  const regen = passive.regenPerLevel;
+  if (regen) lines.push(['régénération', `+${formatNumber(regen * level, 1)} PV/s`]);
+  return lines;
+}
+
 /** Bonus total au 1er niveau, au dernier avant les niveaux réduits, et au niveau max. */
 export function passiveTable(passive: PassiveDef): SheetTable {
   const last = passive.maxLevel;
   const levels = [1, LATE_PASSIVE_LEVEL - 1].filter((l) => l < last).concat(last);
-  const rows = [
-    { label: STAT_LABELS[passive.stat], values: levels.map((l) => passiveTotal(passive, l)) },
-  ];
-  const regen = passive.regenPerLevel;
-  if (regen) {
-    rows.push({
-      label: 'régénération',
-      values: levels.map((l) => `+${formatNumber(regen * l, 1)} PV/s`),
-    });
-  }
+  const columns = levels.map((l) => passiveBonuses(passive, l));
+  const rows = passiveBonuses(passive, last).map(([label], i) => ({
+    label,
+    values: columns.map((c) => c[i]?.[1] ?? ''),
+  }));
   return { levels, rows };
 }
 

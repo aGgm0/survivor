@@ -64,7 +64,9 @@ describe('vue du build (menu pause)', () => {
     });
     expect(haste).toMatchObject({ level: 8, enchantment: null, enchantReady: true });
     expect(size).toMatchObject({ level: 3, enchantment: null, enchantReady: false });
-    expect(power?.total).toMatch(/^\+\d+ %$/);
+    // Chaque chiffre dit de quoi il parle
+    expect(power?.bonuses).toEqual([['dégâts', '+80 %']]);
+    expect(haste?.bonuses).toEqual([['délai', '−52 %']]);
   });
 
   it('aucune arme n’a encore frappé : 0 % partout', () => {

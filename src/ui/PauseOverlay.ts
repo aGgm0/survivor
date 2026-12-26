@@ -104,12 +104,7 @@ function weaponCard(w: WeaponView): HTMLElement {
       : el('span', 'pause-tag tag-none', '◇ pas d’enchantement'),
   );
 
-  const stats = el('div', 'pause-stats');
-  for (const [label, value] of w.stats) {
-    const line = el('span', 'pause-stat', `${label} `);
-    line.append(el('span', 'pause-stat-value', value));
-    stats.append(line);
-  }
+  const stats = statLines(w.stats);
 
   const foot = el('div', 'pause-card-foot');
   const percent = Math.round(w.share * 100);
@@ -124,6 +119,17 @@ function weaponCard(w: WeaponView): HTMLElement {
   );
   card.append(head, tags, stats, foot);
   return card;
+}
+
+/** Une ligne par stat : son nom, puis sa valeur en vert. */
+function statLines(stats: readonly (readonly [string, string])[]): HTMLElement {
+  const box = el('div', 'pause-stats');
+  for (const [label, value] of stats) {
+    const line = el('span', 'pause-stat', `${label} `);
+    line.append(el('span', 'pause-stat-value', value));
+    box.append(line);
+  }
+  return box;
 }
 
 /** Crans de niveau : remplis jusqu'au niveau, dorés après la mutation. */
@@ -142,13 +148,12 @@ function passiveCard(p: PassiveView): HTMLElement {
   names.append(
     el('span', 'pause-name', p.name),
     el('span', 'pause-share', `niv ${p.level} / ${p.maxLevel}`),
-    el('span', 'pause-total', p.total),
   );
   let tag: HTMLElement;
   if (p.enchantment) tag = el('span', 'pause-tag tag-enchant', `◆ ${p.enchantment}`);
   else if (p.enchantReady) tag = el('span', 'pause-tag tag-mutation', 'Enchantement à prendre');
   else tag = el('span', 'pause-tag tag-none', '◇ enchantement au niv max');
-  card.append(slotOf(p.id, p.short, '', p.enchantmentId), names, tag);
+  card.append(slotOf(p.id, p.short, '', p.enchantmentId), names, statLines(p.bonuses), tag);
   return card;
 }
 
