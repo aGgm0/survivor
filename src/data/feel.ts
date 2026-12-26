@@ -1244,9 +1244,9 @@ export interface RiftPalette {
 
 /** Faille : fente pleine de lave */
 export const LAVA_RIFT: RiftPalette = {
-  depth: ['#5a1206', '#b32a0c', '#ee5f16', '#ffae34', '#fff3b4'],
+  depth: ['#3d0f08', '#8a2410', '#cf4c16', '#f0913a', '#ffe0a0'],
   heat: 0.12,
-  core: 0.6,
+  core: 0.5,
   coolCore: 0.08,
   wall: ['#a5603a', '#6b341f', '#3a160e'],
   stone: ['#d9a878', '#8f6246', '#4c3026'],
@@ -1305,8 +1305,12 @@ export const QUAKE_ART = {
   jets: { every: 55, height: 64, time: 0.4 },
 };
 
-/** Crevasse (weapons/riftArt.ts) : `zoneHeight` px d'art = la largeur de la zone qui blesse. */
+/** Crevasse (weapons/riftArt.ts) : `zoneHeight` px d'art = la largeur de la fente. */
 export const RIFT_LOOK = {
+  /** Taille de l'image par rapport à la zone : la fente visible en couvre environ les trois quarts */
+  share: 1.2,
+  /** Une fois refroidie, elle laisse voir le sol */
+  coolAlpha: 0.8,
   art: { width: 320, height: 40, zoneHeight: 28 },
   /** px d'art par tranche copiée */
   slice: 5,
@@ -1314,8 +1318,8 @@ export const RIFT_LOOK = {
   fps: 10,
   /** s : un point s'ouvre, reste chauffé à blanc, puis la fente se referme (éclair à la fin) */
   openTime: 0.09,
-  hotTime: 0.12,
-  coolTime: 0.55,
+  hotTime: 0.07,
+  coolTime: 0.35,
   closeTime: 0.3,
   flashTime: 0.09,
   /** Part d'ouverture en plus au moment où ça craque */
@@ -1323,11 +1327,11 @@ export const RIFT_LOOK = {
   /** Taille d'un pixel des jets et des braises */
   pixel: 4,
   /** Un jet tous les `jetEvery` px */
-  jetEvery: 30,
-  jetTime: 0.45,
-  jetHeight: 74,
-  emberRate: 0.9,
-  emberRise: 46,
+  jetEvery: 60,
+  jetTime: 0.35,
+  jetHeight: 34,
+  emberRate: 0.7,
+  emberRise: 30,
   dustRate: 1.4,
 };
 

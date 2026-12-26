@@ -1948,7 +1948,7 @@ export const WEAPONS = {
         name: 'Faille',
         short: 'Fa',
         description:
-          'Longueur ×1,8 · dégâts ×1,8 · pénétration +20 · crevasse 2 s, ralentit de 40 % · crevasse : 20 % des dégâts toutes les 0,5 s',
+          'Longueur ×1,8 · largeur ×0,5 · dégâts ×1,8 · pénétration +20 · crevasse 2 s, ralentit de 40 % · crevasse : 20 % des dégâts toutes les 0,5 s',
         superMutation: {
           name: 'Gouffre',
           description:
@@ -1964,8 +1964,10 @@ export const WEAPONS = {
         penetration: 20,
         damageMult: 1.8,
         rangeMult: 1.8,
+        radiusMult: 0.5, // ligne fine : la zone a la largeur de la fente dessinée (0.6.7)
         speedMult: 1.5,
-        extraCountEvery: 4, // comme le Séisme
+        // Retour de jeu (2026-12-26) : avec la Hâte, une crevasse de plus par coup couvrait l'écran
+        extraCountMult: 0,
         crevasse: { duration: 2, slow: 0.4, slowLinger: 0.2, damageRatio: 0.2, tick: 0.5 },
       },
     ],

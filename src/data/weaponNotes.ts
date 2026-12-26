@@ -64,7 +64,7 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
     'Vise l’ennemi le plus proche au lieu de ta direction, et attend s’il n’y en a pas. Il n’a pas le bonus de près de l’Épée.',
   quake:
     'Ni les élites ni les boss ne sont étourdis. Un même ennemi l’est toutes les 1,5 s au plus. Duplicateur : rien avant son niveau max, puis 1 cercle de plus, à 50 % des dégâts.',
-  rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse. Duplicateur : rien avant son niveau max, puis 1 crevasse de plus.',
+  rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse. Le Duplicateur ne lui fait rien.',
   wreckingBall: 'Lente à lancer : garde de l’élan. Chaque boule du Duplicateur est aussi énorme.',
   threeHeads: 'Les trois chaînes ont des longueurs différentes : elles balaient plus large.',
 

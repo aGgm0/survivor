@@ -114,12 +114,12 @@ describe('Marteau sismique', () => {
 });
 
 describe('Duplicateur sur le Marteau', () => {
-  it('une onde de plus par niveau ; pour les mutations, une seule, au niveau max', () => {
+  it('une onde de plus par niveau ; un cercle au niveau max ; rien pour la Faille', () => {
     const counts = (mutation: number) =>
       [0, 1, 2, 3, 4].map((extraCount) => hammer(mutation, false, { extraCount }).count);
     expect(counts(-1)).toEqual([1, 2, 3, 4, 5]);
     expect(counts(0)).toEqual([1, 1, 1, 1, 2]);
-    expect(counts(1)).toEqual([1, 1, 1, 1, 2]);
+    expect(counts(1)).toEqual([1, 1, 1, 1, 1]);
   });
 
   it('les ondes partent tout autour, et ne touchent qu’une fois un ennemi au corps à corps', () => {
@@ -146,10 +146,10 @@ describe('Duplicateur sur le Marteau', () => {
     expect(hits[0]).toHaveLength(4);
   });
 
-  it('Gouffre : 2 crevasses se referment, une seule fermeture par ennemi', () => {
+  it('Gouffre : une seule crevasse, qui se referme une fois sur chaque ennemi', () => {
     const w = hammer(1, true, { extraCount: 4 });
     const { hits, closed } = strike(w, [[20, 0, 'basicElite']], 4);
-    expect(closed).toBe(2);
+    expect(closed).toBe(1);
     const close = Math.ceil(w.damage * 3);
     expect(hits[0]?.filter((d) => d >= close * 0.6)).toHaveLength(1);
   });

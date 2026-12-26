@@ -1,6 +1,6 @@
 // Crevasse de la Faille (lave) et du Gouffre (abîme), voir RIFT_LOOK. Purement visuel : sa longueur
-// et sa largeur sont celles de la zone qui blesse. La fente est peinte une seule fois, pixel par
-// pixel, dans une petite image ; en jeu on en copie des tranches (15 crevasses à l'écran, au pire).
+// et sa largeur sont à peu près celles de la zone qui blesse. La fente est peinte une seule fois,
+// pixel par pixel, dans une petite image ; en jeu on en copie des tranches.
 
 import { RIFT_LOOK as LOOK, type RiftPalette } from '../data/feel';
 
@@ -61,23 +61,10 @@ function paint(
     const top = Math.round(mid - 4 - noise(x, 10, 2) * 4 - teeth(3));
     const bottom = Math.round(mid + 4 + noise(x, 10, 4) * 4 + teeth(5));
 
-    // Sol qui rougeoie autour, en damier
-    for (let y = top - 9; y <= bottom + 9; y++)
-      if ((x + y) % 2 === 0) put(x, y, palette.glow, hot ? 0.5 : 0.22);
-
-    // Dalles de pierre soulevées de chaque côté, avec un trou entre deux
+    // Un simple liseré de pierre : des dalles soulevées et un halo cachaient la horde
     for (const side of [-1, 1]) {
-      const block = Math.floor(x / 8);
-      const inBlock = x % 8;
-      const tall = 3 + Math.floor(hash(block, side + 7) * 5);
-      if (inBlock === 7 || hash(block, side + 11) < 0.18) continue;
-      for (let k = 1; k <= tall; k++) {
-        const outer = k === tall;
-        const lit = side < 0 ? outer : k === 1;
-        const dark = side < 0 ? k === 1 : outer;
-        const tone = lit || inBlock === 0 ? stone[0] : dark || inBlock === 6 ? stone[2] : stone[1];
-        put(x, side < 0 ? top - k : bottom + k, tone);
-      }
+      const y = side < 0 ? top - 1 : bottom + 1;
+      if (hash(Math.floor(x / 4), side + 11) > 0.25) put(x, y, stone[side < 0 ? 1 : 2]);
     }
 
     // Fissures fines qui partent sur les côtés
@@ -172,8 +159,7 @@ export function drawRift(ctx: CanvasRenderingContext2D, rift: Rift, palette: Rif
   const frames = framesOf(palette);
   if (!frames) return;
   const { reach, travel, since, left, seed } = rift;
-  // `zoneHeight` px d'art = la largeur de la zone qui blesse
-  const scale = (rift.half * 2) / LOOK.art.zoneHeight;
+  const scale = (rift.half * 2 * LOOK.share) / LOOK.art.zoneHeight;
   const slice = LOOK.slice * scale;
   const count = Math.ceil(reach / slice);
   const offset = Math.floor(hash(seed, 1) * (W / LOOK.slice));
@@ -196,6 +182,7 @@ export function drawRift(ctx: CanvasRenderingContext2D, rift: Rift, palette: Rif
       t < LOOK.hotTime || left < LOOK.flashTime ? frames.hot : t < LOOK.coolTime ? flow : cool;
     const h = H * scale * open;
     const sx = ((offset + i) * LOOK.slice) % W;
+    ctx.globalAlpha = image === cool ? LOOK.coolAlpha : 1;
     // +0,5 px : pas de trait entre deux tranches une fois tournées
     ctx.drawImage(image, sx, 0, LOOK.slice, H, i * slice, -h / 2, slice + 0.5, h);
   }
@@ -248,7 +235,7 @@ export function drawRiftSparks(
     const burst = t / LOOK.jetTime;
     if (burst < 1) {
       const height = LOOK.jetHeight * (0.6 + hash(seed + 5, i) * 0.6) * Math.sin(burst * Math.PI);
-      drawJet(ctx, px, py, height, 3, palette.jet);
+      drawJet(ctx, px, py, height, 2, palette.jet);
     }
     if (pullRange > 0) {
       // Abîme : des grains venus des deux côtés tombent dedans, de plus en plus vite

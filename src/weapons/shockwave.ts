@@ -337,11 +337,12 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
     const size = mods.sizeMult ?? 1;
-    // Duplicateur : une onde de plus par niveau ; un cercle ou une crevasse seulement au max
-    weapon.count = 1 + Math.floor((mods.extraCount ?? 0) / (m?.extraCountEvery ?? 1));
+    // Duplicateur : une onde de plus par niveau ; un cercle seulement au max ; rien pour la Faille
+    const extra = (mods.extraCount ?? 0) * (m?.extraCountMult ?? 1);
+    weapon.count = 1 + Math.floor(extra / (m?.extraCountEvery ?? 1));
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
     // Séisme : `radius` est le rayon du cercle, et la portée à laquelle il se déclenche.
-    weapon.radius = (m?.quake?.radius ?? t.radius) * size;
+    weapon.radius = (m?.quake?.radius ?? t.radius * (m?.radiusMult ?? 1)) * size;
     weapon.range = m?.quake ? weapon.radius : t.range * (m?.rangeMult ?? 1) * size;
   },
 
