@@ -12,6 +12,7 @@ import { Player } from '../src/entities/Player';
 import { Projectile } from '../src/entities/Projectile';
 import { Weapon } from '../src/entities/Weapon';
 import { CollisionSystem } from '../src/systems/CollisionSystem';
+import { damageEnemy } from '../src/systems/damage';
 import { buildDamageReport } from '../src/systems/runReport';
 import {
   applyUpgrade,
@@ -21,7 +22,7 @@ import {
   replaceWeaponChoices,
 } from '../src/systems/upgrades';
 import { WeaponSystem } from '../src/systems/WeaponSystem';
-import { soulCount } from '../src/weapons/scythe';
+import { harvestBonus, SOUL_STRIDE, soulCount, soulFromDeath } from '../src/weapons/scythe';
 
 const NO_MODS = { damageMult: 1, cooldownMult: 1, knockbackMult: 1 };
 const DT = 1 / 60;
@@ -167,81 +168,168 @@ describe('obtention', () => {
 describe('Rayon prismatique', () => {
   const DEF = WEAPONS.prismaticBeam;
 
-  it('charge sur la même cible : ×2,5 après 3 s', () => {
+  /** Un ennemi déjà illuminé prend 20 % de plus */
+  const LIT = 1 + DEF.light.amount;
+
+  it('charge : ×2,5 après 3 s ; l’ennemi illuminé prend 20 % de plus', () => {
     const w = make(DEF);
     const { hits, run } = world(w, [[100, 0, 'basic']]);
     run(4);
-    const first = hits[0]?.[0] ?? 0;
-    expect(first).toBe(Math.ceil(w.damage));
-    expect(hits[0]?.at(-1)).toBe(Math.ceil(w.damage * 2.5));
+    expect(hits[0]?.[0]).toBe(Math.ceil(w.damage));
+    expect(hits[0]?.at(-1)).toBe(Math.ceil(w.damage * 2.5 * LIT));
     expect(hits[0]?.length).toBeCloseTo(16, -1);
   });
 
-  it('se divise vers 2 voisins à la moitié des dégâts, pas vers les ennemis trop loin', () => {
+  it('illuminé : les autres armes en profitent aussi, 2 s', () => {
+    const { list, run } = world(make(DEF), [[100, 0, 'basic']]);
+    run(0.05);
+    const e = list[0];
+    if (!e) throw new Error('pas d’ennemi');
+    const sword = make(WEAPONS.sword);
+    const dealt: number[] = [];
+    const events = { onHit: (_: Enemy, d: number) => dealt.push(d), onKill: () => {} };
+    for (const now of [1, 3]) {
+      sword.now = now;
+      damageEnemy(sword, e, 100, events, 1, 0);
+    }
+    expect(dealt).toEqual([120, 100]);
+  });
+
+  it('traverse toute sa ligne à pleins dégâts, et se divise vers 2 voisins à la moitié', () => {
     const w = make(DEF);
     const { hits, run } = world(w, [
       [100, 0, 'basic'],
-      [180, 0, 'basic'],
-      [100, 120, 'basic'],
+      [350, 0, 'basic'],
+      [120, 90, 'basic'],
+      [120, -90, 'basic'],
       [-260, 0, 'basic'],
+      [600, 0, 'basic'],
     ]);
     run(0.1);
-    expect(hits.map((h) => h.length)).toEqual([1, 1, 1, 0]);
-    expect(hits[1]?.[0]).toBe(Math.ceil(w.damage / 2));
+    const [full, half] = [[Math.ceil(w.damage)], [Math.ceil(w.damage / 2)]];
+    expect(hits).toEqual([full, full, half, half, [], []]);
   });
 
-  it('nouvelle cible : la charge repart de zéro', () => {
+  it('un ennemi tué du premier coup laisse la trace du rayon qui l’a touché', () => {
+    const w = make(WEAPONS.prismaticBeam);
+    // La cible et sa voisine, hors de la ligne, meurent toutes les deux à la première brûlure
+    const { run } = world(w, [
+      [100, 0, 'basic', 1],
+      [100, 100, 'basic', 1],
+    ]);
+    run(DT);
+    expect(w.kills).toBe(2);
+    const traces = w.beam?.traces ?? new Float64Array();
+    expect([...traces.slice(0, 4)]).toEqual([0, 0, w.range, 0]);
+    expect([...traces.slice(8, 12)]).toEqual([100, 0, 100, 100]);
+    expect(traces[14]).toBe(0);
+    expect(traces[22]).toBe(-Infinity);
+  });
+
+  it('nouvelle cible : la charge est gardée ; elle redescend quand il n’y a personne', () => {
     const w = make(DEF);
-    const { hits, run } = world(w, [
+    const { hits, run, list } = world(w, [
       [60, 0, 'basic', 60],
       [-200, 0, 'basic'],
     ]);
     run(3);
-    expect(hits[0]?.length).toBeGreaterThan(1);
-    expect(hits[1]?.[0]).toBe(Math.ceil(w.damage));
+    expect(hits[1]?.[0]).toBeGreaterThan(w.damage * 1.2);
+    expect(w.beam?.heldFor).toBeCloseTo(3, 1);
+    if (list[1]) list[1].x = -900;
+    run(1);
+    expect(w.beam?.heldFor).toBeCloseTo(1, 1);
+    run(1);
+    expect(w.beam?.heldFor).toBe(0);
   });
 
-  it('Prisme : 5 divisions ; Aurore : 2 de plus par division ; jamais deux fois le même', () => {
-    const crowd = Array.from({ length: 40 }, (_, i): Placed => [40 + i * 6, (i % 5) * 20, 'basic']);
-    for (const [superMutation, expected] of [
-      [false, 6],
-      [true, 16],
-    ] as const) {
+  it('Prisme : 3 rayons dans 3 directions ; Aurore ajoute des divisions ; jamais deux coups', () => {
+    const around: Placed[] = [
+      [100, 0, 'basic'],
+      [130, 5, 'basic'],
+      [-150, 0, 'basic'],
+      [0, 160, 'basic'],
+    ];
+    const w = make(DEF, 0);
+    world(w, around).run(0.1);
+    const aimed = w.beam?.targets.slice(0, 3).map((e) => [e?.x, e?.y]);
+    expect(aimed).toEqual([
+      [100, 0],
+      [-150, 0],
+      [0, 160],
+    ]);
+    const crowd = Array.from({ length: 60 }, (_, i): Placed => {
+      const a = i * 2.4;
+      const r = 60 + i * 4;
+      return [Math.cos(a) * r, Math.sin(a) * r, 'basic'];
+    });
+    const touched = [false, true].map((superMutation) => {
       const { hits, run } = world(make(DEF, 0, superMutation), crowd);
       run(0.1);
-      expect(hits.filter((h) => h.length > 0)).toHaveLength(expected);
       expect(Math.max(...hits.map((h) => h.length))).toBe(1);
-    }
+      return hits.filter((h) => h.length > 0).length;
+    });
+    expect(touched[0]).toBeGreaterThanOrEqual(12);
+    expect(touched[1]).toBeGreaterThan(touched[0] ?? 0);
   });
 
-  it('Focalisé : un seul rayon malgré le Duplicateur, lâche un petit pour un boss', () => {
+  it('Prisme : un rayon qui change de cible montre ses divisions sans attendre la brûlure', () => {
+    const w = make(DEF, 0);
+    // La cible la plus proche meurt au premier coup ; la suivante a deux voisines
+    const { run, hits } = world(w, [
+      [60, 0, 'basic', 1],
+      [-200, 0, 'basic'],
+      [-200, 90, 'basic'],
+      [-200, -90, 'basic'],
+      [200, 200, 'basic'],
+      [260, 120, 'basic'],
+      [120, 260, 'basic'],
+    ]);
+    run(DT);
+    const before = hits.map((h) => h.length);
+    run(DT * 2);
+    expect(hits.map((h) => h.length)).toEqual(before);
+    const beam = w.beam;
+    const parents = [...(beam?.parents ?? [])].slice(3, beam?.size);
+    const split = [0, 1, 2].filter((m) => beam?.targets[m]?.active);
+    expect(parents.length).toBeGreaterThan(0);
+    // Chaque ennemi libre est relié à un rayon, et toutes les cibles affichées sont vivantes
+    expect(beam?.targets.slice(0, beam.size).every((e) => e?.active)).toBe(true);
+    expect(split.length).toBe(3);
+  });
+
+  it('Focalisé : un seul rayon de 60 px malgré le Duplicateur, lâche un petit pour un boss', () => {
     const w = make(DEF, 1, false, { extraCount: 4 });
-    expect(w.count).toBe(0);
+    expect([w.count, w.beamCount, w.beamWidth]).toEqual([0, 1, 60]);
     const { hits, run, list } = world(w, [
       [50, 0, 'basic'],
-      [700, 0, 'boss'],
+      [0, 700, 'boss'],
+      [200, 40, 'basic'],
     ]);
     run(1);
     expect(hits[1]).toHaveLength(0);
+    // À 40 px de la ligne : le laser géant le touche, pas le rayon de base
+    expect(hits[2]?.length).toBe(hits[0]?.length);
     const boss = list[1];
-    if (boss) boss.x = 200;
+    if (boss) boss.y = 200;
     const before = hits[0]?.length;
     run(1);
     expect(hits[0]?.length).toBe(before);
     expect(hits[1]?.length).toBeGreaterThan(2);
   });
 
-  it('Zénith : une colonne toutes les 2 s, seulement à pleine charge', () => {
+  it('Zénith : une colonne toutes les 2 s à pleine charge, même si les cibles meurent', () => {
     const w = make(DEF, 1, true);
     const { seen, run, hits } = world(w, [
-      [100, 0, 'basic'],
-      [140, 0, 'basic'],
+      [100, 0, 'basic', 60],
+      [110, 0, 'basic'],
+      [110, 70, 'basic'],
     ]);
     run(3.9);
     expect(seen.zenith).toBe(0);
     run(0.6);
     expect(seen.zenith).toBe(1);
-    expect(hits[1]).toEqual([Math.ceil(w.damage * 50)]);
+    // Hors du rayon, dans la colonne : 10 brûlures à pleine charge
+    expect(hits[2]).toEqual([Math.ceil(w.damage * 50)]);
     run(4);
     expect(seen.zenith).toBe(3);
   });
@@ -250,7 +338,7 @@ describe('Rayon prismatique', () => {
 describe('Faux des âmes', () => {
   const DEF = WEAPONS.soulScythe;
 
-  it('demi-cercle vers le plus proche ; attend sans ennemi à portée', () => {
+  it('large coup vers le plus proche ; attend sans ennemi à portée', () => {
     const w = make(DEF);
     const near = world(w, [
       [60, 0, 'basic'],
@@ -266,20 +354,44 @@ describe('Faux des âmes', () => {
     expect(far.cooldownTimer).toBeLessThanOrEqual(0);
   });
 
-  it('un mort libère une âme, qui touche un autre ennemi ; l’âme qui tue n’en libère pas', () => {
+  it('un mort libère une âme ; une âme qui tue en libère une autre, 2 fois de suite au plus', () => {
     const w = make(DEF);
-    const { hits, run, seen } = world(w, [
+    const { hits, run } = world(w, [
       [60, 0, 'basic', 1],
       [250, 0, 'basic', 1],
-      [330, 0, 'basic'],
+      [330, 0, 'basic', 1],
+      [410, 0, 'basic', 1],
+      [490, 0, 'basic', 1],
     ]);
     run(0.1);
     expect(soulCount(w)).toBe(1);
-    run(3);
-    expect(hits[1]).toHaveLength(1);
-    expect(hits[2]).toHaveLength(0);
-    expect(seen.souls).toBe(1);
-    expect(w.kills).toBe(2);
+    run(5);
+    // Âme du mort, puis 2 de la chaîne : le 5e reste en vie
+    expect(hits.map((h) => h.length)).toEqual([1, 1, 1, 1, 0]);
+    expect(w.soulsHarvested).toBe(3);
+  });
+
+  it('mort d’une autre arme près du joueur : une âme 1 fois sur 3, jamais au loin', () => {
+    const w = make(DEF);
+    const sword = make(WEAPONS.sword);
+    let freed = 0;
+    for (let i = 0; i < 600; i++) if (soulFromDeath(w, sword, 100, 0, 0, 0, 0)) freed++;
+    expect(freed / 600).toBeCloseTo(1 / 3, 1);
+    expect(soulFromDeath(w, w, 100, 0, 0, 0, 0)).toBe(false);
+    for (let i = 0; i < 50; i++) expect(soulFromDeath(w, sword, 260, 0, 0, 0, 0)).toBe(false);
+    expect(soulFromDeath(sword, null, 0, 0, 0, 0, 0)).toBe(false);
+  });
+
+  it('Récolte : +1 % de dégâts toutes les 25 âmes, +100 % au plus', () => {
+    const w = make(DEF);
+    const at = (souls: number) => {
+      w.soulsHarvested = souls;
+      return harvestBonus(w, DEF);
+    };
+    expect([0, 24, 25, 1250, 99999].map(at)).toEqual([0, 0, 0.01, 0.5, 1]);
+    const { hits, run } = world(w, [[60, 0, 'boss']]);
+    run(0.02);
+    expect(hits[0]?.[0]).toBe(Math.ceil(w.damage * 2));
   });
 
   it('la place du mort déjà reprise par un autre ennemi : l’âme part quand même', () => {
@@ -318,7 +430,7 @@ describe('Faux des âmes', () => {
     b.run(6);
     expect(soulCount(army)).toBe(3);
     for (let i = 0; i < 3; i++) {
-      const [x = 0, y = 0] = army.souls?.subarray(i * 9, i * 9 + 2) ?? [];
+      const [x = 0, y = 0] = army.souls?.subarray(i * SOUL_STRIDE, i * SOUL_STRIDE + 2) ?? [];
       expect(Math.hypot(x, y)).toBeLessThan(130);
       expect(Math.hypot(x, y)).toBeGreaterThan(40);
     }

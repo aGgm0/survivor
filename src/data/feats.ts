@@ -111,8 +111,8 @@ export function newlyUnlocked(profile: Readonly<Profile>, report: RunReport): Un
   if (isSkinUnlocked(next, id) && !isSkinUnlocked(profile, id)) {
     unlocks.push({
       id: 'skin',
-      name: `apparence ${SKIN_NAMES[id]}`,
-      description: `${CHARACTERS.find((c) => c.id === id)?.name} : à choisir sur sa carte`,
+      name: SKIN_NAMES[id] ?? 'Apparence',
+      description: `Apparence : ${CHARACTERS.find((c) => c.id === id)?.name}, à choisir sur sa carte`,
       character: id,
     });
   }

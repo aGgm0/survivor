@@ -1,0 +1,381 @@
+<!doctype html>
+<!--
+  Planche de l'écran de fin (0.6.1, 2026-12-25). Retour de jeu : trop d'infos, le titre sort par le
+  haut et les chiffres par la droite quand une partie débloque 4 choses d'un coup.
+  Ouvrir avec le serveur de dev : http://localhost:5173/tools/ui/end-screen-preview.html
+  Données : la partie du retour (victoire à 20:42, malédiction I), le pire cas pour la place.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Écran de fin</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        overflow: auto;
+        pointer-events: auto;
+        height: auto;
+        background: #0b0a0e;
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        -webkit-font-smoothing: none;
+      }
+      body {
+        padding: 24px;
+      }
+      h1,
+      h2 {
+        color: var(--ui-gold);
+        margin: 0 0 8px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        font-size: 16px;
+        margin-top: 32px;
+      }
+      p.note {
+        font: 24px/22px var(--ui-font-text);
+        margin: 0 0 10px;
+        max-width: 1100px;
+      }
+      .stage {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        border: 2px solid #2e322a;
+        background: #14121a;
+      }
+      .stage .overlay {
+        position: absolute;
+        gap: 18px;
+        background: rgba(10, 8, 14, 0.82);
+      }
+      .e-title {
+        margin: 0;
+        font-size: 56px;
+        letter-spacing: 8px;
+        color: var(--ui-gold);
+        text-shadow: 3px 3px 0 #000;
+      }
+      .e-buttons {
+        display: flex;
+        gap: 12px;
+      }
+      .e-buttons .menu-button {
+        padding: 2px 16px;
+      }
+      .e-head {
+        margin: 0;
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: var(--ui-tan);
+      }
+
+      /* Damage meter allégé : icône, nom, barre, part des dégâts */
+      .e-meter {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 18px 20px;
+        background: rgba(0, 0, 0, 0.45);
+        border-left: 4px solid var(--ui-gold-dark);
+      }
+      .e-row {
+        display: grid;
+        grid-template-columns: 32px 230px 1fr 60px 90px;
+        align-items: center;
+        gap: 14px;
+        font: 32px/26px var(--ui-font-text);
+        white-space: nowrap;
+      }
+      .e-bar {
+        height: 14px;
+        background: #0d0f0c;
+        box-shadow: 0 0 0 2px var(--ui-charcoal);
+      }
+      .e-bar > span {
+        display: block;
+        height: 100%;
+      }
+      .e-share {
+        font: 16px var(--ui-font);
+        color: var(--ui-gold);
+        text-align: right;
+      }
+      .e-total {
+        color: var(--ui-tan);
+        text-align: right;
+        font-size: 24px;
+      }
+      .e-row.is-ulti {
+        padding-top: 10px;
+        border-top: 2px solid var(--ui-charcoal);
+      }
+
+      /* Gros chiffres */
+      .e-big {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .e-big b {
+        font-size: 40px;
+        color: var(--ui-gold);
+        text-shadow: 3px 3px 0 #000;
+      }
+      .e-big span {
+        font: 24px/20px var(--ui-font-text);
+        color: var(--ui-tan);
+      }
+      .e-line {
+        margin: 0;
+        font: 32px/26px var(--ui-font-text);
+      }
+      .e-line i {
+        font-style: normal;
+        color: var(--ui-gold);
+      }
+
+      /* Déblocages en pastilles : icône et nom */
+      .e-new {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        font-size: 12px;
+        color: var(--ui-gold);
+        background: rgba(0, 0, 0, 0.45);
+        border: 2px solid var(--ui-gold-dark);
+      }
+
+      /* A : deux colonnes */
+      .a-cols {
+        display: grid;
+        grid-template-columns: 340px 780px;
+        gap: 28px;
+        align-items: stretch;
+      }
+      .a-side {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .a-fact {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 3px 10px;
+        background: rgba(255, 255, 255, 0.05);
+        font: 24px/24px var(--ui-font-text);
+        color: var(--ui-tan);
+      }
+      .a-fact b {
+        font: 16px var(--ui-font);
+        color: var(--ui-gold);
+      }
+      .a-side .e-head {
+        margin-top: 8px;
+      }
+
+      /* B : une colonne */
+      .b-top {
+        display: flex;
+        gap: 90px;
+      }
+      .b-news {
+        display: flex;
+        gap: 10px;
+      }
+      .b-meter {
+        width: 900px;
+      }
+
+      /* C : deux temps */
+      .c-cards {
+        display: flex;
+        gap: 16px;
+      }
+      .c-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: 230px;
+        padding: 12px 6px;
+        text-align: center;
+        border: 16px solid var(--ui-gold-dark);
+        border-image: url('/assets/ui/darkages/panel.png') 24 fill / 24px stretch;
+        image-rendering: pixelated;
+      }
+      .c-card .icon {
+        width: 64px;
+        height: 64px;
+      }
+      .c-card .history-portrait {
+        transform: scale(1.4);
+        margin: 10px 0;
+      }
+      .c-card b {
+        font-size: 16px;
+        line-height: 20px;
+        color: var(--ui-gold);
+      }
+      .c-card span.t {
+        font: 24px/20px var(--ui-font-text);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Écran de fin : 3 versions</h1>
+    <p class="note">
+      Ta partie, avec ses 4 déblocages. Dans les 3 : plus rien ne déborde, le damage meter garde la
+      part et le total arrondi ; dégâts exacts et kills de chaque arme au survol.
+    </p>
+    <div id="out"></div>
+    <script type="module">
+      import { iconElement } from '/src/ui/icons.ts';
+      import { setPortrait } from '/src/ui/portrait.ts';
+      import { characterLook, ruleIconId } from '/src/data/sprites.ts';
+
+      const el = (tag, cls = '', ...kids) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        e.append(...kids);
+        return e;
+      };
+      const W = [
+        ['super-executionerAxe', 'Guillotine', '#ff7a5c', 1118273, 30, 3692],
+        ['burstBolt', 'Trait éclaté', '#ff8ad8', 798417, 21, 2921],
+        ['unbrokenArc', 'Arc continu', '#ffffff', 732631, 20, 4103],
+        ['giantOrbs', 'Orbes géants', '#e03cff', 673582, 18, 2096],
+        ['frostAura', 'Aura de givre', '#8fd0ff', 286656, 8, 2356],
+      ];
+      const U = [
+        ['banish', 'Bannir', 'Retire 2 cartes du tirage par partie'],
+        ['bonusReroll', 'Relance bonus', '+1 relance par partie'],
+        ['curse', 'Malédiction II', 'Dégâts reçus +25 %, plus d’or'],
+        ['skin', 'Phénix', 'Apparence du Pyromancien'],
+      ];
+      const short = (n) =>
+        n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} M` : `${Math.round(n / 1000)} k`;
+      const pic = (id) => {
+        if (id !== 'skin') return iconElement(ruleIconId(id), id.slice(0, 2));
+        const p = el('span', 'history-portrait');
+        setPortrait(p, characterLook('pyromancer', true));
+        return p;
+      };
+      const row = (icon, name, color, dmg, share, kills, ulti) => {
+        const bar = el('span', '', '');
+        bar.style.cssText = `width:${(share / 30) * 100}%;background:${color}`;
+        const r = el(
+          'div',
+          ulti ? 'e-row is-ulti' : 'e-row',
+          iconElement(icon, '?'),
+          el('span', '', name),
+          el('span', 'e-bar', bar),
+          el('span', 'e-share', `${share} %`),
+          el('span', 'e-total', short(dmg)),
+        );
+        r.title = `${dmg.toLocaleString('fr')} dégâts · ${kills.toLocaleString('fr')} kills`;
+        return r;
+      };
+      const meter = (cls = '') =>
+        el(
+          'div',
+          `e-meter ${cls}`,
+          el('p', 'e-head', 'Dégâts par arme'),
+          ...W.map((w) => row(...w)),
+          row('ulti-solarNova', 'Nova solaire', '#e8c15a', 124955, 3, 693, true),
+        );
+      const buttons = (...names) =>
+        el('div', 'e-buttons', ...names.map((n) => el('button', 'menu-button', n)));
+      const END = ['Continuer en sans fin', 'Rejouer', 'Menu principal'];
+      const chip = ([id, name, text]) => {
+        const c = el('div', 'e-new', pic(id), el('span', '', name));
+        c.title = text;
+        return c;
+      };
+      const big = (v, l) => el('div', 'e-big', el('b', '', v), el('span', '', l));
+      const title = (t = 'VICTOIRE') => el('p', 'e-title', t);
+      const out = document.getElementById('out');
+      const show = (name, note, ...kids) =>
+        out.append(
+          el('h2', '', name),
+          el('p', 'note', note),
+          el('div', 'stage', el('div', 'overlay', ...kids)),
+        );
+
+      const fact = (l, v) => el('div', 'a-fact', l, el('b', '', v));
+      show(
+        'A : deux colonnes',
+        'Tout sur un écran, mais rangé : la partie à gauche, les dégâts à droite.',
+        title(),
+        el(
+          'div',
+          'a-cols',
+          el(
+            'div',
+            'a-side',
+            fact('Survécu', '20:42'),
+            fact('Kills', '15 896'),
+            fact('Niveau', '82'),
+            fact('Or', '+515'),
+            fact('Build complet', '17:57'),
+            fact('Malédiction', 'I'),
+            el('p', 'e-head', 'Débloqué'),
+            ...U.map(chip),
+          ),
+          meter(),
+        ),
+        buttons(...END),
+      );
+      const line = el('p', 'e-line');
+      line.innerHTML = '<i>+515</i> or · build complet à <i>17:57</i> · malédiction <i>I</i>';
+      show(
+        'B : une colonne épurée',
+        '3 gros chiffres, le reste en une ligne, les déblocages en pastilles.',
+        title(),
+        el('div', 'b-top', big('20:42', 'survécu'), big('15 896', 'kills'), big('82', 'niveau')),
+        line,
+        el('div', 'b-news', ...U.map(chip)),
+        meter('b-meter'),
+        buttons(...END),
+      );
+      show(
+        'C, 1er temps : les récompenses',
+        'Seulement quand la partie débloque quelque chose. « Voir le bilan » mène au 2e temps.',
+        title(),
+        el('p', 'e-line', '4 nouveautés débloquées'),
+        el(
+          'div',
+          'c-cards',
+          ...U.map((u) => el('div', 'c-card', pic(u[0]), el('b', '', u[1]), el('span', 't', u[2]))),
+        ),
+        buttons('Voir le bilan'),
+      );
+      show(
+        'C, 2e temps : le bilan',
+        'Le bilan de B, sans les déblocages.',
+        title(),
+        el('div', 'b-top', big('20:42', 'survécu'), big('15 896', 'kills'), big('82', 'niveau')),
+        line.cloneNode(true),
+        meter('b-meter'),
+        buttons(...END),
+      );
+      // Rien ne doit sortir du cadre de 1280 × 720
+      window.__overflow = [...document.querySelectorAll('.stage')].map((s) => {
+        const b = s.getBoundingClientRect();
+        const k = [...s.querySelectorAll('.overlay > *')].map((e) => e.getBoundingClientRect());
+        return [
+          Math.round(Math.min(...k.map((r) => r.top)) - b.top),
+          Math.round(b.bottom - Math.max(...k.map((r) => r.bottom))),
+        ];
+      });
+    </script>
+  </body>
+</html>

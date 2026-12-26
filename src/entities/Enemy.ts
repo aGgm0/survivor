@@ -138,6 +138,11 @@ export class Enemy implements Poolable {
   chillHits = 0;
   /** Zéro absolu : l'arme qui l'a gelé ; s'il meurt encore gelé, il éclate (null : gel du Sablier) */
   shatterBy: Weapon | null = null;
+  /** Illuminé (Rayon prismatique) : dégâts en plus de toutes les armes, jusqu'à cette date */
+  litBonus = 0;
+  litUntil = -Infinity;
+  /** Dernière brûlure du rayon qui l'a touché : jamais deux fois par la même */
+  beamHitAt = -Infinity;
   /** Zéro absolu éveillé : lancé en glissade jusqu'à cet instant (-Infinity : non) */
   slideUntil = -Infinity;
   slideVx = 0;
@@ -397,6 +402,8 @@ export class Enemy implements Poolable {
     this.frozenUntil = -Infinity;
     this.chillHits = 0;
     this.shatterBy = null;
+    this.litBonus = 0;
+    this.litUntil = this.beamHitAt = -Infinity;
     this.rootUntil = -Infinity;
     this.nextRootAt = 0;
     this.forestBy = null;

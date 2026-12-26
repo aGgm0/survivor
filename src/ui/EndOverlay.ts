@@ -1,47 +1,55 @@
 import { weaponIconId } from '../data/sprites';
 import type { Unlock } from '../data/feats';
-import type { RunReport } from '../types/RunReport';
-import { unlockRows } from './FeatsPanel';
+import type { RunReport, UltiReport } from '../types/RunReport';
+import { unlockCards } from './FeatsPanel';
+import { END_SCREEN_CLICK_DELAY } from '../data/controls';
+import { element } from './dom';
 import { CURSES } from '../data/curses';
 import { formatTime } from './formatTime';
 import { iconElement } from './icons';
-import { formatNumber } from './formatNumber';
+import { formatNumber, formatShort } from './formatNumber';
 
-/** Une tuile du bilan : la valeur en gros, son libellé dessous. */
+/** Un gros chiffre du bilan : la valeur, son libellé dessous. */
 function stat(value: string, label: string): HTMLElement {
-  const box = document.createElement('span');
-  box.className = 'end-stat';
-  const v = document.createElement('span');
-  v.className = 'end-stat-value';
-  v.textContent = value;
-  const l = document.createElement('span');
-  l.className = 'end-stat-label';
-  l.textContent = label;
-  box.append(v, l);
-  return box;
+  return element(
+    'span',
+    'end-stat',
+    element('span', 'end-stat-value', value),
+    element('span', 'end-stat-label', label),
+  );
 }
 
 /** Ce que le joueur peut demander depuis l'écran de fin. */
 export type EndAction = 'continue' | 'restart' | 'menu';
 
 /**
- * Écran de fin de partie : victoire ou défaite, bilan et damage meter. Comme le menu pause,
- * un clic est seulement mémorisé : la scène le lit pendant son update (`takeAction`).
+ * Écran de fin de partie, en deux temps (0.6.1 : tout sur un écran débordait) : ce que la partie
+ * débloque, s'il y a quelque chose, puis le bilan et le damage meter. Comme le menu pause, un clic
+ * est seulement mémorisé : la scène le lit pendant son update (`takeAction`). Passer au bilan ne
+ * change rien à la partie : c'est l'écran qui s'en occupe.
  */
 export class EndOverlay {
   private action: EndAction | null = null;
+  /** ms : affichage de l'écran, pour ignorer un clic en rafale au moment de mourir */
+  private shownAt = 0;
 
   constructor(
     private readonly el: HTMLElement,
     private readonly titleEl: HTMLElement,
     private readonly infoEl: HTMLElement,
+    private readonly detailEl: HTMLElement,
     private readonly meterEl: HTMLElement,
     private readonly unlocksEl: HTMLElement,
+    nextButton: HTMLButtonElement,
     private readonly buttons: Readonly<Record<EndAction, HTMLButtonElement>>,
   ) {
     buttons.continue.addEventListener('click', () => (this.action = 'continue'));
     buttons.restart.addEventListener('click', () => (this.action = 'restart'));
     buttons.menu.addEventListener('click', () => (this.action = 'menu'));
+    nextButton.addEventListener('click', () => {
+      if (performance.now() - this.shownAt < END_SCREEN_CLICK_DELAY * 1000) return;
+      this.el.classList.remove('is-rewards');
+    });
   }
 
   /** L'action cliquée depuis la dernière lecture, ou null. */
@@ -53,8 +61,9 @@ export class EndOverlay {
 
   /** `canContinue` : écran de victoire d'où l'on peut lancer le mode sans fin (touche C) ; `unlocks` : règles gagnées. */
   show(report: RunReport, canContinue = false, unlocks: readonly Unlock[] = []): void {
-    this.unlocksEl.hidden = unlocks.length === 0;
-    this.unlocksEl.replaceChildren(...unlockRows(unlocks));
+    this.shownAt = performance.now();
+    this.el.classList.toggle('is-rewards', unlocks.length > 0);
+    this.unlocksEl.replaceChildren(...unlockCards(unlocks));
     // Un clic d'un écran de fin précédent ne doit pas resservir.
     this.action = null;
     this.buttons.continue.hidden = !canContinue;
@@ -62,43 +71,40 @@ export class EndOverlay {
     this.el.classList.toggle('overlay-death', !report.victory);
     this.titleEl.textContent = report.endless ? 'SANS FIN' : report.victory ? 'VICTOIRE' : 'MORT';
     const curse = CURSES[(report.curse ?? 0) - 1];
-    // Bilan en tuiles (valeur en gros, libellé dessous) plutôt qu'en une longue phrase.
+    // 3 gros chiffres, le reste en une ligne : on ne lit pas 6 tuiles d'un coup d'œil.
     this.infoEl.replaceChildren(
       stat(formatTime(report.time), report.endless ? 'survécu (sans fin)' : 'survécu'),
       stat(formatNumber(report.kills), 'kills'),
-      stat(`+${formatNumber(report.gold)}`, 'or'),
       stat(String(report.level), 'niveau'),
-      stat(
-        report.maxedAt === null ? '—' : formatTime(report.maxedAt),
-        report.maxedAt === null ? 'build incomplet' : 'build complet',
-      ),
-      ...(curse ? [stat(curse.name, 'malédiction')] : []),
+    );
+    const strong = (text: string) => element('span', 'end-detail-value', text);
+    this.detailEl.replaceChildren(
+      element('span', '', strong(`+${formatNumber(report.gold)}`), ' or'),
+      report.maxedAt === null
+        ? element('span', '', 'build incomplet')
+        : element('span', '', 'build complet à ', strong(formatTime(report.maxedAt))),
+      ...(curse ? [element('span', '', 'malédiction ', strong(curse.name))] : []),
     );
 
+    // Barres relatives à l'arme la plus forte : les écarts se voient mieux que sur 100 %.
+    const best = Math.max(...report.weapons.map((w) => w.share), report.ulti?.share ?? 0, 0.01);
     // Créer des éléments est sans risque ici : une seule fois, en fin de partie.
     this.meterEl.replaceChildren(
+      element('p', 'meter-title', 'Dégâts par arme'),
       ...report.weapons.map((w) =>
         meterRow(
           iconElement(weaponIconId(w.icon, w.superMutation), w.short),
-          `${w.name} (${w.replaced ? 'échangée' : `niv ${w.level}`})`,
+          w.replaced ? `${w.name} (échangée)` : w.name,
           w.color,
-          w.damage,
-          w.share,
-          w.kills,
+          w,
+          best,
         ),
       ),
     );
     // Ulti : une ligne à part, sous les armes
     const ulti = report.ulti;
     if (ulti) {
-      const row = meterRow(
-        iconElement(ulti.icon, 'Ul'),
-        `Ulti · ${ulti.name}`,
-        ULTI_METER_COLOR,
-        ulti.damage,
-        ulti.share,
-        ulti.kills,
-      );
+      const row = meterRow(iconElement(ulti.icon, 'Ul'), ulti.name, ULTI_METER_COLOR, ulti, best);
       row.classList.add('meter-ulti');
       this.meterEl.append(row);
     }
@@ -113,36 +119,29 @@ export class EndOverlay {
 /** Couleur de la barre de l'ulti dans le damage meter */
 const ULTI_METER_COLOR = '#e8c15a';
 
-/** Une ligne du damage meter : icône et nom, barre de la part des dégâts, chiffres. */
+/**
+ * Une ligne du damage meter : icône, nom, barre, part et total arrondi. Dégâts exacts et kills au
+ * survol. `best` : part de l'arme la plus forte (barre pleine).
+ */
 function meterRow(
   icon: HTMLElement,
-  text: string,
+  name: string,
   color: string,
-  damage: number,
-  share: number,
-  kills: number,
+  { damage, share, kills }: Pick<UltiReport, 'damage' | 'share' | 'kills'>,
+  best: number,
 ): HTMLElement {
-  const row = document.createElement('div');
-  row.className = 'meter-row';
-
-  const label = document.createElement('span');
-  label.className = 'meter-label';
-  const name = document.createElement('span');
-  name.textContent = text;
-  label.append(icon, name);
-
-  const bar = document.createElement('span');
-  bar.className = 'meter-bar';
-  const fill = document.createElement('span');
-  fill.className = 'meter-fill';
-  fill.style.width = `${Math.round(share * 100)}%`;
+  const fill = element('span', 'meter-fill');
+  fill.style.width = `${Math.round((share / best) * 100)}%`;
   fill.style.background = color;
-  bar.append(fill);
-
-  const value = document.createElement('span');
-  value.className = 'meter-value';
-  value.textContent = `${formatNumber(damage)} dégâts · ${Math.round(share * 100)} % · ${formatNumber(kills)} kills`;
-
-  row.append(label, bar, value);
+  const row = element(
+    'div',
+    'meter-row',
+    icon,
+    element('span', 'meter-label', name),
+    element('span', 'meter-bar', fill),
+    element('span', 'meter-share', `${Math.round(share * 100)} %`),
+    element('span', 'meter-value', formatShort(damage)),
+  );
+  row.title = `${formatNumber(damage)} dégâts · ${formatNumber(kills)} kills`;
   return row;
 }

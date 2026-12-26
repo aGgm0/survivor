@@ -1,0 +1,327 @@
+<!doctype html>
+<!--
+  Planche du Rayon prismatique : le vrai code du jeu (arme, collisions, dessin), en grand.
+  http://localhost:5173/tools/ui/beam-preview.html
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rayon prismatique</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 16px 24px;
+        font-family: 'Monogram', monospace;
+        font-size: 24px;
+        line-height: 1.1;
+      }
+      h1,
+      h2 {
+        font-family: 'DungeonMode', monospace;
+        font-weight: normal;
+        color: #e8c25a;
+      }
+      h1 {
+        font-size: 24px;
+        margin-bottom: 12px;
+      }
+      h2 {
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+      .hint {
+        color: #a89f8c;
+      }
+      /* Toujours à portée de main quand on descend voir la version B */
+      #controls {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 28px;
+        padding: 10px 0;
+        background: #14121a;
+      }
+      .group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      button {
+        padding: 4px 12px;
+        font: inherit;
+        color: #ece6d6;
+        cursor: pointer;
+        background: #24202c;
+        border: 2px solid #4a4356;
+      }
+      button:hover {
+        border-color: #e8c25a;
+      }
+      button[aria-pressed='true'] {
+        color: #14121a;
+        background: #e8c25a;
+        border-color: #e8c25a;
+      }
+      #views {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 720px), 1fr));
+        gap: 20px;
+        margin-top: 8px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+        border: 2px solid #4a4356;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Rayon prismatique</h1>
+    <div id="controls"></div>
+    <div id="views"></div>
+
+    <script type="module">
+      import { EffectSheet, clipFrameIndex } from '/src/core/EffectSheet.ts';
+      import { Pool } from '/src/core/Pool.ts';
+      import { Rng } from '/src/core/math.ts';
+      import { EFFECT_DIRS } from '/src/data/sprites.ts';
+      import { WEAPONS } from '/src/data/weapons.ts';
+      import { ENEMY_TYPES } from '/src/data/enemies.ts';
+      import { Enemy } from '/src/entities/Enemy.ts';
+      import { Projectile } from '/src/entities/Projectile.ts';
+      import { Weapon } from '/src/entities/Weapon.ts';
+      import { CollisionSystem } from '/src/systems/CollisionSystem.ts';
+      import { WeaponSystem } from '/src/systems/WeaponSystem.ts';
+      import { behaviorOf } from '/src/weapons/registry.ts';
+
+      const DT = 1 / 60;
+      const VIEW = { w: 1080, h: 620 };
+      const MAX = 80;
+      const DEF = WEAPONS.prismaticBeam;
+      const effects = {
+        divineBeam: await EffectSheet.load(EFFECT_DIRS.divineBeam).catch(() => undefined),
+      };
+
+      function el(tag, props = {}, ...children) {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      }
+
+      // ------------------------------------------------------------- Réglages
+      const state = { form: 1, speed: 1, count: 40, extra: 0, die: false };
+      const [prism, focus] = DEF.mutations;
+      const FORMS = [
+        [DEF.name, null, false],
+        [prism.name, prism, false],
+        [prism.superMutation.name, prism, true],
+        [focus.name, focus, false],
+        [focus.superMutation.name, focus, true],
+      ];
+      function group(label, key, options, restart) {
+        const buttons = options.map(([text, value]) => {
+          const b = el('button', { type: 'button', textContent: text });
+          b.addEventListener('click', () => {
+            state[key] = value;
+            if (restart) sim = createSim();
+            refresh();
+          });
+          const refresh = () => {
+            buttons.forEach((other, i) =>
+              other.setAttribute('aria-pressed', String(options[i][1] === state[key])),
+            );
+          };
+          return b;
+        });
+        buttons.forEach((b, i) =>
+          b.setAttribute('aria-pressed', String(options[i][1] === state[key])),
+        );
+        const name = el('span', { className: 'hint', textContent: label });
+        document
+          .getElementById('controls')
+          .append(el('div', { className: 'group' }, name, ...buttons));
+      }
+      group(
+        'Forme',
+        'form',
+        FORMS.map(([name], i) => [name, i]),
+        true,
+      );
+      group('Vitesse', 'speed', [
+        ['Normale', 1],
+        ['Ralenti', 0.2],
+        ['Pause', 0],
+      ]);
+      group(
+        'Ennemis',
+        'count',
+        [
+          ['Peu', 14],
+          ['Moyen', 40],
+          ['Horde', MAX],
+        ],
+        true,
+      );
+      group(
+        'Ils meurent',
+        'die',
+        [
+          ['Non', false],
+          ['Oui', true],
+        ],
+        true,
+      );
+      group(
+        'Duplicateur',
+        'extra',
+        [
+          ['0', 0],
+          ['4', 4],
+        ],
+        true,
+      );
+
+      // ------------------------------------------------------------- Simulation
+      function createSim() {
+        const [, mutation, isSuper] = FORMS[state.form];
+        const weapon = new Weapon(DEF);
+        weapon.level = 5;
+        if (mutation) {
+          weapon.level = 6;
+          weapon.setMutation(mutation);
+          if (isSuper) weapon.setSuperMutation(mutation.superMutation);
+        }
+        weapon.recompute({
+          damageMult: 1,
+          cooldownMult: 1,
+          knockbackMult: 1,
+          extraCount: state.extra,
+        });
+        const pool = new Pool(MAX, (i) => new Enemy(i));
+        const rng = new Rng(7);
+        const die = state.die;
+        const spawn = (min, spread) => {
+          const e = pool.acquire();
+          if (!e) return;
+          const a = rng.next() * Math.PI * 2;
+          const r = min + rng.next() * spread;
+          e.spawn(ENEMY_TYPES.basic, Math.cos(a) * r, Math.sin(a) * r * 0.7);
+          e.hp = e.maxHp = die ? 40 : 1e6;
+        };
+        for (let i = 0; i < state.count; i++) spawn(150, 330);
+        const flash = new Map();
+        const shots = [];
+        let time = 0;
+        const collisions = new CollisionSystem(MAX);
+        const projectiles = new Pool(1, () => new Projectile());
+        const system = new WeaponSystem(
+          MAX,
+          collisions,
+          projectiles,
+          {
+            onHit: (e) => flash.set(e, time + 0.08),
+            onKill(e) {
+              pool.release(e);
+              spawn(380, 100);
+            },
+            onEffect: (name, x, y, size) => shots.push({ name, x, y, size, start: time }),
+          },
+          new Rng(1),
+        );
+        const rc = {
+          alpha: 1,
+          playerX: 0,
+          playerY: 0,
+          time: 0,
+          fx: null,
+          sprites: null,
+          effects,
+          projectiles,
+          isOnScreen: () => true,
+        };
+        const update = () => {
+          for (const e of pool.items) {
+            if (!e.active) continue;
+            if (!die) e.hp = e.maxHp = 1e6;
+            // Ils tournent doucement autour du joueur : les rayons changent de cible
+            const d = Math.hypot(e.x, e.y) || 1;
+            const pull = d > 150 ? 14 : 0;
+            e.x += (e.vx + (-e.y / d) * 22 - (e.x / d) * pull) * DT;
+            e.y += (e.vy + (e.x / d) * 22 - (e.y / d) * pull) * DT;
+            e.vx *= 0.9;
+            e.vy *= 0.9;
+          }
+          collisions.rebuild(pool);
+          system.update(DT, [weapon], 0, 0, time, 1, 0);
+          time += DT;
+        };
+        const draw = (ctx) => {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.imageSmoothingEnabled = false;
+          ctx.fillStyle = '#241f24';
+          ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+          ctx.translate(VIEW.w / 2, VIEW.h / 2);
+          for (const e of pool.items) {
+            if (!e.active) continue;
+            const r = e.type.radius;
+            const hit = (flash.get(e) ?? 0) > time;
+            // Rouge sombre : les rayons ressortent
+            ctx.fillStyle = hit ? '#a88a80' : '#6e2c26';
+            ctx.fillRect(Math.round(e.x - r), Math.round(e.y - r), r * 2, r * 2);
+          }
+          ctx.fillStyle = '#5b8cff';
+          ctx.fillRect(-12, -16, 24, 32);
+          rc.time = time;
+          behaviorOf(DEF).renderAbove?.(ctx, weapon, DEF, rc);
+          for (const shot of shots) {
+            const sheet = effects[shot.name];
+            const ms = (time - shot.start) * 1000;
+            if (!sheet || ms >= sheet.clip.totalMs) continue;
+            const scale = shot.size / (sheet.clip.bounds[2] - sheet.clip.bounds[0]);
+            sheet.draw(ctx, clipFrameIndex(sheet.clip, ms), shot.x, shot.y, scale, 0);
+          }
+        };
+        // Déjà lancé et chargé quand on arrive : rien à attendre, même en pause
+        for (let i = 0; i < 240; i++) update();
+        return { update, draw };
+      }
+      let sim = createSim();
+
+      const canvas = el('canvas', { width: VIEW.w, height: VIEW.h });
+      document.getElementById('views').append(canvas);
+      const ctx = canvas.getContext('2d');
+
+      let previous = performance.now();
+      let debt = 0;
+      function tick(now) {
+        debt += Math.min(0.1, (now - previous) / 1000) * state.speed;
+        previous = now;
+        while (debt >= DT) {
+          sim.update();
+          debt -= DT;
+        }
+        sim.draw(ctx);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>

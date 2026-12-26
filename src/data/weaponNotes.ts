@@ -58,18 +58,19 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   threeHeads: 'Les trois chaînes ont des longueurs différentes : elles balaient plus large.',
 
   prismaticBeam:
-    'Arme rare. La charge repart de zéro à chaque nouvelle cible. Les divisions font la moitié des dégâts.',
+    'Arme rare. Un ennemi touché prend 20 % de dégâts en plus de toutes tes armes, 2 s. La charge ne redescend que s’il n’y a personne à portée. Divisions : 50 % des dégâts.',
   soulScythe:
-    'Arme rare. Chaque coup sur une élite ou un boss libère aussi une âme. Une âme qui tue n’en libère pas d’autre.',
-  prism: 'Il couvre un groupe serré, mais ne charge pas plus vite.',
+    'Arme rare. Un ennemi tué près de toi par une autre arme libère une âme 1 fois sur 3. Une âme qui tue en libère une autre, 2 fois de suite au plus. Récolte : toutes les 25 âmes, +1 % de dégâts jusqu’à la fin de la partie, +100 % au plus.',
+  prism:
+    'Les 3 rayons partent si possible dans des directions différentes. Le Duplicateur ajoute des divisions, pas des rayons.',
   focusedBeam:
     'Il lâche un petit ennemi dès qu’une élite ou un boss est à portée. Le Duplicateur ne lui sert à rien.',
   legion: 'Les trois âmes partent en éventail et choisissent chacune leur cible.',
   harvester: 'Chaque âme explose sur le premier ennemi qu’elle touche.',
 
-  [superKey('prism')]: 'Jusqu’à 16 ennemis touchés à la fois, 28 avec le Duplicateur au maximum.',
+  [superKey('prism')]: 'Jusqu’à 27 divisions à la fois, 45 avec le Duplicateur au maximum.',
   [superKey('focusedBeam')]:
-    'La colonne vaut 10 brûlures à pleine charge. Changer de cible fait perdre la charge.',
+    'La colonne vaut 10 brûlures à pleine charge. Elle tombe tant qu’il reste quelqu’un à portée.',
   [superKey('legion')]:
     'Les âmes ne s’éteignent plus. Elles bondissent sur ce qui approche, puis reprennent leur place.',
   [superKey('harvester')]: 'Les ennemis tués par la faux géante ne libèrent pas d’âme.',

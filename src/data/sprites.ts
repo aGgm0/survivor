@@ -216,6 +216,9 @@ export function characterLook(characterId: string, skin: boolean): CharacterLook
 export const HIT_FLASH_TINT: SpriteTint = { color: '#ffffff', mode: 'silhouette' };
 /** Ennemi gelé par le Zéro absolu : silhouette bleu glacé par-dessus le sprite (à demi transparente) */
 export const FROZEN_TINT: SpriteTint = { color: '#a8e4ff', mode: 'silhouette' };
+/** Illuminé (Rayon prismatique) : voile doré, léger pour qu'on reconnaisse encore l'ennemi */
+export const LIT_TINT: SpriteTint = { color: '#ffe27a', mode: 'silhouette' };
+export const LIT_ALPHA = 0.35;
 /** Filtre doré des mini-boss : on garde le dessin du monstre, mais il « brille » */
 export const ELITE_TINT: SpriteTint = { color: '#ffd36b', mode: 'multiply' };
 

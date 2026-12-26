@@ -85,6 +85,28 @@ function rareBonus(type: DamageType): StatChange[] {
   return label ? [{ label, before: '', after: `+${fmt(RARE_TYPE_BONUS * 100)} %` }] : [];
 }
 
+/** Stats laissées au Bestiaire : la place va à l'effet qui rend l'arme unique */
+const RARE_HIDDEN_STATS: ReadonlySet<string> = new Set(['délai', 'largeur']);
+
+/** Ce qu'une arme rare fait de plus que les autres (Illuminé, Récolte). */
+function rareEffect(def: WeaponDef): StatChange[] {
+  if (def.kind === 'beam')
+    return [
+      {
+        label: 'dégâts reçus par ses cibles',
+        before: '',
+        after: `+${fmt(def.light.amount * 100)} %`,
+      },
+    ];
+  if (def.kind === 'scythe') {
+    const { every, gain } = def.soul.harvest;
+    return [
+      { label: `dégâts toutes les ${every} âmes`, before: '', after: `+${fmt(gain * 100)} %` },
+    ];
+  }
+  return [];
+}
+
 /** Nom de la stat d'un passif devant son bonus total (« total : +16 % » ne disait pas de quoi) */
 const PASSIVE_LABELS: Readonly<Record<PassiveDef['stat'], string>> = {
   maxHp: 'PV max',
@@ -185,7 +207,10 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
     case 'rareWeapon':
       return {
         changes: [
-          ...newWeaponStats(choice.def, build, RARE_WEAPON.level),
+          ...newWeaponStats(choice.def, build, RARE_WEAPON.level).filter(
+            ({ label }) => !RARE_HIDDEN_STATS.has(label),
+          ),
+          ...rareEffect(choice.def),
           ...rareBonus(choice.def.damageType),
         ],
         scope: weaponScope(choice.def),

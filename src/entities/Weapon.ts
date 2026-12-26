@@ -339,6 +339,9 @@ export class Weapon {
   beam: BeamState | null = null;
   /** Rayon : distance d'une division (px), charge max (× les dégâts) et s pour l'atteindre */
   beamSplitRange = 0;
+  /** Rayon : rayons principaux (Prisme : 3) et leur largeur (px) */
+  beamCount = 1;
+  beamWidth = 0;
   beamRampMax = 1;
   beamRampTime = 0;
   /** Faux : âmes en vol (voir src/weapons/scythe.ts) ; null pour les autres types */
@@ -347,6 +350,8 @@ export class Weapon {
   scytheSwing: Float64Array | null = null;
   /** La Faucheuse : âmes libérées depuis son dernier coup, prochain coup permis, rayon */
   soulsFreed = 0;
+  /** Faux : âmes libérées dans la partie (Récolte) */
+  soulsHarvested = 0;
   reaperReadyAt = 0;
   reaperRadius = 0;
   /** Ogive : poses faites depuis la super mutation (une sur `every` porte l'Ogive) */

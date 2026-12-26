@@ -106,8 +106,10 @@ const endOverlay = new EndOverlay(
   getElement('end-overlay', HTMLDivElement),
   getElement('end-title', HTMLParagraphElement),
   getElement('end-info', HTMLParagraphElement),
+  getElement('end-detail', HTMLParagraphElement),
   getElement('end-meter', HTMLDivElement),
   getElement('end-unlocks', HTMLDivElement),
+  getElement('end-next', HTMLButtonElement),
   {
     continue: getElement('end-continue', HTMLButtonElement),
     restart: getElement('end-restart', HTMLButtonElement),

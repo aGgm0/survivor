@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber } from '../src/ui/formatNumber';
+import { formatNumber, formatShort } from '../src/ui/formatNumber';
 
 /** Espace insécable entre les milliers */
 const S = ' ';
@@ -23,4 +23,15 @@ describe('formatNumber', () => {
     expect(formatNumber(0)).toBe('0');
     expect(formatNumber(-1234)).toBe(`-1${S}234`);
   });
+});
+
+it('formatShort : arrondi lisible', () => {
+  expect([0, 950, 1000, 798417, 999_600, 1118273].map(formatShort)).toEqual([
+    '0',
+    '950',
+    '1 k',
+    '798 k',
+    '1 M',
+    '1,1 M',
+  ]);
 });

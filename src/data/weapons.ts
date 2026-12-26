@@ -696,6 +696,9 @@ export interface MutationDef {
   };
   /** Rayon : charge, à la place de celle de l'arme */
   readonly ramp?: BeamRamp;
+  /** Rayon : nombre de rayons, chacun sur sa cible (absent : 1), et largeur (px) */
+  readonly beams?: number;
+  readonly beamWidth?: number;
   /** Rayon : vise d'abord les élites et les boss */
   readonly bigFirst?: true;
   /** Faux : px, les âmes explosent en touchant */
@@ -954,8 +957,16 @@ export interface BeamWeaponDef extends WeaponDefBase {
   /** Divisions : px au plus entre la cible et son voisin, part des dégâts */
   readonly splitRange: number;
   readonly splitRatio: number;
-  /** Charge : × `max` les dégâts après `time` s sur la même cible */
+  /** px : largeur du rayon ; il traverse et brûle tout ce qu'elle couvre, jusqu'au bout de sa portée */
+  readonly width: number;
+  /**
+   * Charge : × `max` les dégâts après `time` s à brûler. Elle passe d'une cible à l'autre et ne
+   * redescend (`decay` fois plus vite) que s'il n'y a plus personne à portée.
+   */
   readonly ramp: BeamRamp;
+  readonly decay: number;
+  /** Illuminé : un ennemi touché prend `amount` de dégâts en plus, de toutes les armes, `duration` s */
+  readonly light: { readonly amount: number; readonly duration: number };
 }
 
 export interface BeamRamp {
@@ -977,6 +988,12 @@ export interface ScytheWeaponDef extends WeaponDefBase {
   readonly range: number;
   readonly arcDeg: number;
   readonly soul: {
+    /** Une âme qui tue en libère une autre, `chain` fois de suite au plus */
+    readonly chain: number;
+    /** Un ennemi tué par une autre arme à moins de `range` px du joueur : `chance` d'en libérer */
+    readonly any: { readonly range: number; readonly chance: number };
+    /** Récolte : toutes les `every` âmes, + `gain` de dégâts jusqu'à la fin de la partie, `max` au plus */
+    readonly harvest: { readonly every: number; readonly gain: number; readonly max: number };
     /** Part des dégâts et du recul de la faux */
     readonly damageRatio: number;
     readonly knockbackMult: number;
@@ -2024,31 +2041,35 @@ export const WEAPONS = {
     family: 'chain',
     name: 'Rayon prismatique',
     short: 'RP',
-    description: 'Un rayon continu, de plus en plus fort sur la même cible, qui se divise',
+    description: 'Un rayon qui traverse tout, monte en puissance et illumine',
     scope: 'Rayon · vise le plus proche',
-    // Retour de jeu (2026-12-24) : +25 % partout (5 → 6,25 ; niveaux +2 → +2,5)
-    damage: 6.25,
+    // 5 → 6,25 (2026-12-24) → 8 (2026-12-25) ; niveaux +2,5 → +3,25. La charge repartait de zéro à
+    // chaque cible : dans la horde, Focalisé n'était jamais chargé et Zénith ne tombait jamais.
+    damage: 8,
     knockback: 0,
     cooldown: 0.25,
     count: 1,
-    range: 300,
+    range: 400,
+    width: 18,
     keepRange: 1.15,
     splitRange: 150,
     splitRatio: 0.5,
     ramp: { max: 2.5, time: 3 },
+    decay: 2,
+    light: { amount: 0.2, duration: 2 },
     color: '#ffe27a',
     levels: [
-      { description: '+2,5 dégâts', damage: 2.5 },
+      { description: '+3,25 dégâts', damage: 3.25 },
       { description: '+1 division', count: 1 },
       { description: 'Portée +50 px', range: 50 },
-      { description: '+2,5 dégâts', damage: 2.5 },
+      { description: '+3,25 dégâts', damage: 3.25 },
     ],
     mutations: [
       {
         id: 'prism',
         name: 'Prisme',
         short: 'Pr',
-        description: 'Le rayon se divise 5 fois',
+        description: '3 rayons, chacun sur sa cible · 3 divisions par rayon · dégâts ×0,6',
         superMutation: {
           name: 'Aurore',
           description: 'Chaque division se divise encore en 2 · divisions : 100 % des dégâts',
@@ -2061,14 +2082,18 @@ export const WEAPONS = {
           },
         },
         color: '#fff2c0',
-        count: 5,
+        beams: 3,
+        count: 3,
+        // 3 rayons à pleins dégâts faisaient 90 % des dégâts d'un build de 5 armes
+        damageMult: 0.6,
+        extraCountMult: 0.5,
       },
       {
         id: 'focusedBeam',
         name: 'Focalisé',
         short: 'Fo',
         description:
-          'Un seul rayon · dégâts jusqu’à ×5 à pleine charge · vise d’abord élites et boss',
+          'Un seul rayon géant · largeur 60 px · dégâts jusqu’à ×5 à pleine charge · vise d’abord élites et boss',
         superMutation: {
           name: 'Zénith',
           description:
@@ -2082,6 +2107,7 @@ export const WEAPONS = {
           },
         },
         color: '#ffb84a',
+        beamWidth: 60,
         count: 0,
         extraCountMult: 0,
         ramp: { max: 5, time: 4 },
@@ -2097,23 +2123,27 @@ export const WEAPONS = {
     family: 'projectile',
     name: 'Faux des âmes',
     short: 'FA',
-    description: 'Fauche devant toi : chaque mort libère une âme qui en poursuit un autre',
+    description: 'Chaque mort libère une âme qui en poursuit un autre, et la faux s’en nourrit',
     scope: 'Faux · vise le plus proche',
-    // Retour de jeu (2026-12-24) : +25 % partout (20 → 25 ; niveaux +4 → +5, +6 → +7,5)
-    damage: 25,
+    // 20 → 25 (2026-12-24) → 32 (2026-12-25) ; niveaux +5 → +6,5 et +7,5 → +10. Avec 4 autres
+    // armes, elles tuaient tout avant elle (7 % des dégâts) : leurs morts libèrent aussi des âmes.
+    damage: 32,
     knockback: 140,
-    cooldown: 1.75,
+    cooldown: 1.4,
     count: 1,
     range: 110,
-    arcDeg: 180,
+    arcDeg: 240,
     soul: {
+      chain: 2,
+      any: { range: 250, chance: 1 / 3 },
+      harvest: { every: 25, gain: 0.01, max: 1 },
       damageRatio: 0.8,
       knockbackMult: 0.2,
       speed: 400,
       radius: 9,
       life: 2.5,
       range: 350,
-      max: 24,
+      max: 40,
       burst: 0.7,
       spread: 0.9,
       wake: 0.2,
@@ -2124,10 +2154,10 @@ export const WEAPONS = {
     },
     color: '#c26bff',
     levels: [
-      { description: '+5 dégâts', damage: 5 },
+      { description: '+6,5 dégâts', damage: 6.5 },
       { description: 'Portée +20 px', range: 20 },
       { description: 'Délai -15 %', cooldownPct: -0.15 },
-      { description: '+7,5 dégâts', damage: 7.5 },
+      { description: '+10 dégâts', damage: 10 },
     ],
     mutations: [
       {
@@ -2245,8 +2275,10 @@ export const MAX_RAIN_ARROWS = 96;
 export const MAX_REBOUNDS = 32;
 
 /** Ouragan d'acier : tornades au plus en même temps (tableau fixe de l'arme) */
-/** Rayon : ennemis touchés au plus (cible, 5 + 4 + 1 divisions, puis 2 par division avec Aurore) */
-export const MAX_BEAM_TARGETS = 31;
+/** Rayon : bouts de rayon au plus (Prisme : 3 rayons, 3 + 2 + 1 divisions chacun, puis 2 par division avec Aurore) */
+export const MAX_BEAM_TARGETS = 57;
+/** Rayons principaux au plus (Prisme) */
+export const MAX_BEAMS = 3;
 /** Faux : âmes au plus en même temps (Armée des morts) */
-export const MAX_SOULS = 30;
+export const MAX_SOULS = 40;
 export const MAX_TORNADOES = 4; // 6 → 4 (2026-12-03, lisibilité avec la Hâte)

@@ -14,3 +14,11 @@ export function formatNumber(n: number, decimals = 0): string {
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS_SEPARATOR);
   return `${rounded < 0 ? '-' : ''}${grouped}${frac ? `,${frac}` : ''}`;
 }
+
+/** Grand nombre arrondi, lu d'un coup d'œil : 1118273 → « 1,1 M », 798417 → « 798 k », 950 → « 950 ». */
+export function formatShort(n: number): string {
+  // 999 500 s'arrondirait à « 1 000 k »
+  if (n >= 999_500) return `${formatNumber(n / 1e6, 1)} M`;
+  if (n >= 1000) return `${formatNumber(n / 1000)} k`;
+  return formatNumber(n);
+}

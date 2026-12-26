@@ -133,6 +133,8 @@ export function damageEnemy(
   );
   const reduction = resistance > 0 ? resistReduction(resistance, source.penetration) : 0;
   amount *= 1 - reduction;
+  // Illuminé (Rayon prismatique) : toutes les armes en profitent
+  if (source.now < enemy.litUntil) amount *= 1 + enemy.litBonus;
   // Arrondi à l'entier supérieur : un petit bonus en % (Puissance, boutique) compte toujours.
   // La marge évite qu'une erreur de virgule (16,0000001) ne coûte un point de plus.
   amount = Math.max(MIN_DAMAGE, Math.ceil(amount - DAMAGE_CEIL_EPSILON));

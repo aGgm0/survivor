@@ -2,6 +2,20 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.1] — à venir
+
+### Modifié
+
+- **Rayon prismatique** : il traverse tout sur sa ligne, garde sa charge quand il change de cible, et les ennemis touchés prennent 20 % de dégâts en plus de toutes tes armes. Le Prisme lance 3 rayons sur 3 cibles, le Focalisé devient un rayon géant.
+- **Faux des âmes** : elle libère aussi des âmes quand tes autres armes tuent près de toi, une âme qui tue en libère une autre, et ses dégâts montent toute la partie (+1 % toutes les 25 âmes).
+- **Visuel du Rayon** : chaque petit rayon a sa couleur, et les gros rayons ondulent au lieu d'être des rectangles.
+- **Écran de fin** en deux temps : d'abord ce que tu débloques, puis un bilan plus court et plus lisible.
+
+### Corrigé
+
+- Des ennemis tués par le Rayon mouraient sans qu'on voie le rayon les toucher.
+- Certains rayons du Prisme semblaient ne pas se diviser.
+
 ## [0.6.0] — 2026-12-24
 
 L'arsenal est complet : **4 nouvelles armes**, dont 2 **armes rares** que seuls les boss lâchent, 2 passifs, et l'**Éveil**, la forme ultime des super mutations. Les sauvegardes de la 0.5 sont reprises. L'équilibrage des nouveautés n'est pas encore réglé : dis-moi ce qui te paraît trop fort ou trop faible.

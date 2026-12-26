@@ -28,6 +28,8 @@ import {
   enemySprite,
   poseOf,
   FROZEN_TINT,
+  LIT_ALPHA,
+  LIT_TINT,
   HIT_FLASH_TINT,
   type EffectName,
   type SpriteDef,
@@ -817,6 +819,11 @@ export class WorldRenderer {
       if (e.shatterBy && frozen) {
         ctx.globalAlpha = FROZEN_ALPHA;
         sprites.draw(ctx, frame, x, feet, look.scale, mirrored, FROZEN_TINT);
+        ctx.globalAlpha = 1;
+      }
+      if (this.world.runTime < e.litUntil) {
+        ctx.globalAlpha = LIT_ALPHA;
+        sprites.draw(ctx, frame, x, feet, look.scale, mirrored, LIT_TINT);
         ctx.globalAlpha = 1;
       }
       // Forêt vivante : enraciné, des lianes lui tiennent les pieds

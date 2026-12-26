@@ -592,42 +592,6 @@ body {
   font-family: var(--ui-font);
 }
 
-/* Damage meter de l'écran de fin */
-.meter {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 520px;
-}
-
-.meter-row {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  font-size: 12px;
-}
-
-.meter-label {
-  grid-row: 1 / 3;
-  align-self: center;
-}
-
-.meter-bar {
-  height: 10px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.meter-fill {
-  display: block;
-  height: 100%;
-}
-
-.meter-value {
-  color: #aaa;
-  font-size: 12px;
-}
-
 .overlay-title {
   font-size: 48px;
   letter-spacing: 8px;
@@ -1845,64 +1809,6 @@ body {
   background: rgba(8, 6, 10, 0.85);
 }
 
-/* Bilan : une rangée de tuiles encadrées */
-#end-info {
-  display: flex;
-  gap: 8px;
-}
-
-.end-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 130px;
-  padding: 2px 6px;
-  border-style: solid;
-  border-width: 8px;
-  border-color: var(--ui-charcoal);
-  border-image: url('/assets/ui/darkages/slot.png') 4 fill / 8px stretch;
-  image-rendering: pixelated;
-}
-
-.end-stat-value {
-  font-size: 22px;
-  font-weight: bold;
-  color: var(--ui-gold);
-  text-shadow: 2px 2px 0 #000;
-}
-
-.end-stat-label {
-  font-size: 12px;
-  color: var(--ui-tan);
-}
-
-/* Damage meter dans le grand cadre doré, barres sur fond sombre bordé */
-#end-meter {
-  width: 780px;
-  padding: 8px;
-  border-style: solid;
-  border-width: 36px;
-  border-color: var(--ui-gold-dark);
-  border-image: url('/assets/ui/darkages/panel.png') 24 fill / 36px stretch;
-  image-rendering: pixelated;
-}
-
-.meter-label {
-  color: var(--ui-text);
-}
-
-.meter-bar {
-  height: 12px;
-  background: #0d0f0c;
-  box-shadow:
-    0 0 0 2px var(--ui-charcoal),
-    0 0 0 3px var(--ui-gold-dark);
-}
-
-.meter-value {
-  color: var(--ui-tan);
-}
-
 /* ------------------------------------------------------------------ icônes (Raven, 16 × 16) */
 
 /* Icône du pack agrandie ×2, pixels nets */
@@ -2269,60 +2175,6 @@ body {
   width: 6px;
   height: 6px;
   background: var(--kind, var(--ui-tan));
-}
-
-/*
- * Écran de fin plus lisible (retour de jeu : « trop écrasé ») : titre et chiffres plus grands,
- * damage meter sur une ligne par arme (nom | barre | chiffres), sans chevauchement.
- */
-#end-title {
-  font-size: 64px;
-}
-
-#end-info {
-  gap: 12px;
-  margin: 4px 0;
-}
-
-.end-stat {
-  min-width: 150px;
-  padding: 6px 10px;
-  gap: 4px;
-}
-
-.end-stat-value {
-  font-size: 32px;
-}
-
-#end-meter {
-  width: 1160px;
-  gap: 12px;
-}
-
-.meter-row {
-  grid-template-columns: 390px 1fr 350px;
-  white-space: nowrap;
-  grid-template-rows: auto;
-  align-items: center;
-  column-gap: 16px;
-  font-size: 16px;
-}
-
-.meter-label {
-  grid-row: auto;
-  /* Icône de l'arme (32 px) à gauche de son nom */
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.meter-bar {
-  height: 16px;
-}
-
-.meter-value {
-  font-size: 12px;
-  text-align: right;
 }
 
 /* Boutons en ligne : en colonne, ils ne tiendraient pas sous un damage meter de 4 armes. */
@@ -3017,8 +2869,7 @@ body {
 .choice-reason,
 .overlay-hint,
 .shop-effect,
-.profile-list,
-.end-stat-label {
+.profile-list {
   font-family: var(--ui-font-text);
   font-size: var(--ui-text-small);
   line-height: var(--ui-text-small-line);
@@ -4073,8 +3924,7 @@ button.profile-weapon:focus-visible {
   width: 900px;
 }
 
-.profile-feats[hidden],
-.end-unlocks[hidden] {
+.profile-feats[hidden] {
   display: none;
 }
 
@@ -4142,35 +3992,185 @@ button.profile-weapon:focus-visible {
   color: var(--ui-gold);
 }
 
+/* ------------------------------------------------ Écran de fin en deux temps (0.6.1) */
+
+/*
+ * 1er temps (`is-rewards`) : les déblocages. 2e temps : le bilan. Un seul des deux est affiché :
+ * ensemble, le titre sortait par le haut et les chiffres par la droite.
+ */
+#end-overlay {
+  gap: 16px;
+  background: rgba(6, 4, 8, 0.93);
+}
+
+/* Le HUD transparaissait derrière le titre et les chiffres */
+#ui:has(#end-overlay:not([hidden])) #hud {
+  visibility: hidden;
+}
+
+#end-title {
+  margin: 0;
+  font-size: 56px;
+}
+
+#end-overlay.is-rewards :is(#end-info, #end-detail, #end-meter, .end-buttons),
+#end-overlay:not(.is-rewards) :is(.end-news, .end-unlocks, .end-next) {
+  display: none;
+}
+
+.end-news {
+  margin: 0;
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-size);
+  line-height: var(--ui-text-line);
+}
+
 .end-unlocks {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  gap: 16px;
 }
 
 .end-unlock {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 190px;
+  padding: 8px 4px;
+  text-align: center;
+  border: 24px solid var(--ui-gold-dark);
+  border-image: url('/assets/ui/darkages/panel.png') 24 fill / 24px stretch;
+  image-rendering: pixelated;
+}
+
+/* Même hauteur pour une icône et un portrait : les noms restent alignés */
+.end-unlock-icon {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 4px 16px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 2px solid var(--ui-gold);
+  height: 72px;
 }
 
 .end-unlock .icon {
-  width: 32px;
-  height: 32px;
+  width: 64px;
+  height: 64px;
 }
 
 .end-unlock-name {
   font-size: 16px;
+  line-height: 20px;
   color: var(--ui-gold);
 }
 
 .end-unlock-text {
   font-family: var(--ui-font-text);
   font-size: var(--ui-text-small);
+  line-height: var(--ui-text-small-line);
+}
+
+.end-unlock-text::first-letter {
+  text-transform: uppercase;
+}
+
+#end-info {
+  display: flex;
+  gap: 110px;
+  margin: 0;
+}
+
+.end-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.end-stat-value {
+  font-family: var(--ui-font);
+  font-size: 56px;
+  line-height: 56px;
+  color: #ffe9a3;
+  text-shadow: 4px 4px 0 #000;
+}
+
+.end-stat-label {
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-size);
+  line-height: var(--ui-text-line);
+  color: var(--ui-text);
+}
+
+#end-detail {
+  display: flex;
+  gap: 40px;
+  margin: 0;
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-size);
+  line-height: var(--ui-text-line);
+}
+
+.end-detail-value {
+  color: #ffe9a3;
+}
+
+#end-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 1080px;
+  padding: 12px 24px;
+  background: #15131b;
+  border: 2px solid var(--ui-gold-dark);
+}
+
+.meter-title {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: var(--ui-gold);
+}
+
+.meter-row {
+  display: grid;
+  grid-template-columns: 32px 340px 1fr 96px 100px;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+/* Ulti : à part, sous les armes */
+.meter-ulti {
+  padding-top: 8px;
+  border-top: 2px solid var(--ui-charcoal);
+}
+
+.meter-label {
+  color: var(--ui-text);
+}
+
+.meter-bar {
+  height: 22px;
+  background: #07060a;
+  box-shadow: 0 0 0 2px var(--ui-charcoal);
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+}
+
+.meter-share {
+  font-size: 24px;
+  color: #ffe9a3;
+  text-align: right;
+}
+
+.meter-value {
+  font-family: var(--ui-font-text);
+  font-size: var(--ui-text-size);
+  color: var(--ui-text);
+  text-align: right;
 }
 
 /* ------------------------------------------------ Malédictions (écran de l'arme ; 2026-12-23) */

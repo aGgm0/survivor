@@ -55,14 +55,14 @@ function unlockIcon(unlock: Unlock): HTMLElement {
   return portrait;
 }
 
-/** Écran de fin : une ligne par règle ou cran que cette partie vient de débloquer. */
-export function unlockRows(rules: readonly Unlock[]): HTMLElement[] {
+/** Écran de fin, 1er temps : une carte par chose que cette partie vient de débloquer. */
+export function unlockCards(rules: readonly Unlock[]): HTMLElement[] {
   return rules.map((rule) =>
     element(
       'div',
       'end-unlock',
-      unlockIcon(rule),
-      element('span', 'end-unlock-name', `Débloqué : ${rule.name}`),
+      element('span', 'end-unlock-icon', unlockIcon(rule)),
+      element('span', 'end-unlock-name', rule.name),
       element('span', 'end-unlock-text', rule.description),
     ),
   );

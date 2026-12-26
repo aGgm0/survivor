@@ -972,19 +972,44 @@ export const FLAIL_LOOK = {
 
 /** Rayon prismatique : largeurs en px (la charge épaissit le rayon principal), grains qui filent */
 export const BEAM_LOOK = {
-  widths: { min: 4, max: 20, split: 4 },
+  /** px : largeur d'une division (son halo est deux fois plus large) */
+  splitWidth: 8,
+  /** s : le rayon qui vient de tuer reste visible, de plus en plus fin */
+  traceTime: 0.25,
+  /** Part de la largeur prise par le corps à pleine charge, et part du corps sans charge */
+  body: 0.7,
+  rest: 0.45,
   core: '#ffffff',
-  glow: 3,
   glowAlpha: 0.35,
-  pulse: 1,
-  pulseSpeed: 24,
   grain: 4,
   grainGap: 46,
   grainSpeed: 420,
   /** px : le rayon part du bord du perso */
   start: 16,
-  /** Couleurs des divisions, l'une après l'autre */
-  prism: ['#ff6b81', '#ffd23a', '#5dffa0', '#5ac8ff', '#c88bff'],
+  /**
+   * Bords des rayons principaux, tracés par tranches de `slice` px : ils s'évasent sur `flare` px
+   * en partant du perso, ondulent (`wave`, part de la largeur) et finissent en pointe sur `tip` px,
+   * ajoutés après la portée pour que la pointe ne cache pas une zone qui brûle.
+   */
+  slice: 6,
+  flare: 70,
+  tip: 70,
+  wave: 0.16,
+  waveSpeed: 13,
+  /** Rubans de couleur torsadés autour d'un rayon d'au moins `from` px de large (Focalisé) */
+  ribbons: { from: 40, size: 5, turn: 0.045, speed: 9 },
+  /** Couleurs de l'arc-en-ciel : une par division, l'une après l'autre */
+  prism: [
+    '#ff4d6d',
+    '#ff8c3a',
+    '#ffd23a',
+    '#9dff5a',
+    '#3affb0',
+    '#4ad8ff',
+    '#5a8cff',
+    '#a86bff',
+    '#ff6be0',
+  ],
 };
 
 /** Faux des âmes : croissant en pixels ; `sweep` s pour balayer l'arc, puis `fade` s pour s'effacer */

@@ -1,5 +1,5 @@
 import { Camera } from '../core/Camera';
-import { sacrificeSoul, soulCount } from '../weapons/scythe';
+import { sacrificeSoul, soulCount, soulFromDeath } from '../weapons/scythe';
 import type { DebugOverlay } from '../core/DebugOverlay';
 import type { Input } from '../core/Input';
 import { Rng } from '../core/math';
@@ -1391,6 +1391,11 @@ export class GameScene implements Scene, Build {
     if (e.type.elite && FURNITURE.eliteFood && !e.summoned && !this.flow.isEndless)
       this.pickups.drop('food', FURNITURE.foodHeal, drop.x - sx, drop.y - sy);
     this.feedback.enemyKilled(e);
+    // Faux des âmes : les morts des autres armes lui donnent aussi des âmes
+    for (const w of this.weapons) {
+      const { x, y } = this.player;
+      if (soulFromDeath(w, e.killedBy, e.x, e.y, x, y, this.elapsed)) this.feedback.soulFreed();
+    }
     // Gemme verte (basique) : tirée avec l'aléatoire de la partie, donc reproductible avec la seed.
     const bonusGem = 'bonusGem' in e.type ? e.type.bonusGem : undefined;
     const bonus = bonusGem !== undefined && this.rng.next() < bonusGem.chance;
