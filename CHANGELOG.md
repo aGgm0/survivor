@@ -2,6 +2,17 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.3] — 2026-12-26
+
+Le **Marteau sismique** profite enfin du Duplicateur. Les sauvegardes de la 0.6.2 sont reprises.
+
+### Modifié
+
+- **Marteau sismique** : chaque niveau de Duplicateur ajoute une onde, et elles partent tout autour de toi. Un ennemi n'est touché qu'une fois par coup.
+- **Séisme et Cataclysme** : 1 ou 2 cercles de plus avec le Duplicateur, à 50 % des dégâts.
+- **Faille et Gouffre** : 1 ou 2 crevasses de plus avec le Duplicateur.
+- Les cartes et le menu pause affichent le nombre d'ondes ou de cercles du Marteau.
+
 ## [0.6.2] — 2026-12-26
 
 Les **ronces** calmées et rangées au sol. Les sauvegardes de la 0.6.1 sont reprises.
