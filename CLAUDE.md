@@ -881,7 +881,7 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] **Zones des boss plus visibles** (demandé) : contour sombre, anneau en carrés de 6 px, fond de 16 à 32 % qui se remplit jusqu'au coup (`DANGER_ZONE`, data/feel.ts ; `drawDangerCircle`, `strokeOutline`, scenes/game/embers.ts) ; le regard de l'Œil montre la vraie largeur du rayon ; Chargeurs compris (même annonce), Kamikazes inchangés. Zones touchées inchangées
 - [x] **Portail du duel** (demandé : « plus grand et visible ») : porte debout de 112 × 168 px dessinée par-dessus la horde, cercle au sol, « Duel · 59 s », flèche nommée (`DUEL_LOOK.gate`, `renderPortal`) ; on y entre à 46 px au lieu de 36
 - [x] Version 0.6.7 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.7-itch.zip` (2026-12-26)
-- [ ] Zip testé sur itch, tag `v0.6.7` poussé
+- [x] Zip testé sur itch, tag `v0.6.7` poussé (2026-12-26)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
