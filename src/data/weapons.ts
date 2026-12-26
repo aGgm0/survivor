@@ -1346,10 +1346,10 @@ export const WEAPONS = {
         description: 'Dégâts ×0,75 · taille des zones ×1,6 · durée ×1,2 · ralentit de 30 %',
         superMutation: {
           name: 'Forêt vivante',
-          description: 'Immobilise 1,5 s · un ennemi tué dedans fait pousser une ronce',
+          description: 'Immobilise 0,75 s · un ennemi tué dedans fait pousser une ronce',
           coded: true,
           forest: {
-            rootDuration: 1.5,
+            rootDuration: 0.75, // 1,5 → 0,75 (0.6.2, demandé)
             rootCooldown: 1.5,
             growScale: 0.6,
             growDuration: 4,

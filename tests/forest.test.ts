@@ -60,16 +60,16 @@ function grownCount(w: Weapon, now: number): number {
 }
 
 describe('Forêt vivante (super mutation du Champ de ronces)', () => {
-  it('enracine 1,5 s, puis 1,5 s de répit avant de pouvoir l’être de nouveau', () => {
+  it('enracine 0,75 s, puis 1,5 s de répit avant de pouvoir l’être de nouveau', () => {
     const w = brambles(true);
     const { e, run } = setup();
     run(w, 0, 0.05);
-    expect(e.rootUntil).toBeCloseTo(1.5, 1);
-    expect(e.nextRootAt).toBeCloseTo(3, 1);
+    expect(e.rootUntil).toBeCloseTo(0.75, 1);
+    expect(e.nextRootAt).toBeCloseTo(2.25, 1);
     run(w, 0.05, 2);
-    expect(e.rootUntil).toBeCloseTo(1.5, 1);
-    run(w, 2, 3.1);
-    expect(e.rootUntil).toBeGreaterThan(4);
+    expect(e.rootUntil).toBeCloseTo(0.75, 1);
+    run(w, 2, 2.4);
+    expect(e.rootUntil).toBeGreaterThan(2.9);
   });
 
   it('ni les élites ni les boss', () => {
