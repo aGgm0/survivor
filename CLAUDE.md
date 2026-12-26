@@ -857,7 +857,7 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 ### 0.6.4 — Choix de la partie `[petite]`
 - [x] **Écran « CHOISIS TA PARTIE » redessiné** (2026-12-26, « les deux portes », choisi parmi 3 versions) : une salle du donjon, portes « Normal » et « Malédiction », une moitié d'écran cliquable chacune ; la porte survolée s'ouvre et le perso de la dernière partie marche vers elle, les yeux derrière la porte maudite augmentent avec le cran (`ui/modeArt.ts`, réglages `MODE_ROOM` dans data/sprites.ts)
 - [x] Version 0.6.4 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.4-itch.zip` (2026-12-26)
-- [ ] Zip testé sur itch, tag `v0.6.4` poussé
+- [x] Zip testé sur itch, tag `v0.6.4` poussé (2026-12-26)
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
