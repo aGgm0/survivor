@@ -3,7 +3,7 @@
 
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
 import { GOLD_UPGRADE, HEAL_UPGRADE, type PassiveDef, passiveAmountTotal } from '../data/upgrades';
-import { DAMAGE_TYPE_NAMES, RARE_TYPE_BONUS, type DamageType } from '../data/combat';
+import { CLOSE_RANGE, DAMAGE_TYPE_NAMES, RARE_TYPE_BONUS, type DamageType } from '../data/combat';
 import { weaponFinalLevel, type WeaponDef } from '../data/weapons';
 import { Weapon } from '../entities/Weapon';
 import { formatNumber as fmt } from '../ui/formatNumber';
@@ -37,7 +37,13 @@ function weaponScope(def: WeaponDef): string {
 /** Stats comparables d'une arme, mises en forme ; seules celles qui changent seront montrées. */
 export function weaponStats(w: Weapon): [string, string][] {
   // Les dégâts d'abord, puis ce qui dépend du type (voir src/weapons/).
-  return [['dégâts', fmt(Math.ceil(w.damage))], ...behaviorOf(w.def).cardStats(w, w.def)];
+  const stats: [string, string][] = [
+    ['dégâts', fmt(Math.ceil(w.damage))],
+    ...behaviorOf(w.def).cardStats(w, w.def),
+  ];
+  // « crit » : « critique » passait à la ligne, et l'écran de l'arme de départ débordait
+  if (w.critChance > 0) stats.push([`crit ×${fmt(w.critMult, 1)}`, `${fmt(w.critChance * 100)} %`]);
+  return stats;
 }
 
 /** Ce qui change entre l'arme actuelle et la même au niveau suivant (avec les passifs du joueur). */
@@ -48,6 +54,8 @@ function weaponLevelChanges(weapon: Weapon, build: Build): StatChange[] {
   next.mutation = weapon.mutation;
   next.superMutation = weapon.superMutation;
   next.superDamageMult = weapon.superDamageMult;
+  // Sans lui, la carte annoncerait la perte de Frénésie, Gigantisme ou Critique
+  next.enchantment = weapon.enchantment;
   next.recompute(build.player);
   const before = weaponStats(weapon);
   const after = weaponStats(next);
@@ -83,6 +91,14 @@ const RARE_BONUS_LABELS: Readonly<Partial<Record<DamageType, string>>> = {
 function rareBonus(type: DamageType): StatChange[] {
   const label = RARE_BONUS_LABELS[type];
   return label ? [{ label, before: '', after: `+${fmt(RARE_TYPE_BONUS * 100)} %` }] : [];
+}
+
+/** Corps à corps : les armes à courte portée frappent plus fort de près. */
+export function closeRangeBonus(def: WeaponDef): StatChange[] {
+  if (!def.closeRange) return [];
+  const { distance, bonus } = CLOSE_RANGE;
+  const label = `dégâts à moins de ${distance} px`;
+  return [{ label, before: '', after: `+${fmt(bonus * 100)} %` }];
 }
 
 /** Stats laissées au Bestiaire : la place va à l'effet qui rend l'arme unique */
@@ -169,7 +185,7 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
       return {
         level: 0,
         maxLevel: weaponFinalLevel(choice.def),
-        changes: newWeaponStats(choice.def, build),
+        changes: [...newWeaponStats(choice.def, build), ...closeRangeBonus(choice.def)],
         scope: `${weaponScope(choice.def)} · emplacement ${build.weapons.length + 1} / ${MAX_WEAPONS}`,
       };
     case 'mutation':

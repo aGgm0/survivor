@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLOSE_RANGE } from '../src/data/combat';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import { Pool } from '../src/core/Pool';
 import { WEAPONS, weaponMaxLevel } from '../src/data/weapons';
@@ -122,10 +123,12 @@ describe('Zéro absolu : éclat', () => {
     n.hp = 1e6;
     shatters.update(now);
     expect(bursts()).toBe(1);
-    // ×1,5 des dégâts de l'arme, moins la petite résistance magique du basique (10)
+    // ×1,5 des dégâts de l'arme, +20 % de près, moins la petite résistance magique du basique (10)
     const dealt = 1e6 - n.hp;
     expect(dealt).toBeGreaterThanOrEqual(Math.floor(w.damage * ZERO.shatterDamageRatio * 0.9));
-    expect(dealt).toBeLessThanOrEqual(Math.ceil(w.damage * ZERO.shatterDamageRatio));
+    expect(dealt).toBeLessThanOrEqual(
+      Math.ceil(w.damage * ZERO.shatterDamageRatio * (1 + CLOSE_RANGE.bonus)),
+    );
     expect(n.isFrozen(now)).toBe(true);
     expect(n.frozenUntil - now).toBeCloseTo(ZERO.shatterFreeze);
   });

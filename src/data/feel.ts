@@ -1012,6 +1012,29 @@ export const BEAM_LOOK = {
   ],
 };
 
+/**
+ * Coup d'épée et Tourbillon : une lame vive au bord de la portée et un voile léger qui rentre vers
+ * le joueur ; elle balaie l'arc puis s'efface. On doit voir la horde à travers (retours de jeu du
+ * 2026-12-26 : l'ancienne lame du pack cachait tout, le bord seul « on ne voit que les extrémités »).
+ */
+export const SLASH_LOOK = {
+  /** s : balayage de l'arc, puis effacement de la traînée */
+  sweep: 0.16,
+  fade: 0.14,
+  pixel: 4,
+  /** px : épaisseur au plus large ; rad : longueur de la traînée derrière la pointe */
+  thickness: 18,
+  trail: 2.2,
+  /** Voile : part de la portée qu'il couvre depuis le bord, opacité, taille des pixels */
+  veil: { share: 0.6, alpha: 0.2, pixel: 8 },
+  /** De la pointe à la queue : part de la traînée où finit la bande, opacité, blanc ou couleur */
+  bands: [
+    { until: 0.3, alpha: 0.85, white: true },
+    { until: 0.65, alpha: 0.55, white: false },
+    { until: 1, alpha: 0.3, white: false },
+  ],
+} as const;
+
 /** Faux des âmes : croissant en pixels ; `sweep` s pour balayer l'arc, puis `fade` s pour s'effacer */
 export const SCYTHE_LOOK = {
   sweep: 0.12,

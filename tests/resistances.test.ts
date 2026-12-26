@@ -35,9 +35,9 @@ describe('résistances et pénétration', () => {
 
   it('le tank résiste à la magie, pas au physique', () => {
     const bolt = new Weapon(WEAPONS.arcaneBolt); // magique
-    const sword = new Weapon(WEAPONS.sword); // physique
+    const bow = new Weapon(WEAPONS.bow); // physique
     expect(hit(ENEMY_TYPES.tank, bolt, 30)).toBe(20); // 30 × (1 − 50/150)
-    expect(hit(ENEMY_TYPES.tank, sword, 30)).toBe(30);
+    expect(hit(ENEMY_TYPES.tank, bow, 30)).toBe(30);
     expect(hit(ENEMY_TYPES.fast, bolt, 30)).toBe(30); // le rapide ne résiste à rien
   });
 

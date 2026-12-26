@@ -100,6 +100,7 @@ describe('recul par arme', () => {
     // Ennemi à l'intérieur du cercle des orbes (distance 70 < 80), sur la trajectoire de l'orbe
     // qui démarre à l'angle 0 : l'orbe le touche par l'extérieur.
     e?.spawn(ENEMY_TYPES.basic, 70, 0);
+    if (e) e.hp = 1000; // il doit survivre au coup pour reculer
     const collisions = new CollisionSystem(10);
     collisions.rebuild(enemies);
     const system = new WeaponSystem(10, collisions, new Pool(1, () => new Projectile()), {

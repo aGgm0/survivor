@@ -42,6 +42,8 @@ export interface WeaponLevelBonus {
   readonly duration?: number;
   /** Vitesse en plus, en fraction (fléau) */
   readonly speedPct?: number;
+  /** Chances de critique en plus (0 à 1) */
+  readonly critChance?: number;
 }
 
 /**
@@ -739,6 +741,13 @@ interface WeaponDefBase {
   readonly damageType: DamageType;
   /** Famille de l'arme : les persos ont un bonus sur une famille (CharacterBonus, data/player.ts) */
   readonly family: WeaponFamily;
+  /** Arme à courte portée : bonus de corps à corps (CLOSE_RANGE, data/combat.ts) */
+  readonly closeRange?: boolean;
+  /**
+   * Critique de base : chances par ennemi touché (0 à 1) et multiplicateur. L'enchantement
+   * Critique ajoute ses chances et garde le plus fort des deux multiplicateurs.
+   */
+  readonly crit?: { readonly chance: number; readonly mult: number };
   /**
    * Retirée de la résistance de l'ennemi au type de l'arme (voir `resistReduction`). S'ajoute à
    * celle de la mutation et à celle du joueur. Absent = 0
@@ -1267,11 +1276,12 @@ export const WEAPONS = {
     short: 'Ct',
     description:
       'Pose des pointes au sol : elles blessent ce qui marche dessus pendant 4 s, puis un grand pic frappe fort',
-    damage: 8,
+    closeRange: true,
+    damage: 9.5, // 8 → 9,5 (0.6.1)
     knockback: 30,
     cooldown: 2,
     count: 1,
-    radius: 40,
+    radius: 46,
     duration: 4,
     tick: 0.5,
     // Le grand pic de BoneSpikes (image 12, 0,83 s avant la fin) frappe : 30 dégâts au niveau 1
@@ -1280,10 +1290,10 @@ export const WEAPONS = {
     color: '#c9c9d1',
     scope: 'Zone au sol · sous toi',
     levels: [
-      { description: '+3 dégâts', damage: 3 },
-      { description: 'Rayon +10 px', radius: 10 },
+      { description: '+3,5 dégâts', damage: 3.5 },
+      { description: 'Rayon +12 px', radius: 12 },
       { description: 'Durée +2 s', duration: 2 },
-      { description: '+3 dégâts · +1 zone par pose', damage: 3, count: 1 },
+      { description: '+3,5 dégâts · +1 zone par pose', damage: 3.5, count: 1 },
     ],
     mutations: [
       {
@@ -1546,17 +1556,18 @@ export const WEAPONS = {
     short: 'AA',
     description: 'Brûle les ennemis autour de toi',
     scope: 'Aura · autour de toi',
-    damage: 5,
+    closeRange: true,
+    damage: 6.5, // 5 → 6,5 (0.6.1)
     knockback: 60, // faible : une brûlure pousse peu (50 → 60)
     cooldown: 0.5,
     radius: 70,
     color: '#ff7a3d',
     levels: [
       // Dégâts d'abord (retour de jeu) : au niveau 2, l'aura doit déjà tuer plus, pas juste grandir.
-      { description: '+2 dégâts', damage: 2 },
+      { description: '+2,5 dégâts', damage: 2.5 },
       { description: 'Rayon +15 px', radius: 15 },
       { description: 'Rayon +15 px', radius: 15 },
-      { description: '+3 dégâts · rayon +20 px', damage: 3, radius: 20 },
+      { description: '+4 dégâts · rayon +20 px', damage: 4, radius: 20 },
     ],
     mutations: [
       {
@@ -1654,7 +1665,8 @@ export const WEAPONS = {
     scope: 'Orbite · tourne autour de toi',
     // 8 → 10 : compense le gros nerf du recul. 10 → 17,5 (+75 %, 2026-12-02, demandé) : vaut
     // pour les Orbes géants, la Tempête d'orbes et leurs super mutations (multiplicateurs)
-    damage: 17.5,
+    closeRange: true,
+    damage: 19.25, // 17,5 → 19,25 (0.6.1)
     // 320 → 370 → 350 → 200 : chaque orbe frappe (délai par orbe), le recul s'additionnait trop
     knockback: 200,
     count: 2,
@@ -1666,7 +1678,7 @@ export const WEAPONS = {
     levels: [
       { description: '+1 orbe', count: 1 },
       { description: '+1 orbe', count: 1 },
-      { description: '+1 orbe · +3 dégâts', count: 1, damage: 3 },
+      { description: '+1 orbe · +3,5 dégâts', count: 1, damage: 3.5 },
       // Retour de jeu : les orbes étaient trop collés au joueur. Vaut pour les 2 mutations.
       { description: '+1 orbe · orbite +25 px', count: 1, orbitDistance: 25 },
     ],
@@ -1771,21 +1783,28 @@ export const WEAPONS = {
     description: 'Frappe en arc devant toi, dans la direction où tu marches',
     scope: 'Mêlée · direction de marche',
     // 22 → 16 et recul 260 → 140 : gros nerf (retour de jeu, l'Épée dominait).
-    damage: 16,
+    closeRange: true,
+    damage: 20.8, // 16 → 20,8 (0.6.1 : le corps à corps n'était pas assez payé)
+    crit: { chance: 0.15, mult: 2 }, // 0.6.1 : la seule arme avec un critique de base
     // 2026-11-21 : on garde la direction de marche, mais en reculant le coup partait souvent
     // dans le vide (6 à 10 % du damage meter) : arc 120 → 200°, portée 110 → 125, recul 140 → 170.
     knockback: 170,
     cooldown: 1.2,
     count: 1,
     comboDelay: 0.12,
-    range: 125,
+    range: 144,
     arcDeg: 200,
     color: '#e8e8f0',
     levels: [
-      { description: '+5 dégâts', damage: 5 },
+      { description: '+6,5 dégâts', damage: 6.5 },
       { description: 'Arc +40°', arcDeg: 40 },
       { description: 'Délai -20 %', cooldownPct: -0.2 },
-      { description: '+7 dégâts · portée +25 px', damage: 7, range: 25 },
+      {
+        description: '+9 dégâts · portée +29 px · critique +10 %',
+        damage: 9,
+        range: 29,
+        critChance: 0.1,
+      },
     ],
     mutations: [
       {
@@ -1828,7 +1847,7 @@ export const WEAPONS = {
         name: 'Estoc',
         short: 'Es',
         description:
-          'Portée ×2 · arc 40° · dégâts ×2,4 · délai ×0,85 · recul ×1,5 · pénétration +30',
+          'Portée ×1,7 · arc 40° · dégâts ×1,9 · délai ×0,85 · recul ×1,5 · pénétration +30',
         superMutation: {
           name: 'Percée céleste',
           description:
@@ -1852,8 +1871,9 @@ export const WEAPONS = {
         // Buff du 2026-12-03 (demandé le 2026-11-27) : 30° ne touchait que 1 à 3 ennemis par
         // coup. Arc 30 → 40°, dégâts ×2 → ×2,4, délai ×0,85 : ≈ +55 % de dégâts par seconde.
         arcDeg: 40,
-        rangeMult: 2,
-        damageMult: 2.4,
+        // ×2 et ×2,4 avant le buff de l'Épée (0.6.1) : il touche déjà loin, sa force ne change pas
+        rangeMult: 1.734,
+        damageMult: 1.856,
         cooldownMult: 0.85,
         knockbackMult: 1.5,
         thrust: true,
@@ -1939,7 +1959,8 @@ export const WEAPONS = {
     short: 'FL',
     description: 'Une boule au bout d’une chaîne : tourne et change de sens pour la faire fouetter',
     scope: 'Orbite · suit tes mouvements',
-    damage: 24,
+    closeRange: true,
+    damage: 29, // 24 → 29 (0.6.1)
     knockback: 200,
     count: 1,
     chain: 130,
@@ -1960,10 +1981,10 @@ export const WEAPONS = {
     strongPower: 1.5,
     color: '#9a7bff',
     levels: [
-      { description: '+6 dégâts', damage: 6 },
+      { description: '+7 dégâts', damage: 7 },
       { description: 'Chaîne +25 px', orbitDistance: 25 },
       { description: 'Boule +5 px · vitesse +15 %', radius: 5, speedPct: 0.15 },
-      { description: '+8 dégâts', damage: 8 },
+      { description: '+9,5 dégâts', damage: 9.5 },
     ],
     mutations: [
       {

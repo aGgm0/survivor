@@ -9,6 +9,9 @@ Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepac
 - **Rayon prismatique** : il traverse tout sur sa ligne, garde sa charge quand il change de cible, et les ennemis touchés prennent 20 % de dégâts en plus de toutes tes armes. Le Prisme lance 3 rayons sur 3 cibles, le Focalisé devient un rayon géant.
 - **Faux des âmes** : elle libère aussi des âmes quand tes autres armes tuent près de toi, une âme qui tue en libère une autre, et ses dégâts montent toute la partie (+1 % toutes les 25 âmes).
 - **Visuel du Rayon** : chaque petit rayon a sa couleur, et les gros rayons ondulent au lieu d'être des rectangles.
+- **Armes de corps à corps** plus fortes : Épée, Aura ardente, Fléau, Chausse-trapes et un peu les Orbes. En plus, elles font +20 % de dégâts aux ennemis à moins de 100 px de toi.
+- **L'Épée fait des coups critiques** : 15 % de chances de doubler ses dégâts, 25 % au niveau 5, mutations comprises.
+- **Visuel de l'Épée et du Tourbillon** plus léger : on voit la horde à travers.
 - **Écran de fin** en deux temps : d'abord ce que tu débloques, puis un bilan plus court et plus lisible.
 
 ### Corrigé

@@ -5,10 +5,10 @@ import {
   CHEST_OPEN,
   EXPLOSION_FX,
   ONE_SHOT_FX,
-  SLASH_FX,
   type EffectName,
   type OneShotName,
 } from '../data/sprites';
+import { SLASH_LOOK } from '../data/feel';
 import type { SpriteAtlas, SpriteFrame } from '../core/SpriteAtlas';
 
 // Réglages purement visuels (aucun effet sur le jeu).
@@ -20,10 +20,8 @@ const RING_LIFETIME = 0.25;
 /** L'anneau part de cette fraction du rayon et grandit jusqu'au rayon complet */
 const RING_START = 0.4;
 const RING_WIDTH = 3;
-/** s : durée de l'arc d'un coup d'épée */
-const SLASH_LIFETIME = 0.15;
-/** Opacité de départ de l'arc (il s'efface ensuite) */
-const SLASH_ALPHA = 0.45;
+/** s : durée d'un coup d'épée */
+const SLASH_LIFETIME = SLASH_LOOK.sweep + SLASH_LOOK.fade;
 
 /**
  * Coup d'estoc (retour de jeu : la première traînée « ne ressemblait pas à un coup d'arme »).
@@ -147,7 +145,6 @@ export class EffectsSystem {
   /** Images de l'ouverture du coffre ; absentes : rien (le coffre disparaît d'un coup) */
   private readonly chestFrames: readonly SpriteFrame[];
   private readonly ringLifetime: number;
-  private readonly slashLifetime: number;
 
   /** Épée de l'estoc (atlas des persos et ennemis) ; absente : trait d'énergie seul. */
   private readonly thrustSword: SpriteFrame | null;
@@ -160,7 +157,6 @@ export class EffectsSystem {
     this.thrustSword = atlas?.animation(THRUST.sprite)[0] ?? null;
     this.chestFrames = atlas?.animation(CHEST_OPEN.anim) ?? [];
     this.ringLifetime = sprites ? EXPLOSION_FX.duration : RING_LIFETIME;
-    this.slashLifetime = sprites ? SLASH_FX.duration : SLASH_LIFETIME;
   }
 
   /** Réserve pleine : l'effet est sauté (purement visuel, rien n'est perdu). */
@@ -256,7 +252,7 @@ export class EffectsSystem {
     for (const s of this.slashes.items) {
       if (!s.active) continue;
       s.age += dt;
-      if (s.age >= this.slashLifetime) this.slashes.release(s);
+      if (s.age >= SLASH_LIFETIME) this.slashes.release(s);
     }
     for (const t of this.thrusts.items) {
       if (!t.active) continue;
@@ -285,6 +281,7 @@ export class EffectsSystem {
   render(ctx: CanvasRenderingContext2D, camera: Camera): void {
     // Estoc : épée de l'atlas + trait d'énergie dessiné par le code (pas d'effet d'estoc dans PVFX).
     this.renderThrusts(ctx, camera);
+    this.renderSlashes(ctx, camera);
     this.renderExecutions(ctx, camera);
     this.renderChests(ctx, camera);
     if (this.sprites) {
@@ -303,15 +300,32 @@ export class EffectsSystem {
       ctx.arc(ring.x, ring.y, ring.radius * (RING_START + (1 - RING_START) * t), 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Coups d'épée : la pointe du croissant balaie l'arc, sa traînée s'amincit et s'efface. */
+  private renderSlashes(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    const { sweep, fade, pixel, thickness, veil, bands } = SLASH_LOOK;
     for (const s of this.slashes.items) {
       if (!s.active) continue;
-      ctx.globalAlpha = SLASH_ALPHA * (1 - s.age / SLASH_LIFETIME);
+      if (s.x + s.range < camera.left || s.x - s.range > camera.right) continue;
+      if (s.y + s.range < camera.top || s.y - s.range > camera.bottom) continue;
+      const from = s.angle - s.arc / 2;
+      const head = from + s.arc * Math.min(1, s.age / sweep);
+      // Effacement par paliers (pixel art)
+      const left = Math.ceil(Math.min(1, (SLASH_LIFETIME - s.age) / fade) * 4) / 4;
+      crescent(ctx, s, from, head, 0, 1, veil.share * s.range, veil.pixel);
+      ctx.globalAlpha = veil.alpha * left;
       ctx.fillStyle = s.color;
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      ctx.arc(s.x, s.y, s.range, s.angle - s.arc / 2, s.angle + s.arc / 2);
-      ctx.closePath();
       ctx.fill();
+      let start = 0;
+      for (const band of bands) {
+        crescent(ctx, s, from, head, start, band.until, thickness, pixel);
+        ctx.globalAlpha = band.alpha * left;
+        ctx.fillStyle = band.white ? '#ffffff' : s.color;
+        ctx.fill();
+        start = band.until;
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -426,8 +440,8 @@ export class EffectsSystem {
   }
 
   /**
-   * Explosions et coups d'épée animés. L'animation entière est jouée pendant la durée de vie de
-   * l'effet, et sa taille suit celle du gameplay (rayon de l'explosion, portée de l'épée).
+   * Explosions et effets du pack animés. L'animation entière est jouée pendant la durée de vie de
+   * l'effet, et sa taille suit celle du gameplay (rayon de l'explosion).
    */
   private renderSprites(
     ctx: CanvasRenderingContext2D,
@@ -456,31 +470,41 @@ export class EffectsSystem {
       const index = progressFrame(burst, ring.age / this.ringLifetime);
       burst.draw(ctx, index, ring.x, ring.y, (ring.radius * 2) / (bx1 - bx0));
     }
-    const slash = sprites.slash;
-    for (const s of this.slashes.items) {
-      if (!slash) break;
-      if (!s.active) continue;
-      const index = progressFrame(slash, s.age / this.slashLifetime);
-      const scale = s.range / SLASH_FX.artRadius;
-      // Tourbillon : un tour complet, donc plusieurs coups répartis tout autour.
-      const full = s.arc >= Math.PI * 2 - 0.01;
-      const copies = full ? SLASH_FX.fullCircleCopies : 1;
-      // Le dessin est découpé à la zone qui frappe (part de disque : ouverture et portée) : on ne
-      // voit jamais la lame là où elle ne touche pas. Le sprite balaie plus large que l'arc.
-      ctx.save();
-      ctx.beginPath();
-      if (!full) {
-        ctx.moveTo(s.x, s.y);
-        ctx.arc(s.x, s.y, s.range, s.angle - s.arc / 2, s.angle + s.arc / 2);
-        ctx.closePath();
-      } else {
-        ctx.arc(s.x, s.y, s.range, 0, Math.PI * 2);
-      }
-      ctx.clip();
-      for (let k = 0; k < copies; k++) {
-        slash.draw(ctx, index, s.x, s.y, scale, s.angle + (k * Math.PI * 2) / copies);
-      }
-      ctx.restore();
+  }
+}
+
+/**
+ * Trace une part de la traînée d'un coup d'épée (`start` à `end`, 0 : la pointe, 1 : la queue), en
+ * pixels depuis le bord de la portée. Un seul tracé : des carrés transparents qui se chevauchent
+ * feraient des taches.
+ */
+function crescent(
+  ctx: CanvasRenderingContext2D,
+  s: Slash,
+  from: number,
+  head: number,
+  start: number,
+  end: number,
+  thickness: number,
+  pixel: number,
+): void {
+  const { trail } = SLASH_LOOK;
+  // Pas plus court qu'un pixel : calés sur la grille, ils laisseraient des trous
+  const gap = pixel * 0.7;
+  const step = gap / s.range;
+  ctx.beginPath();
+  for (let back = start * trail; back < end * trail; back += step) {
+    const a = head - back;
+    if (a < from) break;
+    // Fin à la pointe, plein juste derrière, puis de plus en plus fin
+    const k = back / trail;
+    const width = thickness * Math.min(1, k * 8 + 0.3) * (1 - k);
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    for (let d = pixel / 2; d <= Math.max(pixel, width); d += gap) {
+      const x = Math.floor((s.x + cos * (s.range - d)) / pixel) * pixel;
+      const y = Math.floor((s.y + sin * (s.range - d)) / pixel) * pixel;
+      ctx.rect(x, y, pixel, pixel);
     }
   }
 }

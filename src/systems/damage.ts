@@ -1,4 +1,11 @@
-import { isResistType, KNOCKBACK, MIN_DAMAGE, rareTypeMult, resistReduction } from '../data/combat';
+import {
+  CLOSE_RANGE,
+  isResistType,
+  KNOCKBACK,
+  MIN_DAMAGE,
+  rareTypeMult,
+  resistReduction,
+} from '../data/combat';
 import type { Enemy } from '../entities/Enemy';
 import type { Weapon } from '../entities/Weapon';
 import type { EnchantEffect } from '../data/enchantments';
@@ -7,7 +14,7 @@ import { applySlow } from './status';
 
 /**
  * `direct` : coup d'arme ; `poison` : dégâts d'un effet d'état (affichés en vert, sans recul) ;
- * `crit` : coup critique (enchantement Critique) ; `echo` : 2e coup de l'enchantement Écho.
+ * `crit` : coup critique (Épée, enchantement Critique) ; `echo` : 2e coup de l'enchantement Écho.
  * Les deux derniers ne servent qu'à l'affichage : les armes frappent toujours en `direct`.
  */
 export type HitKind = 'direct' | 'poison' | 'crit' | 'echo';
@@ -115,10 +122,14 @@ export function damageEnemy(
   // Un écho est déjà le coup modifié : il ne retire rien.
   const effect = echoing ? undefined : source.enchantment?.effect;
   if (effect?.kind === 'momentum' && source.ownerMoving) amount *= effect.damageMult;
-  if (effect?.kind === 'crit' && source.procRng.next() < effect.chance) {
-    amount *= effect.mult;
+  // Critique : celui de l'arme (Épée) et de l'enchantement, déjà additionnés
+  if (!echoing && source.critChance > 0 && source.procRng.next() < source.critChance) {
+    amount *= source.critMult;
     kind = 'crit';
   }
+  // Corps à corps : ni le poison (pas un coup), ni l'écho (son coup l'a déjà compté)
+  if (!echoing && kind !== 'poison' && source.closeRange && isClose(source, enemy))
+    amount *= 1 + CLOSE_RANGE.bonus;
   // Ulti : les boss n'en prennent qu'une part
   if (enemy.type.boss) amount *= source.bossDamageMult;
   const raw = amount;
@@ -198,6 +209,14 @@ function applyOnHit(effect: EnchantEffect, enemy: Enemy, now: number): void {
     default:
       return;
   }
+}
+
+/** Le bord de l'ennemi est au corps à corps avec le porteur de l'arme. */
+function isClose(source: Weapon, enemy: Enemy): boolean {
+  const reach = CLOSE_RANGE.distance + enemy.type.radius;
+  const dx = enemy.x - source.ownerX;
+  const dy = enemy.y - source.ownerY;
+  return dx * dx + dy * dy <= reach * reach;
 }
 
 /** Vrai pendant le 2e coup d'un Écho (pas d'enchantement sur l'écho lui-même) */

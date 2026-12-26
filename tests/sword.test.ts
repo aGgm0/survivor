@@ -81,14 +81,14 @@ describe('Épée — le coup', () => {
 });
 
 describe('Épée — niveaux et passifs', () => {
-  it('niveau 5 : 28 dégâts, arc 240°, délai −20 %, portée 150 px', () => {
+  it('niveau 5 : 36 dégâts, arc 240°, délai −20 %, portée 173 px', () => {
     const w = new Weapon(SWORD);
     w.level = weaponMaxLevel(SWORD);
     w.recompute(NEUTRAL);
-    expect(w.damage).toBeCloseTo((SWORD.damage + 5 + 7) * WEAPON_DAMAGE_MULT); // 28 avant le buff global
+    expect(w.damage).toBeCloseTo((SWORD.damage + 6.5 + 9) * WEAPON_DAMAGE_MULT); // 36,3 avant le buff global
     expect(w.arc).toBeCloseTo((240 * Math.PI) / 180);
     expect(w.cooldown).toBeCloseTo(0.96);
-    expect(w.range).toBe(150);
+    expect(w.range).toBe(173);
   });
 
   it('Duplicateur : aucun effet sur l’Épée (nerf)', () => {
@@ -103,7 +103,7 @@ describe('Épée — niveaux et passifs', () => {
   it('Taille : portée plus longue, même ouverture', () => {
     const w = new Weapon(SWORD);
     w.recompute({ ...NEUTRAL, sizeMult: 1.2 });
-    expect(w.range).toBeCloseTo(125 * 1.2);
+    expect(w.range).toBeCloseTo(SWORD.range * 1.2);
     expect(w.arc).toBeCloseTo((200 * Math.PI) / 180);
   });
 });
@@ -120,7 +120,7 @@ describe('Épée — mutations', () => {
   it('Tourbillon : tout autour (360°), dégâts ×0,85, recul ×1,3', () => {
     const w = mutated(0);
     expect(WHIRL.name).toBe('Tourbillon');
-    expect(w.damage).toBeCloseTo(28 * 0.85 * WEAPON_DAMAGE_MULT);
+    expect(w.damage).toBeCloseTo(36.3 * 0.85 * WEAPON_DAMAGE_MULT);
     expect(w.knockback).toBeCloseTo(SWORD.knockback * 1.3);
     const { run, hits } = setup(
       [
@@ -141,15 +141,15 @@ describe('Épée — mutations', () => {
     expect(hits).toHaveLength(1);
   });
 
-  it('Estoc : portée ×2, 40°, dégâts ×2,4, délai ×0,85, recul ×1,5', () => {
+  it('Estoc : portée ×1,7, 40°, dégâts ×1,9, délai ×0,85, recul ×1,5', () => {
     const base = new Weapon(SWORD);
     base.level = weaponMaxLevel(SWORD);
     base.recompute(NEUTRAL);
     const w = mutated(1);
     expect(THRUST.name).toBe('Estoc');
-    expect(w.range).toBeCloseTo(base.range * 2);
+    expect(w.range).toBeCloseTo(base.range * 1.734);
     expect(w.arc).toBeCloseTo((40 * Math.PI) / 180);
-    expect(w.damage).toBeCloseTo(base.damage * 2.4);
+    expect(w.damage).toBeCloseTo(base.damage * 1.856);
     expect(w.cooldown).toBeCloseTo(base.cooldown * 0.85);
     expect(w.knockback).toBeCloseTo(base.knockback * 1.5);
   });

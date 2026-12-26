@@ -116,7 +116,7 @@ describe('effets des enchantements (étape 2)', () => {
   });
 
   it('Critique : environ 15 % des coups à ×2,5', () => {
-    const seen = hits(weapon(WEAPONS.sword, 'crit'), 100, 4000);
+    const seen = hits(weapon(WEAPONS.bow, 'crit'), 100, 4000);
     const crits = seen.filter((d) => d === 250).length;
     expect(seen.every((d) => d === 100 || d === 250)).toBe(true);
     expect(crits / seen.length).toBeGreaterThan(0.12);
@@ -125,7 +125,7 @@ describe('effets des enchantements (étape 2)', () => {
 
   it('les critiques et les échos arrivent marqués à l’affichage', () => {
     const kindsOf = (id: string) => {
-      const w = weapon(WEAPONS.sword, id);
+      const w = weapon(WEAPONS.bow, id);
       const e = new Enemy(0);
       e.spawn(ENEMY_TYPES.fast, 0, 0);
       e.hp = e.maxHp = 1e9;
@@ -142,14 +142,14 @@ describe('effets des enchantements (étape 2)', () => {
   });
 
   it('Élan : +20 % seulement quand le joueur bouge', () => {
-    const w = weapon(WEAPONS.sword, 'momentum');
+    const w = weapon(WEAPONS.bow, 'momentum');
     expect(hits(w, 100, 1)).toEqual([100]);
     w.ownerMoving = true;
     expect(hits(w, 100, 1)).toEqual([120]);
   });
 
   it('Écho : environ 25 % des coups frappent une 2e fois à ×0,6, sans recul, jamais en chaîne', () => {
-    const w = weapon(WEAPONS.sword, 'echo');
+    const w = weapon(WEAPONS.bow, 'echo');
     const seen = hits(w, 100, 4000);
     const echoes = seen.filter((d) => d === 60).length;
     expect(seen.every((d) => d === 100 || d === 60)).toBe(true);
@@ -159,9 +159,9 @@ describe('effets des enchantements (étape 2)', () => {
   });
 
   it('sans enchantement : rien ne change, et l’aléatoire de l’arme n’est pas touché', () => {
-    const w = weapon(WEAPONS.sword, null);
+    const w = weapon(WEAPONS.bow, null);
     const before = w.procRng.next();
-    const w2 = weapon(WEAPONS.sword, null);
+    const w2 = weapon(WEAPONS.bow, null);
     w2.ownerMoving = true;
     expect(hits(w2, 100, 50).every((d) => d === 100)).toBe(true);
     expect(w2.procRng.next()).toBe(before);

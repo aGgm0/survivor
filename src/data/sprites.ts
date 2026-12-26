@@ -509,7 +509,6 @@ const SPELLS = `${import.meta.env.BASE_URL}assets/sprites/pixel-spells/`;
 
 export const EFFECT_DIRS = {
   burst: `${PVFX}arcane-burst/`,
-  slash: `${PVFX}axe-smear/`,
   // 0.3, bloc C (retour de jeu : « visuel trop simple, pas dans le thème de l'arme »)
   spikes: `${SPELLS}bone-spikes/`, // Unholy/Gold/BoneSpikes (0.3.1)
   clang: `${PVFX}metal-clang/`,
@@ -716,15 +715,6 @@ export const STORM_FIELD_FX = {
 export const EXPLOSION_FX = {
   /** s : l'animation (1,3 s dans le pack) est jouée en accéléré, sinon elles s'empilent */
   duration: 0.5,
-} as const;
-
-/** Coup d'épée : l'arc du sprite (`artRadius` px d'art depuis son pivot) = la portée de l'épée. */
-export const SLASH_FX = {
-  /** s (0,72 s dans le pack) : 0,25 s était trop rapide (retour de jeu) */
-  duration: 0.45,
-  artRadius: 35,
-  /** Tourbillon (360°) : autant de coups répartis autour du joueur */
-  fullCircleCopies: 3,
 } as const;
 
 /**

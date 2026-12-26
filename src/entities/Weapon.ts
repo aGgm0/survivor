@@ -81,11 +81,14 @@ export class Weapon {
   bossDamageMult = 1;
   /**
    * Tirages des enchantements au coup (Critique, Écho) : un aléatoire par arme, seedé par son id,
-   * séparé de celui du jeu (une arme non enchantée ne tire jamais : parties du bot inchangées).
+   * séparé de celui du jeu. Critique de base (Épée) compris ; les autres armes ne tirent jamais.
    */
   readonly procRng: Rng;
   /** Le joueur bouge pendant cette update (Élan) ; noté par la scène avant les armes */
   ownerMoving = false;
+  /** Où est le joueur (corps à corps) ; noté par WeaponSystem avant chaque update */
+  ownerX = 0;
+  ownerY = 0;
   /** Temps de partie de cette update (étourdissement, ralentissement, brise-armure au coup) */
   now = 0;
   /** Orbes : délai de re-touche par orbe et par ennemi (celui de l'arme ; Frénésie le réduit) */
@@ -220,6 +223,9 @@ export class Weapon {
   radius = 0;
   /** Retirée de la résistance de l'ennemi : arme + mutation + joueur */
   penetration = 0;
+  /** Coup critique : chances (0 à 1) et multiplicateur, enchantement Critique compris */
+  critChance = 0;
+  critMult = 1;
   /** px/s de recul donné à un ennemi de poids moyen */
   knockback: number;
   /** Orbite : taille d'un orbe (px) et vitesse de rotation (rad/s) ; 0 pour les autres armes */
@@ -375,6 +381,8 @@ export class Weapon {
     this.damage = def.damage;
     this.knockback = def.knockback;
     this.penetration = def.penetration ?? 0;
+    this.critChance = def.crit?.chance ?? 0;
+    this.critMult = def.crit?.mult ?? 1;
     // Les stats propres au type (délai, nombre, rayon, portée...) : voir src/weapons/.
     behaviorOf(def).init(this, def);
   }
@@ -447,6 +455,11 @@ export class Weapon {
     return this.superMutation?.name ?? this.mutation?.name ?? this.def.name;
   }
 
+  /** Bonus de corps à corps : pas pour l'Estoc, qui touche déjà de loin */
+  get closeRange(): boolean {
+    return this.def.closeRange === true && !this.mutation?.thrust;
+  }
+
   get damageType(): DamageType {
     return this.def.damageType;
   }
@@ -483,6 +496,7 @@ export class Weapon {
     t.duration = 0;
     t.speedPct = 0;
     behavior.levelBase(def, t);
+    let critChance = def.crit?.chance ?? 0;
     // Bonus des niveaux 2 à `level` (index 0 = niveau 2).
     for (let i = 0; i < this.level - 1; i++) {
       const bonus = def.levels[i];
@@ -497,6 +511,7 @@ export class Weapon {
       t.jumps += bonus.jumps ?? 0;
       t.duration += bonus.duration ?? 0;
       t.speedPct += bonus.speedPct ?? 0;
+      critChance += bonus.critChance ?? 0;
     }
     // Bonus de famille du perso (null si l'arme n'est pas de sa famille)
     const bonus = mods.characterBonus;
@@ -539,6 +554,9 @@ export class Weapon {
     // enchantements Gigantisme / Frénésie : ajoutés à ceux des passifs (créer un objet ici est
     // sans risque : seulement au level up).
     const effect = this.enchantment?.effect;
+    const enchantCrit = effect?.kind === 'crit' ? effect : null;
+    this.critChance = critChance + (enchantCrit?.chance ?? 0);
+    this.critMult = Math.max(def.crit?.mult ?? 1, enchantCrit?.mult ?? 1);
     const enchantSize = effect?.kind === 'giant' ? effect.sizeMult : 1;
     const enchantCooldown = effect?.kind === 'frenzy' ? effect.cooldownMult : 1;
     const sizeMult = postSize * enchantSize;

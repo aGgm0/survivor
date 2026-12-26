@@ -62,7 +62,11 @@ export class WeaponSystem {
     ctx.y = fromY;
     ctx.facingX = facingX;
     ctx.facingY = facingY;
-    for (const weapon of weapons) behaviorOf(weapon.def).update(weapon, weapon.def, ctx);
+    for (const weapon of weapons) {
+      weapon.ownerX = fromX;
+      weapon.ownerY = fromY;
+      behaviorOf(weapon.def).update(weapon, weapon.def, ctx);
+    }
   }
 
   /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEAPON_DAMAGE_MULT } from '../src/data/combat';
+import { CLOSE_RANGE, WEAPON_DAMAGE_MULT } from '../src/data/combat';
 import { Pool } from '../src/core/Pool';
 import type { EnemyType } from '../src/data/enemies';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
@@ -88,7 +88,7 @@ describe('Aura ardente', () => {
     run(1.1); // ticks à 0 s, 0,5 s et 1 s
     expect(hits).toHaveLength(3);
     expect(hits.every(([e]) => e.x === 50)).toBe(true);
-    expect(hits[0]?.[1]).toBe(AURA.damage);
+    expect(hits[0]?.[1]).toBe(Math.ceil(AURA.damage * (1 + CLOSE_RANGE.bonus)));
   });
 
   it('touche un ennemi dont seul le bord entre dans le cercle', () => {
@@ -103,7 +103,7 @@ describe('Aura ardente', () => {
     weapon.level = 5;
     weapon.recompute({ damageMult: 1, cooldownMult: 1, knockbackMult: 1 });
     expect(weapon.radius).toBe(AURA.radius + 15 + 15 + 20);
-    expect(weapon.damage).toBeCloseTo((AURA.damage + 2 + 3) * WEAPON_DAMAGE_MULT);
+    expect(weapon.damage).toBeCloseTo((AURA.damage + 2.5 + 4) * WEAPON_DAMAGE_MULT);
   });
 
   it('ses kills et ses dégâts comptent pour le damage meter', () => {
@@ -188,7 +188,7 @@ describe('Orbes runiques', () => {
     weapon.level = 5;
     weapon.recompute({ damageMult: 1, cooldownMult: 1, knockbackMult: 1 });
     expect(weapon.count).toBe(ORBS.count + 4);
-    expect(weapon.damage).toBeCloseTo((ORBS.damage + 3) * WEAPON_DAMAGE_MULT);
+    expect(weapon.damage).toBeCloseTo((ORBS.damage + 3.5) * WEAPON_DAMAGE_MULT);
   });
 });
 

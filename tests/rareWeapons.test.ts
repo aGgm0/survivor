@@ -185,12 +185,12 @@ describe('Rayon prismatique', () => {
     run(0.05);
     const e = list[0];
     if (!e) throw new Error('pas d’ennemi');
-    const sword = make(WEAPONS.sword);
+    const bow = make(WEAPONS.bow);
     const dealt: number[] = [];
     const events = { onHit: (_: Enemy, d: number) => dealt.push(d), onKill: () => {} };
     for (const now of [1, 3]) {
-      sword.now = now;
-      damageEnemy(sword, e, 100, events, 1, 0);
+      bow.now = now;
+      damageEnemy(bow, e, 100, events, 1, 0);
     }
     expect(dealt).toEqual([120, 100]);
   });

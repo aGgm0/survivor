@@ -7,6 +7,12 @@
  */
 export const WEAPON_DAMAGE_MULT = 1.15;
 
+/**
+ * Corps à corps (0.6.1) : les armes à courte portée (`closeRange`) frappent plus fort un ennemi
+ * dont le bord est à moins de `distance` px du joueur. Rester collé à la horde doit payer.
+ */
+export const CLOSE_RANGE = { distance: 100, bonus: 0.2 };
+
 /** Un coup fait toujours au moins ce montant, même contre beaucoup d'armure. */
 export const MIN_DAMAGE = 1;
 

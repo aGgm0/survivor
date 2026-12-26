@@ -26,7 +26,8 @@ export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
   [enchantNoteKey('lifesteal')]: 'Seuls les ennemis tués par l’arme enchantée te soignent.',
   [enchantNoteKey('momentum')]: 'Rien quand tu es à l’arrêt.',
   [enchantNoteKey('harvest')]: 'Mets-le sur l’arme qui tue le plus.',
-  [enchantNoteKey('crit')]: 'Un critique s’affiche en gros nombre rouge.',
+  [enchantNoteKey('crit')]:
+    'Un critique s’affiche en gros nombre rouge. Sur l’Épée, ses chances s’ajoutent aux siennes.',
   [enchantNoteKey('frenzy')]:
     'S’ajoute à la Hâte. Sur les Orbes runiques, un orbe retouche plus vite le même ennemi.',
   [enchantNoteKey('stun')]: 'Ni les élites ni les boss ne sont figés.',

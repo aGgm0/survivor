@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEAPON_DAMAGE_MULT } from '../src/data/combat';
+import { CLOSE_RANGE, WEAPON_DAMAGE_MULT } from '../src/data/combat';
 import { Pool } from '../src/core/Pool';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import { WEAPONS, weaponMaxLevel, type MutationDef } from '../src/data/weapons';
@@ -252,8 +252,8 @@ describe('mutation — effets en jeu', () => {
   it('une aura à poison empoisonne, et le poison compte pour l’aura', () => {
     const { e, w } = hitOnce(POISON_TEST);
     expect(e.poisonSource).toBe(w);
-    // Aura niv 5 sans bonus : 10 dégâts × 0,6 = 6/s (× le buff global des dégâts)
-    expect(e.poisonDps).toBeCloseTo(6 * WEAPON_DAMAGE_MULT);
+    // Aura niv 5 sans bonus : 13 dégâts × 0,6 = 7,8/s (× le buff global des dégâts)
+    expect(e.poisonDps).toBeCloseTo(7.8 * WEAPON_DAMAGE_MULT);
     expect(slowFactor(e, 10)).toBe(1); // pas de ralentissement
   });
 
@@ -271,15 +271,15 @@ describe('mutation — effets en jeu', () => {
     w.mutation = POISON_TEST;
     w.recompute({ ...NO_MODS, damageMult: 1.5 });
     system.update(1 / 60, [w], 0, 0, 10);
-    expect(e?.poisonDps).toBeCloseTo(6 * 1.5 * WEAPON_DAMAGE_MULT);
+    expect(e?.poisonDps).toBeCloseTo(7.8 * 1.5 * WEAPON_DAMAGE_MULT);
   });
 
-  it('le poison suit les dégâts de l’aura (un tick de 0,5 s passe de 3 à 4,5 avec +50 %)', () => {
+  it('le poison suit les dégâts de l’aura (un tick de 0,5 s passe de 3,9 à 5,85 avec +50 %)', () => {
     const w = maxedAura();
     w.mutation = POISON_TEST;
     w.recompute({ ...NO_MODS, damageMult: 1.5 });
     const perTick = w.damage * (POISON_TEST.poison?.dpsRatio ?? 0) * 0.5;
-    expect(perTick).toBeCloseTo(4.5 * WEAPON_DAMAGE_MULT);
+    expect(perTick).toBeCloseTo(5.85 * WEAPON_DAMAGE_MULT);
   });
 });
 
@@ -330,10 +330,10 @@ describe('Fournaise : onde de feu', () => {
     ]);
     run(10, 1); // une onde, puis rien jusqu'à la suivante (1,5 s)
     expect(pulses()).toBe(1);
-    expect(hits.get(list[0]!)).toBeCloseTo(Math.ceil(w.damage * 1.4));
-    expect(hits.get(list[1]!)).toBeCloseTo(Math.ceil(w.damage * 0.5));
+    expect(hits.get(list[0]!)).toBeCloseTo(Math.ceil(w.damage * 1.4 * (1 + CLOSE_RANGE.bonus)));
+    expect(hits.get(list[1]!)).toBeCloseTo(Math.ceil(w.damage * 0.5 * (1 + CLOSE_RANGE.bonus)));
     run(11.8, 0.5); // onde suivante
     expect(pulses()).toBe(2);
-    expect(hits.get(list[0]!)).toBeCloseTo(Math.ceil(w.damage * 1.4) * 2);
+    expect(hits.get(list[0]!)).toBeCloseTo(Math.ceil(w.damage * 1.4 * (1 + CLOSE_RANGE.bonus)) * 2);
   });
 });

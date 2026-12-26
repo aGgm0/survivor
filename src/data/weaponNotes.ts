@@ -2,6 +2,7 @@
 // stats) : comportement et exceptions. Clé : id de l'arme ou de la mutation, `superKey` pour une
 // super mutation, `awakeningKey` pour son Éveil. Les chiffres viennent de weapons.ts, jamais recopiés.
 
+import { CLOSE_RANGE } from './combat';
 import { awakeningKey, superKey } from './profile';
 import { WEAPON_LIST, type SuperMutationDef } from './weapons';
 
@@ -14,23 +15,32 @@ function superOf(mutationId: string): SuperMutationDef | undefined {
 const eliteThreshold = Math.round((superOf('executionerAxe')?.execute?.eliteThreshold ?? 0) * 100);
 const lanceMax = superOf('piercingBolt')?.lance?.maxMult ?? 1;
 
+/** Règle commune des armes à courte portée */
+const CLOSE_NOTE = `De près, à moins de ${CLOSE_RANGE.distance} px, dégâts +${CLOSE_RANGE.bonus * 100} %.`;
+
 export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   arcaneBolt: 'S’arrête au premier ennemi touché. Sans cible à portée, il attend.',
   bow: 'Lent, mais frappe fort et de loin.',
   caltrops:
-    'Blesse dès l’entrée, puis en continu. Juste avant de disparaître, un grand pic frappe très fort ; les mutations ne l’ont pas.',
+    'Blesse dès l’entrée, puis en continu. Juste avant de disparaître, un grand pic frappe très fort ; les mutations ne l’ont pas. ' +
+    CLOSE_NOTE,
   throwingAxe: 'Touche chaque ennemi à l’aller, puis au retour. Elle revient là où tu es.',
   chainLightning:
     'Une chaîne ne touche jamais deux fois le même ennemi. La Taille allonge les sauts.',
   burningAura:
-    'Brûle dès qu’un ennemi entre, puis tant qu’il reste dedans. Le Duplicateur ne lui fait rien.',
+    'Brûle dès qu’un ennemi entre, puis tant qu’il reste dedans. Le Duplicateur ne lui fait rien. ' +
+    CLOSE_NOTE,
   runicOrbs:
-    'Chaque orbe a son propre délai avant de retoucher un ennemi : contre un boss, tous comptent. La Hâte ne leur fait rien.',
-  sword: 'À l’arrêt, elle garde ta dernière direction. Le Duplicateur ne lui fait rien.',
+    'Chaque orbe a son propre délai avant de retoucher un ennemi : contre un boss, tous comptent. La Hâte ne leur fait rien. ' +
+    CLOSE_NOTE,
+  sword:
+    'À l’arrêt, elle garde ta dernière direction. Le Duplicateur ne lui fait rien. Chaque ennemi touché a sa propre chance de critique. ' +
+    CLOSE_NOTE,
   seismicHammer:
     'L’onde touche chaque ennemi une seule fois. Sans cible à portée, il attend. Le Duplicateur ne lui fait rien.',
   flail:
-    'Plus la boule va vite, plus elle frappe fort : ×0,6 en marchant tout droit, ×1 à l’arrêt, jusqu’à ×2 juste après un demi-tour. La Hâte ne lui fait rien.',
+    'Plus la boule va vite, plus elle frappe fort : ×0,6 en marchant tout droit, ×1 à l’arrêt, jusqu’à ×2 juste après un demi-tour. La Hâte ne lui fait rien. ' +
+    CLOSE_NOTE,
 
   piercingBolt: 'Le trait ne perd pas de dégâts en traversant.',
   burstBolt: 'Explose sur l’ennemi touché et blesse ses voisins.',
@@ -50,7 +60,8 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   giantOrbs: 'Perce presque toute la résistance à la magie.',
   orbStorm: 'Repousse très peu : la horde vient se faire broyer par les orbes.',
   whirlwind: 'Plus besoin de viser : elle sert à te dégager.',
-  thrust: 'Vise l’ennemi le plus proche au lieu de ta direction, et attend s’il n’y en a pas.',
+  thrust:
+    'Vise l’ennemi le plus proche au lieu de ta direction, et attend s’il n’y en a pas. Il n’a pas le bonus de près de l’Épée.',
   quake:
     'Ni les élites ni les boss ne sont étourdis. Un même ennemi l’est toutes les 1,5 s au plus.',
   rift: 'Ni les élites ni les boss ne sont ralentis, mais la crevasse les blesse.',

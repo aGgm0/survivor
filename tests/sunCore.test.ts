@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLOSE_RANGE } from '../src/data/combat';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import { Pool } from '../src/core/Pool';
 import { WEAPONS, weaponMaxLevel } from '../src/data/weapons';
@@ -66,12 +67,12 @@ describe('Cœur de soleil (super mutation de la Fournaise)', () => {
     run(SUN.returnTravel); // retour
     expect(returns()).toBe(1);
     expect(hits.get(list[0]!)).toEqual([
-      Math.ceil(w.damage * PULSE.bigMult),
-      Math.ceil(w.damage * PULSE.bigMult),
+      Math.ceil(w.damage * PULSE.bigMult * (1 + CLOSE_RANGE.bonus)),
+      Math.ceil(w.damage * PULSE.bigMult * (1 + CLOSE_RANGE.bonus)),
     ]);
     expect(hits.get(list[1]!)?.slice(0, 2)).toEqual([
-      Math.ceil(w.damage * PULSE.smallMult),
-      Math.ceil(w.damage * PULSE.smallMult),
+      Math.ceil(w.damage * PULSE.smallMult * (1 + CLOSE_RANGE.bonus)),
+      Math.ceil(w.damage * PULSE.smallMult * (1 + CLOSE_RANGE.bonus)),
     ]);
   });
 

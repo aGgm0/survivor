@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLOSE_RANGE } from '../src/data/combat';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import { Rng } from '../src/core/math';
 import { Pool } from '../src/core/Pool';
@@ -79,7 +80,7 @@ describe('Ceinture runique (super mutation de la Tempête d’orbes)', () => {
     const w = orbStorm(true);
     // Ennemis collés à l'orbite normale : touchés même ceinture déployée, aux dégâts normaux
     const seen = run(w, 1.5, w.orbitDistance);
-    expect(seen.hits).toContain(Math.ceil(w.damage));
+    expect(seen.hits).toContain(Math.ceil(w.damage * (1 + CLOSE_RANGE.bonus)));
   });
 
   it('touche les ennemis au bord, à ×2,5 des dégâts ; la Tempête seule ne les atteint pas', () => {

@@ -80,7 +80,16 @@ const [, VOLLEY] = WEAPONS.bow.mutations;
 
 /** Une arme d'ulti : pas de niveaux, ni de mutation à prendre, un id à elle */
 function ultiWeapon<D extends WeaponDef>(def: D, id: string, name: string): D {
-  return { ...def, id: `ulti-${id}`, name, levels: [], mutations: undefined };
+  // Dégâts à elle : ni les niveaux, ni le corps à corps, ni le critique de l'arme d'origine
+  return {
+    ...def,
+    id: `ulti-${id}`,
+    name,
+    levels: [],
+    mutations: undefined,
+    closeRange: undefined,
+    crit: undefined,
+  };
 }
 
 export const ULTIS = {
@@ -257,6 +266,7 @@ export const ULTIS = {
       linger: 11.5, // les mines durent 8 s, leurs flammes 3 s
       weapon: {
         ...ultiWeapon(WEAPONS.caltrops, 'minefield', 'Champ de mines'),
+        radius: 40,
         damage: 12, // × 5 à l'explosion : 60
         cooldown: 999,
       },
