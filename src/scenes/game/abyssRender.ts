@@ -1,6 +1,7 @@
 // Dessin de l'autre monde (cran IV) : le vide, l'île, et les annonces du Prince des démons.
 import type { Camera } from '../../core/Camera';
 import { clamp, lerp } from '../../core/math';
+import { fbm, hash, noise, paint, rgb } from '../../core/pixelPaint';
 import { ABYSS, PRINCE } from '../../data/abyss';
 import { ABYSS_LOOK, PRINCE_LOOK } from '../../data/feel';
 import type { PrinceAbilitySystem } from '../../systems/PrinceAbilitySystem';
@@ -16,35 +17,6 @@ const CLIFF = 130;
 /** Taille du ciel en pixels dessinés : l'écran, plus de quoi glisser un peu */
 const SKY = { w: 800, h: 520 };
 
-type Rgb = readonly [number, number, number];
-
-function hash(x: number, y: number): number {
-  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return n - Math.floor(n);
-}
-
-/** Bruit lisse : 4 coins au hasard, mélangés */
-function noise(x: number, y: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const u = fx * fx * (3 - 2 * fx);
-  const v = fy * fy * (3 - 2 * fy);
-  const top = hash(ix, iy) * (1 - u) + hash(ix + 1, iy) * u;
-  const low = hash(ix, iy + 1) * (1 - u) + hash(ix + 1, iy + 1) * u;
-  return top * (1 - v) + low * v;
-}
-
-function fbm(x: number, y: number): number {
-  return noise(x, y) * 0.55 + noise(x * 2.1, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3) * 0.15;
-}
-
-function rgb(hex: string): Rgb {
-  const n = parseInt(hex.slice(1), 16);
-  return [n >> 16, (n >> 8) & 255, n & 255];
-}
-
 const STONE = ['#33262f', '#3b2c36', '#2c2029', '#46323c'].map(rgb);
 const JOINT = rgb('#1a1118');
 const RIM = rgb('#8a5a5c');
@@ -53,34 +25,6 @@ const CRACK_WARM = rgb('#8a2418');
 const CRACK_DARK = rgb('#4e1a1c');
 const ROCK = ['#4a2c34', '#38202a', '#2a1620', '#1c0e16'].map(rgb);
 const VOID = ['#0b0308', '#1a060e', '#2e0a14', '#48101a', '#641820'].map(rgb);
-
-/** Peint une image pixel par pixel, en rendant la main à chaque rangée (voir `prepare`). */
-function* paint(
-  w: number,
-  h: number,
-  color: (x: number, y: number) => Rgb | undefined,
-): Generator<void, HTMLCanvasElement> {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
-  const image = ctx.createImageData(w, h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const c = color(x, y);
-      if (!c) continue;
-      const i = (y * w + x) * 4;
-      image.data[i] = c[0];
-      image.data[i + 1] = c[1];
-      image.data[i + 2] = c[2];
-      image.data[i + 3] = 255;
-    }
-    yield;
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvas;
-}
 
 interface Island {
   readonly canvas: HTMLCanvasElement;

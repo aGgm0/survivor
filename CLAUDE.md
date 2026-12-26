@@ -867,12 +867,12 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] **Aura de givre et Zéro absolu refaits** (`weapons/frostFloor.ts`, `FROST_LOOK`) : fougères de gel, vent et flocons / cristal de neige géant, pics de glace sur le bord, ennemis gelés pris dans la glace, éclat de glace dessiné. Effets `snowfall` et `frostburst` retirés
 - [x] **Sons des armes rares** (`RARE` et `HUMS` de `soft-synth.mjs`) : 17 sons ; le Rayon a un **son tenu** (`SoundPlayer.sustain`, boucle qui s'éteint seule 0,2 s après la dernière demande, un peu plus aiguë à pleine charge) : un bruit par brûlure faisait « un train à vapeur » ; `SHAPE_SOUNDS` (data/audio.ts) donne ses sons à une mutation ou à une super mutation
 - [x] Crans de niveau limités à 6 tant que l'arme n'a pas muté (`weaponShownLevel`) ; objet d'un coffre devant le coffre ; détail d'une arme du Profil remis dans l'écran (12 enchantements en vignettes d'une ligne)
+- [x] **Fond de l'écran d'accueil refait** (2026-12-26, avancé de la 0.7) : le monde du Prince des démons, une éclipse derrière le titre et 4 chaînes de montagnes dans la brume rouge, sans monstres ; pics pointus au fond, formes variées devant (cornes, aiguilles, plateaux, pics : `MountainKind`) ; sur les pics du fond, ombres de nuages qui glissent et un peu de cendre au vent (`life`) (`scenes/menuBackdrop.ts`, `MENU_BACKDROP` ; peinture partagée avec l'autre monde : `core/pixelPaint.ts`). Essayés puis écartés : îles flottantes, mer de lave, château et ruines, vallée, volcan
 - [x] Version 0.6.5 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.5-itch.zip` (2026-12-26)
 - [ ] Zip testé sur itch, tag `v0.6.5` poussé
 
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
-- [ ] **Refaire le fond de l'écran d'accueil** (demandé le 2026-12-26) : un paysage du monde du Prince des démons (l'île dans le vide rouge), sans monstres qui passent derrière
 - [ ] Tutoriel léger au premier lancement
 - [ ] Manette (Gamepad API, sans dépendance), choix des touches
 - [ ] **Refaire les malédictions et la run de malédiction** (demandé le 2026-12-26) : fiche à valider avant de coder <!-- TODO: ce qui ne va pas aujourd'hui (effets des crans, longueur, retour au cran I, récompense...) -->

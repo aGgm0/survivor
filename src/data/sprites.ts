@@ -695,32 +695,144 @@ export const EXPLOSION_FX = {
   duration: 0.5,
 } as const;
 
+/** Sortes de montagnes de l'écran d'accueil : chacune a sa silhouette et sa roche */
+export type MountainKind = 'peak' | 'needle' | 'mesa' | 'horn';
+
+/** Pic du fond : x, demi-base et hauteur */
+export interface Peak {
+  readonly x: number;
+  readonly half: number;
+  readonly h: number;
+}
+
+export interface Mountain {
+  readonly kind: MountainKind;
+  readonly x: number;
+  readonly half: number;
+  readonly h: number;
+  /** px : décalage du sommet (corne qui se courbe) */
+  readonly lean?: number;
+}
+
 /**
  * Fond animé du menu : le sol du donjon qui défile lentement, des démons qui le traversent, et
  * des bords assombris (vignette). Positions en coordonnées logiques (1280 × 720).
  */
 export const MENU_BACKDROP = {
-  /** px/s de défilement du sol */
-  scrollX: 14,
-  scrollY: 7,
-  /** Assombrissement du sol (moins qu'en jeu : il n'y a pas de horde à faire ressortir) */
+  /** Assombrissement du sol du donjon (salle de « CHOISIS TA PARTIE ») */
   floorDarken: 0.3,
   /** Opacité du noir sur les bords (le centre reste clair pour le titre et les boutons) */
-  vignette: 0.6,
+  vignette: 0.45,
+  /** px en jeu d'un pixel dessiné. Tout ce qui suit est en pixels dessinés (640 × 360). */
+  px: 2,
+  /** ms de peinture par image affichée tant que le paysage n'est pas prêt, puis fondu (s) */
+  paintBudget: 10,
+  fadeIn: 0.6,
+  embers: 70,
+  /** Éclipse derrière le titre ; couronne : du halo le plus large au liseré ; images par seconde */
+  sun: {
+    x: 320,
+    y: 84,
+    radius: 66,
+    color: '#0b0308',
+    step: 8,
+    corona: [
+      { size: 16, color: '#701d20' },
+      { size: 9, color: '#c8461e' },
+      { size: 4, color: '#ffb060' },
+    ],
+  },
+  sky: ['#0b0308', '#16050c', '#240811', '#380d17', '#51141c', '#701d20', '#96301f'],
+  emberColors: ['#ffd27a', '#ff9a3c', '#e8482a'],
+  /** Brume entre les chaînes : opacité, vitesse (px/s), px au-dessus du pied */
+  mist: { alpha: 0.4, speed: 1.6, above: 14 },
   /**
-   * Démons qui passent : animation, agrandissement, ligne (bas du sprite), vitesse en px/s
-   * (négatif = vers la gauche) et décalage de départ (px) pour qu'ils ne soient pas alignés.
+   * Ce qui bouge sur les pics du fond : ombre des nuages qui glisse sur les pentes (`from` : seuil
+   * du motif, plus haut = taches plus rares ; px/s), un peu de cendre soufflée des sommets d'au
+   * moins `minHeight` px (`length` : traînée en px).
    */
-  walkers: [
-    { anim: 'chort_run_anim', scale: 2, y: 600, speed: 42, offset: 0 },
-    { anim: 'imp_run_anim', scale: 2, y: 640, speed: 75, offset: 500 },
-    { anim: 'tank_demon_run_anim', scale: 2, y: 700, speed: 30, offset: 900 },
-    { anim: 'big_demon_run_anim', scale: 3, y: 712, speed: 22, offset: 250 },
-    { anim: 'chort_run_anim', scale: 2, y: 140, speed: -38, offset: 300 },
-    { anim: 'imp_run_anim', scale: 2, y: 96, speed: -64, offset: 1000 },
+  life: {
+    shade: { color: '#0b0308', alpha: 0.3, speed: 7, from: 0.52 },
+    plume: { grains: 18, minHeight: 80, length: 40, pace: 0.28, color: '#c8685a' },
+  },
+  /**
+   * Chaînes de montagnes, de la plus lointaine à la plus proche : pied (y), épaisseur et teinte
+   * (n° dans `sky`) de la brume à leur pied, teintes de l'ombre à la crête, `peaks` : pics
+   * pointus d'une même crête (au fond) ; `mountains` : montagnes à part, la dernière
+   * devant. Plus basses au milieu, sous l'éclipse.
+   */
+  ridges: [
+    {
+      base: 232,
+      seed: 3,
+      fog: 20,
+      fogTint: 3,
+      colors: ['#3a101b', '#4a1520', '#642026', '#8a322c'],
+      peaks: [
+        { x: 36, half: 110, h: 88 },
+        { x: 128, half: 70, h: 58 },
+        { x: 196, half: 80, h: 72 },
+        { x: 262, half: 60, h: 34 },
+        { x: 392, half: 70, h: 40 },
+        { x: 452, half: 70, h: 70 },
+        { x: 530, half: 80, h: 62 },
+        { x: 606, half: 90, h: 104 },
+      ],
+      mountains: [],
+    },
+    {
+      base: 268,
+      seed: 14,
+      fog: 24,
+      fogTint: 2,
+      colors: ['#240c16', '#33121c', '#4a1a22', '#74302e'],
+      peaks: [
+        { x: -6, half: 90, h: 78 },
+        { x: 92, half: 84, h: 122 },
+        { x: 176, half: 66, h: 56 },
+        { x: 250, half: 60, h: 26 },
+        { x: 410, half: 60, h: 30 },
+        { x: 480, half: 70, h: 64 },
+        { x: 556, half: 84, h: 112 },
+        { x: 650, half: 70, h: 72 },
+      ],
+      mountains: [],
+    },
+    {
+      base: 312,
+      seed: 27,
+      fog: 18,
+      fogTint: 1,
+      colors: ['#14070e', '#260f19', '#45192a', '#7e3438'],
+      peaks: [],
+      mountains: [
+        { kind: 'horn', x: 34, half: 40, h: 96, lean: -30 },
+        { kind: 'peak', x: 96, half: 64, h: 70 },
+        { kind: 'peak', x: 206, half: 40, h: 36 },
+        { kind: 'peak', x: 434, half: 50, h: 50 },
+        { kind: 'peak', x: 528, half: 88, h: 98 },
+        { kind: 'needle', x: 616, half: 18, h: 82 },
+        { kind: 'needle', x: 634, half: 16, h: 60 },
+      ],
+    },
+    {
+      base: 364,
+      seed: 41,
+      fog: 0.01,
+      fogTint: 0,
+      colors: ['#080306', '#12070d', '#241019', '#54242a'],
+      peaks: [],
+      mountains: [
+        { kind: 'peak', x: -6, half: 90, h: 112 },
+        { kind: 'mesa', x: 112, half: 62, h: 66 },
+        { kind: 'peak', x: 196, half: 50, h: 44 },
+        { kind: 'needle', x: 452, half: 14, h: 66 },
+        { kind: 'needle', x: 470, half: 16, h: 92 },
+        { kind: 'mesa', x: 548, half: 50, h: 58 },
+        { kind: 'horn', x: 632, half: 46, h: 118, lean: -34 },
+      ],
+    },
   ],
-  /** s par image des démons */
-  frameTime: 0.1,
 } as const;
 
 /**
