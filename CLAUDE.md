@@ -37,7 +37,7 @@ Légende : `TODO` = à décider / compléter · `[MVP]` = indispensable pour la 
 | Style graphique | Formes géométriques simples au début (placeholder), améliorables ensuite (sprites) |
 | Résolution logique | 1280×720, mise à l'échelle au viewport (letterbox) |
 | Objectif perso | Projet portfolio + apprendre l'archi d'un jeu (game loop, ECS-light, perf) |
-| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.3 (`package.json`, voir `CHANGELOG.md`) |
+| Sortie | **Gratuite** sur itch.io (pas de vente). Version actuelle : 0.6.4 (`package.json`, voir `CHANGELOG.md`) |
 
 **Pitch en une phrase :** <!-- TODO: ex. "Un nécromancien survit 10 minutes dans un cimetière maudit en invoquant des armes spectrales." -->
 
@@ -854,11 +854,15 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 - [x] Version 0.6.3 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.3-itch.zip` (2026-12-26)
 - [x] Zip refait avec tout ce qui précède, testé sur itch, tag `v0.6.3` poussé (2026-12-26)
 
+### 0.6.4 — Choix de la partie `[petite]`
+- [x] **Écran « CHOISIS TA PARTIE » redessiné** (2026-12-26, « les deux portes », choisi parmi 3 versions) : une salle du donjon, portes « Normal » et « Malédiction », une moitié d'écran cliquable chacune ; la porte survolée s'ouvre et le perso de la dernière partie marche vers elle, les yeux derrière la porte maudite augmentent avec le cran (`ui/modeArt.ts`, réglages `MODE_ROOM` dans data/sprites.ts)
+- [x] Version 0.6.4 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.4-itch.zip` (2026-12-26)
+- [ ] Zip testé sur itch, tag `v0.6.4` poussé
+
 ### 0.7 — Identité et bêta `[moyenne]`
 - [ ] Nom du jeu et pitch (§ 1), logo, écran titre, écran de crédits
 - [ ] Tutoriel léger au premier lancement
 - [ ] Manette (Gamepad API, sans dépendance), choix des touches
-- [x] **Écran « CHOISIS TA PARTIE » redessiné** (2026-12-26, « les deux portes », choisi parmi 3 versions) : une salle du donjon, portes « Normal » et « Malédiction », une moitié d'écran cliquable chacune ; la porte survolée s'ouvre et le perso de la dernière partie marche vers elle, les yeux derrière la porte maudite augmentent avec le cran (`ui/modeArt.ts`, réglages `MODE_ROOM` dans data/sprites.ts)
 - [ ] **Refaire les malédictions et la run de malédiction** (demandé le 2026-12-26) : fiche à valider avant de coder <!-- TODO: ce qui ne va pas aujourd'hui (effets des crans, longueur, retour au cran I, récompense...) -->
 - [ ] **Passe UX complète**, guidée par des testeurs qui découvrent le jeu :
   - ↪ 0.4 bloc F : infos en partie (armes et passifs avec leurs vraies stats dans le menu pause)

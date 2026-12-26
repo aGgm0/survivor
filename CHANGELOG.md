@@ -2,7 +2,9 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
-## À venir (0.7)
+## [0.6.4] — 2026-12-26
+
+Un nouvel écran pour choisir sa partie. Les sauvegardes de la 0.6.3 sont reprises.
 
 ### Modifié
 
