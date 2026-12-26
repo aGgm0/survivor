@@ -89,7 +89,7 @@ const ENEMY_FLASH_COLOR = '#ffffff';
 const FLOOR_SEED_SALT = 0x85ebca6b;
 
 /** Calque de dessin des armes */
-type WeaponLayer = 'ground' | 'above';
+type WeaponLayer = 'floor' | 'ground' | 'above';
 
 /** Mini-boss : anneau doré pulsant (réglages purement visuels) */
 const ELITE_LOOK = {
@@ -223,6 +223,7 @@ export class WorldRenderer {
       this.abyssWorld.render(ctx, this.world.camera, this.world.abyss, this.world.runTime);
     }
     if (this.world.duel.inArena) renderArena(ctx, this.world.camera, this.world.runTime);
+    this.renderWeapons(ctx, alpha, 'floor'); // ronces : avec le décor, sous tout ce qu'on doit lire
     if (!this.world.isAway)
       renderPortal(
         ctx,
@@ -691,7 +692,8 @@ export class WorldRenderer {
     rc: WeaponRenderContext,
   ): void {
     const behavior = behaviorOf(w.def);
-    if (layer === 'ground') behavior.renderGround?.(ctx, w, w.def, rc);
+    if (layer === 'floor') behavior.renderFloor?.(ctx, w, w.def, rc);
+    else if (layer === 'ground') behavior.renderGround?.(ctx, w, w.def, rc);
     else behavior.renderAbove?.(ctx, w, w.def, rc);
   }
 

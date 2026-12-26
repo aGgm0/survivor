@@ -98,6 +98,13 @@ export interface WeaponBehavior<D extends WeaponDef = WeaponDef> {
    */
   applyStats(weapon: Weapon, def: D, totals: Readonly<LevelTotals>, mods: WeaponModifiers): void;
   update(weapon: Weapon, def: D, ctx: WeaponUpdateContext): void;
+  /** Dessin avec le décor, sous les gemmes et toutes les autres zones (Champ de ronces) */
+  renderFloor?(
+    ctx: CanvasRenderingContext2D,
+    weapon: Weapon,
+    def: D,
+    rc: WeaponRenderContext,
+  ): void;
   /** Dessin au sol, sous les ennemis (aura) */
   renderGround?(
     ctx: CanvasRenderingContext2D,

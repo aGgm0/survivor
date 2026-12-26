@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fakeCanvasContext } from '../sim/fakeCanvas';
 import { PLAIN_ENEMY_TYPES as ENEMY_TYPES } from '../sim/plainEnemies';
 import { Pool } from '../src/core/Pool';
 import { ENEMY_TYPES as REAL_TYPES, type EnemyType } from '../src/data/enemies';
@@ -9,6 +10,8 @@ import { Weapon } from '../src/entities/Weapon';
 import { CollisionSystem } from '../src/systems/CollisionSystem';
 import { slowFactor } from '../src/systems/status';
 import { WeaponSystem } from '../src/systems/WeaponSystem';
+import { behaviorOf } from '../src/weapons/registry';
+import type { WeaponRenderContext } from '../src/weapons/WeaponBehavior';
 
 const NO_MODS = { damageMult: 1, cooldownMult: 1, knockbackMult: 1 };
 const DT = 1 / 60;
@@ -167,5 +170,42 @@ describe('Mines : les flammes ne sont pas effacées par les nouvelles mines', ()
     run(w, 0.6, 2.8, 5000); // des dizaines de mines posées loin : toutes les places se remplissent
     // Flammes de 3 s, une brûlure / 0,5 s : ~5 brûlures de plus pendant ces 2,8 s
     expect((hits.get(list[0]!) ?? 0) - afterBlast).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('ordre de dessin des zones', () => {
+  /** Zones qu'une couche dessine (chacune demande d'abord si elle est à l'écran). */
+  const drawn = (w: Weapon, layer: 'renderFloor' | 'renderGround') => {
+    let zones = 0;
+    const rc: WeaponRenderContext = {
+      alpha: 1,
+      playerX: 0,
+      playerY: 0,
+      time: DT,
+      fx: null,
+      sprites: null,
+      effects: null,
+      projectiles: new Pool(1, () => new Projectile()),
+      isOnScreen: () => {
+        zones++;
+        return true;
+      },
+    };
+    behaviorOf(w.def)[layer]?.(fakeCanvasContext(), w, w.def, rc);
+    return zones;
+  };
+
+  it('le Champ de ronces est dessiné avec le décor, les pointes et les Mines au-dessus', () => {
+    const cases: [0 | 1 | undefined, number, number][] = [
+      [undefined, 0, 1], // sans mutation
+      [0, 0, 1], // Mines
+      [1, 1, 0], // Champ de ronces
+    ];
+    for (const [mutation, floor, ground] of cases) {
+      const w = caltrops(mutation);
+      setup([]).run(w, 0, DT); // une pose
+      expect(drawn(w, 'renderFloor')).toBe(floor);
+      expect(drawn(w, 'renderGround')).toBe(ground);
+    }
   });
 });

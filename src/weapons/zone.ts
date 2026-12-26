@@ -766,6 +766,69 @@ function renderTiles(
   }
 }
 
+/** Toutes les zones de l'arme, sauf les épines (par-dessus la horde, voir renderAbove). */
+function renderZones(ctx: CanvasRenderingContext2D, weapon: Weapon, rc: WeaponRenderContext): void {
+  const z = weapon.zones;
+  if (!z) return;
+  const mutation = weapon.mutation;
+  const look = ZONE_FX.spikes;
+  const sheet = mutation?.mine || mutation?.slow ? undefined : rc.effects?.[look.effect];
+  for (let i = 0; i < MAX_ZONES; i++) {
+    const o = i * STRIDE;
+    const state = z[o + ACTIVE];
+    if (state === 0 || state === THORNS) continue; // épines : par-dessus la horde (renderAbove)
+    const x = z[o + X] ?? 0;
+    const y = z[o + Y] ?? 0;
+    if (state === BURNING) {
+      const fire = mutation?.mine?.fire;
+      const r = fireRadius(weapon, o, fire?.radius ?? 0);
+      if (!fire || !rc.isOnScreen(x, y, r)) continue;
+      const age = rc.time - (z[o + BORN] ?? 0);
+      const left = (z[o + EXPIRES] ?? 0) - rc.time;
+      if (z[o + KIND] === OGIVE) renderCarpet(ctx, rc, x, y, r, age, left, i);
+      else renderFire(ctx, rc, x, y, r, age, left, i);
+      continue;
+    }
+    const r = brambleRadius(weapon, o);
+    const mineRadius = mutation?.mine ? mutation.mine.radius * weapon.explosionRadius : 0;
+    if (!rc.isOnScreen(x, y, Math.max(r, mineRadius))) continue;
+    const age = rc.time - (z[o + BORN] ?? 0);
+    const left = (z[o + EXPIRES] ?? 0) - rc.time;
+    const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
+    if (ogive) {
+      renderOgive(ctx, rc, x, y, ogive, weapon.explosionRadius, age, left, weapon.color);
+      const implode = weapon.awakening?.implode;
+      if (implode && (z[o + SPIKED] ?? 0) > 0) {
+        renderImplode(
+          ctx,
+          x,
+          y,
+          ogive.radius * weapon.explosionRadius,
+          1 - left / implode.duration,
+        );
+      }
+      continue;
+    }
+    if (mutation?.mine) {
+      const armed = Math.min(1, age / mutation.mine.armTime);
+      renderMine(ctx, rc, x, y, mineRadius, i, weapon.color, armed);
+      continue;
+    }
+    if (mutation?.slow) {
+      if (renderBrambles(ctx, rc, x, y, r, age, left, i)) continue;
+    } else dashedRing(ctx, x, y, r, RING_COLOR, RING_ALPHA);
+    if (sheet) {
+      const index = zoneFrame(sheet, look.holdFrame, age, left);
+      const alpha = ctx.globalAlpha;
+      ctx.globalAlpha = alpha * look.alpha;
+      drawCentered(ctx, sheet, index, x, y, (r * 2 * look.cover) / boundsWidth(sheet));
+      ctx.globalAlpha = alpha;
+      continue;
+    }
+    renderTiles(ctx, rc, x, y, r, age, left, mutation ? weaponTint(weapon.color) : undefined);
+  }
+}
+
 export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
   init(weapon, def) {
     weapon.cooldown = def.cooldown;
@@ -845,66 +908,13 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
    * rangées de buissons qui remplissent la zone ; Mines : la bombe, sa lumière rouge, sa mèche et l'anneau de danger.
    * Rien n'est modifié ici.
    */
+  /** Les ronces font partie du décor : sinon elles cachent les gemmes et les autres zones. */
+  renderFloor(ctx, weapon, _def, rc) {
+    if (weapon.mutation?.slow) renderZones(ctx, weapon, rc);
+  },
+
   renderGround(ctx, weapon, _def, rc) {
-    const z = weapon.zones;
-    if (!z) return;
-    const mutation = weapon.mutation;
-    const look = ZONE_FX.spikes;
-    const sheet = mutation?.mine || mutation?.slow ? undefined : rc.effects?.[look.effect];
-    for (let i = 0; i < MAX_ZONES; i++) {
-      const o = i * STRIDE;
-      const state = z[o + ACTIVE];
-      if (state === 0 || state === THORNS) continue; // épines : par-dessus la horde (renderAbove)
-      const x = z[o + X] ?? 0;
-      const y = z[o + Y] ?? 0;
-      if (state === BURNING) {
-        const fire = mutation?.mine?.fire;
-        const r = fireRadius(weapon, o, fire?.radius ?? 0);
-        if (!fire || !rc.isOnScreen(x, y, r)) continue;
-        const age = rc.time - (z[o + BORN] ?? 0);
-        const left = (z[o + EXPIRES] ?? 0) - rc.time;
-        if (z[o + KIND] === OGIVE) renderCarpet(ctx, rc, x, y, r, age, left, i);
-        else renderFire(ctx, rc, x, y, r, age, left, i);
-        continue;
-      }
-      const r = brambleRadius(weapon, o);
-      const mineRadius = mutation?.mine ? mutation.mine.radius * weapon.explosionRadius : 0;
-      if (!rc.isOnScreen(x, y, Math.max(r, mineRadius))) continue;
-      const age = rc.time - (z[o + BORN] ?? 0);
-      const left = (z[o + EXPIRES] ?? 0) - rc.time;
-      const ogive = z[o + KIND] === OGIVE ? weapon.superMutation?.ogive : undefined;
-      if (ogive) {
-        renderOgive(ctx, rc, x, y, ogive, weapon.explosionRadius, age, left, weapon.color);
-        const implode = weapon.awakening?.implode;
-        if (implode && (z[o + SPIKED] ?? 0) > 0) {
-          renderImplode(
-            ctx,
-            x,
-            y,
-            ogive.radius * weapon.explosionRadius,
-            1 - left / implode.duration,
-          );
-        }
-        continue;
-      }
-      if (mutation?.mine) {
-        const armed = Math.min(1, age / mutation.mine.armTime);
-        renderMine(ctx, rc, x, y, mineRadius, i, weapon.color, armed);
-        continue;
-      }
-      if (mutation?.slow) {
-        if (renderBrambles(ctx, rc, x, y, r, age, left, i)) continue;
-      } else dashedRing(ctx, x, y, r, RING_COLOR, RING_ALPHA);
-      if (sheet) {
-        const index = zoneFrame(sheet, look.holdFrame, age, left);
-        const alpha = ctx.globalAlpha;
-        ctx.globalAlpha = alpha * look.alpha;
-        drawCentered(ctx, sheet, index, x, y, (r * 2 * look.cover) / boundsWidth(sheet));
-        ctx.globalAlpha = alpha;
-        continue;
-      }
-      renderTiles(ctx, rc, x, y, r, age, left, mutation ? weaponTint(weapon.color) : undefined);
-    }
+    if (!weapon.mutation?.slow) renderZones(ctx, weapon, rc);
   },
 
   /** Épines de la Forêt vivante éveillée : par-dessus la horde, sinon elle les cache. */
