@@ -77,7 +77,7 @@ export class Quest {
   keyAt = -Infinity;
   /** Clé trouvée : la porte de la crypte est ouverte */
   hasKey = false;
-  /** Boss de fin tué (la partie continue en sans fin) : le rituel peut commencer */
+  /** Boss de fin tué (la partie continue, voir QUEST.endAt) : le rituel peut commencer */
   eyeDead = false;
   /** s passées dans le cercle sans en sortir */
   private ritualTime = 0;

@@ -71,6 +71,13 @@ export class EndOverlay {
     this.el.classList.toggle('overlay-death', !report.victory);
     this.titleEl.textContent = report.endless ? 'SANS FIN' : report.victory ? 'VICTOIRE' : 'MORT';
     const curse = CURSES[(report.curse ?? 0) - 1];
+    // Run de malédiction : la partie suivante est le cran d'après, ou une nouvelle run
+    const next = report.victory ? CURSES[report.curse ?? 0] : undefined;
+    this.buttons.restart.textContent = !curse
+      ? 'Rejouer'
+      : next
+        ? `Passer au cran ${next.name}`
+        : 'Nouvelle run';
     // 3 gros chiffres, le reste en une ligne : on ne lit pas 6 tuiles d'un coup d'œil.
     this.infoEl.replaceChildren(
       stat(formatTime(report.time), report.endless ? 'survécu (sans fin)' : 'survécu'),
@@ -83,7 +90,12 @@ export class EndOverlay {
       report.maxedAt === null
         ? element('span', '', 'build incomplet')
         : element('span', '', 'build complet à ', strong(formatTime(report.maxedAt))),
-      ...(curse ? [element('span', '', 'malédiction ', strong(curse.name))] : []),
+      ...(curse
+        ? [
+            element('span', '', 'malédiction ', strong(curse.name)),
+            ...(report.victory ? [] : [element('span', '', 'retour au cran ', strong('I'))]),
+          ]
+        : []),
     );
 
     // Barres relatives à l'arme la plus forte : les écarts se voient mieux que sur 100 %.

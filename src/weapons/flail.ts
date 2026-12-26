@@ -4,8 +4,8 @@
 // boule se détache et s'écrase sur une cible) et Hydre (des têtes en plus au fil des kills).
 
 import { lerp } from '../core/math';
-import { FLAIL_LOOK } from '../data/feel';
-import { FLAIL_BALL, METEOR_FX } from '../data/sprites';
+import { FLAIL_ART, FLAIL_LOOK, FLAIL_SKINS, type FlailSkin } from '../data/feel';
+import { METEOR_FX } from '../data/sprites';
 import { SIZE_ORBIT_SHARE } from '../data/upgrades';
 import {
   FLAIL_ROPE_NODES,
@@ -22,6 +22,7 @@ import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
+import { drawFlailTrail, drawHead } from './flailArt';
 import { landRush, RUSH_ANGLES, rushProgress, startRush, wrapAngle } from './rush';
 import { nearestBigFirst } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
@@ -409,45 +410,50 @@ export const FLAIL_BEHAVIOR: WeaponBehavior<FlailWeaponDef> = {
     updateRush(weapon, ctx, heads);
   },
 
-  /** Comète éveillée : cratère en feu, sous la horde (les flammes de l'Ogive) */
-  renderGround(ctx, weapon, _def, rc) {
+  /** Sous la horde : cratère en feu de la Comète éveillée, et traînées des boules */
+  renderGround(ctx, weapon, def, rc) {
     const crater = weapon.awakening?.crater;
     const left = weapon.craterUntil - rc.time;
-    if (!crater || left <= 0) return;
-    const radius = weapon.cometRadius * crater.radiusMult;
-    const { craterX: x, craterY: y } = weapon;
-    if (rc.isOnScreen(x, y, radius))
-      renderCarpet(ctx, rc, x, y, radius, crater.duration - left, left, 0);
+    if (crater && left > 0) {
+      const radius = weapon.cometRadius * crater.radiusMult;
+      const { craterX: x, craterY: y } = weapon;
+      if (rc.isOnScreen(x, y, radius))
+        renderCarpet(ctx, rc, x, y, radius, crater.duration - left, left, 0);
+    }
+    const f = weapon.flails;
+    if (!f) return;
+    const skin = skinOf(weapon);
+    const heads = flailHeads(weapon, rc.time);
+    for (let i = 0; i < heads; i++) {
+      if (!placeHead(weapon, f, i, rc) || !HEAD.orbiting) continue;
+      const o = i * FLAIL_STRIDE;
+      const power = f[POWER + o] ?? 1;
+      if (!skin.trail.always && power < def.strongPower) continue;
+      const back = (f[OMEGA + o] ?? 0) > 0 ? -1 : 1;
+      const { playerX: x, playerY: y, time } = rc;
+      const { angle, length } = HEAD;
+      drawFlailTrail(ctx, skin, x, y, angle, back, length, weapon.orbRadius, power, time);
+    }
   },
 
   renderAbove(ctx, weapon, def, rc) {
     const f = weapon.flails;
-    if (!f) return;
+    const rope = weapon.flailRope;
+    if (!f || !rope) return;
+    const skin = skinOf(weapon);
     const heads = flailHeads(weapon, rc.time);
-    const rush = rushProgress(weapon, rc.time);
+    const rushing = rushProgress(weapon, rc.time) >= 0;
     for (let i = 0; i < heads; i++) {
-      const o = i * FLAIL_STRIDE;
-      const length = lerp(f[PREV_LENGTH + o] ?? 0, f[LENGTH + o] ?? 0, rc.alpha);
-      if (length <= 0) continue;
-      const angle = lerp(f[PREV_ANGLE + o] ?? 0, f[ANGLE + o] ?? 0, rc.alpha);
-      let x = rc.playerX + Math.cos(angle) * length;
-      let y = rc.playerY + Math.sin(angle) * length;
-      const comet = i === 0 ? weapon.superMutation?.comet : undefined;
-      if (comet && cometBusy(weapon, rc.time)) {
-        const age = rc.time - weapon.cometAt;
-        if (age < comet.fall) continue; // elle retombe du ciel : c'est l'effet qui la montre
-        const back = (age - comet.fall) / comet.back;
-        x = lerp(weapon.cometX, x, back);
-        y = lerp(weapon.cometY, y, back);
-      } else if (rush >= 0) {
-        x = lerp(x, weapon.rushTargets[i * 2] ?? x, rush);
-        y = lerp(y, weapon.rushTargets[i * 2 + 1] ?? y, rush);
-      } else {
-        renderTrail(ctx, weapon, f, o, angle, length, def, rc);
-      }
-      const rope = weapon.flailRope;
-      if (rope) renderChain(ctx, rope, i, rc.alpha, rc.playerX, rc.playerY, x, y);
-      renderBall(ctx, weapon, x, y, weapon.orbRadius);
+      if (!placeHead(weapon, f, i, rc)) continue;
+      const { x, y, length } = HEAD;
+      if (skin.chain.neck) renderChain(ctx, skin, rope, i, rc, x, y, length, true);
+      renderChain(ctx, skin, rope, i, rc, x, y, length, false);
+      // La tête prolonge le bout de son cou
+      const last = ropeAt(i, FLAIL_ROPE_NODES - 1);
+      const look = Math.atan2(y - (rope[last + 1] ?? 0), x - (rope[last] ?? 0));
+      const snap = (rc.time * FLAIL_ART.snapRate + i * 0.37) % 1 < FLAIL_ART.snapOpen;
+      const fast = (f[POWER + i * FLAIL_STRIDE] ?? 1) >= def.strongPower;
+      drawHead(ctx, skin, x, y, weapon.orbRadius, look, rushing || fast || snap);
     }
   },
 
@@ -466,117 +472,97 @@ export const FLAIL_BEHAVIOR: WeaponBehavior<FlailWeaponDef> = {
   },
 };
 
-/** Traînée d'une boule rapide : des carrés le long de l'arc qu'elle vient de parcourir. */
-function renderTrail(
-  ctx: CanvasRenderingContext2D,
-  weapon: Weapon,
-  f: Float64Array,
-  o: number,
-  angle: number,
-  length: number,
-  def: FlailWeaponDef,
-  rc: WeaponRenderContext,
-): void {
-  const power = f[POWER + o] ?? 1;
-  if (power < def.strongPower) return;
-  const { trailSteps, trailTime, trailAlpha } = FLAIL_LOOK;
-  const omega = f[OMEGA + o] ?? 0;
-  ctx.fillStyle = weapon.color;
-  for (let k = trailSteps; k >= 1; k--) {
-    const t = k / trailSteps;
-    const a = angle - omega * trailTime * t;
-    const size = Math.max(4, Math.round(weapon.orbRadius * 1.5 * (1 - t * 0.7)));
-    ctx.globalAlpha = trailAlpha * (1 - t);
-    ctx.fillRect(
-      Math.round(rc.playerX + Math.cos(a) * length - size / 2),
-      Math.round(rc.playerY + Math.sin(a) * length - size / 2),
-      size,
-      size,
-    );
-  }
-  ctx.globalAlpha = 1;
+/** L'arme prend l'apparence de sa mutation, puis de sa super mutation */
+function skinOf(weapon: Weapon): FlailSkin {
+  if (weapon.superMutation?.comet) return FLAIL_SKINS.comet;
+  if (weapon.superMutation?.hydra) return FLAIL_SKINS.hydra;
+  if (weapon.mutation?.id === 'wreckingBall') return FLAIL_SKINS.wreckingBall;
+  if (weapon.mutation?.id === 'threeHeads') return FLAIL_SKINS.threeHeads;
+  return FLAIL_SKINS.base;
 }
 
-/** Maillons carrés, un clair sur deux, le long de la chaîne (du joueur à la boule, par ses points). */
+/** Place d'une boule à dessiner, écrite par `placeHead` (réutilisée : rien de créé par image) */
+const HEAD = { x: 0, y: 0, angle: 0, length: 0, orbiting: true };
+
+/** Où dessiner la boule n° `i` ; faux si elle ne se voit pas (pas encore sortie, ou dans le ciel). */
+function placeHead(weapon: Weapon, f: Float64Array, i: number, rc: WeaponRenderContext): boolean {
+  const o = i * FLAIL_STRIDE;
+  const length = lerp(f[PREV_LENGTH + o] ?? 0, f[LENGTH + o] ?? 0, rc.alpha);
+  if (length <= 0) return false;
+  const angle = lerp(f[PREV_ANGLE + o] ?? 0, f[ANGLE + o] ?? 0, rc.alpha);
+  HEAD.angle = angle;
+  HEAD.length = length;
+  HEAD.orbiting = true;
+  HEAD.x = rc.playerX + Math.cos(angle) * length;
+  HEAD.y = rc.playerY + Math.sin(angle) * length;
+  const comet = i === 0 ? weapon.superMutation?.comet : undefined;
+  const rush = rushProgress(weapon, rc.time);
+  if (comet && cometBusy(weapon, rc.time)) {
+    const age = rc.time - weapon.cometAt;
+    if (age < comet.fall) return false; // elle retombe du ciel : c'est l'effet qui la montre
+    const back = (age - comet.fall) / comet.back;
+    HEAD.x = lerp(weapon.cometX, HEAD.x, back);
+    HEAD.y = lerp(weapon.cometY, HEAD.y, back);
+    HEAD.orbiting = false;
+  } else if (rush >= 0) {
+    HEAD.x = lerp(HEAD.x, weapon.rushTargets[i * 2] ?? HEAD.x, rush);
+    HEAD.y = lerp(HEAD.y, weapon.rushTargets[i * 2 + 1] ?? HEAD.y, rush);
+    HEAD.orbiting = false;
+  }
+  return true;
+}
+
+/**
+ * Maillons le long de la chaîne (du joueur à la boule, par ses points), un clair sur deux. Hydre :
+ * serrés et de plus en plus fins, ils font un cou ; `edge` : son contour, à dessiner d'abord.
+ */
 function renderChain(
   ctx: CanvasRenderingContext2D,
+  skin: FlailSkin,
   rope: Float64Array,
   head: number,
-  alpha: number,
-  x1: number,
-  y1: number,
+  rc: WeaponRenderContext,
   x2: number,
   y2: number,
+  total: number,
+  edge: boolean,
 ): void {
-  const { link, linkGap, linkColors, chainStart } = FLAIL_LOOK;
-  let ax = x1;
-  let ay = y1;
+  const { size, gap, colors, hot, neck } = skin.chain;
+  let ax = rc.playerX;
+  let ay = rc.playerY;
   let walked = 0; // px parcourus depuis le joueur, au début du segment
   let next = 0; // position du prochain maillon
   let n = 0;
   for (let k = 0; k <= FLAIL_ROPE_NODES; k++) {
     const o = ropeAt(head, k);
     const last = k === FLAIL_ROPE_NODES;
-    const bx = last ? x2 : lerp(rope[o + 2] ?? 0, rope[o] ?? 0, alpha);
-    const by = last ? y2 : lerp(rope[o + 3] ?? 0, rope[o + 1] ?? 0, alpha);
+    const bx = last ? x2 : lerp(rope[o + 2] ?? 0, rope[o] ?? 0, rc.alpha);
+    const by = last ? y2 : lerp(rope[o + 3] ?? 0, rope[o + 1] ?? 0, rc.alpha);
     const length = Math.hypot(bx - ax, by - ay);
-    for (; next < walked + length; next += linkGap, n++) {
-      if (next < chainStart) continue; // pas de maillons sur le perso
+    for (; next < walked + length; next += gap, n++) {
+      if (next < (neck?.start ?? FLAIL_LOOK.chainStart)) continue; // pas de maillons sur le perso
       const t = (next - walked) / length;
-      ctx.fillStyle = linkColors[n % 2] ?? '';
-      ctx.fillRect(
-        Math.round(ax + (bx - ax) * t - link / 2),
-        Math.round(ay + (by - ay) * t - link / 2),
-        link,
-        link,
-      );
+      const along = Math.min(1, next / Math.max(total, 1));
+      let side = neck ? Math.round(size * lerp(neck.base, 1, along)) : size;
+      let color = colors[n % 2] ?? '';
+      if (hot && along > 0.55)
+        color =
+          hot[Math.min(hot.length - 1, Math.floor(((along - 0.55) / 0.45) * hot.length))] ?? color;
+      if (neck && edge) {
+        side += 4;
+        color = neck.edge;
+      }
+      const x = Math.round(ax + (bx - ax) * t);
+      const y = Math.round(ay + (by - ay) * t);
+      ctx.fillStyle = color;
+      ctx.fillRect(x - (side >> 1), y - (side >> 1), side, side);
+      if (neck && !edge && n % 2 === 0) {
+        ctx.fillStyle = skin.light; // écailles claires sur le dos
+        ctx.fillRect(x - 2, y - 2, 4, 4);
+      }
     }
     walked += length;
     ax = bx;
     ay = by;
   }
-}
-
-/** Boules dessinées une fois par couleur d'arme, puis réutilisées */
-const BALLS = new Map<string, HTMLCanvasElement>();
-
-function ballImage(color: string): HTMLCanvasElement | null {
-  const known = BALLS.get(color);
-  if (known) return known;
-  if (typeof document === 'undefined') return null; // tests, simulation
-  const { rows, palette } = FLAIL_BALL;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = rows.length;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  rows.forEach((row, y) => {
-    [...row].forEach((key, x) => {
-      const fill = key === 'c' ? color : palette[key];
-      if (!fill) return;
-      ctx.fillStyle = fill;
-      ctx.fillRect(x, y, 1, 1);
-    });
-  });
-  BALLS.set(color, canvas);
-  return canvas;
-}
-
-function renderBall(
-  ctx: CanvasRenderingContext2D,
-  weapon: Weapon,
-  x: number,
-  y: number,
-  radius: number,
-): void {
-  const image = ballImage(weapon.color);
-  // Les piques dépassent un peu de la zone qui frappe (le corps rond)
-  const size = Math.round(radius * 2 * FLAIL_BALL.overhang);
-  if (image) {
-    ctx.drawImage(image, Math.round(x - size / 2), Math.round(y - size / 2), size, size);
-    return;
-  }
-  ctx.fillStyle = weapon.color;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
 }

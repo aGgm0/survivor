@@ -121,6 +121,9 @@ export function parseProfile(
   profile.gold = count(raw.gold);
   // Absent avant la 0.5.1 : aucun cran gagné
   profile.bestCurse = Math.min(CURSES.length, Math.floor(count(raw.bestCurse)));
+  // Absents avant la 0.6.3 : pas de run en cours
+  profile.curseRun = Math.min(CURSES.length - 1, Math.floor(count(raw.curseRun)));
+  profile.curseRunsWon = Math.floor(count(raw.curseRunsWon));
   if (isRecord(raw.enemyKills)) {
     for (const [id, kills] of Object.entries(raw.enemyKills)) {
       // 0 est gardé : l'ennemi est connu, sans compte. Mobilier et types inconnus ignorés.

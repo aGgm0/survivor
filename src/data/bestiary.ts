@@ -2,6 +2,7 @@
 // dans enemies.ts et stages.ts, jamais recopiés : ils suivent l'équilibrage tout seuls.
 
 import { PRINCE } from './abyss';
+import { BOSS_DAMAGE_MULT } from './combat';
 import { ENEMY_TYPES, type EnemyType, type Resistances } from './enemies';
 import { QUEST } from './quest';
 import type { StageDef } from './stages';
@@ -149,7 +150,7 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     name: 'Grand démon',
     group: 'boss',
     text: `Charge en ligne droite. À son retour, il est plus rapide, plus solide, et invoque ${basics} Basiques et ${elites} Basique élite.`,
-    attacks: [{ name: 'Charge', damage: `${T.boss.contactDamage}` }],
+    attacks: [{ name: 'Charge', damage: `${bossDamage(T.boss.contactDamage)}` }],
   },
   {
     type: T.fireBeast,
@@ -157,14 +158,14 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     group: 'boss',
     text: 'Laisse des flammes en marchant, bondit sur toi et souffle un cône de feu. Enragée sous la moitié de ses PV : souffle plus large.',
     attacks: [
-      { name: 'Bond', damage: `${T.fireBeast.leap.damage}` },
+      { name: 'Bond', damage: `${bossDamage(T.fireBeast.leap.damage)}` },
       {
         name: 'Souffle',
-        damage: `${T.fireBeast.breath.damage} / ${comma(T.fireBeast.breath.tick)} s`,
+        damage: `${bossDamage(T.fireBeast.breath.damage)} / ${comma(T.fireBeast.breath.tick)} s`,
       },
       {
         name: 'Flammes',
-        damage: `${T.fireBeast.trail.fire.damage} / ${comma(T.fireBeast.trail.fire.tick)} s`,
+        damage: `${bossDamage(T.fireBeast.trail.fire.damage)} / ${comma(T.fireBeast.trail.fire.tick)} s`,
       },
     ],
   },
@@ -174,9 +175,9 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     group: 'boss',
     text: 'Seul à seul, dans l’arène du portail. Fentes enchaînées, éventail de lames, pluie de lames ; tout s’accélère sous la moitié de ses PV.',
     attacks: [
-      { name: 'Fente', damage: `${T.champion.charges.damage}` },
-      { name: 'Lame', damage: `${T.champion.caster.shot.damage}` },
-      { name: 'Pluie de lames', damage: `${T.champion.bladeRain.damage}` },
+      { name: 'Fente', damage: `${bossDamage(T.champion.charges.damage)}` },
+      { name: 'Lame', damage: `${bossDamage(T.champion.caster.shot.damage)}` },
+      { name: 'Pluie de lames', damage: `${bossDamage(T.champion.bladeRain.damage)}` },
     ],
   },
   {
@@ -185,26 +186,45 @@ export const BESTIARY: readonly BestiaryEntry[] = [
     group: 'boss',
     text: `Charge, tire un rayon et écrase le sol si tu restes collé à lui. Enragé sous la moitié de ses PV : ${T.eyeBoss.gaze.rage.beams} rayons, double écrasement.`,
     attacks: [
-      { name: 'Charge', damage: `${T.eyeBoss.charges.damage}` },
-      { name: 'Rayon', damage: `${T.eyeBoss.gaze.damage}` },
-      { name: 'Écrasement', damage: `${T.eyeBoss.slam.damage}` },
+      { name: 'Charge', damage: `${bossDamage(T.eyeBoss.charges.damage)}` },
+      { name: 'Rayon', damage: `${bossDamage(T.eyeBoss.gaze.damage)}` },
+      { name: 'Écrasement', damage: `${bossDamage(T.eyeBoss.slam.damage)}` },
     ],
   },
   {
     type: T.demonPrince,
     name: 'Prince des démons',
     group: 'boss',
-    text: 'Attend dans l’autre monde, au bout du rituel de la crypte (cran IV). Deux fois, l’île s’effondre et il gagne une attaque.',
+    text: 'Attend dans l’autre monde, au bout du rituel de la crypte (cran IV). Deux fois, l’île s’effondre et il gagne de nouveaux sorts. À 0 PV, il se relève une fois avec la moitié de sa vie : dégâts ×1,5 et sorts bien plus rapprochés.',
     attacks: [
-      { name: 'Griffes', damage: `${PRINCE.claws.damage}` },
-      { name: 'Orbes d’abîme', damage: `${PRINCE.orbs.shot.damage}` },
+      { name: 'Griffes', damage: `${bossDamage(PRINCE.claws.damage)}` },
+      { name: 'Orbes d’abîme', damage: `${bossDamage(PRINCE.orbs.shot.damage)}` },
       {
         name: 'Failles',
-        damage: `${PRINCE.rifts.damage}, puis ${PRINCE.rifts.burnDamage} / ${comma(PRINCE.rifts.tick)} s`,
+        damage: `${bossDamage(PRINCE.rifts.damage)}, puis ${bossDamage(PRINCE.rifts.burnDamage)} / ${comma(PRINCE.rifts.tick)} s`,
       },
+      { name: 'Harpon', damage: `${bossDamage(PRINCE.harpoon.damage)}` },
+      { name: 'Mur de l’abîme', damage: `${bossDamage(PRINCE.wall.damage)}` },
+      {
+        name: 'Faux du vide',
+        damage: `${bossDamage(PRINCE.scythes.damage)} / ${comma(PRINCE.scythes.tick)} s`,
+      },
+      { name: 'Reflets', damage: `${bossDamage(PRINCE.mirrors.damage)}` },
+      { name: 'Trou noir', damage: `${bossDamage(PRINCE.blackHole.damage)}` },
+      { name: 'Jugement', damage: `${bossDamage(PRINCE.judgment.damage)}` },
     ],
   },
 ];
+
+/** Dégâts au contact, tels que le joueur les reçoit */
+export function contactText(type: EnemyType): string {
+  return type.boss ? bossDamage(type.contactDamage) : comma(type.contactDamage);
+}
+
+/** Dégâts d'un boss, multiplicateur commun compris, à 0,1 près */
+function bossDamage(damage: number): string {
+  return comma(Math.round(damage * BOSS_DAMAGE_MULT * 10) / 10);
+}
 
 function comma(n: number): string {
   return String(n).replace('.', ',');

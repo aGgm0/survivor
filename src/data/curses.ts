@@ -1,7 +1,5 @@
-// Malédictions (0.5.1) : 4 crans choisis avant la partie. Plus dur, mais plus d'or. Les effets se
+// Malédictions (0.5.1) : 4 crans, joués d'affilée dans une run à part (data/curseRun.ts). Plus dur, mais plus d'or. Les effets se
 // cumulent (le cran III garde ceux des crans I et II) ; l'or, lui, est celui du cran choisi.
-
-import type { Profile } from './profile';
 
 /** Effets d'un cran sur la partie (1 = rien ne change). */
 export interface CurseEffects {
@@ -23,7 +21,6 @@ export interface CurseDef {
   readonly name: string;
   /** Ce que ce cran ajoute aux précédents */
   readonly adds: string;
-  readonly condition: string;
   readonly effects: CurseEffects;
 }
 
@@ -43,25 +40,24 @@ const IV: CurseEffects = { ...III, bossHpMult: 1.5, spawnMult: 1.2, goldPct: 0.7
 
 /** Crans I à IV : le cran n est `CURSES[n - 1]`, 0 = aucune malédiction. */
 export const CURSES: readonly CurseDef[] = [
-  { name: 'I', adds: 'PV des ennemis +20 %', condition: 'Gagner une partie', effects: I },
-  { name: 'II', adds: 'dégâts reçus +25 %', condition: 'Gagner au cran I', effects: II },
-  { name: 'III', adds: 'vitesse des ennemis +10 %', condition: 'Gagner au cran II', effects: III },
-  { name: 'IV', adds: 'PV des boss +50 %', condition: 'Gagner au cran III', effects: IV },
+  { name: 'I', adds: 'PV des ennemis +20 %', effects: I },
+  { name: 'II', adds: 'dégâts reçus +25 %', effects: II },
+  { name: 'III', adds: 'vitesse des ennemis +10 %', effects: III },
+  { name: 'IV', adds: 'PV des boss +50 %', effects: IV },
 ];
 
 export function curseEffects(level: number): CurseEffects {
   return CURSES[level - 1]?.effects ?? NO_CURSE;
 }
 
-/** Plus haut cran jouable : I après une victoire, puis celui au-dessus du meilleur cran gagné. */
-export function unlockedCurse(profile: Pick<Readonly<Profile>, 'victories' | 'bestCurse'>): number {
-  return profile.victories > 0 ? Math.min(CURSES.length, profile.bestCurse + 1) : 0;
-}
-
-/** Malus d'un cran, un texte par effet : ceux de chaque cran, puis le nombre d'ennemis cumulé. */
+/** Malus d'un cran : ceux de chaque cran, le nombre d'ennemis cumulé, et la Boutique coupée. */
 function curseMaluses(level: number): string[] {
   const spawns = Math.round((curseEffects(level).spawnMult - 1) * 100);
-  return [...CURSES.slice(0, level).map((c) => c.adds), `nombre d’ennemis +${spawns} %`];
+  return [
+    ...CURSES.slice(0, level).map((c) => c.adds),
+    `nombre d’ennemis +${spawns} %`,
+    'sans les bonus de la Boutique',
+  ];
 }
 
 /** Tout ce que change un cran, or compris : « PV des ennemis +20 % · dégâts reçus +25 % · or +30 % ». */

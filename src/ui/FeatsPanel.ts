@@ -1,4 +1,5 @@
-import { CURSES, unlockedCurse } from '../data/curses';
+import { CURSES } from '../data/curses';
+import { isCurseRunUnlocked } from '../data/curseRun';
 import { RULES, type RuleDef, type Unlock } from '../data/feats';
 import type { Profile } from '../data/profile';
 import { characterLook, ruleIconId } from '../data/sprites';
@@ -10,15 +11,15 @@ type FeatRow = Unlock & Pick<RuleDef, 'condition' | 'progress'>;
 
 /** Onglet Déblocages du Profil : une ligne par règle, sa condition et où on en est. */
 export function featRows(profile: Readonly<Profile>): HTMLElement[] {
-  const level = unlockedCurse(profile);
-  // Les 4 crans sur une seule ligne : ce que donne le prochain, et comment l'avoir
-  const next = CURSES[level];
+  // Avancement = meilleur cran gagné, pas la run en cours (elle retombe à chaque mort)
   const curses: FeatRow = {
     id: 'curse',
-    name: 'Malédictions',
-    description: 'Plus dur, plus d’or : à choisir avec l’arme de départ',
-    condition: next ? `Cran ${next.name} : ${next.condition}` : 'Les 4 crans sont débloqués',
-    progress: () => ({ done: level, goal: CURSES.length }),
+    name: 'Run de malédiction',
+    description: 'Les 4 crans d’affilée, sans les bonus de la Boutique',
+    condition: isCurseRunUnlocked(profile)
+      ? `Meilleur cran gagné : ${CURSES[profile.bestCurse - 1]?.name ?? 'aucun'} · runs gagnées : ${profile.curseRunsWon}`
+      : 'Gagner une partie normale',
+    progress: () => ({ done: profile.bestCurse, goal: CURSES.length }),
   };
   return [...RULES, curses].map((rule) => {
     const { done, goal } = rule.progress(profile);

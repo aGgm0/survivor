@@ -3,6 +3,7 @@ import { formatNumber } from './formatNumber';
 import { enchantBadge, iconElement } from './icons';
 
 const RESUME_LABEL = 'Reprendre';
+const LEAVE_LABEL = 'Sûr ? Retour au cran I';
 // Pas d'Échap ici : le navigateur ne laisse pas Échap remettre le plein écran.
 const RESUME_FULLSCREEN_LABEL = 'Reprendre en plein écran';
 
@@ -43,10 +44,17 @@ export class PauseOverlay {
     // Créer des éléments ici est sans risque : ça n'arrive qu'à la mise en pause.
     if (build && this.buildEl) renderBuild(this.buildEl, build);
     this.el.hidden = !visible;
+    this.askLeave(null);
     if (!visible) {
       this.setResumeFullscreen(false);
       this.onHide();
     }
+  }
+
+  /** Run de malédiction : le bouton demande confirmation (null : libellés normaux). */
+  askLeave(action: 'restart' | 'menu' | null): void {
+    this.buttons.restart.textContent = action === 'restart' ? LEAVE_LABEL : 'Rejouer';
+    this.buttons.menu.textContent = action === 'menu' ? LEAVE_LABEL : 'Menu principal';
   }
 
   /** Pause venue d'une sortie du plein écran : « Reprendre » le remettra (clic ou P). */

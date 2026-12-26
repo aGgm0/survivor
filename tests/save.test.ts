@@ -70,6 +70,8 @@ describe('sauvegarde de la 0.4.0', () => {
     expected.wornSkins = []; // apparences (0.5.1)
     for (const run of history) run.skin = false;
     expected.bestCurse = 0; // malédictions (0.5.1) : aucun cran gagné
+    expected.curseRun = 0; // run de malédiction (0.6.3)
+    expected.curseRunsWon = 0;
     expected.unlockedCharacters = ['arcanist', 'pyromancer', 'bladeMage', 'runist', 'berserker'];
     expected.unlockedWeapons = [
       'arcaneBolt',

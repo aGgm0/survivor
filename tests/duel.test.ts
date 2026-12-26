@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Pool } from '../src/core/Pool';
 import { DUEL_ARENA, DUEL_PORTAL } from '../src/data/duel';
+import { BOSS_DAMAGE_MULT } from '../src/data/combat';
 import { ENEMY_TYPES } from '../src/data/enemies';
 import { SUPER_CARD_ARRIVAL, superCardsArrivalEnd } from '../src/data/feel';
 import { Enemy } from '../src/entities/Enemy';
@@ -179,7 +180,7 @@ describe('Champion du duel (0.4, bloc C)', () => {
     }
     expect(warnings).toBe(1);
     expect(landed).toBe(rain.count);
-    expect(damage).toBe(rain.damage * rain.count); // immobile : les 4 le touchent
+    expect(damage).toBeCloseTo(rain.damage * rain.count * BOSS_DAMAGE_MULT); // immobile : les 4 le touchent
     expect(e.nextRainAt).toBeGreaterThan(rain.interval);
   });
 

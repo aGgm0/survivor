@@ -4,7 +4,8 @@
 
 import type { RunReport } from '../types/RunReport';
 import { CHARACTERS } from './characters';
-import { CURSES, unlockedCurse } from './curses';
+import { CURSES } from './curses';
+import { isCurseRunUnlocked } from './curseRun';
 import { recordRun, superKey, type Profile } from './profile';
 import { BANISHES_PER_RUN, BONUS_REROLLS, FOURTH_CARD_CHOICE_COUNT } from './progression';
 import { SKIN_NAMES, isSkinUnlocked } from './skins';
@@ -102,10 +103,22 @@ export function newlyUnlocked(profile: Readonly<Profile>, report: RunReport): Un
   const before = unlockedRules(profile);
   const after = unlockedRules(next);
   const unlocks: Unlock[] = RULES.filter((r) => after.has(r.id) && !before.has(r.id));
-  const level = unlockedCurse(next);
-  const curse = CURSES[level - 1];
-  if (curse && level > unlockedCurse(profile)) {
-    unlocks.push({ id: 'curse', name: `Malédiction ${curse.name}`, description: curse.adds });
+  if (isCurseRunUnlocked(next) && !isCurseRunUnlocked(profile)) {
+    unlocks.push({
+      id: 'curse',
+      name: 'Run de malédiction',
+      description: '4 crans d’affilée, de plus en plus durs : au menu, « Jouer »',
+    });
+  }
+  // Cran gagné : annoncé une fois, pas de nouveau après le sans fin
+  const curse = report.victory && !report.endless ? (report.curse ?? 0) : 0;
+  if (curse > 0) {
+    const opened = CURSES[curse];
+    unlocks.push(
+      opened
+        ? { id: 'curse', name: `Cran ${opened.name}`, description: opened.adds }
+        : { id: 'curse', name: 'Run gagnée', description: 'Les 4 crans de malédiction d’affilée' },
+    );
   }
   const id = report.character;
   if (isSkinUnlocked(next, id) && !isSkinUnlocked(profile, id)) {

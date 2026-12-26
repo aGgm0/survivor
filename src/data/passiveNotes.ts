@@ -17,7 +17,7 @@ export const PASSIVE_NOTES: Readonly<Record<string, string>> = {
   velocity:
     'Les projectiles vont aussi plus loin, les orbes et le Fléau tournent plus vite. Rien pour l’Épée, le Marteau, l’Aura, les zones et l’Éclair.',
   duplicator:
-    'Ajoute un projectile, un orbe, une boule, une hache, une chaîne, une zone ou une onde. Les Mines, les ronces et les mutations du Marteau n’en reçoivent que la moitié. Rien pour l’Épée et l’Aura.',
+    'Ajoute un projectile, un orbe, une boule, une hache, une chaîne, une zone ou une onde. Les Mines et les ronces n’en reçoivent que la moitié ; la Hache du bourreau, 1 tous les 2 niveaux ; les mutations du Marteau, une seule onde, au niveau max. Rien pour l’Aura ni pour l’Épée, sauf la Percée céleste : 1 rebond de plus tous les 2 niveaux.',
   penetration:
     'Retirée des résistances de l’ennemi. Au-delà de sa résistance, le surplus ne sert à rien.',
   carapace: 'Marche contre tous les coups reçus. Plus tu en as déjà, moins chaque niveau compte.',

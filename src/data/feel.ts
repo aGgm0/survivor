@@ -276,6 +276,7 @@ export const SHAKE_EVENTS = {
   ballista: { amount: 0.25, cap: 0.5 },
   /** Marteau sismique : toutes les ~1,5 s, donc léger ; Gouffre qui se referme : plus fort */
   hammer: { amount: 0.1, cap: 0.25 },
+  quake: { amount: 0.18, cap: 0.4 },
   chasm: { amount: 0.25, cap: 0.5 },
   /** Comète : toutes les 4 s */
   comet: { amount: 0.35, cap: 0.6 },
@@ -420,8 +421,159 @@ export const HP_BARS = {
   fallback: { background: '#1a1a1a', fill: '#e5484d', outline: '#000', height: 5 },
 } as const;
 
-/** Ceinture runique : anneau de carrés à l'orbite du moment, pendant qu'elle est déployée */
-export const BELT_RING = { gap: 24, size: 4, alpha: 0.6 } as const;
+/** Apparence d'une boule des Orbes runiques (weapons/orbArt.ts) */
+export interface OrbSkin {
+  /** Matière : pierre à rune, sphère à sceau, bandes, continents, cratères, foudre */
+  readonly matter: 'rune' | 'sigil' | 'bands' | 'land' | 'craters' | 'spark';
+  /** De l'ombre à la lumière */
+  readonly tones: readonly string[];
+  /** Contour, lumière (rune, fissures, traînée), queue de la traînée */
+  readonly edge: string;
+  readonly light: string;
+  readonly edgeGlow: string;
+  /** Anneau de planète : bords, milieu */
+  readonly ring?: readonly [string, string];
+  /** Images par s (elle tourne sur elle-même) */
+  readonly fps: number;
+  /** Longueur de la traînée, en rayons de la boule */
+  readonly trail: number;
+}
+
+const RUNE_ORB: OrbSkin = {
+  matter: 'rune',
+  tones: ['#3a1a66', '#5b2c9a', '#8246cc', '#a96cf0'],
+  edge: '#241040',
+  light: '#f6e6ff',
+  edgeGlow: '#a45cf0',
+  fps: 0,
+  trail: 4.5,
+};
+
+const PLANET = {
+  matter: 'bands',
+  light: '#ffe7a8',
+  edgeGlow: '#c98a3a',
+  fps: 5,
+  trail: 1.8,
+} as const;
+
+export const ORB_LOOKS = {
+  base: RUNE_ORB,
+  /**
+   * Orbes géants : grosses sphères d'améthyste gravées d'un sceau. Une seule face, la même pour
+   * toutes et à tout instant (retour de jeu : en tournant, elles changeaient sans arrêt de dessin).
+   */
+  giant: {
+    matter: 'sigil',
+    tones: ['#34104e', '#5c1e86', '#8a34bc', '#bd62e8'],
+    edge: '#1e0830',
+    light: '#ffe0ff',
+    edgeGlow: '#e84cf4',
+    fps: 0,
+    trail: 3,
+  },
+  /** Tempête d'orbes : foudre bleutée */
+  storm: {
+    matter: 'spark',
+    tones: ['#5a4ae0', '#8f8cff', '#c9dcff', '#ffffff', '#ffffff'],
+    edge: '#3a2aa8',
+    light: '#e6f0ff',
+    edgeGlow: '#7f7bff',
+    fps: 16,
+    trail: 5,
+  },
+  /** Ceinture runique : pierres claires aux runes d'or */
+  belt: {
+    ...RUNE_ORB,
+    tones: ['#2c1c78', '#4a34b4', '#7358e0', '#a08cff'],
+    edge: '#160c48',
+    light: '#ffe9a0',
+    edgeGlow: '#8f78ff',
+    trail: 6,
+  },
+  /** Système solaire : une planète par orbe, dans cet ordre */
+  planets: [
+    { ...PLANET, tones: ['#6a3a1c', '#a8683a', '#dba56a', '#f7dcae'], edge: '#3c1e10' },
+    {
+      ...PLANET,
+      matter: 'land',
+      tones: ['#12336e', '#1f5fb4', '#3f9ad8', '#7ed07a', '#c8f0a0'],
+      edge: '#0a1c44',
+    },
+    {
+      ...PLANET,
+      tones: ['#7a5a1e', '#b88c34', '#e6c264', '#fff0b4'],
+      edge: '#46320e',
+      ring: ['#cfae6a', '#fff0c4'],
+    },
+    {
+      ...PLANET,
+      matter: 'craters',
+      tones: ['#5a1a14', '#983222', '#cf5a34', '#f59a62'],
+      edge: '#340e0c',
+    },
+    {
+      ...PLANET,
+      tones: ['#134a5c', '#23808e', '#58bcc0', '#c0f4ea'],
+      edge: '#0a2a36',
+      ring: ['#6ab8c0', '#d8fff8'],
+    },
+    {
+      ...PLANET,
+      matter: 'craters',
+      tones: ['#3c2458', '#6a4290', '#9c70c4', '#d8b4f0'],
+      edge: '#221236',
+    },
+  ] as readonly OrbSkin[],
+  moon: {
+    ...PLANET,
+    matter: 'craters',
+    tones: ['#5c5a66', '#8c8a92', '#c0bcb8', '#f4ecd8'],
+    edge: '#34323c',
+    trail: 3.5,
+  },
+} as const satisfies Record<string, OrbSkin | readonly OrbSkin[]>;
+
+/** Runes gravées, 5 × 5 pixels */
+export const ORB_RUNES: readonly (readonly string[])[] = [
+  ['#...#', '##..#', '#.#.#', '#..##', '#...#'],
+  ['..#..', '.###.', '#.#.#', '..#..', '..#..'],
+  ['#.#..', '##...', '#.#..', '##...', '#....'],
+  ['.###.', '#...#', '..#..', '#...#', '.###.'],
+  ['#...#', '.#.#.', '..#..', '.###.', '..#..'],
+  ['####.', '...#.', '..#..', '.#...', '.####'],
+];
+
+/** Sceau des Orbes géants, 7 × 7 pixels : symétrique, il se lit pareil dans tous les sens */
+export const ORB_SIGIL: readonly string[] = [
+  '...#...',
+  '..###..',
+  '.##.##.',
+  '##.#.##',
+  '.##.##.',
+  '..###..',
+  '...#...',
+];
+
+export const ORB_ART = {
+  /** px d'écran par pixel d'une boule, et rayon peint au plus (au-delà, agrandi) */
+  pixel: 2,
+  maxRadius: 24,
+  /** Place autour de la boule (anneau, piques), en rayons */
+  margin: 1.85,
+  frames: 8,
+  trailStep: 5,
+  trailPixel: 4,
+  arcFps: 15,
+  arcChance: 0.65,
+  arcJitter: 46,
+  sun: { rays: 16, inner: 24, outer: 58, pixel: 4, colors: ['#fff3b4', '#ffc24a', '#f0782a'] },
+  /** Runes de la Ceinture : une tous les `gap` px */
+  band: { gap: 78, pixel: 4 },
+  /** Orbites en pointillés : écart, opacité */
+  orbitGap: 16,
+  orbitAlpha: 0.35,
+};
 
 /** Étincelles du Feu d'artifice : traînée de carrés derrière elles, cœur blanc */
 export const SPARK_LOOK = {
@@ -622,6 +774,44 @@ export const PRINCE_LOOK = {
     sparkSize: 0,
   },
 } as const satisfies { look: AuraLook } & Record<string, unknown>;
+
+/** Les 6 sorts du Prince ajoutés en 0.6.3 (scenes/game/princeSpells.ts) : feu ou vide violet */
+export const SPELL_LOOK = {
+  hot: '#ffb060',
+  safe: '#9ff0d8',
+  edge: '#120810',
+  steel: '#b9b2c4',
+  steelDark: '#5c5468',
+  void: '#7a2be0',
+  voidLight: '#d6a4ff',
+  voidDark: '#1c0a30',
+  deadEye: '#17101c',
+  /** s */
+  shatterFor: 0.4,
+  implodeFor: 0.5,
+  smiteFor: 0.5,
+  /** Part de l'annonce des Reflets où les griffes du vrai se dévoilent */
+  revealAt: 0.5,
+  /** Flammes du mur et du Jugement : couleur, hauteur et largeur (px), de l'arrière vers l'avant */
+  wallFlames: [
+    ['#8a1a10', 76, 16],
+    ['#ff5a1e', 52, 12],
+    ['#ffd884', 26, 8],
+  ],
+  ring: {
+    colors: ['#f0d8ff', '#9a48ff', '#3c1470'],
+    fillAlpha: 0,
+    emberSpacing: 9,
+    emberSize: 4,
+    emberInset: 5,
+    spin: -1.2,
+    sparksPerSecond: 0,
+    sparkColor: '#9a48ff',
+    sparkRise: 0,
+    sparkLife: 0,
+    sparkSize: 0,
+  },
+} as const satisfies { ring: AuraLook } & Record<string, unknown>;
 
 /** Bâtiments de la quête du cran IV */
 export const QUEST_LOOK = {
@@ -833,10 +1023,105 @@ export const ROOT_LOOK = {
   tip: '#8fd14f',
 } as const;
 
-/** Percée céleste (super mutation de l'Estoc) : couleur des ricochets (le coup principal garde celle de l'arme) */
-export const CELESTIAL_LOOK = {
-  reboundColor: '#fff3c4',
-} as const;
+/** Coup d'estoc (systems/thrustArt.ts) ; durées en s, tailles en px */
+export interface ThrustLook {
+  readonly pixel: number;
+  readonly life: number;
+  /** La lance atteint le bout de la portée, puis reste entière jusqu'à `hold` */
+  readonly lunge: number;
+  readonly hold: number;
+  /** Distance du joueur où elle commence, et demi-épaisseur */
+  readonly start: number;
+  readonly width: number;
+  /** Du bord vers le cœur */
+  readonly lance: readonly string[];
+  /** Ondes en V : où (part de la portée), couleur, durée, recul des bords par px de côté */
+  readonly waves: readonly number[];
+  readonly wave: string;
+  readonly waveTime: number;
+  /** Épaisseur à la pointe, en pixels */
+  readonly waveWidth: number;
+  readonly sweepBack: number;
+  readonly streaks: number;
+  /** Étoile du bout : branches, éclats */
+  readonly impact: number;
+  readonly impactTime: number;
+  readonly shards: number;
+  /** Halos traversés (Percée céleste) : où, rayon max */
+  readonly halos: readonly number[];
+  readonly haloTime: number;
+  readonly haloMax: number;
+  readonly haloFront: string;
+  readonly haloBack: string;
+  readonly stars: number;
+}
+
+const ESTOC: ThrustLook = {
+  pixel: 4,
+  life: 0.36,
+  lunge: 0.09,
+  hold: 0.15,
+  start: 34,
+  width: 22,
+  lance: ['#c8782a', '#ffd98a', '#ffffff'],
+  waves: [0.42, 0.7, 1],
+  wave: '#ffe7b0',
+  waveTime: 0.24,
+  waveWidth: 6,
+  sweepBack: 0.7,
+  streaks: 10,
+  impact: 60,
+  impactTime: 0.2,
+  shards: 10,
+  halos: [],
+  haloTime: 0,
+  haloMax: 0,
+  haloFront: '',
+  haloBack: '',
+  stars: 0,
+};
+
+export type ThrustLookName = 'estoc' | 'celestial' | 'rebound';
+
+export const THRUST_LOOKS: Readonly<Record<ThrustLookName, ThrustLook>> = {
+  estoc: ESTOC,
+  /** Percée céleste : lance de lumière bleu ciel et or, qui traverse des halos */
+  celestial: {
+    ...ESTOC,
+    life: 0.55,
+    lunge: 0.13,
+    hold: 0.24,
+    width: 24,
+    lance: ['#3f7fd8', '#8fd0ff', '#ffe9a0', '#ffffff'],
+    waves: [0.97],
+    wave: '#bfe6ff',
+    waveTime: 0.3,
+    sweepBack: 0.4,
+    streaks: 16,
+    impact: 80,
+    impactTime: 0.3,
+    shards: 16,
+    halos: [0.18, 0.38, 0.6, 0.82],
+    haloTime: 0.36,
+    haloMax: 110,
+    haloFront: '#ffe9a0',
+    haloBack: '#c99a3a',
+    stars: 22,
+  },
+  /** Ses rebonds : la même lumière, courte et sans halo (jusqu'à 5 par coup) */
+  rebound: {
+    ...ESTOC,
+    start: 0,
+    width: 14,
+    lance: ['#3f7fd8', '#8fd0ff', '#ffffff'],
+    waves: [0.97],
+    wave: '#bfe6ff',
+    waveWidth: 4,
+    streaks: 4,
+    impact: 36,
+    shards: 6,
+  },
+};
 
 /** Baliste (super mutation de la Flèche lourde) : anneau de choc de l'explosion du carreau */
 export const BALLISTA_LOOK = {
@@ -897,6 +1182,45 @@ export const ABYSS_RIFT: RiftPalette = {
   stone: ['#b9aecf', '#6d6288', '#37304c'],
   glow: '#7b3fe0',
   jet: ['#e4d2ff', '#a06bff', '#5a26b8'],
+};
+
+/** Séisme : pierre ocre, lumière dorée */
+export const QUAKE_CRATER: RiftPalette = {
+  depth: ['#3a2210', '#7d4a18', '#c98422', '#ffc84e', '#fff6cf'],
+  heat: 0,
+  core: 0,
+  coolCore: 0,
+  wall: ['#8a6a44', '#5a4128', '#2c1d10'],
+  stone: ['#d2b182', '#80684a', '#3f3022'],
+  glow: '#ffb03a',
+  jet: ['#fff6cf', '#ffc84e', '#b8741e'],
+};
+
+/** Cataclysme : énergie turquoise sous la roche (froide, les démons rouges se lisent dessus) */
+export const CATACLYSM_CRATER: RiftPalette = {
+  depth: ['#04262c', '#0a5a62', '#16a5a0', '#5cf0d8', '#eafff8'],
+  heat: 0,
+  core: 0,
+  coolCore: 0,
+  wall: ['#6f8f95', '#3c5a63', '#152a30'],
+  stone: ['#a9c2c4', '#566f76', '#263a42'],
+  glow: '#25d6c4',
+  jet: ['#eafff8', '#5cf0d8', '#128a8c'],
+};
+
+/** Cratère du Séisme et du Cataclysme (weapons/quakeArt.ts) */
+export const QUAKE_ART = {
+  /** Rayon du 1er cercle, en pixels d'art (220 px à l'écran : pixels de 4) */
+  artRadius: 55,
+  /** px d'art entre deux centres de dalle */
+  slab: 11,
+  /** s après l'arrivée du front : brûlant, puis refroidi, puis effacé */
+  hotTime: 0.12,
+  linger: 0.9,
+  fadeTime: 0.45,
+  /** Blocs qui se dressent : un cercle tous les `ringEvery` px, un bloc tous les `every` px */
+  blocks: { ringEvery: 55, every: 34, width: 20, height: 40, time: 0.4 },
+  jets: { every: 55, height: 64, time: 0.4 },
 };
 
 /** Crevasse (weapons/riftArt.ts) : `zoneHeight` px d'art = la largeur de la zone qui blesse. */
@@ -1016,11 +1340,8 @@ export const ICE_SLIDE_LOOK = {
   alpha: 0.75,
 };
 
-/** Fléau : chaîne en maillons carrés, traînée des boules rapides, effet des coups forts */
+/** Fléau : chaîne souple, et effet des coups forts */
 export const FLAIL_LOOK = {
-  link: 6,
-  linkGap: 9,
-  linkColors: ['#c9d2e6', '#5d6484'],
   /**
    * Chaîne souple : part de vitesse gardée par update (le reste : frottement au sol), passes pour
    * tenir la longueur des maillons, et mou au plus (1.12 = 12 % plus longue que la ligne droite)
@@ -1030,13 +1351,263 @@ export const FLAIL_LOOK = {
   ropeSlack: 1.12,
   /** px : la chaîne commence au bord du perso */
   chainStart: 14,
-  trailSteps: 6,
-  trailTime: 0.09,
-  trailAlpha: 0.45,
   /** Largeur de l'effet d'un coup fort (× rayon de la boule), et s entre deux pour une boule */
   fxSize: 3.2,
   fxGap: 0.2,
 };
+
+/** Apparence d'une forme du Fléau (dessin : weapons/flailArt.ts) */
+export interface FlailSkin {
+  readonly head: 'spikes' | 'iron' | 'molten' | 'beast';
+  /** Tête vivante (FLAIL_HEADS) : elle regarde là où elle frappe et ouvre la gueule */
+  readonly beast?: 'hydra' | 'hound';
+  /** Corps de la boule, du sombre au clair */
+  readonly tones: readonly string[];
+  /** Piques et bandes de métal, du sombre au clair */
+  readonly steel: readonly string[];
+  readonly edge: string;
+  readonly light: string;
+  /** Rainure magique, rouille ou lave */
+  readonly glow: string;
+  /** Couleurs des lettres de FLAIL_HEADS */
+  readonly palette?: Readonly<Record<string, string>>;
+  readonly chain: {
+    /** px : côté d'un maillon, et écart entre deux */
+    readonly size: number;
+    readonly gap: number;
+    readonly colors: readonly [string, string];
+    /** Derniers maillons, chauffés par la boule */
+    readonly hot?: readonly string[];
+    /**
+     * Cou de l'Hydre : contour, épaisseur au départ (× `size`), et px où il commence (plus loin que
+     * les chaînes : 9 cous cachaient le perso)
+     */
+    readonly neck?: { readonly edge: string; readonly base: number; readonly start: number };
+  };
+  readonly trail: {
+    /** Longueur (rayons de la boule), largeur, tremblement, opacité */
+    readonly length: number;
+    readonly width: number;
+    readonly jitter: number;
+    readonly alpha: number;
+    readonly colors: readonly string[];
+    /** Toujours visible ; sinon seulement quand la boule va vite */
+    readonly always?: true;
+  };
+}
+
+const FLAIL_STEEL = ['#4b5270', '#7681a3', '#aab4d0', '#eef3ff'];
+
+export const FLAIL_SKINS = {
+  /** Fléau : boule d'acier à piques, une rainure de magie violette autour */
+  base: {
+    head: 'spikes',
+    tones: ['#2b2d45', '#454a6b', '#666f94', '#98a3c6'],
+    steel: FLAIL_STEEL,
+    edge: '#13111f',
+    light: '#eef3ff',
+    glow: '#a986ff',
+    chain: { size: 6, gap: 9, colors: ['#c9d2e6', '#5d6484'] },
+    trail: {
+      length: 4,
+      width: 0.8,
+      jitter: 0,
+      alpha: 0.5,
+      colors: ['#eef3ff', '#a986ff', '#5a3fb0'],
+    },
+  },
+  /** Boule de démolition : fonte rivetée et rouillée, grosse chaîne, poussière de chantier */
+  wreckingBall: {
+    head: 'iron',
+    tones: ['#22242c', '#3a3d49', '#5a5f6e', '#8d93a3'],
+    steel: ['#2c2e38', '#6d7280', '#9aa0ae', '#e3e6ee'],
+    edge: '#0f1015',
+    light: '#c3c8d4',
+    glow: '#9a5230',
+    chain: { size: 10, gap: 13, colors: ['#8d93a3', '#4a4e5c'] },
+    trail: {
+      length: 2.6,
+      width: 1,
+      jitter: 0.9,
+      alpha: 0.4,
+      colors: ['#b8a48a', '#8a7660', '#5c5044'],
+    },
+  },
+  /** Comète : roche en fusion, flammes derrière elle, chaîne chauffée à blanc près de la boule */
+  comet: {
+    head: 'molten',
+    tones: ['#2a1016', '#45191a', '#6b2a1e', '#8f3c22'],
+    steel: FLAIL_STEEL,
+    edge: '#1a080c',
+    light: '#fff0a0',
+    glow: '#ff7a1f',
+    chain: {
+      size: 10,
+      gap: 13,
+      colors: ['#8a7f86', '#4c434c'],
+      hot: ['#8f3c22', '#d9501c', '#ff9a2e', '#ffe08a'],
+    },
+    trail: {
+      length: 4.2,
+      width: 1.15,
+      jitter: 0.7,
+      alpha: 0.75,
+      colors: ['#fff0a0', '#ffb53a', '#ff7a1f', '#c2381a', '#6b1c1c'],
+      always: true,
+    },
+  },
+  /** Fléau à trois têtes : Cerbère, trois molosses noirs aux yeux de braise, collier de fer */
+  threeHeads: {
+    head: 'beast',
+    beast: 'hound',
+    tones: [],
+    steel: FLAIL_STEEL,
+    edge: '#0d0914',
+    light: '#ff9ae6',
+    glow: '#e04fc4',
+    palette: {
+      k: '#0d0914',
+      g: '#5b4482',
+      h: '#9a7bd0',
+      d: '#3a2b58',
+      y: '#ff5fd0',
+      n: '#0d0914',
+      r: '#7d1238',
+      w: '#fff6e0',
+      t: '#ff7a9c',
+      c: '#9aa3bd',
+    },
+    chain: { size: 8, gap: 11, colors: ['#b9c0d6', '#4d5470'] },
+    trail: {
+      length: 3.6,
+      width: 0.7,
+      jitter: 0.3,
+      alpha: 0.5,
+      colors: ['#ffd0f2', '#e04fc4', '#5a2468'],
+    },
+  },
+  /** Hydre : têtes de serpent au bout de longs cous d'écailles */
+  hydra: {
+    head: 'beast',
+    beast: 'hydra',
+    tones: [],
+    steel: FLAIL_STEEL,
+    edge: '#0c2119',
+    light: '#b8f28a',
+    glow: '#4fbf6a',
+    palette: {
+      k: '#0c2119',
+      g: '#2f9458',
+      h: '#7ad66f',
+      d: '#1d6644',
+      y: '#ffe45c',
+      r: '#8a1f3c',
+      w: '#fff6e0',
+      t: '#ff6f8f',
+    },
+    chain: {
+      size: 10,
+      gap: 5,
+      colors: ['#2f9458', '#1d6644'],
+      neck: { edge: '#0c2119', base: 1.2, start: 34 },
+    },
+    trail: {
+      length: 2.6,
+      width: 0.45,
+      jitter: 0.9,
+      alpha: 0.5,
+      colors: ['#b8f28a', '#4fbf6a', '#1d6644'],
+    },
+  },
+} as const satisfies Record<string, FlailSkin>;
+
+export const FLAIL_ART = {
+  /** Rayon du corps dans la grille (= la hitbox), et place autour (piques, crocs) en rayons */
+  body: 11,
+  margin: 1.75,
+  spikes: { count: 8, reach: 1.42, width: 0.62 },
+  /** Taille du dessin des têtes vivantes (gueule et collerette dépassent de la hitbox) */
+  beastScale: 0.85,
+  /** Têtes vivantes : directions peintes (une image tous les 11°) */
+  turns: 32,
+  trailPixel: 4,
+  trailStep: 6,
+  /** Elles claquent des mâchoires de temps en temps (Hz, part du temps gueule ouverte) */
+  snapRate: 1.4,
+  snapOpen: 0.35,
+};
+
+/** Têtes dessinées en lettres (couleurs : `palette`), vues de dessus, tournées vers la droite. */
+export const FLAIL_HEADS = {
+  hound: {
+    closed: [
+      '......kk...........',
+      '...kkkhk...........',
+      '..khhhkk...........',
+      '.cckhhggkkk........',
+      'cwkghggyyggkkkkkk..',
+      'cckhhggkyyghhhggnk.',
+      'cwkhhhgggggghhhgnk.',
+      'cckhhggkyyghhhggnk.',
+      'cwkghggyyggkkkkkk..',
+      '.cckhhggkkk........',
+      '..khhhkk...........',
+      '...kkkhk...........',
+      '......kk...........',
+    ],
+    open: [
+      '......kk...........',
+      '...kkkhk..kkkkk....',
+      '..khhhkkkkghhhnk...',
+      '.cckhhgggggggwkw...',
+      'cwkghggyyggkwkk....',
+      'cckhhggkyygkrrrk...',
+      'cwkhhhggggkrrtttttk',
+      'cckhhggkyygkrrrk...',
+      'cwkghggyyggkwkk....',
+      '.cckhhgggggggwkw...',
+      '..khhhkkkkghhhnk...',
+      '...kkkhk..kkkkk....',
+      '......kk...........',
+    ],
+  },
+  hydra: {
+    closed: [
+      '..kk................',
+      '..kgkk..............',
+      '...kggkkkkk.........',
+      '..kkgggggggkkk......',
+      '.kggghggyyggggkkk...',
+      '.kgghhggykgggggddkk.',
+      '.kgghhhggggggggggdk.',
+      '.kgghhhhggggggggggk.',
+      '.kgghhhggggggggggdk.',
+      '.kgghhggykgggggddkk.',
+      '.kggghggyyggggkkk...',
+      '..kkgggggggkkk......',
+      '...kggkkkkk.........',
+      '..kgkk..............',
+      '..kk................',
+    ],
+    open: [
+      '..kk................',
+      '..kgkk....kkkkkk....',
+      '...kggkkkkggggddkk..',
+      '..kkgggggggggggkwk..',
+      '.kggghggyygggkkwk...',
+      '.kgghhggykggkrrk....',
+      '.kgghhhggggkrrr.....',
+      '.kgghhhhggkrrtttttt.',
+      '.kgghhhggggkrrr.....',
+      '.kgghhggykggkrrk....',
+      '.kggghggyygggkkwk...',
+      '..kkgggggggggggkwk..',
+      '...kggkkkkggggddkk..',
+      '..kgkk....kkkkkk....',
+      '..kk................',
+    ],
+  },
+} as const;
 
 /** Rayon prismatique : largeurs en px (la charge épaissit le rayon principal), grains qui filent */
 export const BEAM_LOOK = {

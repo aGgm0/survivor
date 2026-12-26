@@ -94,7 +94,7 @@ describe('Éveils', () => {
     expect(blasts(60)).toBe(1);
   });
 
-  it('Hydre : ruée à 9 têtes, puis retour aux boules de base', () => {
+  it('Hydre : ruée à 12 têtes, puis retour aux boules de base', () => {
     const g = world(
       Array.from({ length: 12 }, (_, i) => [200 * Math.cos(i), 200 * Math.sin(i)] as const),
     );
@@ -107,8 +107,8 @@ describe('Éveils', () => {
       max = Math.max(max, w.rushHeads);
       now += DT;
     }
-    expect(max).toBe(9);
-    expect(g.log.rush).toBe(9);
+    expect(max).toBe(12);
+    expect(g.log.rush).toBe(12);
     expect([...w.hydraUntil].every((t) => t === 0)).toBe(true);
   });
 

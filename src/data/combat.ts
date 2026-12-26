@@ -116,3 +116,6 @@ export const KNOCKBACK = {
    */
   forceMult: 1.2,
 } as const;
+
+/** Dégâts de tous les boss, Champion et Prince des démons compris (contact et attaques) : +10 % (0.6.3) */
+export const BOSS_DAMAGE_MULT = 1.1;

@@ -61,6 +61,7 @@ export function makeHeadlessDeps(isDown: (codes: readonly string[]) => boolean =
     },
     pauseOverlay: {
       setVisible: (v) => (ui.paused = v),
+      askLeave: () => undefined,
       takeAction: () => {
         const a = ui.pauseClick;
         ui.pauseClick = null;

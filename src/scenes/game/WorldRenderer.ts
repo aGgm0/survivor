@@ -3,6 +3,12 @@
 
 import type { Camera } from '../../core/Camera';
 import type { EffectSheet } from '../../core/EffectSheet';
+import {
+  renderMirrorEyes,
+  renderRebirth,
+  renderSpellsAbove,
+  renderSpellsGround,
+} from './princeSpells';
 import { clamp, lerp, Rng } from '../../core/math';
 import type { Pool } from '../../core/Pool';
 import { frameAt, type SpriteAtlas } from '../../core/SpriteAtlas';
@@ -25,6 +31,7 @@ import {
 import {
   ENEMY_ANIM_OFFSET,
   ENEMY_IDLE_SPEED,
+  ENEMY_SPRITES,
   enemySprite,
   poseOf,
   FROZEN_TINT,
@@ -166,6 +173,14 @@ export interface WorldRendererDeps {
   readonly floor: FloorDef;
 }
 
+/** Le Prince tel qu'affiché : place, bouclier, image de sa pose d'attaque */
+interface PrinceView {
+  readonly x: number;
+  readonly y: number;
+  readonly shielded: boolean;
+  readonly frame: number;
+}
+
 export class WorldRenderer {
   /** Image du sol (dalles tirées au hasard), préparée une fois ; null = pas de sprites, grille */
   private readonly floorTiles: HTMLCanvasElement | null;
@@ -248,9 +263,27 @@ export class WorldRenderer {
     this.world.duelAbilities.render(ctx, this.world.camera, this.world.runTime);
     this.renderFuseTelegraphs(ctx, alpha);
     const boss = this.princeAt(alpha);
-    if (boss) renderPrinceGround(ctx, this.world.prince, this.deps, boss, this.world.runTime);
+    if (boss) {
+      const { prince, abyss, runTime } = this.world;
+      renderPrinceGround(ctx, prince, this.deps, boss, runTime);
+      renderSpellsGround(ctx, prince, boss, abyss.radius, runTime);
+      // Pendant les Reflets ou l'Éclipse, ses flammes le trahiraient
+      if (prince.attack !== 'mirrors' && prince.attack !== 'eclipse')
+        renderRebirth(ctx, prince, boss, runTime);
+      if (prince.attack === 'mirrors') this.renderMirrors(ctx, boss, alpha);
+    }
     this.renderEnemies(ctx, alpha);
-    if (boss) renderPrinceAbove(ctx, this.world.prince, boss, this.world.runTime);
+    if (boss) {
+      const { prince, abyss, runTime } = this.world;
+      renderPrinceAbove(ctx, prince, boss, runTime);
+      renderSpellsAbove(ctx, prince, boss, abyss.radius, runTime);
+      if (prince.attack === 'mirrors') {
+        const feet = boss.y + ENEMY_TYPES.demonPrince.radius;
+        const scale = ENEMY_SPRITES.demonPrince?.scale ?? 3;
+        const mirrored = boss.x > this.world.player.renderX(alpha);
+        renderMirrorEyes(ctx, boss.x, feet, scale, mirrored, boss.frame, true, runTime);
+      }
+    }
     this.renderCasts(ctx, alpha); // orbe au bout du bâton, par-dessus le Chaman
     this.renderGazes(ctx, alpha); // le regard part de l'œil : par-dessus le corps du boss
     this.world.particles.render(ctx, alpha, this.world.camera); // éclats par-dessus les corps, sous le joueur
@@ -295,13 +328,40 @@ export class WorldRenderer {
   }
 
   /** Le Prince des démons là où il est dessiné, null hors de l'autre monde. */
-  private princeAt(alpha: number): { x: number; y: number; shielded: boolean } | null {
+  private princeAt(alpha: number): PrinceView | null {
     if (!this.world.abyss.inside) return null;
     for (const e of this.world.enemies.items) {
       if (e.active && e.type === ENEMY_TYPES.demonPrince)
-        return { x: e.renderX(alpha), y: e.renderY(alpha), shielded: e.shielded };
+        return {
+          x: e.renderX(alpha),
+          y: e.renderY(alpha),
+          shielded: e.shielded,
+          frame: Math.max(0, e.attackFrame),
+        };
     }
     return null;
+  }
+
+  /** Reflets : les faux Princes, yeux éteints. Ceux du vrai brûlent (dessinés avec ses griffes). */
+  private renderMirrors(ctx: CanvasRenderingContext2D, boss: PrinceView, alpha: number): void {
+    const { prince, player } = this.world;
+    const sprites = this.deps.sprites;
+    const look = sprites && this.enemyLook('demonPrince', sprites);
+    const type = ENEMY_TYPES.demonPrince;
+    const anim = look && sprites.animation(poseOf(look, true, false).idle);
+    const frame = anim?.[boss.frame];
+    for (const m of prince.mirrors) {
+      if (!look || !frame) {
+        ctx.fillStyle = type.color;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, type.radius, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      const mirrored = m.x > player.renderX(alpha);
+      sprites.draw(ctx, frame, m.x, m.y + type.radius, look.scale, mirrored, look.tint);
+      renderMirrorEyes(ctx, m.x, m.y + type.radius, look.scale, mirrored, boss.frame, false, 0);
+    }
   }
 
   /** Voile bleu de l'arrêt du temps, sur tout ce qui est déjà dessiné (pas sur le joueur). */

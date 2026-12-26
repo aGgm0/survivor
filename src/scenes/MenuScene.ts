@@ -3,7 +3,7 @@ import type { Scene } from '../core/Scene';
 import { CONTROLS } from '../data/controls';
 import { CHARACTERS, type CharacterDef } from '../data/characters';
 import { COMMON_WEAPONS, type WeaponDef } from '../data/weapons';
-import { CURSES, unlockedCurse } from '../data/curses';
+import { isCurseRunUnlocked, nextCurse, type CurseRunState } from '../data/curseRun';
 import { startWeaponChoices, startWeaponViews } from '../systems/startWeapons';
 import type { StartWeaponOverlay } from '../ui/StartWeaponOverlay';
 import {
@@ -15,7 +15,7 @@ import {
 } from '../data/unlocks';
 import type { Profile } from '../data/profile';
 import type { Wardrobe } from '../data/skins';
-import type { CurseSelector } from '../ui/CurseSelector';
+import type { ModeOverlay } from '../ui/ModeOverlay';
 import type { CharacterOverlay } from '../ui/CharacterOverlay';
 import type { BestiaryOverlay } from '../ui/BestiaryOverlay';
 import type { ShopOverlay } from '../ui/ShopOverlay';
@@ -96,11 +96,13 @@ export interface MenuSceneDeps {
   /** Seed du tirage des armes de départ (aléatoire à part de celui des parties). Absent : l'heure. */
   startWeaponSeed?: () => number;
   /** Lance une partie avec ce perso et cette arme : main.ts crée une GameScene neuve. */
-  onPlay: (character: CharacterDef, weapon: WeaponDef, curse: number) => void;
-  /** Malédiction, sur l'écran de l'arme de départ */
-  curseSelector: Pick<CurseSelector, 'show' | 'take'>;
-  /** Dernier cran joué, proposé d'office (0 : aucun) */
-  curse?: number;
+  onPlay: (character: CharacterDef, weapon: WeaponDef, cursed: boolean) => void;
+  /** Partie normale ou run de malédiction */
+  modeOverlay: Pick<ModeOverlay, 'show' | 'hide' | 'takeChoice' | 'takeBack'>;
+  /** Run de malédiction en cours (le profil, sauf avec le lien de test ?cran) */
+  curseRun: Readonly<CurseRunState>;
+  /** Cran gagné : le menu s'ouvre sur le choix du perso pour le suivant */
+  continueCurseRun?: boolean;
   /** Atlas des sprites, lu à chaque frame (il peut finir de charger après l'ouverture du menu) */
   sprites?: () => SpriteAtlas | null;
   /** Musique. Absente (tests) : menu muet. */
@@ -143,7 +145,7 @@ const CHARACTER_KEYS = [
 ] as const;
 
 export type MenuScreen =
-  'main' | 'characters' | 'weapons' | 'options' | 'profile' | 'shop' | 'bestiary';
+  'main' | 'mode' | 'characters' | 'weapons' | 'options' | 'profile' | 'shop' | 'bestiary';
 
 /** Écran d'accueil, choix du perso, Options et Profil. Tout est en HTML : la scène lit les clics et les touches. */
 export class MenuScene implements Scene {
@@ -152,8 +154,8 @@ export class MenuScene implements Scene {
   private elapsed = 0;
   /** Perso choisi et armes tirées pour lui (écran du choix de l'arme) */
   private chosen: CharacterDef | null = null;
-  /** Cran de malédiction choisi */
-  private curse: number;
+  /** Run de malédiction choisie (sinon, partie normale) */
+  private cursed = false;
   private weaponChoices: WeaponDef[] = [];
   /** Perso dont l'achat attend une confirmation (écran de choix), ou null */
   private pendingBuy: CharacterDef | null = null;
@@ -164,9 +166,7 @@ export class MenuScene implements Scene {
   /** Profil lu (import ou copie précédente) qui attend la confirmation du joueur */
   private pendingProfile: Profile | null = null;
 
-  constructor(private readonly deps: MenuSceneDeps) {
-    this.curse = deps.curse ?? 0;
-  }
+  constructor(private readonly deps: MenuSceneDeps) {}
 
   /** L'écran affiché (pour les tests). */
   get currentScreen(): MenuScreen {
@@ -177,10 +177,12 @@ export class MenuScene implements Scene {
     // Le HUD n'a rien à afficher hors d'une partie.
     this.deps.hud.setVisible(false);
     this.deps.music?.play('menu');
-    this.open('main');
+    this.cursed = this.deps.continueCurseRun === true;
+    this.open(this.cursed ? 'characters' : 'main');
   }
 
   exit(): void {
+    this.deps.modeOverlay.hide();
     this.deps.menuOverlay.hide();
     this.deps.optionsOverlay.hide();
     this.deps.profileOverlay.hide();
@@ -198,6 +200,8 @@ export class MenuScene implements Scene {
     switch (this.screen) {
       case 'main':
         return this.updateMain();
+      case 'mode':
+        return this.updateMode();
       case 'characters':
         return this.updateCharacters();
       case 'weapons':
@@ -267,8 +271,24 @@ export class MenuScene implements Scene {
     // `takeAction` d'abord : il vide le clic mémorisé même si on joue au clavier.
     const action = menuOverlay.takeAction();
     if (action !== null && action !== 'play') this.open(action);
-    else if (ready && (action === 'play' || input.wasPressed(CONTROLS.confirm)))
+    else if (ready && (action === 'play' || input.wasPressed(CONTROLS.confirm))) this.open('mode');
+  }
+
+  /** Partie normale (1, Entrée) ou run de malédiction (2). Échap = retour. */
+  private updateMode(): void {
+    const { input, modeOverlay } = this.deps;
+    let mode = modeOverlay.takeChoice();
+    if (mode === null && (input.wasPressed(CONTROLS.choice1) || input.wasPressed(CONTROLS.confirm)))
+      mode = 'normal';
+    else if (mode === null && input.wasPressed(CONTROLS.choice2)) mode = 'curse';
+    if (mode === 'normal' || (mode === 'curse' && this.curseUnlocked)) {
+      this.cursed = mode === 'curse';
       this.open('characters');
+    } else if (modeOverlay.takeBack() || input.wasPressed(CONTROLS.back)) this.open('main');
+  }
+
+  private get curseUnlocked(): boolean {
+    return this.deps.unlockAll === true || isCurseRunUnlocked(this.deps.profile);
   }
 
   /**
@@ -311,7 +331,7 @@ export class MenuScene implements Scene {
         characterOverlay.askBuy(character, price, !isWeaponUnlocked(character.weapon.id, profile));
       }
     } else if (characterOverlay.takeBack() || input.wasPressed(CONTROLS.back)) {
-      this.open('main');
+      this.open('mode');
     }
   }
 
@@ -329,23 +349,11 @@ export class MenuScene implements Scene {
     const seed = this.deps.startWeaponSeed?.() ?? Date.now() >>> 0;
     this.chosen = character;
     this.weaponChoices = startWeaponChoices(character, unlocked, new Rng(seed));
-    this.curse = Math.min(this.curse, this.maxCurse);
-    this.deps.curseSelector.show(this.maxCurse, this.curse);
     this.open('weapons');
-  }
-
-  /** Plus haut cran de malédiction jouable */
-  private get maxCurse(): number {
-    return this.deps.unlockAll === true ? CURSES.length : unlockedCurse(this.deps.profile);
   }
 
   /** Choix de l'arme : clic ou 1 à 4 lance la partie ; Retour ou Échap revient aux persos. */
   private updateWeapons(): void {
-    const cran = this.deps.curseSelector.take();
-    if (cran !== null && cran <= this.maxCurse) {
-      this.curse = cran;
-      this.deps.curseSelector.show(this.maxCurse, this.curse);
-    }
     const { input, startWeaponOverlay } = this.deps;
     let index = startWeaponOverlay.takeChoice();
     for (let k = 0; index === null && k < this.weaponChoices.length; k++) {
@@ -354,7 +362,7 @@ export class MenuScene implements Scene {
     }
     const weapon = index === null ? undefined : this.weaponChoices[index];
     if (weapon && this.chosen) {
-      this.deps.onPlay(this.chosen, weapon, this.curse);
+      this.deps.onPlay(this.chosen, weapon, this.cursed);
     } else if (startWeaponOverlay.takeBack() || input.wasPressed(CONTROLS.back)) {
       this.open('characters');
     }
@@ -483,11 +491,19 @@ export class MenuScene implements Scene {
     shopOverlay.hide();
     this.deps.bestiaryOverlay.hide();
     this.deps.startWeaponOverlay.hide();
+    this.deps.modeOverlay.hide();
     if (screen === 'main') menuOverlay.show();
+    else if (screen === 'mode')
+      this.deps.modeOverlay.show({
+        unlocked: this.curseUnlocked,
+        level: nextCurse(this.deps.curseRun),
+        runsWon: this.deps.curseRun.curseRunsWon,
+      });
     else if (screen === 'weapons' && this.chosen)
       this.deps.startWeaponOverlay.show(
         startWeaponViews(this.chosen, this.weaponChoices),
         this.chosen.name,
+        this.cursed ? nextCurse(this.deps.curseRun) : 0,
       );
     else if (screen === 'shop') shopOverlay.show(this.deps.profile);
     else if (screen === 'bestiary')

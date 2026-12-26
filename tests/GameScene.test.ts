@@ -1080,7 +1080,7 @@ describe('GameScene — rendu', () => {
     }
     expect(windups).toBeGreaterThan(0);
     expect(summons).toBeGreaterThan(0);
-  });
+  }, 15_000); // 1 500 images dessinées : ~1 s seul, près de 5 s quand toute la suite tourne
 
   it('élites : un bouclier par résistance à gauche de leur barre ; boss : boucliers dans le HUD', () => {
     const { deps } = newScene();

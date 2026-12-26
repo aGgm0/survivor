@@ -8,7 +8,7 @@ const TAU = Math.PI * 2;
 const { width: W, height: H } = LOOK.art;
 
 /** Hasard stable : même valeur pour les mêmes entrées */
-function hash(a: number, b = 0): number {
+export function hash(a: number, b = 0): number {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
 }
@@ -23,7 +23,7 @@ function noise(x: number, step: number, seed: number): number {
   return a + (b - a) * t * t * (3 - 2 * t);
 }
 
-function rgb(hex: string): [number, number, number] {
+export function rgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
 }
@@ -203,7 +203,7 @@ export function drawRift(ctx: CanvasRenderingContext2D, rift: Rift, palette: Rif
 }
 
 /** Une flamme en carrés de pixels, droite vers le haut de l'écran. */
-function drawJet(
+export function drawJet(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

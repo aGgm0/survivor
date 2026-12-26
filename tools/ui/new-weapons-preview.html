@@ -280,6 +280,7 @@
           rc.time = time;
           rc.playerX = px;
           const behavior = behaviorOf(def);
+          behavior.renderFloor?.(ctx, weapon, def, rc);
           behavior.renderGround?.(ctx, weapon, def, rc);
           for (const e of pool.items) {
             if (!e.active) continue;

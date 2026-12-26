@@ -293,6 +293,8 @@ export class Weapon {
   reboundAt = 0;
   /** Percée céleste : ricochets qu'il reste le droit de lancer pour l'attaque en cours */
   reboundsLeft = 0;
+  /** Percée céleste : ricochets par attaque, Duplicateur compris */
+  maxRebounds = 0;
   /**
    * Ouragan d'acier : tornades (x, y, x et y à l'update d'avant, direction x et y, naissance ;
    * naissance -Infinity = place libre)

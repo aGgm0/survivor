@@ -28,6 +28,15 @@ describe('sons du Prince des démons', () => {
     expect(duration('prince-claws')).toBeCloseTo(PRINCE.claws.windup, 2);
     expect(duration('prince-orbs')).toBeCloseTo(PRINCE.orbs.windup, 2);
     expect(duration('prince-rifts')).toBeCloseTo(PRINCE.rifts.windup, 2);
+    expect(duration('prince-harpoon')).toBeCloseTo(PRINCE.harpoon.windup, 2);
+    expect(duration('prince-wall')).toBeCloseTo(PRINCE.wall.windup, 2);
+    expect(duration('prince-scythes')).toBeCloseTo(PRINCE.scythes.windup, 2);
+    expect(duration('prince-spin')).toBeCloseTo(PRINCE.scythes.duration, 2);
+    expect(duration('prince-mirrors')).toBeCloseTo(PRINCE.mirrors.windup, 2);
+    const { windup, duration: pull } = PRINCE.blackHole;
+    expect(duration('prince-hole')).toBeCloseTo(windup + pull, 2);
+    expect(duration('prince-rebirth')).toBeCloseTo(PRINCE.rebirth.duration, 2);
+    expect(duration('prince-judgment')).toBeCloseTo(PRINCE.judgment.windup, 2);
     expect(duration('prince-eclipse')).toBeCloseTo(PRINCE.eclipse.windup, 2);
   });
 

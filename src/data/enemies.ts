@@ -896,8 +896,8 @@ export const ENEMY_TYPES = {
     id: 'demonPrince',
     boss: true,
     big: true,
-    hp: 80000,
-    speed: 150,
+    hp: 110000, // 80 000 et 150 avant la 0.6.3
+    speed: 165,
     contactDamage: 35,
     xp: 0, // la récompense est l'or et l'apparence
     radius: 52,

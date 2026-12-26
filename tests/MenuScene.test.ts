@@ -8,12 +8,13 @@ import type { SavePanelAction } from '../src/ui/SavePanel';
 import { DEFAULT_SETTINGS, type Settings } from '../src/data/settings';
 import { Wardrobe } from '../src/data/skins';
 import { MenuScene } from '../src/scenes/MenuScene';
+import type { CurseRunView, GameMode } from '../src/ui/ModeOverlay';
 import type { MenuAction } from '../src/ui/MenuOverlay';
 import type { OptionsAction } from '../src/ui/OptionsOverlay';
 import type { ShopAction } from '../src/ui/ShopOverlay';
 
 /** Faux menus et faux clavier : on simule un clic ou une touche, puis une update. */
-function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
+function newMenu(profile: Profile = emptyProfile(), unlockAll = false, continueCurseRun = false) {
   const pressed = new Set<string>();
   const settings: Settings = { ...DEFAULT_SETTINGS };
   const ui = {
@@ -26,9 +27,13 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     profileWeaponClick: null as { weapon: string | null } | null,
     hudVisible: true,
     plays: 0,
-    curses: { unlocked: 0, selected: 0 },
-    curseClick: null as number | null,
-    playedCurse: 0,
+    modeVisible: false,
+    mode: null as CurseRunView | null,
+    modeClick: null as GameMode | null,
+    modeBack: false,
+    /** Cran rappelé sur l'écran de l'arme */
+    shownCurse: 0,
+    playedCursed: false,
     /** Perso de la dernière partie lancée */
     played: null as CharacterDef | null,
     charactersVisible: false,
@@ -175,7 +180,8 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
       },
     },
     startWeaponOverlay: {
-      show: (views) => {
+      show: (views, _name, curse = 0) => {
+        ui.shownCurse = curse;
         ui.weaponsVisible = true;
         ui.weaponCards = views.map((v) => `${v.kind}:${v.iconId}`);
       },
@@ -193,14 +199,25 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     },
     wardrobe: new Wardrobe(profile, unlockAll),
     startWeaponSeed: () => 7,
-    curseSelector: {
-      show: (unlocked, selected) => (ui.curses = { unlocked, selected }),
-      take: () => {
-        const c = ui.curseClick;
-        ui.curseClick = null;
-        return c;
+    modeOverlay: {
+      show: (run) => {
+        ui.modeVisible = true;
+        ui.mode = run;
+      },
+      hide: () => (ui.modeVisible = false),
+      takeChoice: () => {
+        const m = ui.modeClick;
+        ui.modeClick = null;
+        return m;
+      },
+      takeBack: () => {
+        const b = ui.modeBack;
+        ui.modeBack = false;
+        return b;
       },
     },
+    curseRun: profile,
+    continueCurseRun,
     shopOverlay: {
       show: () => (ui.shopVisible = true),
       hide: () => (ui.shopVisible = false),
@@ -230,8 +247,8 @@ function newMenu(profile: Profile = emptyProfile(), unlockAll = false) {
     profile,
     onProfileChanged: () => ui.profileSaves++,
     onSettingsChanged: () => ui.saves++,
-    onPlay: (c, w, curse) => {
-      ui.playedCurse = curse;
+    onPlay: (c, w, cursed) => {
+      ui.playedCursed = cursed;
       ui.plays++;
       ui.played = c;
       ui.playedWeapon = w;
@@ -281,7 +298,7 @@ describe('MenuScene', () => {
     scene.update();
     expect(ui.playReady).toBe(true);
     press('Enter');
-    expect(scene.currentScreen).toBe('characters');
+    expect(scene.currentScreen).toBe('mode');
   });
 
   it('attend sans rien faire tant que le joueur ne valide pas', () => {
@@ -291,13 +308,17 @@ describe('MenuScene', () => {
     expect(ui.plays).toBe(0);
   });
 
-  it('Jouer (clic, Entrée ou Espace) ouvre le choix du perso, sans lancer de partie', () => {
+  it('Jouer (clic, Entrée ou Espace) ouvre le choix de la partie, puis du perso, sans la lancer', () => {
     for (const how of ['click', 'Enter', 'Space']) {
       const { scene, ui, press } = newMenu();
       if (how === 'click') {
         ui.menuClick = 'play';
         scene.update();
       } else press(how);
+      expect(ui.modeVisible).toBe(true);
+      ui.modeClick = 'normal';
+      scene.update();
+      expect(ui.modeVisible).toBe(false);
       expect(scene.currentScreen).toBe('characters');
       expect(ui.charactersVisible).toBe(true);
       expect(ui.plays).toBe(0);
@@ -309,6 +330,8 @@ describe('MenuScene — choix du perso', () => {
   function inCharacters(profile?: Profile, unlockAll = false) {
     const ctx = newMenu(profile, unlockAll);
     ctx.ui.menuClick = 'play';
+    ctx.scene.update();
+    ctx.ui.modeClick = 'normal';
     ctx.scene.update();
     return ctx;
   }
@@ -416,14 +439,14 @@ describe('MenuScene — choix du perso', () => {
     expect(ui.playedWeapon?.id).toBe('runicOrbs');
   });
 
-  it('Retour ou Échap revient au menu principal', () => {
+  it('Retour ou Échap revient au choix de la partie, puis au menu principal', () => {
     const { scene, ui, press } = inCharacters();
     ui.characterBack = true;
     scene.update();
-    expect(scene.currentScreen).toBe('main');
-    ui.menuClick = 'play';
+    expect(scene.currentScreen).toBe('mode');
+    press('KeyR'); // rien
+    ui.modeBack = true;
     scene.update();
-    press('Escape');
     expect(scene.currentScreen).toBe('main');
   });
 });
@@ -673,37 +696,50 @@ describe('MenuScene — onglet Sauvegarde', () => {
   });
 });
 
-describe('MenuScene — malédictions', () => {
-  const toWeapons = (profile: Profile) => {
-    const menu = newMenu(profile);
-    menu.ui.menuClick = 'play';
-    menu.scene.update();
-    menu.ui.characterClick = 0;
-    menu.scene.update();
-    expect(menu.scene.currentScreen).toBe('weapons');
-    return menu;
-  };
-
-  it('cran choisi : passé à la partie ; un cran verrouillé est refusé', () => {
-    const { scene, ui } = toWeapons({ ...emptyProfile(), victories: 1, bestCurse: 1 });
-    expect(ui.curses).toEqual({ unlocked: 2, selected: 0 });
-    ui.curseClick = 2;
+describe('MenuScene — run de malédiction', () => {
+  it('choisie, elle passe à la partie ; l’écran de l’arme rappelle son cran', () => {
+    const { scene, ui } = newMenu({ ...emptyProfile(), victories: 1, curseRun: 2 });
+    ui.menuClick = 'play';
     scene.update();
-    ui.curseClick = 3;
+    expect(scene.currentScreen).toBe('mode');
+    expect(ui.mode).toEqual({ unlocked: true, level: 3, runsWon: 0 });
+    ui.modeClick = 'curse';
     scene.update();
-    expect(ui.curses.selected).toBe(2);
+    ui.characterClick = 0;
+    scene.update();
+    expect(ui.shownCurse).toBe(3);
     ui.weaponClick = 0;
     scene.update();
-    expect(ui.playedCurse).toBe(2);
+    expect(ui.playedCursed).toBe(true);
   });
 
-  it('jamais gagné : aucune malédiction', () => {
-    const { scene, ui } = toWeapons(emptyProfile());
-    ui.curseClick = 1;
+  it('jamais gagné : refusée ; la partie normale est sans malédiction', () => {
+    const { scene, ui, press } = newMenu();
+    ui.menuClick = 'play';
     scene.update();
+    press('Digit2');
+    expect(scene.currentScreen).toBe('mode');
+    press('Digit1');
+    ui.characterClick = 0;
+    scene.update();
+    expect(ui.shownCurse).toBe(0);
     ui.weaponClick = 0;
     scene.update();
-    expect(ui.playedCurse).toBe(0);
+    expect(ui.playedCursed).toBe(false);
+  });
+
+  it('cran gagné : le menu s’ouvre sur les persos ; retour possible jusqu’à l’accueil', () => {
+    const profile = { ...emptyProfile(), victories: 1, curseRun: 1 };
+    const { scene, ui, press } = newMenu(profile, false, true);
+    expect(scene.currentScreen).toBe('characters');
+    ui.characterClick = 0;
+    scene.update();
+    expect(ui.shownCurse).toBe(2);
+    press('Escape');
+    press('Escape');
+    expect(scene.currentScreen).toBe('mode');
+    press('Escape');
+    expect(scene.currentScreen).toBe('main');
   });
 });
 
@@ -711,6 +747,7 @@ describe('apparence d’un perso', () => {
   it('un clic la met et sauvegarde, sans lancer de partie ; verrouillée : rien', () => {
     const profile = { ...emptyProfile(), characterVictories: { arcanist: 1 } };
     const { scene, ui, press } = newMenu(profile);
+    press('Enter');
     press('Enter');
     expect(scene.currentScreen).toBe('characters');
     ui.skinClick = 'arcanist';

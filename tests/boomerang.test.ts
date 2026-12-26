@@ -90,4 +90,19 @@ describe('Hache de lancer', () => {
     expect(big.radius).toBeCloseTo((14 + 3) * 1.6);
     expect(big.projectileSpeed).toBeCloseTo(420 * 0.7);
   });
+
+  it('Hache du bourreau et Guillotine : +1 hache tous les 2 niveaux de Duplicateur', () => {
+    for (const isSuper of [false, true]) {
+      const counts = [0, 1, 2, 3, 4].map((extraCount) => {
+        const w = new Weapon(WEAPONS.throwingAxe);
+        w.level = 6;
+        const mutation = WEAPONS.throwingAxe.mutations[1] ?? null;
+        w.setMutation(mutation);
+        if (isSuper) w.setSuperMutation(mutation?.superMutation ?? null);
+        w.recompute({ ...NO_MODS, extraCount });
+        return w.count;
+      });
+      expect(counts).toEqual([2, 2, 3, 3, 4]);
+    }
+  });
 });

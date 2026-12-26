@@ -9,7 +9,7 @@ export const MAX_SKEWERED = 8;
 export const MAX_QUAKES = 48; // 24 → 48 : Duplicateur, Hâte et Gouffre éveillé (3 crevasses et 6 petites par coup)
 
 /** Fléau : boules au plus (tableau fixe de l'arme), et valeurs par boule (src/weapons/flail.ts) */
-export const MAX_FLAIL_HEADS = 9;
+export const MAX_FLAIL_HEADS = 12;
 export const FLAIL_STRIDE = 7;
 /** Points de la chaîne d'une boule entre le joueur et elle, et valeurs par point (x, y, précédents) */
 export const FLAIL_ROPE_NODES = 8;
@@ -263,7 +263,6 @@ export interface SuperMutationDef {
     readonly maxOrbScale: number;
     readonly maxLinearSpeed: number;
     readonly damageMult: number;
-    readonly ringColor: string;
   };
   readonly moons?: {
     /** Lunes autour de chaque orbe, à `distance` px de son centre (× Taille) */
@@ -275,7 +274,6 @@ export interface SuperMutationDef {
     readonly angularSpeed: number;
     readonly damageMult: number;
     readonly knockbackMult: number;
-    readonly color: string;
   };
   /**
    * Feu d'artifice (Trait éclaté) : chaque explosion lance `sparks` étincelles, sur autant de
@@ -396,6 +394,8 @@ export interface SuperMutationDef {
     readonly reboundRange: number;
     readonly reboundDamage: number;
     readonly maxRebounds: number;
+    /** Niveaux de Duplicateur pour un ricochet de plus par attaque (arrondi en dessous) */
+    readonly extraReboundEvery: number;
     readonly reboundGap: number;
   };
   /**
@@ -624,10 +624,12 @@ export interface MutationDef {
   /** Zone : multiplicateur de la durée des zones */
   readonly durationMult?: number;
   /**
-   * Part du Duplicateur gardée (arrondi au-dessus) : Mines, ronces, Séisme, Faille 0,5 = +1 mine aux niveaux 1-2, +2 aux
+   * Part du Duplicateur gardée (arrondi au-dessus) : Mines, ronces 0,5 = +1 mine aux niveaux 1-2, +2 aux
    * niveaux 3-4. Absent = tout le Duplicateur.
    */
   readonly extraCountMult?: number;
+  /** Onde de choc, hache : niveaux de Duplicateur pour une de plus (arrondi en dessous) */
+  readonly extraCountEvery?: number;
   /**
    * Zone : chaque zone devient une mine, qui explose au premier ennemi qui la touche (rayon
    * `radius` px, dégâts × `damageMult`) puis disparaît ; elle ne blesse plus en continu.
@@ -1387,7 +1389,7 @@ export const WEAPONS = {
     short: 'Ha',
     description:
       'Lancée vers l’ennemi le plus proche, elle revient : touche à l’aller et au retour',
-    damage: 17, // 20 → 17 (2026-12-24, −15 % demandé ; niveaux compris : 34 → 29 au niv 5)
+    damage: 13.6, // 20 → 17 (0.6) → 13,6 (0.6.3, −20 %) ; niveaux compris : 34 → 29 → 23,2 au niv 5
     knockback: 150,
     cooldown: 1.6,
     count: 1,
@@ -1398,10 +1400,10 @@ export const WEAPONS = {
     color: '#c9d3da',
     scope: 'Aller-retour · vise le plus proche',
     levels: [
-      { description: '+5 dégâts', damage: 5 },
+      { description: '+4 dégâts', damage: 4 },
       { description: '+1 hache', count: 1 },
       { description: 'Délai -15 %', cooldownPct: -0.15 },
-      { description: '+7 dégâts · rayon +3 px', damage: 7, radius: 3 },
+      { description: '+5,6 dégâts · rayon +3 px', damage: 5.6, radius: 3 },
     ],
     mutations: [
       {
@@ -1462,6 +1464,7 @@ export const WEAPONS = {
         color: '#ff7a5c',
         radiusMult: 1.6,
         damageMult: 1.7,
+        extraCountEvery: 2, // trop de grosses haches avec le Duplicateur (0.6.3)
         speedMult: 0.7,
         knockbackMult: 1.5,
         // La petite hache agrandie et teinte en rouge ne plaisait pas (retour de jeu) : la
@@ -1708,7 +1711,6 @@ export const WEAPONS = {
             angularSpeed: -6,
             damageMult: 0.75,
             knockbackMult: 0.5,
-            color: '#ffe7a8',
           },
           awakening: {
             description:
@@ -1762,7 +1764,6 @@ export const WEAPONS = {
             maxOrbScale: 2,
             maxLinearSpeed: 2000,
             damageMult: 2.5,
-            ringColor: '#b388ff',
           },
           awakening: {
             description:
@@ -1864,6 +1865,7 @@ export const WEAPONS = {
             reboundRange: 200,
             reboundDamage: 0.4,
             maxRebounds: 5,
+            extraReboundEvery: 2,
             reboundGap: 0.08,
           },
           awakening: {
@@ -1933,8 +1935,8 @@ export const WEAPONS = {
           stun: { duration: 0.4, cooldown: 1.5 },
           repeat: { gap: 0.25, damageMult: 0.5 },
         },
-        // Duplicateur : +1 cercle aux niveaux 1-2, +2 aux niveaux 3-4
-        extraCountMult: 0.5,
+        // Duplicateur : +1 cercle, seulement au niveau max (« sinon trop cheat »)
+        extraCountEvery: 4,
       },
       {
         id: 'rift',
@@ -1958,7 +1960,7 @@ export const WEAPONS = {
         damageMult: 1.8,
         rangeMult: 1.8,
         speedMult: 1.5,
-        extraCountMult: 0.5, // 3 crevasses au plus par coup : le sol reste lisible
+        extraCountEvery: 4, // comme le Séisme
         crevasse: { duration: 2, slow: 0.4, slowLinger: 0.2, damageRatio: 0.2, tick: 0.5 },
       },
     ],
@@ -1974,7 +1976,7 @@ export const WEAPONS = {
     description: 'Une boule au bout d’une chaîne : tourne et change de sens pour la faire fouetter',
     scope: 'Orbite · suit tes mouvements',
     closeRange: true,
-    damage: 29, // 24 → 29 (0.6.1)
+    damage: 19.7, // 24 → 29 (0.6.1) → −20 % puis −15 %, niveaux compris (0.6.3)
     knockback: 200,
     count: 1,
     chain: 130,
@@ -1995,10 +1997,10 @@ export const WEAPONS = {
     strongPower: 1.5,
     color: '#9a7bff',
     levels: [
-      { description: '+7 dégâts', damage: 7 },
+      { description: '+4,8 dégâts', damage: 4.8 },
       { description: 'Chaîne +25 px', orbitDistance: 25 },
       { description: 'Boule +5 px · vitesse +15 %', radius: 5, speedPct: 0.15 },
-      { description: '+9,5 dégâts', damage: 9.5 },
+      { description: '+6,5 dégâts', damage: 6.5 },
     ],
     mutations: [
       {
@@ -2041,12 +2043,14 @@ export const WEAPONS = {
         description: '3 boules · 3 longueurs de chaîne · dégâts ×0,7',
         superMutation: {
           name: 'Hydre',
-          description: '+1 boule tous les 10 kills · chaque boule dure 8 s · 9 boules au maximum',
+          description:
+            '+1 boule tous les 10 kills · chaque boule dure 8 s · 12 boules au maximum · dégâts ×0,75',
           coded: true,
-          hydra: { kills: 10, duration: 8, maxHeads: 9 },
+          damageMult: 0.75, // 0.6.3 : trop de dégâts avec toutes ses têtes
+          hydra: { kills: 10, duration: 8, maxHeads: 12 },
           awakening: {
             description:
-              'À 9 boules, elles foncent sur les ennemis · explosent sur 80 px · dégâts de l’explosion ×3',
+              'À 12 boules, elles foncent sur les ennemis · explosent sur 80 px · dégâts de l’explosion ×3',
             rush: {
               gap: 4,
               range: 360,

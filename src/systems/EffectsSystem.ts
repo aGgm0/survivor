@@ -8,7 +8,8 @@ import {
   type EffectName,
   type OneShotName,
 } from '../data/sprites';
-import { SLASH_LOOK } from '../data/feel';
+import { SLASH_LOOK, THRUST_LOOKS, type ThrustLookName } from '../data/feel';
+import { drawThrust } from './thrustArt';
 import type { SpriteAtlas, SpriteFrame } from '../core/SpriteAtlas';
 
 // Réglages purement visuels (aucun effet sur le jeu).
@@ -23,29 +24,14 @@ const RING_WIDTH = 3;
 /** s : durée d'un coup d'épée */
 const SLASH_LIFETIME = SLASH_LOOK.sweep + SLASH_LOOK.fade;
 
-/**
- * Coup d'estoc (retour de jeu : la première traînée « ne ressemblait pas à un coup d'arme »).
- * L'épée du pack se fend vers la cible puis revient ; un trait d'énergie fin file de sa pointe
- * jusqu'au bout de la portée (la zone qui touche). Réglages purement visuels.
- */
-const THRUST = {
-  /** s : durée totale du coup */
-  lifetime: 0.26,
-  /** Part de la durée pour la fente (le reste : retour et effacement) */
-  lunge: 0.35,
-  /** px : centre de l'épée au repos, puis distance gagnée par la fente */
-  restDistance: 20,
-  lungeDistance: 46,
-  /** Sprite du pack (vertical, pointe en haut) et son agrandissement */
+/** Épée du pack (verticale, pointe en haut) qui se fend sous la lance d'un estoc, puis revient */
+const THRUST_SWORD = {
   sprite: 'weapon_knight_sword',
   scale: 2,
-  /** Trait d'énergie : pixels de 4 px, un tous les 6 px, cœur blanc et un rang de chaque côté */
-  pixel: 4,
-  step: 6,
-  coreColor: '#ffffff',
+  /** px : centre au repos, puis distance gagnée par la fente */
+  restDistance: 20,
+  lungeDistance: 46,
 } as const;
-/** Les deux bords du trait (défini une fois : rien d'alloué par frame) */
-const SIDES = [-1, 1] as const;
 
 /**
  * Exécution (Guillotine) : une lame d'acier tombe sur l'ennemi en `fall` s, puis une entaille
@@ -95,7 +81,7 @@ class Thrust implements Poolable {
   arc = 0;
   range = 0;
   age = 0;
-  color = '';
+  look: ThrustLookName = 'estoc';
 }
 
 /** Un effet du pack joué une fois (coup, explosion, foudre), à la taille demandée. */
@@ -154,7 +140,7 @@ export class EffectsSystem {
     private readonly sprites: EffectSprites | null = null,
     private readonly atlas: SpriteAtlas | null = null,
   ) {
-    this.thrustSword = atlas?.animation(THRUST.sprite)[0] ?? null;
+    this.thrustSword = atlas?.animation(THRUST_SWORD.sprite)[0] ?? null;
     this.chestFrames = atlas?.animation(CHEST_OPEN.anim) ?? [];
     this.ringLifetime = sprites ? EXPLOSION_FX.duration : RING_LIFETIME;
   }
@@ -182,7 +168,14 @@ export class EffectsSystem {
     s.color = color;
   }
 
-  thrust(x: number, y: number, angle: number, arc: number, range: number, color: string): void {
+  thrust(
+    x: number,
+    y: number,
+    angle: number,
+    arc: number,
+    range: number,
+    look: ThrustLookName,
+  ): void {
     const t = this.thrusts.acquire();
     if (!t) return;
     t.x = x;
@@ -191,7 +184,7 @@ export class EffectsSystem {
     t.arc = arc;
     t.range = range;
     t.age = 0;
-    t.color = color;
+    t.look = look;
   }
 
   /**
@@ -257,7 +250,7 @@ export class EffectsSystem {
     for (const t of this.thrusts.items) {
       if (!t.active) continue;
       t.age += dt;
-      if (t.age >= THRUST.lifetime) this.thrusts.release(t);
+      if (t.age >= THRUST_LOOKS[t.look].life) this.thrusts.release(t);
     }
     for (const o of this.oneShots.items) {
       if (!o.active) continue;
@@ -279,7 +272,6 @@ export class EffectsSystem {
 
   /** À appeler entre `camera.begin` et `camera.end` (coordonnées monde). */
   render(ctx: CanvasRenderingContext2D, camera: Camera): void {
-    // Estoc : épée de l'atlas + trait d'énergie dessiné par le code (pas d'effet d'estoc dans PVFX).
     this.renderThrusts(ctx, camera);
     this.renderSlashes(ctx, camera);
     this.renderExecutions(ctx, camera);
@@ -381,62 +373,33 @@ export class EffectsSystem {
     ctx.globalAlpha = 1;
   }
 
-  /**
-   * Coup d'estoc : le trait d'énergie (cœur blanc, bords à la couleur de l'arme, pixels nets) file
-   * jusqu'au bout de la portée pendant la fente, puis s'efface ; l'épée se fend et revient.
-   */
+  /** Coups d'estoc : la lance (thrustArt.ts), et l'épée qui se fend dessous puis revient. */
   private renderThrusts(ctx: CanvasRenderingContext2D, camera: Camera): void {
-    const half = THRUST.pixel / 2;
     for (const t of this.thrusts.items) {
       if (!t.active) continue;
       if (t.x + t.range < camera.left || t.x - t.range > camera.right) continue;
       if (t.y + t.range < camera.top || t.y - t.range > camera.bottom) continue;
-      const progress = t.age / THRUST.lifetime;
-      const lunging = progress < THRUST.lunge;
-      // Fente rapide qui ralentit au bout (ease-out), puis retour.
+      const look = THRUST_LOOKS[t.look];
+      drawThrust(ctx, look, t.x, t.y, t.angle, t.arc, t.range, t.age);
+      // Les rebonds partent d'un ennemi tué, pas du joueur : pas d'épée
+      if (!this.atlas || !this.thrustSword || t.look === 'rebound') continue;
+      const lunging = t.age < look.lunge;
       const k = lunging
-        ? 1 - (1 - progress / THRUST.lunge) ** 2
-        : 1 - (progress - THRUST.lunge) / (1 - THRUST.lunge);
-      const fade = lunging ? 1 : k;
-      const fx = Math.cos(t.angle);
-      const fy = Math.sin(t.angle);
-      const center = THRUST.restDistance + THRUST.lungeDistance * k;
-      const swordTip = center + ((this.thrustSword?.h ?? 0) * THRUST.scale) / 2;
-
-      // Trait d'énergie : de la pointe de l'épée jusqu'au front (qui atteint la portée à la fin
-      // de la fente).
-      const front = t.range * Math.min(1, progress / THRUST.lunge);
-      ctx.globalAlpha = 0.85 * fade;
-      for (let d = swordTip; d <= front; d += THRUST.step) {
-        const cx = t.x + fx * d;
-        const cy = t.y + fy * d;
-        ctx.fillStyle = THRUST.coreColor;
-        ctx.fillRect(Math.round(cx - half), Math.round(cy - half), THRUST.pixel, THRUST.pixel);
-        ctx.fillStyle = t.color;
-        for (const side of SIDES) {
-          ctx.fillRect(
-            Math.round(cx - fy * THRUST.pixel * side - half),
-            Math.round(cy + fx * THRUST.pixel * side - half),
-            THRUST.pixel,
-            THRUST.pixel,
-          );
-        }
-      }
-      ctx.globalAlpha = fade;
-      // L'épée, pointe vers la cible (sprite vertical : +90°), teinte de l'arme par-dessus.
-      if (this.atlas && this.thrustSword) {
-        this.atlas.drawRotated(
-          ctx,
-          this.thrustSword,
-          t.x + fx * center,
-          t.y + fy * center,
-          THRUST.scale,
-          t.angle + Math.PI / 2,
-          this.thrustSword.w / 2,
-        );
-      }
+        ? 1 - (1 - t.age / look.lunge) ** 2
+        : 1 - (t.age - look.lunge) / (look.life - look.lunge);
+      const center = THRUST_SWORD.restDistance + THRUST_SWORD.lungeDistance * k;
+      ctx.globalAlpha = lunging ? 1 : k;
+      this.atlas.drawRotated(
+        ctx,
+        this.thrustSword,
+        t.x + Math.cos(t.angle) * center,
+        t.y + Math.sin(t.angle) * center,
+        THRUST_SWORD.scale,
+        t.angle + Math.PI / 2,
+        this.thrustSword.w / 2,
+      );
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
   }
 
   /**

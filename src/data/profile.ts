@@ -97,6 +97,10 @@ export interface Profile {
   characterVictories: Record<string, number>;
   /** Plus haut cran de malédiction gagné (0 : aucun), voir data/curses.ts */
   bestCurse: number;
+  /** Run de malédiction en cours : crans gagnés d'affilée (0 à 3), voir data/curseRun.ts */
+  curseRun: number;
+  /** Runs de malédiction finies (cran IV gagné) */
+  curseRunsWon: number;
   /** s : plus longue survie (sans fin compris : au-delà du dernier boss, c'est forcément du sans fin) */
   bestTime: number;
   /** s : temps survécu, toutes parties confondues */
@@ -131,6 +135,8 @@ export function emptyProfile(): Profile {
     victories: 0,
     characterVictories: {},
     bestCurse: 0,
+    curseRun: 0,
+    curseRunsWon: 0,
     bestTime: 0,
     totalTime: 0,
     totalKills: 0,

@@ -58,6 +58,13 @@
             </div>
             <p class="game-version"></p>
           </div>
+          <div id="mode-overlay" class="overlay overlay-menu" hidden>
+            <p class="overlay-title">CHOISIS TA PARTIE</p>
+            <div id="mode-cards" class="mode-cards"></div>
+            <div class="menu-buttons">
+              <button id="mode-back" type="button" class="menu-button">Retour</button>
+            </div>
+          </div>
           <div id="character-overlay" class="overlay overlay-menu" hidden>
             <p class="overlay-title">CHOISIS TON PERSO</p>
             <div id="character-cards" class="choices"></div>
@@ -160,7 +167,7 @@
           <div id="start-weapon-overlay" class="overlay overlay-levelup" hidden>
             <p id="start-weapon-title" class="overlay-title">CHOISIS TON ARME</p>
             <div id="start-weapon-choices" class="choices"></div>
-            <div id="start-weapon-curse" class="curse"></div>
+            <div id="start-weapon-curse" class="curse" hidden></div>
             <button
               id="start-weapon-reroll"
               type="button"

@@ -74,7 +74,7 @@ import { DuelAbilitySystem } from '../systems/DuelAbilitySystem';
 import { ABYSS } from '../data/abyss';
 import { ARENA_POOL_SIZE, DUEL_ARENA, DUEL_REWARD } from '../data/duel';
 import { Quest, type ChallengeEvent } from './game/Quest';
-import { CHALLENGES, KEY_CHESTS, SHRINES } from '../data/quest';
+import { CHALLENGES, KEY_CHESTS, SHRINES, QUEST } from '../data/quest';
 import { Abyss } from './game/Abyss';
 import { Duel, insideArena, keepInArena } from './game/Duel';
 import { GroundFireSystem } from '../systems/GroundFireSystem';
@@ -155,7 +155,7 @@ const BOMB_FLASH = 0.15;
  */
 export interface GameSceneDeps {
   input: Pick<Input, 'isDown' | 'wasPressed'>;
-  pauseOverlay: Pick<PauseOverlay, 'setVisible' | 'takeAction'>;
+  pauseOverlay: Pick<PauseOverlay, 'setVisible' | 'takeAction' | 'askLeave'>;
   endOverlay: Pick<EndOverlay, 'show' | 'hide' | 'takeAction'>;
   levelUpOverlay: Pick<
     LevelUpOverlay,
@@ -194,6 +194,10 @@ export interface GameSceneDeps {
   onSettingsChanged: () => void;
   /** Appelé quand le joueur demande à rejouer : main.ts crée une scène neuve. */
   onRestart: () => void;
+  /** Partie gagnée : une seule fois, dès la victoire (elle peut continuer en sans fin) */
+  onWon?: (testRun: boolean) => void;
+  /** Le menu de test vient de servir pour la première fois dans cette partie */
+  onTestRun?: () => void;
   /** Appelé quand le joueur demande le menu principal (écran de fin ou pause). */
   onMenu: () => void;
   /** Appelé une fois quand la partie se termine (mort ou victoire) : main.ts met le profil à jour. */
@@ -262,6 +266,8 @@ export class GameScene implements Scene, Build {
   readonly abyss = new Abyss();
   readonly prince = new PrinceAbilitySystem();
   private princeDown = false;
+  /** Prince des démons tué dans cette partie */
+  private princeSlain = false;
   private readonly rng: Rng;
   private readonly spawner: SpawnSystem;
   private readonly collisions = new CollisionSystem(ENEMY_POOL_SIZE);
@@ -297,6 +303,8 @@ export class GameScene implements Scene, Build {
   private readonly xpGainMult: number;
   /** Cran de malédiction de la partie (0 : aucune) */
   private readonly curse: number;
+  /** Départ demandé une 1re fois depuis la pause (run de malédiction) */
+  private leaveAsked: 'restart' | 'menu' | null = null;
   /** Fortune et malédiction : l'or gagné est multiplié une seule fois, au moment de l'afficher ou de l'inscrire */
   private readonly goldMult: number;
   private readonly bossAbilities = new BossAbilitySystem();
@@ -422,7 +430,8 @@ export class GameScene implements Scene, Build {
     this.characterId = options.characterId ?? '';
     this.skin = options.skin ?? false;
     this.lockedWeapons = options.lockedWeapons ?? new Set();
-    this.shopRanks = options.shopRanks ?? {};
+    // Run de malédiction : aucun bonus acheté à la Boutique
+    this.shopRanks = options.curse ? {} : (options.shopRanks ?? {});
     this.ulti = new UltiState(
       options.ulti ?? null,
       undefined,
@@ -496,7 +505,7 @@ export class GameScene implements Scene, Build {
       onCelestial: () => this.feedback.celestial(),
       onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
-      onThrust: (x, y, angle, arc, r, color) => this.feedback.thrust(x, y, angle, arc, r, color),
+      onThrust: (x, y, angle, arc, r, look) => this.feedback.thrust(x, y, angle, arc, r, look),
       onSlash: (x, y, angle, arc, r, color) => this.feedback.slash(x, y, angle, arc, r, color),
       onFire: (weapon) => this.feedback.fired(weapon),
       onEffect: (name, x, y, size, angle) => this.feedback.effect(name, x, y, size, angle),
@@ -766,7 +775,8 @@ export class GameScene implements Scene, Build {
     else this.camera.resetShake();
     // Victoire (timer atteint, plus de boss) : tout se fige, écran de victoire. Jamais dans l'arène.
     const bossLeft = this.isBossAlive() || this.spawner.bossPending(this.stageTime);
-    if (!this.isAway && this.flow.reachedVictory(this.stageTime, bossLeft)) {
+    if (!this.isAway && !bossLeft) this.updateQuestGoal();
+    if (!this.isAway && this.flow.reachedVictory(this.stageTime, bossLeft || this.questLeft)) {
       // Victoire pile au timer : on affiche 10:00, pas l'arrondi du dernier pas fixe.
       // Relique jamais ramassée (l'Œil tué, par exemple) : sa carte d'abord, rien n'est perdu
       if (this.relic.def) {
@@ -933,7 +943,10 @@ export class GameScene implements Scene, Build {
       this.princeDown = false;
       this.princeDefeated();
     }
-    if (this.abyss.isLeaving) this.leaveAbyss();
+    if (this.abyss.isLeaving) {
+      this.leaveAbyss();
+      if (this.offerAwakening()) return; // les level up en attente suivront
+    }
     if (this.championDown) {
       this.championDown = false;
       this.duelWon(); // les level up éventuels suivront, une fois la récompense choisie
@@ -1015,9 +1028,9 @@ export class GameScene implements Scene, Build {
     if (maxedOut && this.maxedAt === null) this.maxedAt = this.stageTime;
   }
 
-  /** Lu par `availableUpgrades` : les cartes Éveil sont dans le tirage */
+  /** Lu par `availableUpgrades` : les cartes Éveil sont dans le tirage (dès la mort du Prince) */
   get awakeningUnlocked(): boolean {
-    return this.rules.has('awakening');
+    return this.rules.has('awakening') || this.princeSlain;
   }
 
   /** 3 cartes, ou 4 avec la règle débloquée (et pas coupée dans les Options) */
@@ -1069,7 +1082,7 @@ export class GameScene implements Scene, Build {
   get canBanish(): boolean {
     const kind = this.choices?.[0]?.kind;
     if (!kind || kind === 'heal' || kind === 'gold' || kind === 'enchantWeapon') return false;
-    if (this.isRareScreen) return false;
+    if (this.isRareScreen || this.isAwakeningGift) return false;
     return this.banishesLeft > 0;
   }
 
@@ -1149,6 +1162,7 @@ export class GameScene implements Scene, Build {
   get canReroll(): boolean {
     // 2e écran d'un enchantement : on choisit l'arme, pas de relance
     if (this.choices?.[0]?.kind === 'enchantWeapon' || this.isRareScreen) return false;
+    if (this.isAwakeningGift) return false;
     return this.rerollsLeft > 0 && availableUpgrades(this, this.stageTime).length > 0;
   }
 
@@ -1723,7 +1737,39 @@ export class GameScene implements Scene, Build {
     this.feedback.challenge(event, this.player.x, this.player.y);
   }
 
-  /** Rituel de la crypte : possible une fois l'Œil tué, donc en sans fin. */
+  /** Boss de 20:00 tué au cran IV : pas de victoire, le rituel peut commencer. */
+  private updateQuestGoal(): void {
+    if (!this.quest.isOpen || this.quest.eyeDead || this.stageTime < this.flow.duration) return;
+    this.quest.eyeDead = true;
+    this.quest.announce('Boss de fin vaincu · le rituel de la crypte t’attend', this.elapsed);
+  }
+
+  /** Cran IV : la partie n'est pas gagnée tant que le Prince vit, ni avant 25:00. */
+  private get questLeft(): boolean {
+    return this.quest.isOpen && (!this.princeSlain || this.stageTime < QUEST.endAt);
+  }
+
+  /**
+   * De retour de l'autre monde : l'arme prête s'éveille tout de suite. À 20:00 le build est souvent
+   * complet et les level up sont rares : la carte aurait pu ne jamais sortir. Pas encore prête :
+   * sa carte est dans le tirage.
+   */
+  private offerAwakening(): boolean {
+    const weapon = this.weapons.find((w) => w.canAwaken);
+    if (!this.princeSlain || !weapon) return false;
+    this.pendingLevelUps++; // compté comme un choix de level up, retiré une fois la carte prise
+    this.choices = [awakeningChoice(weapon)];
+    this.showChoices(0, 'PRINCE VAINCU', 'Ton arme s’éveille');
+    this.deps.levelUpOverlay.hideReroll();
+    return true;
+  }
+
+  /** Écran de l'Éveil offert par le Prince : une seule carte, ni relance ni bannissement */
+  private get isAwakeningGift(): boolean {
+    return this.choices?.length === 1 && this.choices[0]?.kind === 'awakening';
+  }
+
+  /** Rituel de la crypte : possible une fois l'Œil tué. */
   private updateRitual(dt: number): void {
     if (this.flow.isEndless) this.quest.eyeDead = true;
     const event = this.quest.updateRitual(dt, this.player, this.elapsed);
@@ -1738,7 +1784,9 @@ export class GameScene implements Scene, Build {
     this.clearShots();
     this.prince.start();
     const { x, y, bossStart } = ABYSS;
-    this.arenaEnemies.acquire()?.spawn(ENEMY_TYPES.demonPrince, x + bossStart.x, y + bossStart.y);
+    const boss = this.arenaEnemies.acquire();
+    boss?.spawn(ENEMY_TYPES.demonPrince, x + bossStart.x, y + bossStart.y);
+    if (boss) boss.revives = 1;
     this.feedback.princeAppears();
   }
 
@@ -1754,8 +1802,12 @@ export class GameScene implements Scene, Build {
     }
     const { prince, player } = this;
     prince.update(dt, this.elapsed, boss, player, this.abyss, this.enemyShots);
+    // Harpon et Trou noir : le joueur est tiré, sans sortir de l'île
+    player.x += prince.pullX;
+    player.y += prince.pullY;
+    this.abyss.keepIn(player, player.radius);
     for (const event of prince.events) {
-      if (event === 'phase') this.clearShots(); // l'île tombe : on n'a que ça à regarder
+      if (event === 'phase' || event === 'rebirth') this.clearShots(); // l'île tombe : on n'a que ça à regarder
       this.feedback.prince(event, boss?.x ?? player.x, boss?.y ?? player.y);
     }
     const { physicalDamage, magicalDamage } = prince;
@@ -1770,8 +1822,12 @@ export class GameScene implements Scene, Build {
     this.clearShots();
     this.abyss.win();
     this.gold += ABYSS.gold;
+    const unlocked = !this.awakeningUnlocked;
+    this.princeSlain = true;
+    this.flow.secureVictory();
+    this.afterBuildChange(); // l'Éveil entre dans le tirage : le build n'est plus complet
     this.quest.announce(
-      `Prince des démons vaincu · +${Math.floor(ABYSS.gold * this.goldMult)} or`,
+      `Prince des démons vaincu · +${Math.floor(ABYSS.gold * this.goldMult)} or${unlocked ? ' · Éveil débloqué' : ''}`,
       this.elapsed,
     );
     this.feedback.princeDefeated(this.player.x, this.player.y);
@@ -2169,6 +2225,7 @@ export class GameScene implements Scene, Build {
         return;
       case 'abyss':
         if (!this.isAway) this.enterAbyss();
+        if (action.spell) this.prince.force(action.spell);
         return;
       case 'rare':
         if (!action.drop) {
@@ -2215,6 +2272,19 @@ export class GameScene implements Scene, Build {
     return this.flow.isTestRun;
   }
 
+  /**
+   * Quitter la partie depuis la pause. Run de malédiction au-delà du cran I : on perdrait ses crans
+   * gagnés, il faut confirmer (appuyer une 2e fois).
+   */
+  private leave(action: 'restart' | 'menu'): void {
+    const atStake = this.curse > 1 && !this.flow.isWon && !this.flow.isTestRun;
+    if (atStake && this.leaveAsked !== action) {
+      this.leaveAsked = action;
+      this.deps.pauseOverlay.askLeave(action);
+    } else if (action === 'restart') this.deps.onRestart();
+    else this.deps.onMenu();
+  }
+
   /** Menu pause : clic sur un bouton, ou raccourci clavier (Échap/P, O, R, M). */
   private updatePauseMenu(): void {
     if (this.optionsOpen) {
@@ -2226,8 +2296,8 @@ export class GameScene implements Scene, Build {
     const clicked = pauseOverlay.takeAction();
     if (clicked === 'resume' || input.wasPressed(CONTROLS.pause)) this.setPaused(false);
     else if (clicked === 'options' || input.wasPressed(CONTROLS.options)) this.setOptionsOpen(true);
-    else if (clicked === 'restart' || input.wasPressed(CONTROLS.restart)) this.deps.onRestart();
-    else if (clicked === 'menu' || input.wasPressed(CONTROLS.menu)) this.deps.onMenu();
+    else if (clicked === 'restart' || input.wasPressed(CONTROLS.restart)) this.leave('restart');
+    else if (clicked === 'menu' || input.wasPressed(CONTROLS.menu)) this.leave('menu');
   }
 
   /**
@@ -2261,6 +2331,7 @@ export class GameScene implements Scene, Build {
   }
 
   private setPaused(paused: boolean): void {
+    this.leaveAsked = null;
     this.paused = paused;
     this.deps.music?.setDucked(paused);
     // Le build n'est calculé qu'à la mise en pause (jamais pendant la partie)

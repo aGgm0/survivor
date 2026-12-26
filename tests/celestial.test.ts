@@ -14,12 +14,12 @@ const POOL = 64;
 const CELESTIAL = WEAPONS.sword.mutations[1]?.superMutation?.celestial;
 
 /** Estoc niv 6 ; avec ou sans sa super mutation (la Percée céleste) */
-function thrust(celestial: boolean): Weapon {
+function thrust(celestial: boolean, extraCount = 0): Weapon {
   const w = new Weapon(WEAPONS.sword);
   w.level = 5;
   w.setMutation(WEAPONS.sword.mutations[1] ?? null);
   if (celestial) w.setSuperMutation(w.mutation?.superMutation ?? null);
-  w.recompute(NO_MODS);
+  w.recompute({ ...NO_MODS, extraCount });
   return w;
 }
 
@@ -99,8 +99,17 @@ describe('Percée céleste (super mutation de l’Estoc)', () => {
     expect(CELESTIAL?.maxRebounds).toBe(5);
   });
 
-  it('sans la super mutation, pas de ricochet', () => {
-    const w = thrust(false);
+  it('Duplicateur : un ricochet de plus tous les 2 niveaux, 2 au plus', () => {
+    expect([0, 1, 2, 3, 4].map((n) => thrust(true, n).maxRebounds)).toEqual([5, 5, 6, 6, 7]);
+    const column: [number, number, number][] = [[100, 0, 1]];
+    for (let k = 1; k <= 40; k++) column.push([100, k * 90, 1]);
+    const { seen, run } = setup(column);
+    run(thrust(true, 4), 2);
+    expect(seen.thrusts).toBe(1 + 7);
+  });
+
+  it('sans la super mutation, pas de ricochet, même avec le Duplicateur', () => {
+    const w = thrust(false, 4);
     const { seen, run } = setup([
       [100, 0, 1],
       [100, 200, 100_000],

@@ -27,6 +27,7 @@ import {
   RESISTED_NUMBERS,
   SHAKE_EVENTS,
   THORN_LOOK,
+  type ThrustLookName,
 } from '../../data/feel';
 import type { Settings } from '../../data/settings';
 import { STATUS } from '../../data/status';
@@ -90,7 +91,9 @@ export class Feedback implements RunEvents {
     // pas de bruit d'impact, seulement celui de sa casse.
     // (L'écho ne rejoue pas le bruit : il double déjà le coup qui l'a lancé.)
     if ((kind === 'direct' || kind === 'crit') && !e.type.prop) {
-      this.sound(HIT_SOUNDS[source.def.kind]);
+      // Orbes géants et planètes : un choc lourd
+      const heavy = source.mutation?.id === 'giantOrbs';
+      this.sound(heavy ? 'planet-hit' : HIT_SOUNDS[source.def.kind]);
     }
     const { damageNumbers } = this.deps;
     const showNumbers = this.deps.settings().damageNumbers; // réglage Options
@@ -285,9 +288,11 @@ export class Feedback implements RunEvents {
   prince(event: PrinceEvent, x: number, y: number): void {
     this.sound(PRINCE_SOUNDS[event]);
     if (event === 'slash') this.shake('playerHit');
-    if (event === 'burst') this.shake('mineBlast');
-    if (event !== 'phase') return;
-    this.sound('abyss-collapse');
+    if (event === 'hook' || event === 'sweep') this.shake('playerHit');
+    if (event === 'burst' || event === 'shatter' || event === 'smite') this.shake('mineBlast');
+    if (event === 'implode') this.shake('ogive');
+    if (event !== 'phase' && event !== 'reborn') return;
+    if (event === 'phase') this.sound('abyss-collapse');
     this.shake('bossKill');
     this.deps.particles.burst(x, y, PARTICLES.levelUp, '#ff4a3c', PARTICLES.levelUp.count, true);
   }
@@ -415,7 +420,8 @@ export class Feedback implements RunEvents {
   /** Hydre, Système solaire éveillés : une boule s'écrase au bout de sa ruée */
   rushHit(x: number, y: number, radius: number, fx: OneShotName): void {
     this.deps.effects.play(fx, x, y, radius * 2);
-    this.sound('flail-hit');
+    // La ruée des lunes et celle de l'Hydre se reconnaissent à leur effet
+    this.sound(fx === 'magicHit' ? 'moon-crash' : 'flail-hit');
     this.shake('explosion');
   }
 
@@ -582,8 +588,15 @@ export class Feedback implements RunEvents {
     this.sound('sword-slash');
   }
 
-  thrust(x: number, y: number, angle: number, arc: number, range: number, color: string): void {
-    this.deps.effects.thrust(x, y, angle, arc, range, color);
+  thrust(
+    x: number,
+    y: number,
+    angle: number,
+    arc: number,
+    range: number,
+    look: ThrustLookName,
+  ): void {
+    this.deps.effects.thrust(x, y, angle, arc, range, look);
     this.sound('sword-slash');
   }
 
@@ -600,7 +613,10 @@ export class Feedback implements RunEvents {
 
   fired(source: Weapon): void {
     const def = source.def;
-    if (def.kind === 'shockwave') this.shake('hammer');
+    if (def.kind === 'shockwave') this.shake(source.mutation?.quake ? 'quake' : 'hammer');
+    // En plus du coup de marteau, à chaque cercle
+    if (source.superMutation?.cataclysm) this.sound('cataclysm-wave');
+    else if (source.mutation?.quake) this.sound('quake-boom');
     if (source.mutation?.crevasse) this.sound('rift-open'); // en plus du coup de marteau
     if (source.superMutation?.lance) {
       this.sound('void-lance');

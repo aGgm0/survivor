@@ -114,12 +114,12 @@ describe('Marteau sismique', () => {
 });
 
 describe('Duplicateur sur le Marteau', () => {
-  it('une onde de plus par niveau, la moitié pour les mutations', () => {
+  it('une onde de plus par niveau ; pour les mutations, une seule, au niveau max', () => {
     const counts = (mutation: number) =>
       [0, 1, 2, 3, 4].map((extraCount) => hammer(mutation, false, { extraCount }).count);
     expect(counts(-1)).toEqual([1, 2, 3, 4, 5]);
-    expect(counts(0)).toEqual([1, 2, 2, 3, 3]);
-    expect(counts(1)).toEqual([1, 2, 2, 3, 3]);
+    expect(counts(0)).toEqual([1, 1, 1, 1, 2]);
+    expect(counts(1)).toEqual([1, 1, 1, 1, 2]);
   });
 
   it('les ondes partent tout autour, et ne touchent qu’une fois un ennemi au corps à corps', () => {
@@ -134,22 +134,22 @@ describe('Duplicateur sur le Marteau', () => {
     expect(hits.map((h) => h.length)).toEqual([1, 1, 1, 1, 0]);
   });
 
-  it('Séisme : 2 cercles de plus, à la moitié des dégâts', () => {
+  it('Séisme : un cercle de plus, à la moitié des dégâts', () => {
     const w = hammer(0, false, { extraCount: 4 });
     const { hits } = strike(w, [[150, 0, 'basic']], 1.5);
     const full = hits[0]?.[0] ?? 0;
-    expect(hits[0]).toEqual([full, Math.ceil(w.damage / 2), Math.ceil(w.damage / 2)]);
+    expect(hits[0]).toEqual([full, Math.ceil(w.damage / 2)]);
   });
 
-  it('Cataclysme : ses 3 cercles, plus les 2 du Duplicateur', () => {
+  it('Cataclysme : ses 3 cercles, plus celui du Duplicateur', () => {
     const { hits } = strike(hammer(0, true, { extraCount: 4 }), [[150, 0, 'basic']], 2);
-    expect(hits[0]).toHaveLength(5);
+    expect(hits[0]).toHaveLength(4);
   });
 
-  it('Gouffre : 3 crevasses se referment, une seule fermeture par ennemi', () => {
+  it('Gouffre : 2 crevasses se referment, une seule fermeture par ennemi', () => {
     const w = hammer(1, true, { extraCount: 4 });
     const { hits, closed } = strike(w, [[20, 0, 'basicElite']], 4);
-    expect(closed).toBe(3);
+    expect(closed).toBe(2);
     const close = Math.ceil(w.damage * 3);
     expect(hits[0]?.filter((d) => d >= close * 0.6)).toHaveLength(1);
   });

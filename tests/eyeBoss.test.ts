@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Pool } from '../src/core/Pool';
+import { BOSS_DAMAGE_MULT } from '../src/data/combat';
 import { ENEMY_TYPES } from '../src/data/enemies';
 import { ENEMY_SPRITES, poseOf } from '../src/data/sprites';
 import { DUNGEON } from '../src/data/stages';
@@ -107,7 +108,7 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
       abilities.update(pool, t, 300, oy, noSummon, 16);
       damage += abilities.gazeDamage;
     }
-    expect(damage).toBe(GAZE.damage);
+    expect(damage).toBeCloseTo(GAZE.damage * BOSS_DAMAGE_MULT);
   });
 
   it('rage sous 50 % des PV : 3 rayons en éventail (±25°)', () => {
@@ -186,7 +187,7 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
     // Coup : touché dans le cercle (160 + 16)
     abilities.update(pool, 0.1 + slam.windup, 170, 0, noSummon, 16);
     expect(abilities.slamImpacts).toBe(1);
-    expect(abilities.slamDamage).toBe(slam.damage);
+    expect(abilities.slamDamage).toBeCloseTo(slam.damage * BOSS_DAMAGE_MULT);
     expect(e.slamState).toBe('none');
     expect(e.nextSlamAt).toBeCloseTo(0.1 + slam.windup + slam.interval);
   });
@@ -213,7 +214,7 @@ describe('Boss à l’œil (0.4, bloc C)', () => {
     expect(e.slamRadius).toBe(slam.rage.radius);
     t += slam.rage.delay;
     abilities.update(pool, t, 200, 0, noSummon, 16);
-    expect(abilities.slamDamage).toBe(slam.damage); // 2e coup : 220 px, touché
+    expect(abilities.slamDamage).toBeCloseTo(slam.damage * BOSS_DAMAGE_MULT); // 2e coup : 220 px, touché
     expect(e.slamState).toBe('none');
   });
 

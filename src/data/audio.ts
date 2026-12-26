@@ -26,7 +26,8 @@ export const SFX_BASE_VOLUME = 0.8;
 export const SFX = {
   'aura-burn': { volume: 0.08, minGap: 0.08, maxVoices: 2, pitchJitter: 0.08 },
   'enemy-hit': { volume: 0.15, minGap: 0.04, maxVoices: 3, pitchJitter: 0.06 },
-  'orb-hit': { volume: 0.15, minGap: 0.05, maxVoices: 3, pitchJitter: 0.06 },
+  // Orbes : ils touchent sans arrêt, leurs sons restent au fond (retour de jeu, 0.6.3)
+  'orb-hit': { volume: 0.14, minGap: 0.09, maxVoices: 2, pitchJitter: 0.06 },
   'bolt-shoot': { volume: 0.2, minGap: 0.06, maxVoices: 3, pitchJitter: 0.05 },
   'gem-pickup': { volume: 0.2, minGap: 0.04, maxVoices: 3, pitchJitter: 0.04 },
   'enemy-death': { volume: 0.25, minGap: 0.05, maxVoices: 4, pitchJitter: 0.08 },
@@ -86,7 +87,7 @@ export const SFX = {
   // Lance du néant : une fois par tir (3 lances et plus partent ensemble)
   'void-lance': { volume: 0.45, minGap: 0.1, maxVoices: 2, pitchJitter: 0.06 },
   // Ceinture runique : une fois par sortie (toutes les 3 s)
-  'rune-belt': { volume: 0.45, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
+  'rune-belt': { volume: 0.3, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
   firework: { volume: 0.4, minGap: 0.15, maxVoices: 2, pitchJitter: 0.08 },
   'solar-return': { volume: 0.4, minGap: 0.3, maxVoices: 1, pitchJitter: 0.04 },
   'ice-shatter': { volume: 0.32, minGap: 0.05, maxVoices: 3, pitchJitter: 0.12 },
@@ -104,8 +105,13 @@ export const SFX = {
   // Marteau sismique (0.6) : une frappe toutes les ~1,5 s, elle doit peser
   'hammer-slam': { volume: 0.4, minGap: 0.1, maxVoices: 3, pitchJitter: 0.06 },
   // La Faille n'avait aucun son à elle (retour de jeu) : le sol se déchire, puis se referme
-  'rift-open': { volume: 0.6, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
-  'rift-close': { volume: 0.4, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
+  // Orbes runiques : le poids d'une planète, une lune qui s'écrase
+  'planet-hit': { volume: 0.2, minGap: 0.12, maxVoices: 2, pitchJitter: 0.12 },
+  'moon-crash': { volume: 0.3, minGap: 0.12, maxVoices: 2, pitchJitter: 0.1 },
+  'rift-open': { volume: 0.75, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
+  'quake-boom': { volume: 0.75, minGap: 0.2, maxVoices: 3, pitchJitter: 0.06 },
+  'cataclysm-wave': { volume: 0.65, minGap: 0.1, maxVoices: 4, pitchJitter: 0.1 },
+  'rift-close': { volume: 0.5, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
   'chasm-close': { volume: 0.5, minGap: 0.2, maxVoices: 2, pitchJitter: 0.05 },
   // Fléau (0.6)
   'flail-hit': { volume: 0.2, minGap: 0.05, maxVoices: 3, pitchJitter: 0.08 },
@@ -136,6 +142,19 @@ export const SFX = {
   'prince-rifts': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-burst': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0.03 },
   'prince-eclipse': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-harpoon': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-hook': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-wall': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-sweep': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-scythes': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-spin': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-mirrors': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-shatter': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-hole': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-implode': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-judgment': { volume: 0.6, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-smite': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prince-rebirth': { volume: 0.75, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-roar': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'abyss-collapse': { volume: 0.7, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   'prince-death': { volume: 0.8, minGap: 0, maxVoices: 1, pitchJitter: 0 },
@@ -167,6 +186,20 @@ export const PRINCE_SOUNDS = {
   burst: 'prince-burst',
   eclipse: 'prince-eclipse',
   phase: 'prince-roar',
+  rebirth: 'prince-rebirth',
+  reborn: 'prince-roar',
+  harpoon: 'prince-harpoon',
+  hook: 'prince-hook',
+  wall: 'prince-wall',
+  sweep: 'prince-sweep',
+  scythes: 'prince-scythes',
+  spin: 'prince-spin',
+  mirrors: 'prince-mirrors',
+  shatter: 'prince-shatter',
+  blackHole: 'prince-hole',
+  implode: 'prince-implode',
+  judgment: 'prince-judgment',
+  smite: 'prince-smite',
 } as const satisfies Record<PrinceEvent, SfxName>;
 
 /**

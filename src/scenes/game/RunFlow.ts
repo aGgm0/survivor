@@ -11,7 +11,14 @@ export type RunStats = Omit<RunReport, 'victory' | 'endless'>;
 /** Ce dont le déroulement a besoin : un sous-ensemble des dépendances de la scène. */
 export type RunFlowDeps = Pick<
   GameSceneDeps,
-  'input' | 'endOverlay' | 'onRestart' | 'onMenu' | 'onRunEnd' | 'newUnlocks'
+  | 'input'
+  | 'endOverlay'
+  | 'onRestart'
+  | 'onMenu'
+  | 'onRunEnd'
+  | 'newUnlocks'
+  | 'onWon'
+  | 'onTestRun'
 > & {
   readonly hud: Pick<GameSceneDeps['hud'], 'setEndless'>;
   readonly music?: MusicControl<MusicName>;
@@ -42,6 +49,11 @@ export class RunFlow {
   private recorded = false;
   /** Le menu de test a servi : la partie ne compte pas au profil */
   private testRun = false;
+  /** Victoire acquise avant la fin (Prince des démons tué) : mourir ensuite ne la reprend pas */
+  private secured = false;
+  private won = false;
+  /** Le joueur est mort : plus de sans fin possible, même si la partie est gagnée */
+  private died = false;
 
   constructor(
     private readonly deps: RunFlowDeps,
@@ -74,12 +86,13 @@ export class RunFlow {
 
   /** Le menu de test a servi : rien ne sera enregistré (stats, défis, déblocages). */
   markTestRun(): void {
+    if (!this.testRun) this.deps.onTestRun?.();
     this.testRun = true;
   }
 
   /** Vrai sur l'écran de victoire, tant que le sans fin n'a pas été lancé. */
   get canContinueEndless(): boolean {
-    return this.report !== null && this.report.victory && !this.endless;
+    return this.report !== null && this.report.victory && !this.endless && !this.died;
   }
 
   /** Vrai pendant les prolongations : temps écoulé mais boss encore en vie. */
@@ -93,6 +106,24 @@ export class RunFlow {
    */
   reachedVictory(elapsed: number, bossAlive: boolean): boolean {
     return !this.report && !this.endless && elapsed >= this.duration && !bossAlive;
+  }
+
+  /** Le boss secret est tué : la partie est gagnée, même si elle continue encore un peu. */
+  secureVictory(): void {
+    this.secured = true;
+    this.win();
+  }
+
+  /** Vrai dès que la partie est gagnée, même si elle continue (sans fin). */
+  get isWon(): boolean {
+    return this.won;
+  }
+
+  /** Gagnée : signalé tout de suite et une seule fois, avant même l'écran de fin. */
+  private win(): void {
+    if (this.won) return;
+    this.won = true;
+    this.deps.onWon?.(this.testRun);
   }
 
   /** PV à 0 : tout se fige et le perso rétrécit ; jingle de défaite tout de suite. */
@@ -118,6 +149,8 @@ export class RunFlow {
   /** Fin de partie (mort ou victoire) : bilan, écran de fin, inscription au profil si c'est fini. */
   end(victory: boolean): void {
     this.dyingFor = null;
+    this.died = !victory;
+    if (victory) this.win();
     if (victory) this.deps.music?.play('victory');
     this.report = this.buildReport(victory);
     this.endScreenTime = 0;
@@ -153,10 +186,10 @@ export class RunFlow {
 
   /**
    * On quitte la scène (Rejouer, Menu). Victoire sans sans fin : elle se termine vraiment ici.
-   * Sans fin quitté par le menu pause : la victoire était acquise, elle compte quand même.
+   * Sans fin (ou Prince déjà tué) quitté par le menu pause : la victoire acquise compte.
    */
   exit(): void {
-    if (this.endless && !this.report) this.report = this.buildReport(true);
+    if ((this.endless || this.secured) && !this.report) this.report = this.buildReport(true);
     this.recordOnce();
   }
 
@@ -164,7 +197,7 @@ export class RunFlow {
     return {
       ...this.host.stats(),
       // Mourir en sans fin reste une victoire : le boss avait été tué avant.
-      victory: victory || this.endless,
+      victory: victory || this.endless || this.secured,
       endless: this.endless,
     };
   }

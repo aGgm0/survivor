@@ -4,7 +4,16 @@
 // une crevasse qui ralentit et blesse ; Gouffre : elle aspire, puis se referme d'un coup).
 
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
-import { ABYSS_RIFT, LAVA_RIFT, QUAKE_LOOK, RIFT_LOOK, type RiftPalette } from '../data/feel';
+import {
+  ABYSS_RIFT,
+  CATACLYSM_CRATER,
+  LAVA_RIFT,
+  QUAKE_ART,
+  QUAKE_CRATER,
+  QUAKE_LOOK,
+  RIFT_LOOK,
+  type RiftPalette,
+} from '../data/feel';
 import { QUAKE_FX } from '../data/sprites';
 import { MAX_QUAKES, type ShockwaveWeaponDef } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
@@ -13,6 +22,7 @@ import { applyKnockback, canFreeze, damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { applySlow } from '../systems/status';
 import { formatNumber } from '../ui/formatNumber';
+import { drawBlocks, drawCrater, drawRimJets, type Quake } from './quakeArt';
 import { drawRift, drawRiftSparks, type Rift } from './riftArt';
 import { cooldownStat, scaledCooldown } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
@@ -139,9 +149,9 @@ function strike(weapon: Weapon, def: ShockwaveWeaponDef, ctx: WeaponUpdateContex
   return true;
 }
 
-/** s que dure une onde, crevasse comprise */
+/** s que dure une onde, crevasse comprise ; sinon, le temps d'effacer ce qu'elle a cassé */
 function lifetimeOf(weapon: Weapon, travel: number): number {
-  return travel + (weapon.mutation?.crevasse?.duration ?? 0);
+  return travel + (weapon.mutation?.crevasse?.duration ?? QUAKE_ART.linger);
 }
 
 function updateQuakes(weapon: Weapon, ctx: WeaponUpdateContext): void {
@@ -327,8 +337,8 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
     const size = mods.sizeMult ?? 1;
-    // Duplicateur : une onde de plus par niveau, un cercle ou une crevasse tous les 2 niveaux
-    weapon.count = 1 + Math.ceil((mods.extraCount ?? 0) * (m?.extraCountMult ?? 1));
+    // Duplicateur : une onde de plus par niveau ; un cercle ou une crevasse seulement au max
+    weapon.count = 1 + Math.floor((mods.extraCount ?? 0) / (m?.extraCountEvery ?? 1));
     weapon.cooldown = scaledCooldown(def.cooldown, t.cooldownPct, m, mods);
     // Séisme : `radius` est le rayon du cercle, et la portée à laquelle il se déclenche.
     weapon.radius = (m?.quake?.radius ?? t.radius) * size;
@@ -344,8 +354,9 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
     updateQuakes(weapon, ctx);
   },
 
-  /** Crevasses : avec le décor, sinon elles cachent les gemmes et les autres zones */
+  /** Crevasses et cratères : avec le décor, sinon ils cachent les gemmes et les autres zones */
   renderFloor(ctx, weapon, _def, rc) {
+    eachCircle(ctx, weapon, rc, drawCrater);
     const q = weapon.quakes;
     if (!q || !weapon.mutation?.crevasse) return;
     for (let i = 0; i < MAX_QUAKES; i++) {
@@ -360,6 +371,7 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
 
   /** Rochers qui jaillissent au passage de l'onde : sous la horde */
   renderGround(ctx, weapon, _def, rc) {
+    eachCircle(ctx, weapon, rc, drawBlocks);
     const q = weapon.quakes;
     if (!q) return;
     for (let i = 0; i < MAX_QUAKES; i++) {
@@ -368,16 +380,15 @@ export const SHOCKWAVE_BEHAVIOR: WeaponBehavior<ShockwaveWeaponDef> = {
       if (age === Infinity || age < 0) continue;
       const x = q[o + X] ?? 0;
       const y = q[o + Y] ?? 0;
-      if (!rc.isOnScreen(x, y, (q[o + REACH] ?? 0) + QUAKE_FX.width)) continue;
-      if ((q[o + HALF] ?? 0) > 0) {
-        renderLine(ctx, weapon, q, o, age, rc);
-      } else renderCircle(ctx, weapon, q, o, age, rc);
+      if (!rc.isOnScreen(x, y, (q[o + REACH] ?? 0) + (q[o + HALF] ?? 0) * 2)) continue;
+      if ((q[o + HALF] ?? 0) > 0) renderLine(ctx, weapon, q, o, age, rc);
     }
   },
 
   /** Front de l'onde, par-dessus la horde (pas de marteau dessiné : retour de jeu) */
   renderAbove(ctx, weapon, _def, rc) {
     renderSparks(ctx, weapon, rc);
+    eachCircle(ctx, weapon, rc, drawRimJets);
     renderFronts(ctx, weapon, rc);
   },
 
@@ -439,8 +450,10 @@ function renderFronts(
   const q = weapon.quakes;
   if (!q) return;
   const { pixel, step, ringFade } = QUAKE_LOOK;
-  // Crevasse : le front est déjà de la couleur de ce qui en sort
-  const colors = weapon.mutation?.crevasse ? paletteOf(weapon).jet : QUAKE_LOOK.colors;
+  // Mutations : le front est déjà de la couleur de ce qui sort du sol
+  let colors: readonly string[] = QUAKE_LOOK.colors;
+  if (weapon.mutation?.crevasse) colors = paletteOf(weapon).jet;
+  else if (weapon.mutation?.quake) colors = circlePaletteOf(weapon).jet;
   for (let i = 0; i < MAX_QUAKES; i++) {
     const o = i * STRIDE;
     const age = rc.time - (q[o + BORN] ?? -Infinity);
@@ -494,36 +507,36 @@ function renderLine(
   }
 }
 
-function renderCircle(
+/** Cercle à dessiner, réutilisé d'une onde à l'autre (rien créé à chaque image) */
+const QUAKE: Quake = { x: 0, y: 0, reach: 0, base: 1, travel: 1, age: 0, closing: false };
+
+/** Dessine chaque cercle parti et visible (Séisme, Cataclysme). */
+function eachCircle(
   ctx: CanvasRenderingContext2D,
   weapon: Weapon,
-  q: Float64Array,
-  o: number,
-  age: number,
   rc: WeaponRenderContext,
+  draw: (ctx: CanvasRenderingContext2D, quake: Quake, palette: RiftPalette) => void,
 ): void {
-  const reach = q[o + REACH] ?? 0;
-  const travel = q[o + TRAVEL] ?? 1;
-  const x = q[o + X] ?? 0;
-  const y = q[o + Y] ?? 0;
-  const closing = q[o + KIND] === CLOSING;
-  const sheet = rc.effects?.[QUAKE_FX.effect];
-  for (const share of QUAKE_FX.rings) {
-    const r = reach * share;
-    const count = Math.max(4, Math.round((Math.PI * 2 * r) / QUAKE_FX.width));
-    for (let k = 0; k < count; k++) {
-      const a = ((k + share) / count) * Math.PI * 2;
-      drawRocks(
-        ctx,
-        weapon,
-        sheet,
-        x + Math.cos(a) * r,
-        y + Math.sin(a) * r,
-        QUAKE_FX.width,
-        age - (closing ? 1 - share : share) * travel,
-      );
-    }
+  const q = weapon.quakes;
+  if (!q || !weapon.mutation?.quake) return;
+  const palette = circlePaletteOf(weapon);
+  for (let i = 0; i < MAX_QUAKES; i++) {
+    const o = i * STRIDE;
+    const age = rc.time - (q[o + BORN] ?? -Infinity);
+    if (age === Infinity || age < 0 || (q[o + HALF] ?? 0) > 0) continue;
+    QUAKE.x = q[o + X] ?? 0;
+    QUAKE.y = q[o + Y] ?? 0;
+    QUAKE.reach = q[o + REACH] ?? 0;
+    QUAKE.base = weapon.radius;
+    QUAKE.travel = q[o + TRAVEL] || 1;
+    QUAKE.age = age;
+    QUAKE.closing = q[o + KIND] === CLOSING;
+    if (rc.isOnScreen(QUAKE.x, QUAKE.y, QUAKE.reach)) draw(ctx, QUAKE, palette);
   }
+}
+
+function circlePaletteOf(weapon: Weapon): RiftPalette {
+  return weapon.superMutation?.cataclysm ? CATACLYSM_CRATER : QUAKE_CRATER;
 }
 
 /** Crevasse à dessiner, réutilisée d'une onde à l'autre (rien créé à chaque image) */

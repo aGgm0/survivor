@@ -283,7 +283,9 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     const m = weapon.mutation;
     // Une mutation peut imposer un nombre (Haches jumelles) ; le Duplicateur s'ajoute après.
     const storm = weapon.superMutation?.ironStorm;
-    weapon.count = (storm?.count ?? m?.count ?? t.count) + (mods.extraCount ?? 0);
+    weapon.count =
+      (storm?.count ?? m?.count ?? t.count) +
+      Math.floor((mods.extraCount ?? 0) / (m?.extraCountEvery ?? 1));
     // Super mutation (Guillotine) : son rayon remplace celui de la mutation
     const radiusMult = weapon.superMutation?.radiusMult ?? m?.radiusMult ?? 1;
     weapon.radius = t.radius * radiusMult * (mods.sizeMult ?? 1);

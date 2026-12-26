@@ -3,9 +3,7 @@
 // 2e anneau d'orbes qui sort jusqu'au bord de l'écran, toutes les 3 s).
 
 import { lerp } from '../core/math';
-import { frameAt, type SpriteAtlas, type SpriteFrame } from '../core/SpriteAtlas';
-import { BELT_BOLT_LOOK, BELT_RING } from '../data/feel';
-import { ORB_SPRITE } from '../data/sprites';
+import { BELT_BOLT_LOOK, ORB_ART, ORB_LOOKS, type OrbSkin } from '../data/feel';
 import { SIZE_ORBIT_SHARE } from '../data/upgrades';
 import { MAX_MOONS, MAX_ORBS, type AwakeningDef, type OrbitWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
@@ -15,9 +13,13 @@ import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
-import { weaponTint } from './shared';
+import { drawArcs, drawOrb, drawOrbitLine, drawRuneBand, drawSun, drawTrail } from './orbArt';
 import { landRush, RUSH_ANGLES, rushProgress, startRush } from './rush';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
+
+const TAU = Math.PI * 2;
+/** px : les deux filets de la Ceinture, dedans et dehors */
+const BAND_SIDES = [-18, 18] as const;
 
 type BeltDef = NonNullable<NonNullable<Weapon['superMutation']>['belt']>;
 
@@ -216,69 +218,13 @@ function renderBeltBolts(
   }
 }
 
-/** Orbes (sprite de l'atlas, ou disques sans lui) en (cx, cy), sur une orbite de rx × ry px. */
-function renderRing(
-  ctx: CanvasRenderingContext2D,
-  fx: SpriteAtlas | null | undefined,
-  frame: SpriteFrame | null | undefined,
-  cx: number,
-  cy: number,
-  angle: number,
-  count: number,
-  rx: number,
-  ry: number,
-  radius: number,
-  color: string,
-): void {
-  if (fx && frame) {
-    // Sprite à la taille exacte de la hitbox (niveaux, mutation, passif Taille compris).
-    const scale = (radius * 2) / ORB_SPRITE.diameter;
-    const tint = weaponTint(color);
-    for (let o = 0; o < count; o++) {
-      const x = orbX(cx, angle, o, count, rx);
-      const y = orbY(cy, angle, o, count, ry);
-      fx.draw(ctx, frame, x, y + (frame.h * scale) / 2, scale, false, tint);
-    }
-    return;
-  }
-  ctx.beginPath();
-  for (let o = 0; o < count; o++) {
-    const x = orbX(cx, angle, o, count, rx);
-    const y = orbY(cy, angle, o, count, ry);
-    ctx.moveTo(x + radius, y);
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-  }
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-/**
- * Ceinture runique déployée : un ovale de carrés violets à l'orbite de la ceinture, plus visible
- * au bord (un carré tous les `BELT_RING.gap` px environ).
- */
-function renderBeltRing(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  rx: number,
-  ry: number,
-  color: string,
-  out: number,
-): void {
-  const n = Math.max(8, Math.round((Math.PI * (rx + ry)) / BELT_RING.gap));
-  const s = BELT_RING.size;
-  ctx.globalAlpha = BELT_RING.alpha * out;
-  ctx.fillStyle = color;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    ctx.fillRect(
-      Math.round(x + Math.cos(a) * rx - s / 2),
-      Math.round(y + Math.sin(a) * ry - s / 2),
-      s,
-      s,
-    );
-  }
-  ctx.globalAlpha = 1;
+/** Apparence de l'orbe n° `index` : la super mutation, sinon la mutation, sinon la pierre à rune */
+function skinOf(weapon: Weapon, index: number): OrbSkin {
+  const { planets } = ORB_LOOKS;
+  if (weapon.superMutation?.moons) return planets[index % planets.length] ?? ORB_LOOKS.giant;
+  if (weapon.mutation?.id === 'giantOrbs') return ORB_LOOKS.giant;
+  if (weapon.mutation?.id === 'orbStorm') return ORB_LOOKS.storm;
+  return ORB_LOOKS.base;
 }
 
 export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
@@ -337,60 +283,88 @@ export const ORBIT_BEHAVIOR: WeaponBehavior<OrbitWeaponDef> = {
     updateBelt(weapon, weapon.rehitDelay, ctx, orbs);
   },
 
-  /** Orbes autour du joueur, à leur angle interpolé (rotation fluide à 144/240 Hz). */
-  renderAbove(ctx, w, _def, rc) {
+  /** Sous la horde : traînées, éclairs, orbites et runes de la Ceinture (elle reste lisible). */
+  renderGround(ctx, w, _def, rc) {
     const px = rc.playerX;
     const py = rc.playerY;
     const angle = lerp(w.prevAngle, w.angle, rc.alpha);
-    const fx = rc.fx;
-    const frame = fx && frameAt(fx.animation(ORB_SPRITE.anim), rc.time, ORB_SPRITE.frameTime);
     const orbs = Math.min(w.count, MAX_ORBS);
-    // Ceinture runique : son ovale de points, puis ses orbes (sous les orbes normaux)
+    const d = w.orbitDistance;
+    if (w.superMutation?.moons) {
+      const { light } = ORB_LOOKS.moon;
+      drawSun(ctx, px, py, rc.time);
+      drawOrbitLine(ctx, light, ORB_ART.orbitAlpha, px, py, d, d, ORB_ART.orbitGap, rc.time * 0.1);
+    }
     const belt = w.superMutation?.belt;
     if (belt && w.beltOut > 0) {
       const bx = lerp(w.prevBeltX, w.beltX, rc.alpha);
       const by = lerp(w.prevBeltY, w.beltY, rc.alpha);
       const beltAngle = lerp(w.prevBeltAngle, w.beltAngle, rc.alpha);
-      renderBeltRing(ctx, px, py, bx, by, belt.ringColor, w.beltOut);
-      renderRing(ctx, fx, frame, px, py, beltAngle, orbs, bx, by, w.beltOrbRadius, w.color);
-    }
-    // Lunes (Système solaire) : sprite d'orbe plus petit, or pâle ; disques sans l'atlas
-    const moons = w.superMutation?.moons;
-    if (moons) {
-      const moonAngle = lerp(w.prevMoonAngle, w.moonAngle, rc.alpha);
-      const rush = rushProgress(w, rc.time);
-      for (let o = 0; o < orbs; o++) {
-        const ox = orbX(px, angle, o, orbs, w.orbitDistance);
-        const oy = orbY(py, angle, o, orbs, w.orbitDistance);
-        const d = w.moonDistance;
-        for (let k = 0; rush >= 0 && k < moons.perOrb; k++) {
-          // En ruée : chaque lune entre sa place et sa cible (un « anneau » d'une seule lune)
-          const t = (o * moons.perOrb + k) * 2;
-          const mx = orbX(ox, moonAngle, k, moons.perOrb, d);
-          const my = orbY(oy, moonAngle, k, moons.perOrb, d);
-          const x = lerp(mx, w.rushTargets[t] ?? mx, rush);
-          const y = lerp(my, w.rushTargets[t + 1] ?? my, rush);
-          renderRing(ctx, fx, frame, x, y, 0, 1, 0, 0, w.moonRadius, moons.color);
-        }
-        if (rush >= 0) continue;
-        renderRing(
+      const skin = ORB_LOOKS.belt;
+      const { orbitGap } = ORB_ART;
+      drawRuneBand(ctx, skin, px, py, bx, by, beltAngle, w.beltOut);
+      // Deux filets de part et d'autre des runes : une vraie ceinture
+      for (const side of BAND_SIDES)
+        drawOrbitLine(
           ctx,
-          fx,
-          frame,
-          ox,
-          oy,
-          moonAngle,
-          moons.perOrb,
-          d,
-          d,
-          w.moonRadius,
-          moons.color,
+          skin.edgeGlow,
+          0.7 * w.beltOut,
+          px,
+          py,
+          bx + side,
+          by + side,
+          orbitGap,
+          beltAngle,
         );
+      for (let o = 0; o < orbs; o++)
+        drawTrail(ctx, skin, px, py, beltAngle + (o / orbs) * TAU, bx, by, w.beltOrbRadius);
+    }
+    for (let o = 0; o < orbs; o++)
+      drawTrail(ctx, skinOf(w, o), px, py, angle + (o / orbs) * TAU, d, d, w.orbRadius);
+    if (w.mutation?.id === 'orbStorm')
+      drawArcs(ctx, ORB_LOOKS.storm, px, py, angle, orbs, d, rc.time);
+  },
+
+  /** Orbes autour du joueur, à leur angle interpolé (rotation fluide à 144/240 Hz). */
+  renderAbove(ctx, w, _def, rc) {
+    const px = rc.playerX;
+    const py = rc.playerY;
+    const angle = lerp(w.prevAngle, w.angle, rc.alpha);
+    const orbs = Math.min(w.count, MAX_ORBS);
+    // Ceinture runique : ses orbes, sous les orbes normaux
+    if (w.superMutation?.belt && w.beltOut > 0) {
+      const bx = lerp(w.prevBeltX, w.beltX, rc.alpha);
+      const by = lerp(w.prevBeltY, w.beltY, rc.alpha);
+      const beltAngle = lerp(w.prevBeltAngle, w.beltAngle, rc.alpha);
+      for (let o = 0; o < orbs; o++) {
+        const x = orbX(px, beltAngle, o, orbs, bx);
+        const y = orbY(py, beltAngle, o, orbs, by);
+        drawOrb(ctx, ORB_LOOKS.belt, x, y, w.beltOrbRadius, rc.time, o);
+      }
+    }
+    const moons = w.superMutation?.moons;
+    const moonAngle = lerp(w.prevMoonAngle, w.moonAngle, rc.alpha);
+    const rush = moons ? rushProgress(w, rc.time) : -1;
+    const d = w.orbitDistance;
+    for (let o = 0; o < orbs; o++) {
+      const ox = orbX(px, angle, o, orbs, d);
+      const oy = orbY(py, angle, o, orbs, d);
+      drawOrb(ctx, skinOf(w, o), ox, oy, w.orbRadius, rc.time, o);
+      if (!moons) continue;
+      for (let k = 0; k < moons.perOrb; k++) {
+        const slot = o * moons.perOrb + k;
+        if (slot >= MAX_MOONS) break;
+        let x = orbX(ox, moonAngle, k, moons.perOrb, w.moonDistance);
+        let y = orbY(oy, moonAngle, k, moons.perOrb, w.moonDistance);
+        if (rush >= 0) {
+          // En ruée : chaque lune entre sa place et sa cible
+          x = lerp(x, w.rushTargets[slot * 2] ?? x, rush);
+          y = lerp(y, w.rushTargets[slot * 2 + 1] ?? y, rush);
+        }
+        drawOrb(ctx, ORB_LOOKS.moon, x, y, w.moonRadius, rc.time, slot);
       }
     }
     if (w.awakening?.beltBolts) renderBeltBolts(ctx, w, rc);
-    const d = w.orbitDistance;
-    renderRing(ctx, fx, frame, px, py, angle, w.count, d, d, w.orbRadius, w.color);
   },
 
   cardStats(weapon) {

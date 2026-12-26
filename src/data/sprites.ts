@@ -496,9 +496,6 @@ export const CALTROPS_SPRITE = {
   bombFrameTime: 0.15,
 } as const;
 
-/** Orbe runique (gris, teint) : son diamètre (`diameter` px d'art) = celui de la hitbox. */
-export const ORB_SPRITE = { anim: 'orb_anim', diameter: 14, frameTime: 0.25 } as const;
-
 // ---------------------------------------------------------------- effets PVFX Foundry (CC0)
 // Style « strict » (pixels nets). Chaque dossier contient sprite-sheet.png + manifest.json.
 
@@ -852,7 +849,7 @@ export const TORNADO_FX = {
 /**
  * Onde du Marteau sismique : gerbes de rochers (`ground-slam`) qui jaillissent l'une après l'autre
  * au passage du front. Ligne : largeur = `cover` × celle de l'onde, une tous les `spacing` × cette
- * largeur. Cercle : gerbes de `width` px réparties sur les cercles `rings` (part du rayon).
+ * largeur.
  */
 export const QUAKE_FX = {
   effect: 'groundSlam',
@@ -861,8 +858,6 @@ export const QUAKE_FX = {
   speed: 1.5,
   cover: 1.3,
   spacing: 0.5,
-  width: 110,
-  rings: [0.4, 0.92],
 } as const satisfies { effect: EffectName; [key: string]: unknown };
 
 /** Zénith : `cover` = largeur visible de l'effet (cercle au sol) / diamètre de la zone */
@@ -872,32 +867,6 @@ export const ZENITH_COLUMN_FX = { lit: 5, loop: 3, fps: 16, height: 260 } as con
 
 /** Comète : `cover` = largeur de tout l'effet / diamètre de l'explosion (la fumée déborde) */
 export const METEOR_FX = { effect: 'meteor', cover: 1.12 } as const;
-
-/**
- * Boule du Fléau, à piques (une pour toutes les variantes ; `c` : couleur de l'arme). `overhang` :
- * taille du dessin / diamètre de la zone qui frappe (les piques dépassent).
- */
-export const FLAIL_BALL = {
-  rows: [
-    '......kkk......',
-    '..kk..kwk..kk..',
-    '.kwkkkkwkkkkwk.',
-    '.kkwcccccccwkk.',
-    '..kccwwcccckk..',
-    '..kcwwcccccck..',
-    'kkkcwccccccdkkk',
-    'kwwcccccccddwwk',
-    'kkkccccccdddkkk',
-    '..kcccccddddk..',
-    '..kkccdddddkk..',
-    '.kkwddddddkwkk.',
-    '.kwkkkkwkkkkwk.',
-    '..kk..kwk..kk..',
-    '......kkk......',
-  ],
-  palette: { k: '#17121f', w: '#eef3ff', d: '#4a3a78' } as Readonly<Record<string, string>>,
-  overhang: 1.35,
-} as const;
 
 /** Icône d'une règle débloquée par un exploit (data/feats.ts) */
 export function ruleIconId(ruleId: string): string {

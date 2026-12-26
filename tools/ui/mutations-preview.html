@@ -1,0 +1,607 @@
+<!doctype html>
+<!--
+  Planche de la 0.6.3 : les sorts du Prince des démons, puis les mutations refaites (Fléau, Orbes,
+  Estoc, Séisme, Faille). Le Prince se bat dans une vraie partie (GameScene, sans interface).
+  http://localhost:5173/tools/ui/mutations-preview.html
+  Vrai code du jeu (arme, collisions, dessin) et vrais sons (Feedback, réglages de data/audio.ts),
+  sur des ennemis d'essai (immortels, sauf pour l'Estoc : la Percée céleste rebondit sur un mort).
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prince et mutations</title>
+    <style>
+      @font-face {
+        font-family: 'DungeonMode';
+        src: url('/assets/fonts/dungeon-mode.ttf');
+      }
+      @font-face {
+        font-family: 'Monogram';
+        src: url('/assets/fonts/monogram-extended.ttf');
+      }
+      * {
+        margin: 0;
+        box-sizing: border-box;
+        font-synthesis: none;
+      }
+      body {
+        background: #14121a;
+        color: #ece6d6;
+        padding: 20px;
+        font: 24px/1.1 'Monogram', monospace;
+      }
+      h1,
+      h2 {
+        font: 24px 'DungeonMode', monospace;
+        color: #e8c25a;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      .hint {
+        color: #a89f8c;
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 20px;
+        margin: 10px 0 16px;
+        padding: 10px 0;
+        background: #14121a;
+      }
+      .group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: #1e1a26;
+        border: 2px solid #3a3346;
+        padding: 4px 12px;
+        cursor: pointer;
+      }
+      button:hover,
+      button[aria-pressed='true'] {
+        border-color: #e8c25a;
+        color: #e8c25a;
+      }
+      h1 {
+        margin: 16px 0 8px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+      }
+      /* Arme sans mutation : seule sur sa ligne, puis mutation et super mutation côte à côte */
+      .alone {
+        grid-column: 1 / -1;
+        width: calc(50% - 10px);
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 6px;
+      }
+      .head img {
+        width: 48px;
+        height: 48px;
+        image-rendering: pixelated;
+      }
+      .head button {
+        margin-left: auto;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border: 2px solid #3a3346;
+        image-rendering: pixelated;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Prince des démons et mutations refaites</h1>
+    <p class="hint">Clique sur « Écouter » au-dessus d'une scène. Duplicateur, Éveil et style des sons : pour les armes seulement.</p>
+    <div id="bar" class="bar"></div>
+    <h1>Sorts du Prince</h1>
+    <div id="prince" class="grid"></div>
+    <h1>Armes</h1>
+    <div id="scenes" class="grid"></div>
+
+    <script type="module">
+      import { EffectSheet } from '/src/core/EffectSheet.ts';
+      import { Pool } from '/src/core/Pool.ts';
+      import { Rng } from '/src/core/math.ts';
+      import { SFX } from '/src/data/audio.ts';
+      import { ENEMY_TYPES } from '/src/data/enemies.ts';
+      import { jitteredRate, SoundLimiter } from '/src/core/SoundLimiter.ts';
+      import { SpriteAtlas } from '/src/core/SpriteAtlas.ts';
+      import { ABYSS, PRINCE } from '/src/data/abyss.ts';
+      import { ATLAS_URLS, EFFECT_DIRS, MONSTERS_ATLAS_URLS } from '/src/data/sprites.ts';
+      import { makeHeadlessDeps } from '/sim/headlessDeps.ts';
+      import { GameScene } from '/src/scenes/GameScene.ts';
+      import { sliceOf } from '/src/systems/PrinceAbilitySystem.ts';
+      import { WEAPONS } from '/src/data/weapons.ts';
+      import { Enemy } from '/src/entities/Enemy.ts';
+      import { Projectile } from '/src/entities/Projectile.ts';
+      import { Weapon } from '/src/entities/Weapon.ts';
+      import { Feedback } from '/src/scenes/game/Feedback.ts';
+      import { CollisionSystem } from '/src/systems/CollisionSystem.ts';
+      import { EffectsSystem } from '/src/systems/EffectsSystem.ts';
+      import { WeaponSystem } from '/src/systems/WeaponSystem.ts';
+      import { behaviorOf } from '/src/weapons/registry.ts';
+
+      const DT = 1 / 60;
+      const VIEW = { w: 1100, h: 940 };
+      const EVERYWHERE = { left: -1e4, right: 1e4, top: -1e4, bottom: 1e4 };
+      const atlas = await SpriteAtlas.load(ATLAS_URLS.image, ATLAS_URLS.list).catch(() => null);
+      const effects = {
+        groundSlam: await EffectSheet.load(EFFECT_DIRS.groundSlam).catch(() => undefined),
+      };
+      const state = { speed: 1, copies: 0, awake: false, sound: null, style: 'matte' };
+
+      function el(tag, props = {}, ...children) {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      }
+
+      // Sons : volume et limites du jeu (délai minimum, copies en même temps), réglages par défaut des
+      // Options, joués seulement pour la scène choisie. Ceux-ci existent en 3 styles à comparer :
+      const STYLED = new Set(
+        'orb-hit planet-hit moon-crash rune-belt quake-boom cataclysm-wave rift-open rift-close'.split(' '),
+      );
+      const OPTIONS_VOLUME = 0.8 * 0.8;
+      let audio = null;
+      const limiters = new Map();
+      const buffers = new Map();
+      async function play(name) {
+        audio ??= new AudioContext();
+        const url = STYLED.has(name)
+          ? `/tools/audio/styles/${state.style}/${name}.wav`
+          : `/assets/audio/sfx/${name}.wav`;
+        if (!buffers.has(url))
+          buffers.set(
+            url,
+            fetch(url)
+              .then((r) => r.arrayBuffer())
+              .then((b) => audio.decodeAudioData(b)),
+          );
+        const buffer = await buffers.get(url);
+        const rate = jitteredRate(SFX[name].pitchJitter, Math.random());
+        if (!limiters.has(name)) limiters.set(name, new SoundLimiter(SFX[name]));
+        if (!limiters.get(name).tryStart(audio.currentTime, buffer.duration / rate)) return;
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = rate;
+        const gain = audio.createGain();
+        gain.gain.value = SFX[name].volume * OPTIONS_VOLUME;
+        source.connect(gain).connect(audio.destination);
+        source.start();
+      }
+
+      function scene(def, mutationIndex, isSuper, hp = 1e6) {
+        const mutation = def.mutations[mutationIndex] ?? null; // -1 : l'arme sans mutation
+        const me = {};
+        let shots = new EffectsSystem(null, atlas);
+        const feedback = new Feedback({
+          sfx: { play: (name) => state.sound === me && state.speed === 1 && play(name) },
+          camera: { addTrauma() {} },
+          settings: () => ({ damageNumbers: false }),
+          now: () => time,
+          particles: { burst() {} },
+          effects: { thrust: (...args) => shots.thrust(...args), play() {} },
+        });
+        const canvas = el('canvas', { width: VIEW.w, height: VIEW.h });
+        const ctx = canvas.getContext('2d');
+        let weapon, pool, collisions, system, time;
+        const flash = new Map();
+        const hero = { x: 0, y: 0 };
+
+        me.reset = () => {
+          weapon = new Weapon(def);
+          weapon.level = isSuper && state.awake ? 8 : mutation ? 6 : 5;
+          if (mutation) weapon.setMutation(mutation);
+          if (isSuper) weapon.setSuperMutation(mutation.superMutation);
+          if (isSuper && state.awake) weapon.awaken();
+          weapon.recompute({
+            damageMult: 1,
+            cooldownMult: 1,
+            knockbackMult: 1,
+            extraCount: state.copies,
+          });
+          pool = new Pool(48, (i) => new Enemy(i));
+          const rng = new Rng(7);
+          const spawn = (min, spread) => {
+            const e = pool.acquire();
+            const a = rng.next() * Math.PI * 2;
+            const r = min + rng.next() * spread;
+            e?.spawn(ENEMY_TYPES.basic, Math.cos(a) * r, Math.sin(a) * r);
+            if (e) e.hp = e.maxHp = hp;
+          };
+          for (let i = 0; i < 40; i++) spawn(90, 380);
+          shots = new EffectsSystem(null, atlas);
+          time = 0;
+          flash.clear();
+          collisions = new CollisionSystem(48);
+          system = new WeaponSystem(
+            48,
+            collisions,
+            new Pool(1, () => new Projectile()),
+            {
+              onHit(e, damage, kind, w, reduction) {
+                flash.set(e, time + 0.12);
+                if (w.def.kind === 'orbit' || w.def.kind === 'flail') feedback.enemyHit(e, damage, kind, w, reduction);
+              },
+              onRushHit: (...args) => feedback.rushHit(...args),
+              onFire: (w) => feedback.fired(w),
+              onKill(e) {
+                pool.release(e);
+                spawn(400, 150); // remplacé au bord de l'image
+              },
+              onCelestial: () => feedback.celestial(),
+              onThrust: (...args) => feedback.thrust(...args),
+              onEffect: (name, x, y, size, angle) => shots.play(name, x, y, size, angle),
+              onComet: () => feedback.cometCrash(),
+              onHydraHead: (x, y) => feedback.hydraHead(x, y),
+              onRiftClose: (w) => feedback.riftClosed(w),
+            },
+            new Rng(1),
+          );
+        };
+        me.update = () => {
+          for (const e of pool.items) {
+            if (!e.active) continue;
+            const d = Math.hypot(e.x, e.y) || 1;
+            // Il marche vers le joueur et s'arrête à 60 px ; le recul s'amortit
+            const speed = d > 60 && !e.isFrozen(time) ? 55 : 0;
+            e.x += (e.vx - (e.x / d) * speed) * DT;
+            e.y += (e.vy - (e.y / d) * speed) * DT;
+            e.vx *= 0.9;
+            e.vy *= 0.9;
+          }
+          // Fléau : le joueur s'arrête, puis fait des allers-retours pour faire fouetter la boule
+          if (def.kind === 'flail') {
+            const t = time % 6;
+            hero.x = t < 2 ? 0 : 100 * Math.asin(Math.sin((t - 2) * Math.PI)) * (2 / Math.PI);
+          }
+          collisions.rebuild(pool);
+          system.update(DT, [weapon], hero.x, hero.y, time, 1, 0);
+          shots.update(DT);
+          time += DT;
+        };
+        me.draw = () => {
+          const rc = {
+            alpha: 1,
+            playerX: hero.x,
+            playerY: hero.y,
+            time,
+            fx: null,
+            sprites: null,
+            effects,
+            projectiles: null,
+            isOnScreen: () => true,
+          };
+          const behavior = behaviorOf(def);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.imageSmoothingEnabled = false;
+          ctx.fillStyle = '#2a2426';
+          ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+          ctx.fillStyle = '#221d1f'; // dalles du donjon
+          for (let x = 22; x < VIEW.w; x += 32) ctx.fillRect(x, 0, 2, VIEW.h);
+          for (let y = 22; y < VIEW.h; y += 32) ctx.fillRect(0, y, VIEW.w, 2);
+          ctx.translate(VIEW.w / 2, VIEW.h / 2);
+          behavior.renderFloor?.(ctx, weapon, def, rc);
+          behavior.renderGround?.(ctx, weapon, def, rc);
+          for (const e of pool.items) {
+            if (!e.active) continue;
+            const r = e.type.radius;
+            const hit = (flash.get(e) ?? 0) > time;
+            ctx.fillStyle = hit ? '#ffffff' : e.isFrozen(time) ? '#e8c25a' : '#c8402e';
+            ctx.fillRect(Math.round(e.x - r), Math.round(e.y - r), r * 2, r * 2);
+          }
+          ctx.fillStyle = '#5b8cff';
+          ctx.fillRect(hero.x - 12, hero.y - 16, 24, 32);
+          behavior.renderAbove?.(ctx, weapon, def, rc);
+          shots.render(ctx, EVERYWHERE);
+        };
+        me.reset();
+
+        const source = isSuper ? mutation.superMutation : (mutation ?? def);
+        const icon = isSuper ? `super-${mutation.id}` : (mutation?.id ?? def.id);
+        me.button = el('button', { textContent: 'Écouter' });
+        me.button.onclick = () => {
+          state.sound = state.sound === me ? null : me;
+          refresh();
+        };
+        me.node = el(
+          'div',
+          { className: mutation ? '' : 'alone' },
+          el(
+            'div',
+            { className: 'head' },
+            el('img', { src: `/assets/ui/raven/${icon}.png`, alt: '' }),
+            el(
+              'div',
+              {},
+              el('h2', { textContent: source.name }),
+              isSuper ? `Super mutation de ${mutation.name}` : mutation ? 'Mutation' : 'Arme sans mutation',
+            ),
+            me.button,
+          ),
+          canvas,
+        );
+        return me;
+      }
+
+      // ---- Sorts du Prince : une vraie partie par sort, le joueur (invincible) joue l'esquive
+      const packAtlas = atlas;
+      const monsters = await SpriteAtlas.load(MONSTERS_ATLAS_URLS.image, MONSTERS_ATLAS_URLS.list).catch(() => null);
+      const sprites = packAtlas && monsters ? SpriteAtlas.stack(packAtlas, monsters) : packAtlas;
+      /** Vitesse du joueur (px/s) pendant ses esquives */
+      const WALK = 200;
+      let abyssWorld = null; // l'île, longue à peindre : partagée par toutes les scènes
+
+      function princeScene({ spell, name, text, seconds, player, boss = [0, -60], move }) {
+        const me = {};
+        const { deps } = makeHeadlessDeps();
+        const canvas = el('canvas', { width: 1280, height: 720 });
+        const ctx = canvas.getContext('2d');
+        const game = new GameScene(
+          {
+            ...deps,
+            sprites,
+            sfx: { play: (sound) => state.sound === me && state.speed === 1 && play(sound) },
+          },
+          7,
+          {},
+        );
+        let clock = 0;
+        const bossOf = () => game.enemies.items.find((e) => e.active);
+        me.reset = () => {
+          const p = game.prince;
+          const b = bossOf();
+          clock = 0;
+          p.attack = null;
+          p.stopSpells();
+          p.burnUntil = -Infinity;
+          for (const key in p.nextAt) p.nextAt[key] = Infinity;
+          p.restUntil = 0;
+          p.reborn = false;
+          p.rebirthAt = -Infinity;
+          p.shieldUntil = -Infinity;
+          game.player.x = ABYSS.x + player[0];
+          game.player.y = ABYSS.y + player[1];
+          b.x = ABYSS.x + boss[0];
+          b.y = ABYSS.y + boss[1];
+          b.syncPrevious();
+          b.hp = b.maxHp;
+          if (spell) {
+            p.phase = 0;
+            p.force(spell);
+          } else {
+            // Il vient de tomber à 0 PV, dans sa dernière phase
+            p.phase = PRINCE.phases.length;
+            b.damageMult = 1;
+            b.hp = 1;
+            b.fallen = b.shielded = true;
+          }
+        };
+        me.update = () => {
+          game.update(DT);
+          clock += DT;
+          move?.(game.player, game.prince, bossOf(), clock);
+          if (clock >= seconds) me.reset();
+        };
+        me.draw = () => {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          if (abyssWorld) game.renderer.abyssWorld = abyssWorld;
+          game.render(ctx, 1);
+          abyssWorld ??= game.renderer.abyssWorld;
+        };
+        game.enter();
+        game.applyDevAction({ kind: 'god' });
+        game.weapons.length = 0;
+        game.applyDevAction({ kind: 'abyss' });
+        me.reset();
+        me.button = el('button', { textContent: 'Écouter' });
+        me.button.onclick = () => {
+          state.sound = state.sound === me ? null : me;
+          if (state.sound) me.reset(); // le son part avec le début du sort
+          refresh();
+        };
+        me.node = el(
+          'div',
+          {},
+          el('div', { className: 'head' }, el('div', {}, el('h2', { textContent: name }), text), me.button),
+          canvas,
+        );
+        return me;
+      }
+
+      /** Tourne autour de (x, y) de `step` px */
+      const orbit = (p, x, y, step) => {
+        const r = Math.hypot(p.x - x, p.y - y) || 1;
+        const a = Math.atan2(p.y - y, p.x - x) + step / r;
+        p.x = x + Math.cos(a) * r;
+        p.y = y + Math.sin(a) * r;
+      };
+      const princeScenes = [
+        princeScene({
+          spell: 'harpoon',
+          name: 'Harpon (phase 1)',
+          text: 'Touché : tiré jusqu’à lui, puis les Griffes',
+          seconds: 2.6,
+          player: [230, 40],
+          boss: [-170, -20],
+        }),
+        princeScene({
+          spell: 'wall',
+          name: 'Mur de l’abîme (phase 1)',
+          text: 'Passer par le trou entre les pointillés clairs',
+          seconds: 6,
+          player: [0, 90],
+          move(p, prince) {
+            const { wallDirX: dx, wallDirY: dy, wallGap } = prince;
+            if (!prince.wallActive && prince.attack !== 'wall') return;
+            const off = wallGap - ((p.y - ABYSS.y) * dx - (p.x - ABYSS.x) * dy);
+            const step = Math.sign(off) * Math.min(Math.abs(off), WALK * DT);
+            p.x -= dy * step;
+            p.y += dx * step;
+          },
+        }),
+        princeScene({
+          spell: 'scythes',
+          name: 'Faux du vide (phase 2)',
+          text: 'Courir avec les lames, près de lui',
+          seconds: 5.6,
+          player: [0, 110],
+          move: (p, prince, b) =>
+            prince.spinning && orbit(p, b.x, b.y, prince.scytheSpin * PRINCE.scythes.spin * Math.hypot(p.x - b.x, p.y - b.y) * DT),
+        }),
+        princeScene({
+          spell: 'mirrors',
+          name: 'Reflets (phase 2)',
+          text: 'Le vrai a les yeux en feu : s’éloigner de lui',
+          seconds: 2.4,
+          player: [0, 40],
+          move(p, prince, b, t) {
+            if (prince.attack !== 'mirrors' || t < 0.45) return;
+            const d = Math.hypot(p.x - b.x, p.y - b.y) || 1;
+            p.x += ((p.x - b.x) / d) * WALK * DT;
+            p.y += ((p.y - b.y) / d) * WALK * DT;
+          },
+        }),
+        princeScene({
+          spell: 'blackHole',
+          name: 'Trou noir (phase 3)',
+          text: 'Il aspire 3 s : courir vers le bord avant l’explosion',
+          seconds: 5,
+          player: [90, 50],
+          boss: [-300, -60],
+          move(p) {
+            const d = Math.hypot(p.x - ABYSS.x, p.y - ABYSS.y) || 1;
+            if (d > 330) return;
+            p.x += ((p.x - ABYSS.x) / d) * WALK * DT;
+            p.y += ((p.y - ABYSS.y) / d) * WALK * DT;
+          },
+        }),
+        princeScene({
+          spell: 'judgment',
+          name: 'Jugement (phase 3)',
+          text: 'Changer de part de l’île, deux fois',
+          seconds: 3.4,
+          player: [0, 190],
+          move(p, prince, b, t) {
+            const inside = sliceOf(prince.sliceAngle, p) % 2 === prince.sliceTurn;
+            if (prince.attack === 'judgment' && inside && t > 0.3) orbit(p, ABYSS.x, ABYSS.y, WALK * DT);
+          },
+        }),
+        princeScene({
+          name: 'Il se relève',
+          text: 'À 0 PV, une fois : moitié de sa vie, dégâts ×1,5, sorts rapprochés',
+          seconds: 4.5,
+          player: [160, 60],
+          boss: [-60, 40],
+        }),
+      ];
+
+      const armScenes = [
+        scene(WEAPONS.flail, -1, false),
+        scene(WEAPONS.flail, 0, false),
+        scene(WEAPONS.flail, 0, true),
+        scene(WEAPONS.flail, 1, false),
+        scene(WEAPONS.flail, 1, true, 60),
+        scene(WEAPONS.runicOrbs, -1, false),
+        scene(WEAPONS.runicOrbs, 0, false),
+        scene(WEAPONS.runicOrbs, 0, true),
+        scene(WEAPONS.runicOrbs, 1, false),
+        scene(WEAPONS.runicOrbs, 1, true),
+        scene(WEAPONS.sword, 1, false, 60),
+        scene(WEAPONS.sword, 1, true, 60),
+        scene(WEAPONS.seismicHammer, 0, false),
+        scene(WEAPONS.seismicHammer, 0, true),
+        scene(WEAPONS.seismicHammer, 1, false),
+        scene(WEAPONS.seismicHammer, 1, true),
+      ];
+      document.getElementById('prince').append(...princeScenes.map((s) => s.node));
+      document.getElementById('scenes').append(...armScenes.map((s) => s.node));
+      const scenes = [...princeScenes, ...armScenes];
+      // Seules les scènes à l'écran tournent (et celle qu'on écoute)
+      const seen = new Set();
+      const watcher = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          const s = scenes.find((x) => x.node === e.target);
+          if (e.isIntersecting) seen.add(s);
+          else seen.delete(s);
+        }
+      });
+      for (const s of scenes) watcher.observe(s.node);
+
+      const choices = [];
+      function group(label, key, options) {
+        const node = el('div', { className: 'group' }, label);
+        for (const [text, value] of options) {
+          const button = el('button', { textContent: text });
+          button.onclick = () => {
+            state[key] = value;
+            if (key !== 'speed' && key !== 'style') for (const s of armScenes) s.reset();
+            refresh();
+          };
+          choices.push([button, key, value]);
+          node.append(button);
+        }
+        document.getElementById('bar').append(node);
+      }
+      group('Style des sons', 'style', [
+        ['Feutré', 'matte'],
+        ['Bois', 'wood'],
+        ['Magique', 'magic'],
+      ]);
+      group('Vitesse', 'speed', [
+        ['Normale', 1],
+        ['Ralenti', 0.2],
+        ['Pause', 0],
+      ]);
+      group('Duplicateur', 'copies', [
+        ['0', 0],
+        ['3', 3],
+        ['4 (max)', 4],
+      ]);
+      group('Éveil', 'awake', [
+        ['Sans', false],
+        ['Avec', true],
+      ]);
+      function refresh() {
+        for (const [button, key, value] of choices) button.ariaPressed = String(state[key] === value);
+        for (const s of scenes) {
+          s.button.ariaPressed = String(state.sound === s);
+          s.button.textContent = state.sound === s ? 'Couper' : 'Écouter';
+        }
+      }
+      refresh();
+
+      let previous = performance.now();
+      let debt = 0;
+      function tick(now) {
+        debt += Math.min(0.1, (now - previous) / 1000) * state.speed;
+        previous = now;
+        while (debt >= DT) {
+          for (const s of scenes) if (seen.has(s) || state.sound === s) s.update();
+          debt -= DT;
+        }
+        for (const s of seen) s.draw();
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+      window.__planche = { scenes, state }; // pour les captures
+    </script>
+  </body>
+</html>

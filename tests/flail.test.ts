@@ -203,7 +203,7 @@ describe('Fléau à trois têtes et Hydre', () => {
     expect(new Set(lengths).size).toBe(3);
   });
 
-  it('une tête tous les 10 kills, 9 au plus, 8 s chacune', () => {
+  it('une tête tous les 10 kills, 12 au plus, 8 s chacune', () => {
     const w = flail(1, true);
     const { run, me, grown } = world(w);
     run(0.1);
@@ -213,7 +213,7 @@ describe('Fléau à trois têtes et Hydre', () => {
     w.kills += 500;
     run(DT);
     expect(flailHeads(w, me.now)).toBe(MAX_FLAIL_HEADS);
-    expect(grown()).toBe(6);
+    expect(grown()).toBe(9);
     run(8.1);
     expect(flailHeads(w, me.now)).toBe(3);
   });

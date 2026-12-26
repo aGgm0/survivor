@@ -4,15 +4,32 @@ Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepac
 
 ## [0.6.3] — 2026-12-26
 
-Le **Marteau sismique** profite enfin du Duplicateur. Les sauvegardes de la 0.6.2 sont reprises.
+Le **Prince des démons** devient un vrai boss final, et le **Marteau sismique** profite enfin du Duplicateur. Les sauvegardes de la 0.6.2 sont reprises.
+
+### Ajouté
+
+- **Run de malédiction** : au clic sur « Jouer », tu choisis une partie normale ou la run. Elle commence au cran I, chaque victoire ouvre le suivant jusqu'au IV, et mourir (ou quitter) ramène au cran I. Les bonus de la Boutique n'y comptent pas. Elle remplace le choix du cran avant la partie : les parties normales sont maintenant sans malédiction.
+- **Prince des démons, 6 nouveaux sorts** : Harpon, Mur de l'abîme, Faux du vide, Reflets, Trou noir et Jugement. Tous sont annoncés, donc esquivables.
+- **Il se relève** : à 0 PV, une fois, il revient avec la moitié de sa vie, frappe 1,5 fois plus fort et enchaîne ses sorts bien plus vite.
 
 ### Modifié
 
+- **Prince des démons** : 110 000 PV (80 000 avant), plus rapide, et moins de répit entre deux attaques.
+
 - **Marteau sismique** : chaque niveau de Duplicateur ajoute une onde, et elles partent tout autour de toi. Un ennemi n'est touché qu'une fois par coup.
-- **Séisme et Cataclysme** : 1 ou 2 cercles de plus avec le Duplicateur, à 50 % des dégâts.
-- **Faille et Gouffre** : 1 ou 2 crevasses de plus avec le Duplicateur.
+- **Ses mutations** (Séisme, Faille et leurs super mutations) : un cercle ou une crevasse de plus, seulement avec le Duplicateur au niveau max. Le cercle en plus fait 50 % des dégâts.
+- **Fléau** : −32 % de dégâts, mutations et super mutations comprises. L'**Hydre** perd encore 25 %, mais monte à 12 têtes au lieu de 9.
+- **Fléau, nouveau visuel** : boule à piques, boule de fonte rouillée (Boule de démolition), roche en feu (Comète), trois molosses enchaînés (Fléau à trois têtes), têtes de serpent au bout de longs cous (Hydre).
+- **Hache de lancer** : −20 % de dégâts, mutations et super mutations comprises. Pour la **Hache du bourreau** et la **Guillotine**, le Duplicateur ajoute 1 hache au niveau 2 et 2 au niveau 4 (4 avant).
+- **Boss** : +10 % de dégâts, sur toutes leurs attaques.
+- **Percée céleste** : le Duplicateur ajoute 1 rebond par coup au niveau 2, 2 au niveau 4 (7 au lieu de 5).
 - **Faille et Gouffre** : nouveau visuel. La Faille ouvre une crevasse de lave d'où jaillissent des flammes, le Gouffre un abîme violet qui aspire.
+- **Séisme et Cataclysme** : nouveau visuel. Le sol casse en dalles, des blocs de pierre se dressent au passage de l'onde et des jets sortent du bord ; doré pour le Séisme, turquoise pour le Cataclysme. Chacun a son propre son.
+- **Orbes runiques** : nouveau visuel, et chaque forme a son univers. Pierres gravées de runes, sphères d'améthyste gravées d'un sceau (Orbes géants), planètes et lunes autour de toi, le soleil (Système solaire), boules de foudre reliées par des éclairs (Tempête d'orbes), grand cercle de runes (Ceinture runique). Nouveaux sons, bien plus discrets.
+- **Estoc et Percée céleste** : nouveau visuel. Une lance d'énergie traverse la horde et ses ondes montrent la zone touchée ; la Percée céleste perce des halos de lumière.
 - **La Faille s'entend** : le sol se déchire quand elle s'ouvre, puis se referme en grondant.
+- **Malédiction IV** : tuer le boss de 20:00 ne donne plus la victoire. Il faut aussi vaincre ce qui dort sous la crypte ; la victoire, puis le sans fin, arrivent à partir de 25:00.
+- **Éveil** : il se débloque dès que ce boss tombe, dans la partie en cours. Si ton arme est prête (super mutation, niveau 8, enchantée), elle s'éveille tout de suite.
 - Les cartes et le menu pause affichent le nombre d'ondes ou de cercles du Marteau.
 
 ## [0.6.2] — 2026-12-26

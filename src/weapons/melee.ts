@@ -2,7 +2,7 @@
 // Estoc (long, étroit, vers l'ennemi le plus proche). Le dessin du coup passe par les effets.
 
 import { clipFrameIndex } from '../core/EffectSheet';
-import { CELESTIAL_LOOK, TORNADO_LOOK } from '../data/feel';
+import { TORNADO_LOOK, type ThrustLookName } from '../data/feel';
 import { TORNADO_FX } from '../data/sprites';
 import {
   MAX_REBOUNDS,
@@ -40,11 +40,22 @@ function strike(weapon: Weapon, ctx: WeaponUpdateContext): void {
   const thrust = weapon.mutation?.thrust ?? false;
   if (thrust && weapon.superMutation?.celestial) {
     // Percée céleste : une nouvelle attaque, de nouveaux ricochets.
-    weapon.reboundsLeft = weapon.superMutation.celestial.maxRebounds;
+    weapon.reboundsLeft = weapon.maxRebounds;
     ctx.events.onCelestial?.();
   }
   const kills = weapon.kills;
-  hitArc(weapon, ctx, x, y, facingX, facingY, range, 1, 1, weapon.color);
+  hitArc(
+    weapon,
+    ctx,
+    x,
+    y,
+    facingX,
+    facingY,
+    range,
+    1,
+    1,
+    weapon.superMutation?.celestial ? 'celestial' : 'estoc',
+  );
   // Percée céleste éveillée : un coup qui fauche la horde en offre un autre tout de suite
   const followUp = weapon.awakening?.followUp;
   if (followUp && weapon.kills - kills >= followUp.kills && ctx.now >= weapon.followUpAt) {
@@ -265,15 +276,15 @@ function hitArc(
   range: number,
   damageMult: number,
   knockbackMult: number,
-  color: string,
+  look: ThrustLookName,
 ): void {
   const fullCircle = weapon.arc >= Math.PI * 2 - FLOAT_EPSILON;
   const minCos = Math.cos(weapon.arc / 2);
   const thrust = weapon.mutation?.thrust ?? false;
   const celestial = thrust ? weapon.superMutation?.celestial : undefined;
   const angle = Math.atan2(facingY, facingX);
-  if (thrust) ctx.events.onThrust?.(x, y, angle, weapon.arc, range, color);
-  else ctx.events.onSlash?.(x, y, angle, weapon.arc, range, color);
+  if (thrust) ctx.events.onThrust?.(x, y, angle, weapon.arc, range, look);
+  else ctx.events.onSlash?.(x, y, angle, weapon.arc, range, weapon.color);
   const halfTan = Math.tan(weapon.arc / 2);
 
   const reach = range + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
@@ -354,7 +365,7 @@ function updateRebounds(weapon: Weapon, ctx: WeaponUpdateContext): void {
       celestial.reboundRange,
       celestial.reboundDamage,
       0,
-      CELESTIAL_LOOK.reboundColor,
+      'rebound',
     );
   }
 }
@@ -375,7 +386,8 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
 
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
-    // Le Duplicateur ne compte pas pour l'Épée (nerf : le combo la rendait trop forte).
+    // Le Duplicateur ne compte pas pour l'Épée (nerf : le combo la rendait trop forte), sauf pour
+    // les ricochets de la Percée céleste.
     weapon.count = m?.count ?? t.count;
     // La Taille allonge la portée du coup, pas son ouverture. Tourbillon : 360° imposés ;
     // Estoc : 30° imposés et portée doublée.
@@ -383,6 +395,9 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
     // Percée céleste : le coup porte jusqu'au coin de l'écran.
     const celestial = weapon.superMutation?.celestial;
     if (celestial) weapon.range = celestial.range;
+    weapon.maxRebounds = celestial
+      ? celestial.maxRebounds + Math.floor((mods.extraCount ?? 0) / celestial.extraReboundEvery)
+      : 0;
     // Ouragan d'acier : la Taille grossit aussi les tornades
     const hurricane = weapon.superMutation?.hurricane;
     if (hurricane) weapon.radius = hurricane.radius * (mods.sizeMult ?? 1);
@@ -428,9 +443,14 @@ export const MELEE_BEHAVIOR: WeaponBehavior<MeleeWeaponDef> = {
         cooldownStat(weapon.cooldown),
       ];
     }
+    // Percée céleste : ses rebonds, la seule chose que le Duplicateur change
+    const rebounds: [string, string][] = weapon.superMutation?.celestial
+      ? [['rebonds', formatNumber(weapon.maxRebounds)]]
+      : [];
     return [
       ['ouverture', `${formatNumber((weapon.arc * 180) / Math.PI)}°`],
       ['portée', `${formatNumber(weapon.range)} px`],
+      ...rebounds,
       cooldownStat(weapon.cooldown),
     ];
   },

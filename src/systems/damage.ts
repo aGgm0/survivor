@@ -1,3 +1,4 @@
+import type { ThrustLookName } from '../data/feel';
 import {
   CLOSE_RANGE,
   isResistType,
@@ -35,8 +36,15 @@ export interface HitEvents {
   onExplosion?(x: number, y: number, radius: number, color: string): void;
   /** Optionnel : souffle d'une aura (Fournaise), pour l'effet visuel, le son et le tremblement. */
   onAuraPulse?(x: number, y: number, radius: number, color: string): void;
-  /** Optionnel : un coup d'estoc (traînée de pixels le long de la ligne). Mêmes paramètres qu'`onSlash`. */
-  onThrust?(x: number, y: number, angle: number, arc: number, range: number, color: string): void;
+  /** Optionnel : un coup d'estoc. Mêmes paramètres qu'`onSlash`, avec son apparence. */
+  onThrust?(
+    x: number,
+    y: number,
+    angle: number,
+    arc: number,
+    range: number,
+    look: ThrustLookName,
+  ): void;
   /** Optionnel : un coup d'épée (pour l'effet visuel). `angle` = direction, `arc` = ouverture (rad). */
   onSlash?(x: number, y: number, angle: number, arc: number, range: number, color: string): void;
   /** Optionnel : un effet du pack à jouer en (x, y), large de `size` px (mine, foudre, coup). */
@@ -162,6 +170,14 @@ export function damageEnemy(
   enemy.hp -= amount;
   events.onHit(enemy, amount, kind, source, reduction);
   if (executed) events.onExecute?.(enemy, source);
+  // Il se relèvera (Prince des démons) : pas un kill, et plus rien ne le touche d'ici là
+  if (enemy.hp <= 0 && enemy.revives > 0) {
+    enemy.revives--;
+    enemy.hp = 1;
+    enemy.fallen = true;
+    enemy.shielded = true;
+    return;
+  }
   if (enemy.hp <= 0) {
     if (!prop) source.kills++;
     // Vampirisme, Moisson : la scène lit l'arme du coup fatal

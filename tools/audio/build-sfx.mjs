@@ -1243,33 +1243,6 @@ const SOUNDS = {
     { wave: 'noise', freq: 3400, to: 1100, dur: 1.6, hold: 0.6, curve: 1.8, vol: 0.5 },
     { wave: 'sine', freq: 49, dur: 1.6, attack: 0.03, hold: 0.62, curve: 1.8, vol: 0.6 },
   ],
-  // Faille (0.6.3), ajoutés en bas. Ouverture : le choc, la roche qui craque de loin en loin, et la
-  // lave qui gronde dessous. Fermeture : la pierre qui racle, puis un coup sourd.
-  'rift-open': [
-    { wave: 'sine', freq: 120, to: 28, dur: 0.6, curve: 1.5, vol: 1 },
-    {
-      wave: 'saw',
-      freq: 85,
-      to: 38,
-      dur: 0.9,
-      attack: 0.03,
-      curve: 1.6,
-      vol: 0.4,
-      vib: { depth: 0.12, rate: 17 },
-    },
-    { wave: 'noise', freq: 5200, to: 1040, dur: 0.07, delay: 0.05, curve: 2.4, vol: 0.75 },
-    { wave: 'noise', freq: 3600, to: 720, dur: 0.07, delay: 0.12, curve: 2.4, vol: 0.75 },
-    { wave: 'noise', freq: 4600, to: 920, dur: 0.07, delay: 0.19, curve: 2.4, vol: 0.75 },
-    { wave: 'noise', freq: 3000, to: 600, dur: 0.07, delay: 0.28, curve: 2.4, vol: 0.75 },
-    { wave: 'noise', freq: 3900, to: 780, dur: 0.07, delay: 0.39, curve: 2.4, vol: 0.75 },
-    { wave: 'noise', freq: 2600, to: 520, dur: 0.07, delay: 0.52, curve: 2.4, vol: 0.75 },
-    { wave: 'noise', freq: 520, to: 140, dur: 1.1, hold: 0.35, curve: 1.6, vol: 0.7 },
-  ],
-  'rift-close': [
-    { wave: 'noise', freq: 420, to: 1100, dur: 0.22, attack: 0.12, curve: 1.8, vol: 0.55 },
-    { wave: 'sine', freq: 88, to: 34, dur: 0.32, delay: 0.16, curve: 1.8, vol: 1 },
-    { wave: 'noise', freq: 1500, to: 200, dur: 0.24, delay: 0.16, curve: 2, vol: 0.55 },
-  ],
 };
 
 // ---------------------------------------------------------------- synthé
@@ -1417,3 +1390,7 @@ for (const [name, layers] of Object.entries(SOUNDS)) {
   );
 }
 console.log(`→ ${Object.keys(SOUNDS).length} sons dans ${OUT_DIR}`);
+
+// Sons doux (Orbes, Séisme, Faille…) : écrits après, ils remplacent ceux du même nom. `orb-hit` et
+// `rune-belt` gardent leur ancienne recette ici : la retirer décalerait le bruit de tous les suivants.
+await import('./soft-synth.mjs');

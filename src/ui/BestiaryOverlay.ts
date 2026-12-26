@@ -8,6 +8,7 @@ import {
   traitsOf,
   type BestiaryEntry,
   type BestiaryGroup,
+  contactText,
 } from '../data/bestiary';
 import { RESIST_TYPES, RESIST_ICONS } from '../data/combat';
 import type { Resistances } from '../data/enemies';
@@ -236,7 +237,7 @@ export class BestiaryOverlay {
       lines.map((l) => resistances(l.resistances)),
     );
     if (type.xp > 0) row('XP', [formatNumber(type.xp, 1)]);
-    if (type.contactDamage > 0) row('Contact', [`${type.contactDamage}`], 'is-attack');
+    if (type.contactDamage > 0) row('Contact', [contactText(type)], 'is-attack');
     for (const a of entry.attacks ?? []) row(a.name, [a.damage], 'is-attack');
     if (entry.child) {
       const c = entry.child;

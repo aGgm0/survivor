@@ -8,6 +8,11 @@ export const QUEST = {
   curse: 4,
   /** s (temps de partie) : la crypte et les sanctuaires apparaissent */
   at: 360,
+  /**
+   * s : au cran IV, la victoire (et le sans fin) attend cette heure et la mort du Prince. Entre les
+   * deux, les vagues restent celles de 20:00 : de quoi essayer l'Éveil qu'il vient de donner.
+   */
+  endAt: 1500,
   /** px entre le joueur et la crypte à ce moment-là */
   cryptDistance: 1500,
   /** px entre la crypte et chaque sanctuaire, dans 3 directions à 120° */

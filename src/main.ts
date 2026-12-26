@@ -26,7 +26,8 @@ import { exportProfile, importProfile } from './save/transfer';
 import { SavePanel } from './ui/SavePanel';
 import { ProfileOverlay } from './ui/ProfileOverlay';
 import { DevPanel } from './ui/DevPanel';
-import { CurseSelector } from './ui/CurseSelector';
+import { ModeOverlay } from './ui/ModeOverlay';
+import { refundCurseRun, stakeCurseRun, winCurseRun, type CurseRunState } from './data/curseRun';
 import { CharacterOverlay } from './ui/CharacterOverlay';
 import { StartWeaponOverlay } from './ui/StartWeaponOverlay';
 import { lockedWeaponIds } from './data/unlocks';
@@ -155,8 +156,13 @@ const startWeaponOverlay = new StartWeaponOverlay(
   getElement('start-weapon-choices', HTMLDivElement),
   getElement('start-weapon-reroll', HTMLButtonElement),
   getElement('start-weapon-back', HTMLButtonElement),
+  getElement('start-weapon-curse', HTMLDivElement),
 );
-const curseSelector = new CurseSelector(getElement('start-weapon-curse', HTMLDivElement));
+const modeOverlay = new ModeOverlay(
+  getElement('mode-overlay', HTMLDivElement),
+  getElement('mode-cards', HTMLDivElement),
+  getElement('mode-back', HTMLButtonElement),
+);
 const characterOverlay = new CharacterOverlay(
   getElement('character-overlay', HTMLDivElement),
   getElement('character-cards', HTMLDivElement),
@@ -258,8 +264,8 @@ const devPanel = import.meta.env.DEV
 let character: CharacterDef = DEFAULT_CHARACTER;
 /** Arme de départ choisie : « Rejouer » relance avec le même perso et la même arme */
 let startWeapon: WeaponDef = DEFAULT_CHARACTER.weapon;
-/** Malédiction choisie : gardée pour « Rejouer » et reproposée au menu */
-let curse = 0;
+/** Dernière partie lancée dans la run de malédiction : gardé pour « Rejouer » */
+let cursed = false;
 
 // Sprites : chargés en arrière-plan pendant que le menu s'affiche (le jeu n'attend pas).
 // Une partie lancée avant la fin du chargement, ou une image introuvable : formes simples.
@@ -406,6 +412,16 @@ document.addEventListener('click', (event) => {
  */
 const UNLOCK_ALL = import.meta.env.DEV && new URLSearchParams(location.search).has('tout');
 
+/**
+ * Run de malédiction : dans le profil. Essai (dev) : http://localhost:5173/?tout&cran=3 la commence
+ * à ce cran, compte aussi les parties de test (menu F2), et n'écrit rien dans le profil.
+ */
+const DEV_CURSE = import.meta.env.DEV
+  ? Math.min(4, Math.floor(Number(new URLSearchParams(location.search).get('cran') ?? 0)))
+  : 0;
+const curseRun: CurseRunState =
+  DEV_CURSE > 0 ? { curseRun: DEV_CURSE - 1, curseRunsWon: 0 } : profile;
+
 const wardrobe = new Wardrobe(profile, UNLOCK_ALL);
 
 /** Règles débloquées (toutes avec ?tout) */
@@ -421,11 +437,14 @@ function refreshRuleOptions(): void {
 function startRun(
   chosen: CharacterDef = character,
   weapon: WeaponDef = startWeapon,
-  curseLevel = curse,
+  inCurseRun = cursed,
 ): void {
-  curse = curseLevel;
+  cursed = inCurseRun;
   character = chosen;
   startWeapon = weapon;
+  const curse = cursed ? stakeCurseRun(curseRun) : 0;
+  if (curse > 0) saveProfile();
+  let won = false;
   // `>>> 0` : seed entière positive. Une nouvelle seed à chaque partie.
   const seed = Date.now() >>> 0;
   const skin = wardrobe.isWorn(character.id);
@@ -440,8 +459,20 @@ function startRun(
       hud,
       debug,
       settings,
-      onRestart: () => startRun(),
-      onMenu: showMenu,
+      // Cran gagné : on rechoisit perso et arme pour le suivant
+      onRestart: () => (cursed && won ? showMenu(true) : startRun()),
+      onMenu: () => showMenu(),
+      onWon: (testRun) => {
+        won = true;
+        if (curse === 0 || (testRun && DEV_CURSE === 0)) return;
+        winCurseRun(curseRun, curse);
+        saveProfile();
+      },
+      onTestRun: () => {
+        if (curse === 0 || won) return;
+        refundCurseRun(curseRun, curse);
+        saveProfile();
+      },
       onRunEnd,
       newUnlocks: (report) => newlyUnlocked(profile, report),
       devPanel,
@@ -480,7 +511,7 @@ function startRun(
 }
 
 /** Menu principal. Une scène neuve à chaque fois, comme pour les parties. */
-function showMenu(): void {
+function showMenu(continueCurseRun = false): void {
   game.setScene(
     new MenuScene({
       input,
@@ -501,8 +532,9 @@ function showMenu(): void {
       characterOverlay,
       wardrobe,
       startWeaponOverlay,
-      curseSelector,
-      curse,
+      modeOverlay,
+      curseRun,
+      continueCurseRun,
       bestiaryOverlay,
       shopOverlay,
       hud,

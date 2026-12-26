@@ -1,6 +1,7 @@
 import { NO_CURSE, type CurseEffects } from '../data/curses';
 import { lerp } from '../core/math';
 import type { Poolable } from '../core/Pool';
+import { BOSS_DAMAGE_MULT } from '../data/combat';
 import { ENEMY_TYPES, tieredResistances, type EnemyType, type Resistances } from '../data/enemies';
 import { MAX_FLAIL_HEADS, MAX_MOONS, MAX_ORBS } from '../data/weapons';
 import type { Weapon } from './Weapon';
@@ -201,6 +202,9 @@ export class Enemy implements Poolable {
   held = false;
   shielded = false;
   hidden = false;
+  /** Prince des démons : fois où il se relève encore à 0 PV, et s'il vient de tomber */
+  revives = 0;
+  fallen = false;
   /** Image imposée de sa pose d'attaque (-1 : l'animation tourne toute seule) */
   attackFrame = -1;
 
@@ -322,7 +326,7 @@ export class Enemy implements Poolable {
     const cursed = !type.prop && !type.boss;
     this.speedMult =
       Math.min(speedMult, type.maxSpeedMult ?? Infinity) * (cursed ? this.curse.speedMult : 1);
-    this.damageMult = damageMult;
+    this.damageMult = damageMult * (type.boss ? BOSS_DAMAGE_MULT : 1);
     this.knockbackResist = knockbackResist;
     this.slowResist = slowResist;
     this.homeX = x;
@@ -330,6 +334,8 @@ export class Enemy implements Poolable {
     this.fleeStart = 0;
     this.held = false;
     this.shielded = false;
+    this.revives = 0;
+    this.fallen = false;
     this.hidden = false;
     this.attackFrame = -1;
     this.summoned = false;

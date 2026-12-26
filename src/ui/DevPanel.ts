@@ -1,3 +1,4 @@
+import type { PrinceAttack } from '../systems/PrinceAbilitySystem';
 import type { ShrineId } from '../data/quest';
 import { ENEMY_TYPE_LIST } from '../data/enemies';
 import { RARE_KINDS, type RareKind } from '../data/furniture';
@@ -23,6 +24,15 @@ import { RARE_WEAPONS } from '../data/rareWeapons';
 import { WEAPON_LIST } from '../data/weapons';
 
 /** Ce que le menu de test peut demander à la partie. */
+const PRINCE_SPELLS: readonly (readonly [string, PrinceAttack])[] = [
+  ['Harpon', 'harpoon'],
+  ['Mur', 'wall'],
+  ['Faux', 'scythes'],
+  ['Reflets', 'mirrors'],
+  ['Trou noir', 'blackHole'],
+  ['Jugement', 'judgment'],
+];
+
 export type DevAction =
   | { readonly kind: 'god' }
   | { readonly kind: 'heal' }
@@ -58,7 +68,7 @@ export type DevAction =
   /** 3 bougies et la clé, devant la crypte ; `eyeDead` : le rituel est prêt aussi */
   | { readonly kind: 'questKey'; readonly eyeDead: boolean }
   /** L'autre monde, contre le Prince des démons */
-  | { readonly kind: 'abyss' }
+  | { readonly kind: 'abyss'; readonly spell?: PrinceAttack }
   /** Objet rare : utilisé tout de suite, ou posé au sol devant le joueur (`drop`) */
   | { readonly kind: 'rare'; readonly item: RareKind; readonly drop: boolean }
   /** Relique d'une arme rare, posée devant le joueur comme si un boss venait de la lâcher */
@@ -214,6 +224,12 @@ export class DevPanel {
       this.button('Rituel prêt', { kind: 'questKey', eyeDead: true }),
       this.button('Prince des démons', { kind: 'abyss' }),
     );
+
+    // Le Prince lance ce sort dès que possible (et on va chez lui si on n'y est pas)
+    const spells = this.section('Sorts du Prince');
+    for (const [label, spell] of PRINCE_SPELLS) {
+      spells.append(this.button(label, { kind: 'abyss', spell }));
+    }
 
     const rares = this.section('Objets rares');
     for (const item of RARE_KINDS) {

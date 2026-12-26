@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Pool } from '../src/core/Pool';
+import { BOSS_DAMAGE_MULT } from '../src/data/combat';
 import { ENEMY_TYPES } from '../src/data/enemies';
 import { ENEMY_SPRITES, poseOf } from '../src/data/sprites';
 import { DUNGEON } from '../src/data/stages';
@@ -130,7 +131,7 @@ describe('Bête de feu (0.4, bloc C)', () => {
       fire.update(pool, t, player, fires);
       damage += fire.damage;
     }
-    expect(damage).toBe(LEAP.damage);
+    expect(damage).toBeCloseTo(LEAP.damage * BOSS_DAMAGE_MULT);
   });
 
   it('pas de bond si le joueur est trop loin', () => {
@@ -210,7 +211,7 @@ describe('Bête de feu (0.4, bloc C)', () => {
       s2.fire.update(s2.pool, u, { x: 200, y: -BREATH.mouth.up, radius: 16 }, s2.fires);
       d2 += s2.fire.damage;
     }
-    expect(d2).toBe(BREATH.damage * 5);
+    expect(d2).toBeCloseTo(BREATH.damage * 5 * BOSS_DAMAGE_MULT);
     expect(s2.e.breathState).toBe('none');
   });
 
