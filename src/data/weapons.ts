@@ -707,6 +707,8 @@ export interface MutationDef {
   readonly beamWidth?: number;
   /** Rayon : vise d'abord les élites et les boss */
   readonly bigFirst?: true;
+  /** Rayon (Focalisé) : rad/s ; il pivote vers sa cible au lieu de sauter dessus */
+  readonly turnRate?: number;
   /** Faux : px, les âmes explosent en touchant */
   readonly soulBlast?: number;
   /** Mêlée, onde de choc : multiplicateur de la portée du coup */
@@ -2154,6 +2156,8 @@ export const WEAPONS = {
         extraCountMult: 0,
         ramp: { max: 5, time: 4 },
         bigFirst: true,
+        // Retour de jeu (2026-12-26) : il changeait de cible trop vite. Un demi-tour en 1,25 s
+        turnRate: 2.5,
       },
     ],
   },

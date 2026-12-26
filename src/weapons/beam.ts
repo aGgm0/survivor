@@ -47,6 +47,11 @@ export interface BeamState {
   /** Traces des rayons qui ont tué (`TRACE_STRIDE` valeurs chacune), et prochaine à remplacer */
   readonly traces: Float64Array;
   nextTrace: number;
+  /** Rayon qui pivote (Focalisé) : sa direction (rad), et celle de l'update d'avant (dessin) */
+  angle: number;
+  prevAngle: number;
+  /** Temps de partie où il avait encore une cible */
+  targetAt: number;
 }
 
 /** Trace : départ (x, y), arrivée (x, y), largeur, couleur (n° du rayon, -1 : l'arme), date, 1 = rayon principal */
@@ -58,6 +63,8 @@ const MAX_TRACES = MAX_BEAM_TARGETS * 2;
 const MAX_BURSTS = 8;
 /** rad : écart entre deux rayons du Prisme, pour qu'ils ne se superposent pas (si possible) */
 const MAIN_GAP = 0.45;
+/** s sans personne à portée avant que le rayon qui pivote s'éteigne : il ne clignote pas entre deux cibles */
+const SWEEP_OFF = 0.3;
 
 export function createBeam(): BeamState {
   return {
@@ -79,6 +86,9 @@ export function createBeam(): BeamState {
     dead: new Uint8Array(MAX_BEAM_TARGETS),
     traces: new Float64Array(MAX_TRACES * TRACE_STRIDE).fill(-Infinity),
     nextTrace: 0,
+    angle: 0,
+    prevAngle: 0,
+    targetAt: -Infinity,
   };
 }
 
@@ -146,6 +156,70 @@ function anotherTarget(weapon: Weapon, ctx: WeaponUpdateContext, i: number): Ene
     }
   }
   return best;
+}
+
+/** Cible d'un rayon qui pivote : élites et boss d'abord, puis la plus proche qui le fait peu tourner. */
+function targetAhead(weapon: Weapon, ctx: WeaponUpdateContext, angle: number): Enemy | null {
+  const { candidates } = ctx;
+  const { range } = weapon;
+  const count = ctx.collisions.queryNeighbors(ctx.x, ctx.y, range, candidates);
+  let best: Enemy | null = null;
+  let bestRank = Infinity;
+  for (let i = 0; i < count; i++) {
+    const e = candidates[i];
+    if (!e?.active || e.untouchable || e.type.prop) continue;
+    const d = Math.hypot(e.x - ctx.x, e.y - ctx.y);
+    if (d > range) continue;
+    const turn = Math.abs(turnTo(angle, Math.atan2(e.y - ctx.y, e.x - ctx.x)));
+    const rank = d + (turn / Math.PI) * range + (isBig(e) ? 0 : range * 2);
+    if (rank < bestRank) {
+      bestRank = rank;
+      best = e;
+    }
+  }
+  return best;
+}
+
+/** Plus court chemin de l'angle `from` à l'angle `to`, entre -π et π */
+function turnTo(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+/**
+ * Rayon qui pivote (Focalisé) : allumé tant qu'il y a quelqu'un à portée, il tourne vers sa cible à
+ * `rate` rad/s au plus et brûle ce qu'il balaie. Plus personne : il s'éteint.
+ */
+function sweep(
+  weapon: Weapon,
+  def: BeamWeaponDef,
+  ctx: WeaponUpdateContext,
+  rate: number,
+): Enemy | null {
+  const beam = weapon.beam;
+  if (!beam) return null;
+  const lit = beam.size === 1 && beam.mains === 1;
+  if (!keepsTarget(weapon, def, ctx, 0)) beam.targets[0] = targetAhead(weapon, ctx, beam.angle);
+  const target = beam.targets[0] ?? null;
+  if (target) beam.targetAt = ctx.now;
+  const change = target ? ctx.dt : -ctx.dt * def.decay;
+  beam.heldFor = Math.max(0, Math.min(weapon.beamRampTime, beam.heldFor + change));
+  if (!target && (!lit || ctx.now - beam.targetAt >= SWEEP_OFF)) {
+    beam.size = 0;
+    return null;
+  }
+  const wanted = target ? Math.atan2(target.y - ctx.y, target.x - ctx.x) : beam.angle;
+  if (!lit) {
+    beam.angle = wanted; // il s'allume droit sur sa cible
+    beam.targets.fill(null, 1);
+    beam.mains = 1;
+    beam.size = 1;
+    beam.parents[0] = -1;
+    ctx.events.onFire?.(weapon);
+  }
+  beam.prevAngle = beam.angle;
+  const turn = turnTo(beam.angle, wanted);
+  beam.angle += Math.max(-rate * ctx.dt, Math.min(rate * ctx.dt, turn));
+  return target;
 }
 
 /** Cible de chaque rayon principal ; la charge monte s'il y en a une, redescend sinon. */
@@ -225,14 +299,18 @@ function splitAll(weapon: Weapon, ctx: WeaponUpdateContext, beam: BeamState): vo
   if (aurora) for (let i = beam.mains; i < firstRing; i++) split(weapon, ctx, i, aurora.splits);
 }
 
-/** Range au début de `ctx.candidates` les ennemis sur la ligne du rayon, et renvoie leur nombre. */
-function collectLine(weapon: Weapon, ctx: WeaponUpdateContext, target: Enemy): number {
+/**
+ * Range au début de `ctx.candidates` les ennemis sur la ligne du rayon, et renvoie leur nombre.
+ * `target` null : le rayon suit sa propre direction (celui qui pivote), pas sa cible.
+ */
+function collectLine(weapon: Weapon, ctx: WeaponUpdateContext, target: Enemy | null): number {
   const { candidates } = ctx;
   const { range } = weapon;
   const half = weapon.beamWidth / 2;
-  const d = Math.hypot(target.x - ctx.x, target.y - ctx.y);
-  const dirX = d > 0 ? (target.x - ctx.x) / d : 1;
-  const dirY = d > 0 ? (target.y - ctx.y) / d : 0;
+  const d = target ? Math.hypot(target.x - ctx.x, target.y - ctx.y) : 0;
+  const angle = weapon.beam?.angle ?? 0;
+  const dirX = target ? (d > 0 ? (target.x - ctx.x) / d : 1) : Math.cos(angle);
+  const dirY = target ? (d > 0 ? (target.y - ctx.y) / d : 0) : Math.sin(angle);
   const count = ctx.collisions.queryNeighbors(
     ctx.x + (dirX * range) / 2,
     ctx.y + (dirY * range) / 2,
@@ -355,6 +433,7 @@ function burn(weapon: Weapon, def: BeamWeaponDef, ctx: WeaponUpdateContext): voi
   if (!beam) return;
   const damage = weapon.damage * (1 + (weapon.beamRampMax - 1) * chargeOf(weapon, beam));
   const { candidates } = ctx;
+  const turning = weapon.mutation?.turnRate !== undefined;
   let bursts = 0;
   beam.dead.fill(0);
   // Avant de brûler : un rayon peut tuer la cible d'un autre, qui part quand même en trace
@@ -364,8 +443,8 @@ function burn(weapon: Weapon, def: BeamWeaponDef, ctx: WeaponUpdateContext): voi
   }
   for (let m = 0; m < beam.mains; m++) {
     const target = beam.targets[m];
-    if (!target?.active) continue;
-    const count = collectLine(weapon, ctx, target);
+    if (!turning && !target?.active) continue;
+    const count = collectLine(weapon, ctx, turning ? null : (target ?? null));
     for (let i = 0; i < count; i++) {
       const e = candidates[i];
       if (!e?.active || e.beamHitAt === ctx.now) continue;
@@ -385,7 +464,8 @@ function burn(weapon: Weapon, def: BeamWeaponDef, ctx: WeaponUpdateContext): voi
     bursts = burnOne(weapon, def, ctx, e, splitDamage, bursts);
     if (weapon.kills > kills || !e.active) beam.dead[i] = 1;
   }
-  leaveTraces(weapon, ctx, beam);
+  // Celui qui pivote reste allumé : pas de trace à la place
+  if (!turning) leaveTraces(weapon, ctx, beam);
   // Aurore éveillée : les tués par un éclat n'éclatent pas, sinon toute la horde y passerait
   const light = weapon.awakening?.lightBurst;
   for (let i = 0; light && i < bursts; i++) {
@@ -517,9 +597,17 @@ export const BEAM_BEHAVIOR: WeaponBehavior<BeamWeaponDef> = {
   update(weapon, def, ctx) {
     const beam = weapon.beam;
     if (!beam) return;
-    const target = aim(weapon, def, ctx);
+    const rate = weapon.mutation?.turnRate;
+    const target = rate ? sweep(weapon, def, ctx, rate) : aim(weapon, def, ctx);
     updateZenith(weapon, ctx, target);
     weapon.cooldownTimer -= ctx.dt;
+    if (rate) {
+      if (beam.size === 0) weapon.cooldownTimer = Math.max(0, weapon.cooldownTimer);
+      if (beam.size === 0 || weapon.cooldownTimer > FLOAT_EPSILON) return;
+      weapon.cooldownTimer += weapon.cooldown;
+      burn(weapon, def, ctx);
+      return;
+    }
     if (!target) {
       weapon.cooldownTimer = Math.max(0, weapon.cooldownTimer);
       return;
@@ -540,6 +628,10 @@ export const BEAM_BEHAVIOR: WeaponBehavior<BeamWeaponDef> = {
     const maxLink = weapon.beamSplitRange + MAX_ENEMY_RADIUS * 2;
     const { start, prism, splitWidth, rest } = BEAM_LOOK;
     renderTraces(ctx, weapon, beam, rc);
+    if (weapon.mutation?.turnRate) {
+      if (beam.size > 0) renderSweep(ctx, weapon, beam, rc, rest + (1 - rest) * charge);
+      return;
+    }
     // Les divisions d'abord : les rayons principaux restent par-dessus
     for (let i = beam.size - 1; i >= 0; i--) {
       const e = beam.targets[i];
@@ -586,6 +678,40 @@ export const BEAM_BEHAVIOR: WeaponBehavior<BeamWeaponDef> = {
     return stats;
   },
 };
+
+/** Rayon qui pivote : dessiné dans sa direction, avec l'éclat sur sa cible seulement s'il la touche. */
+function renderSweep(
+  ctx: CanvasRenderingContext2D,
+  weapon: Weapon,
+  beam: BeamState,
+  rc: WeaponRenderContext,
+  strength: number,
+): void {
+  const angle = beam.prevAngle + turnTo(beam.prevAngle, beam.angle) * rc.alpha;
+  const { playerX: x, playerY: y } = rc;
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const { range, beamWidth, color } = weapon;
+  drawBeam(
+    ctx,
+    x,
+    y,
+    x + dirX * range,
+    y + dirY * range,
+    BEAM_LOOK.start,
+    beamWidth,
+    color,
+    rc,
+    strength,
+  );
+  const e = beam.targets[0];
+  if (!e?.active) return;
+  const dx = e.renderX(rc.alpha) - x;
+  const dy = e.renderY(rc.alpha) - y;
+  const off = Math.abs(dy * dirX - dx * dirY);
+  if (dx * dirX + dy * dirY < 0 || off > beamWidth / 2 + e.type.radius) return;
+  drawSpark(ctx, x + dx, y + dy, beamWidth * strength, color, rc.time);
+}
 
 /**
  * Zénith éveillé : la colonne du pack s'allume, tourne sur ses images pleines tant qu'elle reste,

@@ -53,8 +53,7 @@ describe('Feedback (son, tremblement, particules)', () => {
     feedback.update(1 / 60, [w], 0, 0);
     expect(held).toEqual([]);
     if (!w.beam) throw new Error('pas de rayon');
-    w.beam.mains = 1;
-    w.beam.targets[0] = new Enemy();
+    w.beam.size = 1;
     feedback.update(1 / 60, [w], 0, 0);
     w.setMutation(WEAPONS.prismaticBeam.mutations[1]);
     feedback.update(1 / 60, [w], 0, 0);

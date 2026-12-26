@@ -311,10 +311,43 @@ describe('Rayon prismatique', () => {
     expect(hits[2]?.length).toBe(hits[0]?.length);
     const boss = list[1];
     if (boss) boss.y = 200;
+    run(1);
     const before = hits[0]?.length;
     run(1);
     expect(hits[0]?.length).toBe(before);
     expect(hits[1]?.length).toBeGreaterThan(2);
+  });
+
+  it('Focalisé : pivote vers sa cible sans s’éteindre, brûle ce qu’il balaie, s’éteint sans personne', () => {
+    const w = make(DEF, 1);
+    const rate = w.mutation?.turnRate ?? 0;
+    const { hits, run, list } = world(w, [
+      [200, 0, 'basic'],
+      [0, 700, 'boss'],
+      [150, 150, 'basic'],
+    ]);
+    run(0.5);
+    expect(w.beam?.angle).toBeCloseTo(0);
+    expect(hits[2]).toHaveLength(0);
+    const [small, boss, between] = list;
+    if (!small || !boss || !between) throw new Error('ennemis absents');
+    boss.y = 200;
+    run(0.2);
+    // Un quart de tour ne se fait pas d'un coup
+    expect(w.beam?.angle).toBeGreaterThan(0.1);
+    expect(w.beam?.angle).toBeLessThan(rate * 0.25);
+    run(1);
+    expect(w.beam?.angle).toBeCloseTo(Math.PI / 2, 1);
+    expect(hits[2]?.length).toBeGreaterThan(0);
+    // Plus personne à portée : il s'éteint, mais pas entre deux cibles
+    for (const e of list) e.x = 5000;
+    run(0.1);
+    expect(w.beam?.size).toBe(1);
+    run(0.5);
+    expect(w.beam?.size).toBe(0);
+    small.x = -200;
+    run(0.1);
+    expect(w.beam?.size).toBe(1);
   });
 
   it('Zénith : une colonne toutes les 2 s à pleine charge, même si les cibles meurent', () => {

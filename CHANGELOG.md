@@ -10,6 +10,7 @@ Retours de jeu : armes rares, nouveaux visuels et nouveaux sons. Les sauvegardes
 
 - **Armes rares** : elles arrivent maintenant au niveau 1 (5 avant).
 - **Prisme et Aurore** : ils touchent toutes les 0,4 s (0,25 avant), et leurs dégâts baissent un peu (×0,6 → ×0,55).
+- **Focalisé et Zénith** : le gros rayon reste allumé tant qu'il y a quelqu'un à portée. Il pivote vers sa cible au lieu de sauter d'un ennemi à l'autre, et brûle tout ce qu'il balaie.
 - **Trait arcanique redessiné**, chaque forme selon son nom : éclat de cristal qui sème des runes, longue pointe de lumière pour le Trait perçant (une petite Lance du néant bleue), cristal fêlé pour le Trait éclaté, vraie fusée et bouquets pour le Feu d'artifice.
 - **Aura de givre et Zéro absolu redessinés** : le sol gèle depuis le bord ; un cristal de neige géant et des pics de glace pour le Zéro absolu, et les ennemis gelés sont pris dans la glace.
 - **Sons des armes rares refaits**, plus doux : le Rayon prismatique bourdonne en continu tant qu'il brûle, et presque toutes leurs mutations et super mutations ont maintenant les leurs.

@@ -99,11 +99,11 @@ export class Feedback implements RunEvents {
     this.humBeams(weapons);
   }
 
-  /** Rayon prismatique : bourdonnement tenu tant qu'il a une cible, qui monte avec sa charge */
+  /** Rayon prismatique : bourdonnement tenu tant qu'il est allumé, qui monte avec sa charge */
   private humBeams(weapons: readonly Weapon[]): void {
     for (const w of weapons) {
       const { beam } = w;
-      if (!beam || beam.mains === 0 || !beam.targets[0]) continue;
+      if (!beam || beam.size === 0) continue;
       const charge = Math.min(1, beam.heldFor / w.beamRampTime);
       this.humAt = this.deps.now();
       this.deps.sfx?.sustain?.(shapeSound(w, 'hum') ?? HUM_SOUND.name, 1 + HUM_SOUND.rise * charge);

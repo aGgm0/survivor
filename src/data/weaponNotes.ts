@@ -75,7 +75,7 @@ export const WEAPON_NOTES: Readonly<Record<string, string>> = {
   prism:
     'Les 3 rayons partent si possible dans des directions différentes. Le Duplicateur ajoute des divisions, pas des rayons.',
   focusedBeam:
-    'Il lâche un petit ennemi dès qu’une élite ou un boss est à portée. Le Duplicateur ne lui sert à rien.',
+    'Il reste allumé tant qu’il y a quelqu’un à portée : il pivote vers sa cible (un demi-tour en 1,25 s) et brûle tout ce qu’il balaie. Il lâche un petit ennemi dès qu’une élite ou un boss est à portée. Le Duplicateur ne lui sert à rien.',
   legion: 'Les trois âmes partent en éventail et choisissent chacune leur cible.',
   harvester: 'Chaque âme explose sur le premier ennemi qu’elle touche.',
 

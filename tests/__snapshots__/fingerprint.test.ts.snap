@@ -1820,59 +1820,59 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > perso t
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > prismaticBeam imposée, mutation -1, 1 min 1`] = `
 {
-  "activeEnemies": 8,
+  "activeEnemies": 9,
   "enemies": [
     [
-      "crate",
-      -1160.71,
-      -650.683,
-      10,
-    ],
-    [
       "basic",
-      -162.006,
-      248.396,
-      4,
+      -2213.138,
+      -502.617,
+      23,
     ],
     [
       "fast",
-      -839.169,
-      610.617,
+      -2278.946,
+      -713.727,
       5,
     ],
     [
       "basic",
-      -128.69,
-      159.93,
+      -2593.69,
+      -185.869,
       23,
     ],
     [
       "basic",
-      79.317,
-      -64.9,
+      -2645.171,
+      150.944,
       23,
     ],
+    [
+      "crate",
+      -1037.801,
+      -185.93,
+      10,
+    ],
   ],
-  "gold": 0,
-  "hp": 115,
+  "gold": 1,
+  "hp": 100,
   "level": 3,
   "player": [
-    -842.501,
-    80,
+    -1839.313,
+    -200,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      147,
-      7,
+      112,
+      11,
     ],
     [
       "focusedBeam",
       6,
-      561,
-      55,
+      607,
+      50,
     ],
   ],
 }
@@ -1952,36 +1952,36 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > prismat
 
 exports[`empreinte des parties (refactors sans changement de gameplay) > prismaticBeam imposée, mutation 1, 1 min 1`] = `
 {
-  "activeEnemies": 10,
+  "activeEnemies": 9,
   "enemies": [
     [
-      "crate",
-      -1009.828,
-      601.879,
-      10,
+      "basic",
+      -832.619,
+      -180.605,
+      23,
+    ],
+    [
+      "fast",
+      -1565.575,
+      -302.75,
+      5,
+    ],
+    [
+      "fast",
+      -820.571,
+      -481.484,
+      5,
     ],
     [
       "basic",
-      -1191.982,
-      569.162,
+      -1518.335,
+      -382.843,
       23,
     ],
     [
       "basic",
-      -1117.774,
-      -119.242,
-      6,
-    ],
-    [
-      "basic",
-      -902.766,
-      -727.435,
-      23,
-    ],
-    [
-      "basic",
-      -282.958,
-      497.675,
+      -676.549,
+      -231.781,
       23,
     ],
   ],
@@ -1989,34 +1989,28 @@ exports[`empreinte des parties (refactors sans changement de gameplay) > prismat
   "hp": 100,
   "level": 3,
   "player": [
-    -684.956,
-    -128.631,
+    -1261.249,
+    -313.063,
   ],
   "time": 60.017,
   "weapons": [
     [
       "arcaneBolt",
       1,
-      145,
-      10,
+      167,
+      11,
     ],
     [
       "focusedBeam",
       6,
-      622,
-      50,
+      547,
+      49,
     ],
     [
       "caltrops",
       1,
-      0,
-      0,
-    ],
-    [
-      "seismicHammer",
+      5,
       1,
-      0,
-      0,
     ],
   ],
 }
