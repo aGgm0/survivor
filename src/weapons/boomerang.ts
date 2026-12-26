@@ -34,7 +34,7 @@ const PREV_X = 3;
 const PREV_Y = 4;
 const DIR_X = 5;
 const DIR_Y = 6;
-const TRAVELED = 7;
+const TRAVELED = 7; // px parcourus pendant ce trajet (aller, ricochet ou retour)
 const HIT_COUNT = 8;
 const BOUNCES = 9; // Tempête de fer : ricochets déjà faits
 const RETHROWN = 10; // Guillotine éveillée : combientième hache relancée à la suite (0 : lancée)
@@ -81,7 +81,7 @@ function alreadyHit(weapon: Weapon, i: number, id: number): boolean {
 }
 
 /** Fait avancer la hache `i`, puis frappe les ennemis qu'elle touche. */
-function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
+function fly(weapon: Weapon, def: BoomerangWeaponDef, i: number, ctx: WeaponUpdateContext): void {
   const f = weapon.flights;
   const hits = weapon.flightHits;
   if (!f || !hits) return;
@@ -89,7 +89,7 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
   const storm = weapon.superMutation?.ironStorm;
   const bounced = f[o + BOUNCES] ?? 0;
   // Tempête de fer : plus vite une fois qu'elle ricoche (et au retour qui suit)
-  const step = weapon.projectileSpeed * ctx.dt * (storm && bounced > 0 ? storm.speedMult : 1);
+  let step = weapon.projectileSpeed * ctx.dt * (storm && bounced > 0 ? storm.speedMult : 1);
   f[o + PREV_X] = f[o + X] ?? 0;
   f[o + PREV_Y] = f[o + Y] ?? 0;
   if (f[o + STATE] === OUT) {
@@ -101,10 +101,15 @@ function fly(weapon: Weapon, i: number, ctx: WeaponUpdateContext): void {
     if ((f[o + TRAVELED] ?? 0) >= reach) {
       // Demi-tour : les ennemis de l'aller pourront être retouchés au retour.
       f[o + STATE] = BACK;
+      f[o + TRAVELED] = 0;
       f[o + HIT_COUNT] = 0;
     }
   } else {
-    // Retour vers le joueur, qui a pu bouger entre-temps.
+    // Retour vers le joueur, qui a pu bouger entre-temps. Au-delà de sa portée, elle accélère sans
+    // cesse : un joueur plus rapide qu'elle (Célérité au max) la traînait derrière lui sans fin.
+    const late = Math.max(0, (f[o + TRAVELED] ?? 0) - weapon.range);
+    step *= 1 + late / def.returnBoost;
+    f[o + TRAVELED] = (f[o + TRAVELED] ?? 0) + step;
     const dx = ctx.x - (f[o + X] ?? 0);
     const dy = ctx.y - (f[o + Y] ?? 0);
     const d = Math.hypot(dx, dy);
@@ -224,6 +229,7 @@ function ricochet(
   if (best < 0) {
     // Retour : les ennemis de l'aller pourront être retouchés
     f[o + STATE] = BACK;
+    f[o + TRAVELED] = 0;
     f[o + HIT_COUNT] = 0;
     return;
   }
@@ -298,7 +304,7 @@ export const BOOMERANG_BEHAVIOR: WeaponBehavior<BoomerangWeaponDef> = {
     const f = weapon.flights;
     if (!f) return;
     for (let i = 0; i < MAX_FLIGHTS; i++) {
-      if (f[i * STRIDE + STATE] !== FREE) fly(weapon, i, ctx);
+      if (f[i * STRIDE + STATE] !== FREE) fly(weapon, def, i, ctx);
     }
     guardAxes(weapon, ctx);
     weapon.cooldownTimer -= ctx.dt;

@@ -57,6 +57,35 @@ describe('Hache de lancer', () => {
     expect(axe.flights?.some((v, i) => i % FLIGHT_STRIDE === 0 && v !== 0)).toBe(false);
   });
 
+  it('rattrape un joueur plus rapide qu’elle (Bourreau, Célérité au max)', () => {
+    const { axe } = setup(150);
+    axe.level = 6;
+    axe.mutation = WEAPONS.throwingAxe.mutations[1];
+    axe.recompute(NO_MODS);
+    const PLAYER_SPEED = 400;
+    expect(axe.projectileSpeed).toBeLessThan(PLAYER_SPEED);
+    const enemies = new Pool(1, (i) => new Enemy(i));
+    const e = enemies.acquire();
+    e?.spawn(ENEMY_TYPES.basic, 150, 0);
+    if (e) e.hp = 10_000;
+    const collisions = new CollisionSystem(1);
+    const system = new WeaponSystem(1, collisions, new Pool(1, () => new Projectile()), {
+      onHit: () => {},
+      onKill: () => {},
+    });
+    const flying = () => axe.flights?.some((v, i) => i % FLIGHT_STRIDE === 0 && v !== 0);
+    let x = 0;
+    let t = 0;
+    // Il fuit tout droit, à l'opposé de l'ennemi : un seul lancer
+    do {
+      collisions.rebuild(enemies);
+      system.update(DT, [axe], x, 0, t);
+      x -= PLAYER_SPEED * DT;
+      t += DT;
+    } while (flying() && t < 10);
+    expect(t).toBeLessThan(4);
+  });
+
   it('personne à portée : pas de lancer', () => {
     const { hits, run, axe } = setup(900);
     run(0.5);

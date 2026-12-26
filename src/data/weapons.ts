@@ -879,6 +879,8 @@ export interface BoomerangWeaponDef extends WeaponDefBase {
   readonly speed: number;
   /** px : distance de l'aller */
   readonly range: number;
+  /** px : au retour, passé `range` px, sa vitesse double après cette distance, triple au double... */
+  readonly returnBoost: number;
   /** px : rayon de la zone qui frappe (et taille du sprite) */
   readonly radius: number;
 }
@@ -1398,6 +1400,7 @@ export const WEAPONS = {
     spreadDeg: 25,
     speed: 420,
     range: 300,
+    returnBoost: 150,
     radius: 14,
     color: '#c9d3da',
     scope: 'Aller-retour · vise le plus proche',
