@@ -15,6 +15,7 @@ import { ParticleSystem } from '../src/systems/ParticleSystem';
 
 function setup() {
   const played: SfxName[] = [];
+  const held: SfxName[] = [];
   const camera = new Camera();
   const particles = new ParticleSystem(PARTICLES.poolSize, new Rng(1), PARTICLES.drag);
   const damageNumbers = new DamageNumberSystem(new Rng(2));
@@ -26,12 +27,12 @@ function setup() {
       effects: new EffectsSystem(null, null),
       damageNumbers,
       settings: () => settings,
-      sfx: { play: (name) => played.push(name) },
+      sfx: { play: (name) => played.push(name), sustain: (name) => held.push(name) },
       now: () => 10,
     },
     3,
   );
-  return { feedback, played, camera, particles, damageNumbers, settings };
+  return { feedback, played, held, camera, particles, damageNumbers, settings };
 }
 
 describe('Feedback (son, tremblement, particules)', () => {
@@ -43,6 +44,21 @@ describe('Feedback (son, tremblement, particules)', () => {
     expect(played).toEqual(['orb-hit']);
     expect(e.flashUntil).toBeGreaterThan(10);
     expect(damageNumbers.numbers.activeCount).toBe(1);
+  });
+
+  it('Rayon prismatique : bourdonnement tenu avec une cible, à la note de sa forme, rien sans', () => {
+    const { feedback, held } = setup();
+    const w = new Weapon(WEAPONS.prismaticBeam);
+    w.recompute({ damageMult: 1, cooldownMult: 1, knockbackMult: 1 });
+    feedback.update(1 / 60, [w], 0, 0);
+    expect(held).toEqual([]);
+    if (!w.beam) throw new Error('pas de rayon');
+    w.beam.mains = 1;
+    w.beam.targets[0] = new Enemy();
+    feedback.update(1 / 60, [w], 0, 0);
+    w.setMutation(WEAPONS.prismaticBeam.mutations[1]);
+    feedback.update(1 / 60, [w], 0, 0);
+    expect(held).toEqual(['beam-hum', 'focus-hum']);
   });
 
   it('le poison : ni son ni flash ; nombres coupés dans les Options', () => {

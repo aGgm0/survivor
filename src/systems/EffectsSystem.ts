@@ -8,7 +8,14 @@ import {
   type EffectName,
   type OneShotName,
 } from '../data/sprites';
-import { SLASH_LOOK, THRUST_LOOKS, type ThrustLookName } from '../data/feel';
+import {
+  BURST_LOOKS,
+  SLASH_LOOK,
+  THRUST_LOOKS,
+  type BurstLookName,
+  type ThrustLookName,
+} from '../data/feel';
+import { drawBurst } from './burstArt';
 import { drawThrust } from './thrustArt';
 import type { SpriteAtlas, SpriteFrame } from '../core/SpriteAtlas';
 
@@ -58,6 +65,8 @@ class Ring implements Poolable {
   radius = 0;
   age = 0;
   color = '';
+  /** Explosion dessinée par burstArt.ts ; null : celle du pack */
+  look: BurstLookName | null = null;
 }
 
 /** Un coup d'épée : une part de disque (direction, ouverture, portée) qui s'efface. */
@@ -146,7 +155,13 @@ export class EffectsSystem {
   }
 
   /** Réserve pleine : l'effet est sauté (purement visuel, rien n'est perdu). */
-  explosion(x: number, y: number, radius: number, color: string): void {
+  explosion(
+    x: number,
+    y: number,
+    radius: number,
+    color: string,
+    look: BurstLookName | null = null,
+  ): void {
     const ring = this.rings.acquire();
     if (!ring) return;
     ring.x = x;
@@ -154,6 +169,7 @@ export class EffectsSystem {
     ring.radius = radius;
     ring.age = 0;
     ring.color = color;
+    ring.look = look;
   }
 
   slash(x: number, y: number, angle: number, arc: number, range: number, color: string): void {
@@ -240,7 +256,8 @@ export class EffectsSystem {
     for (const ring of this.rings.items) {
       if (!ring.active) continue;
       ring.age += dt;
-      if (ring.age >= this.ringLifetime) this.rings.release(ring);
+      if (ring.age >= (ring.look ? BURST_LOOKS[ring.look].life : this.ringLifetime))
+        this.rings.release(ring);
     }
     for (const s of this.slashes.items) {
       if (!s.active) continue;
@@ -275,14 +292,14 @@ export class EffectsSystem {
     this.renderThrusts(ctx, camera);
     this.renderSlashes(ctx, camera);
     this.renderExecutions(ctx, camera);
-    this.renderChests(ctx, camera);
+    this.renderBursts(ctx, camera);
     if (this.sprites) {
       this.renderSprites(ctx, camera, this.sprites);
       return;
     }
     ctx.lineWidth = RING_WIDTH;
     for (const ring of this.rings.items) {
-      if (!ring.active) continue;
+      if (!ring.active || ring.look) continue;
       if (ring.x + ring.radius < camera.left || ring.x - ring.radius > camera.right) continue;
       if (ring.y + ring.radius < camera.top || ring.y - ring.radius > camera.bottom) continue;
       const t = ring.age / RING_LIFETIME; // 0 → 1
@@ -293,6 +310,16 @@ export class EffectsSystem {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** Explosions du Trait éclaté et du Feu d'artifice (burstArt.ts) */
+  private renderBursts(ctx: CanvasRenderingContext2D, camera: Camera): void {
+    for (const ring of this.rings.items) {
+      if (!ring.active || !ring.look) continue;
+      if (ring.x + ring.radius < camera.left || ring.x - ring.radius > camera.right) continue;
+      if (ring.y + ring.radius < camera.top || ring.y - ring.radius > camera.bottom) continue;
+      drawBurst(ctx, ring.look, ring.x, ring.y, ring.radius, ring.age, ring.color);
+    }
   }
 
   /** Coups d'épée : la pointe du croissant balaie l'arc, sa traînée s'amincit et s'efface. */
@@ -351,8 +378,11 @@ export class EffectsSystem {
     ctx.globalAlpha = 1;
   }
 
-  /** Coffres cassés : images de l'ouverture, puis le coffre ouvert qui s'efface. */
-  private renderChests(ctx: CanvasRenderingContext2D, camera: Camera): void {
+  /**
+   * Coffres cassés : images de l'ouverture, puis le coffre ouvert qui s'efface. Au sol, à part des
+   * autres effets : l'objet lâché doit se voir tout de suite, devant le coffre.
+   */
+  renderChests(ctx: CanvasRenderingContext2D, camera: Camera): void {
     const atlas = this.atlas;
     const frames = this.chestFrames;
     if (!atlas || frames.length === 0) return;
@@ -427,7 +457,7 @@ export class EffectsSystem {
     const [bx0, , bx1] = burst?.clip.bounds ?? [0, 0, 1, 1];
     for (const ring of this.rings.items) {
       if (!burst) break;
-      if (!ring.active) continue;
+      if (!ring.active || ring.look) continue;
       if (ring.x + ring.radius < camera.left || ring.x - ring.radius > camera.right) continue;
       if (ring.y + ring.radius < camera.top || ring.y - ring.radius > camera.bottom) continue;
       const index = progressFrame(burst, ring.age / this.ringLifetime);

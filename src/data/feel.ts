@@ -82,6 +82,8 @@ export interface AuraLook {
   readonly sparkSize: number;
   /** Sol en braise et traînées de feu (weapons/emberFloor.ts) à la place du disque et de l'anneau */
   readonly emberFloor?: true;
+  /** Aura de givre et Zéro absolu : sol gelé (weapons/frostFloor.ts) */
+  readonly frostFloor?: true;
 }
 
 /**
@@ -106,6 +108,34 @@ export const EMBER_FLOOR_LOOK = {
   thickness: 5,
   /** Points du bord entre les traînées : un tous les `edgeGap` px */
   edgeGap: 6,
+} as const;
+
+/** Aura de givre et Zéro absolu (2026-12-26) : discrets au centre, on doit lire la horde dessus */
+export const FROST_LOOK = {
+  pixel: 2,
+  fill: 'rgba(110, 180, 240, 0.07)',
+  deep: 'rgba(40, 90, 190, 0.2)',
+  frost: 'rgba(160, 215, 250, 0.26)',
+  edge: 'rgba(225, 246, 255, 0.95)',
+  stem: 'rgba(214, 242, 255, 0.62)',
+  barb: 'rgba(150, 210, 250, 0.45)',
+  wind: '#d8f2ff',
+  glint: '#ffffff',
+  flake: '#f2fbff',
+  /** Pics de glace (contour, face sombre, face claire, pointe) : presque blancs, sinon on les prend pour des gemmes d'XP bleues */
+  crystal: ['#3a5270', '#9dbad2', '#dcedf7', '#ffffff'],
+  /** Pixels d'art : largeur du gel serré contre le bord, écart entre deux fougères */
+  band: 16,
+  fernEvery: 17,
+  gusts: 4,
+  /** rad/s, et longueur d'un filet de vent (rad) */
+  spin: 0.9,
+  gustLength: 1.1,
+  /** s : un éclat de froid court le long du cristal du Zéro absolu */
+  pulse: 1.6,
+  /** px */
+  icicleEvery: 34,
+  flakeEvery: 7,
 } as const;
 
 /**
@@ -136,11 +166,12 @@ export const AURA_LOOKS: Readonly<Record<string, AuraLook | undefined>> = {
     emberSize: 4,
     emberInset: 0,
     spin: -0.2,
-    sparksPerSecond: 8,
+    sparksPerSecond: 0, // ses flocons sont dessinés par frostFloor.ts
     sparkColor: '#d8f4ff',
     sparkRise: 60,
     sparkLife: 1.3,
     sparkSize: 4,
+    frostFloor: true,
   },
   // Fournaise : rouge profond, braises vives ; le souffle lui-même est dessiné à part (AURA_PULSE)
   furnace: {
@@ -575,29 +606,80 @@ export const ORB_ART = {
   orbitAlpha: 0.35,
 };
 
-/** Étincelles du Feu d'artifice : traînée de carrés derrière elles, cœur blanc */
-export const SPARK_LOOK = {
-  /** Nombre de carrés de traînée */
-  trail: 4,
-  /** px : longueur de la traînée */
-  trailLength: 22,
-  trailAlpha: 0.7,
-  core: '#ffffff',
-  /** px : côté du cœur blanc */
-  coreSize: 2,
+/**
+ * Trait arcanique, une direction artistique par forme de l'arme (2026-12-26) : éclat de cristal
+ * qui sème des runes ; Trait éclaté : cristal fêlé prêt à
+ * éclater ; Feu d'artifice : une vraie fusée. Le Trait perçant et la Lance du néant : LANCE_LOOKS.
+ * Couleurs du plus sombre (contour) au plus clair.
+ */
+export const BOLT_LOOKS = {
+  arcane: { colors: ['#10204a', '#2f62d8', '#5ab0ff', '#e8f6ff'], turns: 32, frames: 1 },
+  burst: { colors: ['#3a1040', '#b8429a', '#ff8fd6', '#fff0c8'], turns: 1, frames: 3 },
+  rocket: { colors: ['#2a1210', '#c8322e', '#f4e2c0', '#ffc83a'], turns: 32, frames: 1 },
+} as const satisfies Record<
+  string,
+  { colors: readonly [string, string, string, string]; turns: number; frames: number }
+>;
+export type BoltLookName = keyof typeof BOLT_LOOKS;
+
+/** Forme de l'arme (mutation, sinon arme) → son dessin ; absente : disque à la couleur de l'arme */
+export const BOLT_LOOK_OF: Readonly<Record<string, BoltLookName>> = {
+  arcaneBolt: 'arcane',
+  burstBolt: 'burst',
+};
+
+export const BOLT_ART = {
+  /** Pixels d'art entre le centre et le bord de la zone de contact */
+  radius: 3,
+  /** Demi-côté de l'image peinte (pixels d'art) */
+  half: 14,
+  /** Images par seconde (cristal qui palpite) */
+  fps: 16,
+  /** px : côté d'un pixel de traînée */
+  pixel: 2,
+  /** px : une rune tous les…, visible sur… derrière le Trait arcanique */
+  runeEvery: 34,
+  runeTrail: 100,
+  /** px : longueur des autres traînées */
+  trail: 46,
+  rocketTrail: 70,
+  sparkTrail: 26,
 } as const;
 
-/** Lance du néant (super mutation du Trait perçant), dessinée par le code */
-export const LANCE_LOOK = {
-  /** Demi-longueur et demi-largeur de la lance, en rayons du projectile (zone de contact) */
-  length: 4,
-  width: 1.5,
-  outer: '#3a1060',
-  core: '#f4eaff',
-  /** Traînée : nombre de losanges, écart (en demi-longueurs) et opacité du premier */
-  trail: 3,
-  trailGap: 1.1,
-  trailAlpha: 0.6,
+/** Explosions du Trait éclaté (éclats de cristal) et du Feu d'artifice (bouquet), dessinées */
+export const BURST_LOOKS = {
+  shards: { life: 0.42, count: 12, colors: ['#8a2c86', '#ff8fd6', '#fff0c8'] },
+  /** Zéro absolu : un gelé éclate */
+  ice: { life: 0.42, count: 12, colors: ['#3f7fc4', '#9fdcff', '#ffffff'] },
+  bloom: { life: 0.55, count: 14, colors: ['', '', '#ffffff'] },
+} as const;
+export type BurstLookName = keyof typeof BURST_LOOKS;
+
+/**
+ * Losanges allongés, dessinés par le code : la Lance du néant, et le Trait perçant qui la
+ * précède, plus petit et bleu (2026-12-26 ; un foret avait été essayé : pas aimé).
+ */
+export const LANCE_LOOKS = {
+  void: {
+    /** Demi-longueur et demi-largeur de la lance, en rayons du projectile (zone de contact) */
+    length: 4,
+    width: 1.5,
+    outer: '#3a1060',
+    core: '#f4eaff',
+    /** Traînée : nombre de losanges, écart (en demi-longueurs) et opacité du premier */
+    trail: 3,
+    trailGap: 1.1,
+    trailAlpha: 0.6,
+  },
+  piercing: {
+    length: 4.2,
+    width: 1.1,
+    outer: '#2c7be0',
+    core: '#f2fbff',
+    trail: 4,
+    trailGap: 0.8,
+    trailAlpha: 0.55,
+  },
 } as const;
 
 /**

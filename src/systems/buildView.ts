@@ -4,7 +4,7 @@
 import { DAMAGE_TYPE_NAMES, type DamageType } from '../data/combat';
 import { CURSES, curseLines } from '../data/curses';
 import { PASSIVES } from '../data/upgrades';
-import { weaponFinalLevel, weaponMaxLevel } from '../data/weapons';
+import { weaponMaxLevel, weaponShownLevel } from '../data/weapons';
 import type { Weapon } from '../entities/Weapon';
 import { weaponStats } from './choiceDetails';
 import { passiveBonuses } from './passiveSheet';
@@ -20,7 +20,7 @@ export interface WeaponView {
   readonly color: string;
   readonly damageType: DamageType;
   readonly level: number;
-  /** Niveau le plus haut possible (crans) et dernier niveau avant la mutation (crans dorés après) */
+  /** Dernier niveau montré (crans) et dernier niveau avant la mutation (crans dorés après) */
   readonly finalLevel: number;
   readonly mutationAt: number;
   readonly mutation: 'none' | 'mutation' | 'super';
@@ -81,7 +81,7 @@ export function buildView(
       color: w.color,
       damageType: w.damageType,
       level: w.level,
-      finalLevel: weaponFinalLevel(w.def),
+      finalLevel: weaponShownLevel(w.def, w.mutation !== null),
       mutationAt: weaponMaxLevel(w.def),
       mutation: w.superMutation ? 'super' : w.mutation ? 'mutation' : 'none',
       awakened: w.awakened,

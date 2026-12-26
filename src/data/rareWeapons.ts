@@ -5,8 +5,8 @@ import { WEAPON_LIST, type WeaponDef } from './weapons';
 export const RARE_WEAPON = {
   /** Chances par boss tué (Champion compris) ; une seule arme rare proposée par partie */
   bossChance: 0.1,
-  /** Niveau auquel elle arrive : prête à muter (au niveau 1 à 9:00, personne ne l'échangerait) */
-  level: 5,
+  /** Niveau auquel elle arrive (5, prête à muter, jusqu'au 2026-12-26 ; retour de jeu) */
+  level: 1,
 } as const;
 
 /** Relique au sol : là où le boss est mort, elle attend que le joueur marche dessus */

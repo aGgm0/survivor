@@ -3,7 +3,7 @@
 
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
 import { AURA_LOOKS, AURA_PULSE, AURA_PULSE_RING, SUN_RING_LOOK } from '../data/feel';
-import { FROST_SNOW_FX, FURNACE_NOVA_FX, SUN_RING_FX } from '../data/sprites';
+import { FURNACE_NOVA_FX, SUN_RING_FX } from '../data/sprites';
 import {
   MAX_SUN_RINGS,
   type AuraWeaponDef,
@@ -19,6 +19,7 @@ import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { applyPoison, applySlow } from '../systems/status';
 import { formatNumber } from '../ui/formatNumber';
 import { drawEmberFloor, drawFireTrails } from './emberFloor';
+import { drawFlakes, drawFrostFloor, drawIceRim } from './frostFloor';
 import { prepareSolarNova, solarFront, type SolarNovaFrame } from './solarNova';
 import { cooldownStat, FLOAT_EPSILON, scaledCooldown } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
@@ -142,28 +143,6 @@ function drawSunRings(
 }
 
 const AURA_STROKE_ALPHA = 0.5;
-
-/** Neige qui tombe dans le cercle de l'aura : l'effet en boucle, étiré au diamètre, découpé. */
-function drawSnow(
-  ctx: CanvasRenderingContext2D,
-  snow: EffectSheet,
-  x: number,
-  y: number,
-  radius: number,
-  time: number,
-): void {
-  const { width, height, pivotX, pivotY } = snow.clip;
-  const scale = (radius * 2) / Math.min(width, height);
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.globalAlpha = FROST_SNOW_FX.alpha;
-  const index = clipFrameIndex(snow.clip, time * 1000);
-  // Pivot de l'effet = son centre : posé sur le joueur.
-  snow.draw(ctx, index, x + (pivotX - width / 2) * scale, y + (pivotY - height / 2) * scale, scale);
-  ctx.restore();
-}
 
 /** Effets d'état des auras mutées (Aura de givre : ralentit ; poison : pour plus tard). */
 function applyAuraMutation(weapon: Weapon, e: Enemy, now: number): void {
@@ -489,6 +468,10 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
       drawEmberFloor(ctx, px, py, w.radius, rc.time);
       return;
     }
+    if (look?.frostFloor) {
+      drawFrostFloor(ctx, px, py, w.radius, rc.time, w.superMutation?.absoluteZero !== undefined);
+      return;
+    }
     // Onde de feu (Fournaise) : rien de permanent autour du joueur, seulement l'onde
     // (retour de jeu : l'anneau constant ne servait à rien, c'est l'onde qui touche).
     const pulse = w.mutation?.pulse;
@@ -500,9 +483,6 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
       ctx.globalAlpha = look ? look.fillAlpha : AURA_FILL_ALPHA;
       ctx.fill();
       ctx.globalAlpha = 1;
-      // Aura de givre : la neige du pack tombe dans le cercle (boucle, découpée au rayon).
-      const snow = w.mutation?.slow ? rc.effects?.[FROST_SNOW_FX.effect] : undefined;
-      if (snow) drawSnow(ctx, snow, px, py, w.radius, rc.time);
       if (look) drawEmberRing(ctx, px, py, w.radius, look, rc.time);
       else {
         ctx.globalAlpha = AURA_STROKE_ALPHA;
@@ -548,8 +528,14 @@ export const AURA_BEHAVIOR: WeaponBehavior<AuraWeaponDef> = {
 
   /** Par-dessus la horde : avant des traînées de l'Aura ardente, braises de la Nova solaire. */
   renderAbove(ctx, w, _def, rc) {
-    if (AURA_LOOKS[w.mutation?.id ?? w.def.id]?.emberFloor) {
+    const look = AURA_LOOKS[w.mutation?.id ?? w.def.id];
+    if (look?.emberFloor) {
       drawFireTrails(ctx, rc.playerX, rc.playerY, w.radius, rc.time, true);
+      return;
+    }
+    if (look?.frostFloor) {
+      drawFlakes(ctx, rc.playerX, rc.playerY, w.radius, rc.time);
+      if (w.superMutation?.absoluteZero) drawIceRim(ctx, rc.playerX, rc.playerY, w.radius, true);
       return;
     }
     const frame = solarNovaFrame(w, rc);

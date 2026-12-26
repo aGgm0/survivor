@@ -1,4 +1,4 @@
-import type { ThrustLookName } from '../data/feel';
+import type { BurstLookName, ThrustLookName } from '../data/feel';
 import {
   CLOSE_RANGE,
   isResistType,
@@ -32,8 +32,8 @@ export interface HitEvents {
   onKill(enemy: Enemy): void;
   /** Optionnel : un ennemi vient d'être exécuté (Guillotine), avant son `onKill` */
   onExecute?(enemy: Enemy, source: Weapon): void;
-  /** Optionnel : une explosion a eu lieu (pour l'effet visuel). */
-  onExplosion?(x: number, y: number, radius: number, color: string): void;
+  /** Optionnel : une explosion a eu lieu (pour l'effet visuel ; `look` absent : celle du pack). */
+  onExplosion?(x: number, y: number, radius: number, color: string, look?: BurstLookName): void;
   /** Optionnel : souffle d'une aura (Fournaise), pour l'effet visuel, le son et le tremblement. */
   onAuraPulse?(x: number, y: number, radius: number, color: string): void;
   /** Optionnel : un coup d'estoc. Mêmes paramètres qu'`onSlash`, avec son apparence. */
@@ -82,7 +82,7 @@ export interface HitEvents {
   /** Zénith : la colonne de lumière touche le sol en (x, y) */
   onZenith?(x: number, y: number, radius: number): void;
   /** Faux des âmes : un ennemi libère ses âmes (son) */
-  onSoul?(): void;
+  onSoul?(source: Weapon): void;
   /** Moissonneuse : une âme explose en (x, y) */
   onSoulBurst?(x: number, y: number, radius: number): void;
   /** La Faucheuse : la faux géante part */

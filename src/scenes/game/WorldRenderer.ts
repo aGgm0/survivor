@@ -58,6 +58,7 @@ import type { EffectsSystem } from '../../systems/EffectsSystem';
 import type { GemSystem } from '../../systems/GemSystem';
 import type { ParticleSystem } from '../../systems/ParticleSystem';
 import type { PickupSystem } from '../../systems/PickupSystem';
+import { drawIceBlock } from '../../weapons/frostFloor';
 import { behaviorOf } from '../../weapons/registry';
 import { prepareSolarNova } from '../../weapons/solarNova';
 import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
@@ -247,6 +248,7 @@ export class WorldRenderer {
         this.world.stageTime,
         this.world.runTime,
       );
+    this.world.effects.renderChests(ctx, this.world.camera); // sous l'objet qu'ils lâchent
     // Les gemmes sont au sol : dessinées sous les ennemis.
     this.world.gems.render(ctx, alpha, this.world.camera, this.deps.fx);
     this.world.pickups.render(ctx, alpha, this.world.camera, this.deps.sprites, this.world.runTime);
@@ -882,6 +884,7 @@ export class WorldRenderer {
         ctx.globalAlpha = FROZEN_ALPHA;
         sprites.draw(ctx, frame, x, feet, look.scale, mirrored, FROZEN_TINT);
         ctx.globalAlpha = 1;
+        drawIceBlock(ctx, x, feet, r);
       }
       if (this.world.runTime < e.litUntil) {
         ctx.globalAlpha = LIT_ALPHA;

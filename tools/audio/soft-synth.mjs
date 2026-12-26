@@ -29,6 +29,9 @@ const mode = (freq, dur, vol, partials, extra = {}) => ({ freq, dur, vol, partia
 /** Bruit filtré : ouverture du filtre de `from` à `to` (Hz), montée `attack` (s) */
 const air = (from, to, dur, vol, extra = {}) => ({ from, to, dur, vol, ...extra });
 
+/** Faisceau : onde riche en harmoniques, adoucie au-dessus de `cutoff` Hz, qui glisse de `from` à `to` */
+const ray = (from, to, dur, vol, extra = {}) => ({ kind: 'ray', from, to, dur, vol, ...extra });
+
 const SKIN = [
   [1, 1, 1],
   [1.6, 0.25, 0.5],
@@ -270,6 +273,100 @@ const PRINCE = {
   },
 };
 
+// Armes rares (2026-12-26), un seul style, tout en grave et en souffle : on les entend sans arrêt.
+// Rayon prismatique = faisceau électrique qui bourdonne ; Faux des âmes = lame lourde et voix sourdes.
+const RARE = {
+  // `-hum` : boucles sans raccord (HUMS), tenues tant que le rayon brûle. L'allumage monte
+  // jusqu'à la note de la boucle.
+  'beam-lock': { layers: [ray(70, 147, 0.4, 1, { attack: 0.06 })], room: 0.15 },
+  'prism-lock': {
+    layers: [147, 185, 220].map((f, i) =>
+      ray(f * 0.5, f, 0.4, 0.8, { at: i * 0.08, attack: 0.05 }),
+    ),
+    room: 0.2,
+  },
+  'aurora-lock': {
+    layers: [110, 147, 185, 220].map((f, i) =>
+      ray(f * 0.5, f, 0.8, 0.7, { at: i * 0.1, attack: 0.15 }),
+    ),
+    room: 0.4,
+  },
+  'focus-lock': {
+    layers: [ray(30, 74, 0.7, 1, { attack: 0.3 }), ray(60, 148, 0.7, 0.4, { attack: 0.35 })],
+    room: 0.15,
+  },
+  // Zénith : le faisceau plonge et frappe
+  zenith: {
+    layers: [
+      ray(620, 55, 0.6, 1, { attack: 0.01, cutoff: 1200 }),
+      mode(55, 0.8, 1, SKIN, { drop: 0.6, at: 0.08 }),
+    ],
+    room: 0.3,
+  },
+  'light-burst': {
+    layers: [ray(330, 147, 0.22, 1, { attack: 0.01 }), mode(147, 0.25, 0.5, GLASS)],
+    room: 0.25,
+  },
+  // Faux : la lame fend l'air, avec le poids du métal derrière
+  'scythe-swing': {
+    layers: [air(220, 900, 0.32, 1, { attack: 0.12 }), mode(110, 0.28, 0.35, METAL, { at: 0.08 })],
+    room: 0.1,
+  },
+  'soul-hit': { layers: [air(600, 200, 0.12, 1, { attack: 0.015 }), mode(139, 0.1, 0.6, SKIN)] },
+  // Une âme : une voix sourde, deux notes presque pareilles qui flottent
+  'soul-free': {
+    layers: [
+      mode(208, 0.45, 0.8, SKIN, { attack: 0.12 }),
+      mode(215, 0.45, 0.7, SKIN, { attack: 0.15 }),
+      air(300, 700, 0.4, 0.5, { attack: 0.15 }),
+    ],
+    room: 0.35,
+  },
+  // Légion : elles sont plusieurs
+  'legion-rise': {
+    layers: [
+      ...[165, 171, 196, 203, 233].map((f, i) =>
+        mode(f, 0.6, 0.7, SKIN, { at: i * 0.04, attack: 0.14 }),
+      ),
+      air(250, 700, 0.5, 0.6, { attack: 0.2 }),
+    ],
+    room: 0.4,
+  },
+  // Armée des morts : un chœur grave, et le pas d'une troupe
+  'army-rise': {
+    layers: [
+      ...[98, 101, 147, 151].map((f) => mode(f, 0.9, 0.7, SKIN, { attack: 0.22 })),
+      ...[0, 0.17, 0.34].map((at) => mode(65, 0.16, 0.8, SKIN, { at, drop: 0.3 })),
+      air(180, 450, 0.8, 0.4, { attack: 0.3 }),
+    ],
+    room: 0.4,
+  },
+  'soul-burst': {
+    layers: [mode(87, 0.3, 1, SKIN, { drop: 0.5 }), air(650, 130, 0.3, 0.8)],
+    room: 0.2,
+  },
+  // La Faucheuse : une cloche fêlée, une lame immense, puis le choc
+  reaper: {
+    layers: [
+      air(130, 900, 0.7, 1, { attack: 0.28 }),
+      mode(98, 1.3, 0.8, METAL, { attack: 0.02 }),
+      mode(103, 1.2, 0.5, METAL, { attack: 0.02 }),
+      mode(49, 0.8, 1, SKIN, { at: 0.26, drop: 0.5 }),
+    ],
+    room: 0.35,
+  },
+};
+
+/** Boucles des rayons : notes (Hz, multiples de 0,5 pour boucler), adoucissement, vibration (Hz, force) */
+const HUMS = {
+  'beam-hum': { notes: [147, 147.5, 220.5], cutoff: 750, shake: [9, 0.12] },
+  'prism-hum': { notes: [147, 147.5, 185, 220, 220.5], cutoff: 700, shake: [7, 0.12] },
+  'aurora-hum': { notes: [110, 110.5, 147, 185, 220, 220.5], cutoff: 650, shake: [2.5, 0.22] },
+  'focus-hum': { notes: [73.5, 74, 147, 148], cutoff: 650, shake: [14, 0.2] },
+};
+/** s : durée d'une boucle, un nombre entier de périodes pour toutes les notes */
+const LOOP = 2;
+
 function makeRandom(seed) {
   let a = seed;
   return () => {
@@ -296,6 +393,46 @@ function addMode(out, layer) {
       out[Math.floor(at * RATE) + i] += Math.sin(phase) * vol * amount * rise(t, attack) * fall;
     }
   }
+}
+
+const soften = (freq, cutoff) => 1 / (1 + (freq / cutoff) ** 2);
+
+function addRay(out, layer) {
+  const { from, to, dur, vol, at = 0, attack = 0.02, cutoff = 750 } = layer;
+  const phases = new Float64Array(2);
+  for (let i = 0; i < dur * RATE; i++) {
+    const t = i / RATE;
+    // Le plus gros du glissement tout de suite : un allumage, pas une sirène
+    const freq = from * (to / from) ** (1 - (1 - t / dur) ** 3);
+    let v = 0;
+    for (let voice = 0; voice < 2; voice++) {
+      phases[voice] += (freq * (1 + voice * 0.004)) / RATE;
+      for (let n = 1; n <= 14; n++)
+        v += (Math.sin(2 * Math.PI * phases[voice] * n) / n) * soften(freq * n, cutoff);
+    }
+    const fall = Math.cos((Math.PI / 2) * (t / dur)) ** 2;
+    out[Math.floor(at * RATE) + i] += v * vol * rise(t, attack) * fall;
+  }
+}
+
+/** Boucle parfaite : ni montée ni fondu, chaque note finit exactement là où elle a commencé */
+function renderHum({ notes, cutoff, shake: [speed, depth] }) {
+  const random = makeRandom(7);
+  const out = new Float64Array(LOOP * RATE);
+  for (const freq of notes) {
+    for (let n = 1; n <= 14; n++) {
+      const phase = random();
+      const level = soften(freq * n, cutoff) / n;
+      for (let i = 0; i < out.length; i++)
+        out[i] += Math.sin(2 * Math.PI * ((freq * n * i) / RATE + phase)) * level;
+    }
+  }
+  for (let i = 0; i < out.length; i++)
+    out[i] *= 1 - depth * (0.5 + 0.5 * Math.sin((2 * Math.PI * speed * i) / RATE));
+  const rms = Math.sqrt(out.reduce((sum, v) => sum + v * v, 0) / out.length);
+  const peak = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const gain = Math.min(LOUDNESS / rms, PEAK / peak);
+  return out.map((v) => v * gain);
 }
 
 function addAir(out, layer, random) {
@@ -341,7 +478,8 @@ function render({ layers, room = 0, length: cut }) {
   const random = makeRandom(1337);
   const length = Math.max(...layers.map((l) => (l.at ?? 0) + l.dur * (l.partials ? 1.5 : 1)));
   let out = new Float64Array(Math.ceil((length + 0.01 + (room ? 0.35 : 0)) * RATE));
-  for (const layer of layers) (layer.partials ? addMode : addAir)(out, layer, random);
+  for (const layer of layers)
+    (layer.partials ? addMode : layer.kind === 'ray' ? addRay : addAir)(out, layer, random);
   if (room) out = addRoom(out, room);
   if (cut) out = out.slice(0, Math.round(cut * RATE));
   // Le plus fort des passages de 50 ms donne la force ressentie
@@ -394,6 +532,10 @@ for (const [style, sounds] of Object.entries(STYLES)) {
   }
 }
 
-for (const [name, recipe] of Object.entries(PRINCE)) {
+for (const [name, recipe] of Object.entries({ ...PRINCE, ...RARE })) {
   writeFileSync(join(GAME_DIR, `${name}.wav`), encodeWav(render(recipe)));
+}
+
+for (const [name, hum] of Object.entries(HUMS)) {
+  writeFileSync(join(GAME_DIR, `${name}.wav`), encodeWav(renderHum(hum)));
 }

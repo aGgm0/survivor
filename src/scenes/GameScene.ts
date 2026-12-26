@@ -499,11 +499,11 @@ export class GameScene implements Scene, Build {
       onOverloadBlast: (x, y, r) => this.feedback.overloadBlast(x, y, r),
       onRiftClose: (w) => this.feedback.riftClosed(w),
       onZenith: (x, y, r) => this.feedback.zenith(x, y, r),
-      onSoul: () => this.feedback.soulFreed(),
+      onSoul: (w) => this.feedback.soulFreed(w),
       onSoulBurst: (x, y, r) => this.feedback.soulBurst(x, y, r),
       onReaper: () => this.feedback.reaper(),
       onCelestial: () => this.feedback.celestial(),
-      onExplosion: (x, y, r, color) => this.feedback.explosion(x, y, r, color),
+      onExplosion: (x, y, r, color, look) => this.feedback.explosion(x, y, r, color, look),
       onAuraPulse: (x, y, r) => this.feedback.auraPulse(x, y, r),
       onThrust: (x, y, angle, arc, r, look) => this.feedback.thrust(x, y, angle, arc, r, look),
       onSlash: (x, y, angle, arc, r, color) => this.feedback.slash(x, y, angle, arc, r, color),
@@ -1408,7 +1408,7 @@ export class GameScene implements Scene, Build {
     // Faux des âmes : les morts des autres armes lui donnent aussi des âmes
     for (const w of this.weapons) {
       const { x, y } = this.player;
-      if (soulFromDeath(w, e.killedBy, e.x, e.y, x, y, this.elapsed)) this.feedback.soulFreed();
+      if (soulFromDeath(w, e.killedBy, e.x, e.y, x, y, this.elapsed)) this.feedback.soulFreed(w);
     }
     // Gemme verte (basique) : tirée avec l'aléatoire de la partie, donc reproductible avec la seed.
     const bonusGem = 'bonusGem' in e.type ? e.type.bonusGem : undefined;

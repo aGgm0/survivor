@@ -429,7 +429,7 @@ export function mutationChoices(weapon: Weapon): UpgradeChoice[] {
   }));
 }
 
-/** Une arme rare telle qu'un boss la lâche : au niveau max d'avant la mutation. */
+/** Une arme rare telle qu'un boss la lâche. */
 export function rareWeapon(def: WeaponDef): Weapon {
   const weapon = new Weapon(def);
   weapon.level = Math.min(RARE_WEAPON.level, weaponMaxLevel(def));

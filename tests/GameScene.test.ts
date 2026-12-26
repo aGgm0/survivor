@@ -1199,7 +1199,7 @@ describe('GameScene — arme rare d’un boss', () => {
     }
   }
 
-  it('écran avec une seule carte ; prise : arme en plus au niveau 5, la partie reprend', () => {
+  it('écran avec une seule carte ; prise : arme en plus au niveau 1, la partie reprend', () => {
     const { scene, ui } = newScene();
     scene.weapons[0] = new Weapon(WEAPONS.runicOrbs);
     killBoss(scene);
@@ -1210,7 +1210,7 @@ describe('GameScene — arme rare d’un boss', () => {
     scene.update(DT);
     expect(ui.levelUpShown).toBeNull();
     expect(scene.weapons).toHaveLength(2);
-    expect(scene.weapons[1]).toMatchObject({ level: 5, def: { rare: true } });
+    expect(scene.weapons[1]).toMatchObject({ level: 1, def: { rare: true } });
     // Une seule par partie : aucun autre boss n'en lâche
     for (let n = 0; n < 40; n++) {
       killBoss(scene);

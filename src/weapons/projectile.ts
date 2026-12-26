@@ -1,14 +1,9 @@
 // Projectile (Trait arcanique) : tire vers l'ennemi le plus proche quand le délai est écoulé.
 
-import {
-  frameAt,
-  type SpriteAnimation,
-  type SpriteAtlas,
-  type SpriteFrame,
-} from '../core/SpriteAtlas';
+import type { SpriteAtlas, SpriteFrame } from '../core/SpriteAtlas';
 import { clipFrameIndex, type EffectSheet } from '../core/EffectSheet';
-import { LANCE_LOOK, RAIN_LOOK, SPARK_LOOK } from '../data/feel';
-import { ARROW_FLIGHT_FX, ARROW_SPRITE, BOLT_SPRITE, ENEMY_ANIM_OFFSET } from '../data/sprites';
+import { BOLT_LOOK_OF, LANCE_LOOKS, RAIN_LOOK } from '../data/feel';
+import { ARROW_FLIGHT_FX, ARROW_SPRITE } from '../data/sprites';
 import { MAX_RAIN_ARROWS, type AwakeningDef, type ProjectileWeaponDef } from '../data/weapons';
 import type { Enemy } from '../entities/Enemy';
 import { SPLINTER } from '../entities/Projectile';
@@ -17,7 +12,8 @@ import { MAX_ENEMY_RADIUS } from '../systems/CollisionSystem';
 import { damageEnemy } from '../systems/damage';
 import { GRID_STALENESS_MARGIN } from '../systems/ProjectileSystem';
 import { formatNumber } from '../ui/formatNumber';
-import { cooldownStat, scaledCooldown, weaponTint } from './shared';
+import { drawBolts } from './boltArt';
+import { cooldownStat, scaledCooldown } from './shared';
 import type { WeaponBehavior, WeaponRenderContext, WeaponUpdateContext } from './WeaponBehavior';
 
 /** Halo autour des projectiles : taille (× rayon) et opacité */
@@ -107,41 +103,16 @@ function renderArrows(
   }
 }
 
-/** Projectiles d'une arme en sprites, tournés dans le sens du tir, tête = taille de la hitbox. */
-function renderBolts(
-  ctx: CanvasRenderingContext2D,
-  weapon: Weapon,
-  rc: WeaponRenderContext,
-  fx: SpriteAtlas,
-  bolt: SpriteAnimation,
-): void {
-  ctx.globalAlpha = 1;
-  const tint = weaponTint(weapon.color);
-  const items = rc.projectiles.items;
-  for (let i = 0; i < items.length; i++) {
-    const p = items[i];
-    if (!p?.active || p.source !== weapon || p.generation > 0) continue;
-    const x = p.renderX(rc.alpha);
-    const y = p.renderY(rc.alpha);
-    const scale = (p.radius * 2) / BOLT_SPRITE.headDiameter;
-    if (!rc.isOnScreen(x, y, BOLT_SPRITE.headCenterX * scale)) continue;
-    const frame = frameAt(bolt, rc.time + i * ENEMY_ANIM_OFFSET, BOLT_SPRITE.frameTime);
-    if (!frame) continue;
-    const angle = Math.atan2(p.vy, p.vx);
-    fx.drawRotated(ctx, frame, x, y, scale, angle, BOLT_SPRITE.headCenterX, tint);
-  }
-}
-
 /**
- * Lance du néant : losange allongé violet-noir à cœur blanc, pointe dans le sens du tir, avec
+ * Lance du néant et Trait perçant : losange allongé à cœur blanc, pointe dans le sens du tir, avec
  * une traînée de petits losanges qui s'effacent derrière (positions calculées, rien de gardé).
  */
 function renderLances(
   ctx: CanvasRenderingContext2D,
   weapon: Weapon,
   rc: WeaponRenderContext,
+  look: (typeof LANCE_LOOKS)[keyof typeof LANCE_LOOKS],
 ): void {
-  const look = LANCE_LOOK;
   const items = rc.projectiles.items;
   for (let i = 0; i < items.length; i++) {
     const p = items[i];
@@ -162,52 +133,6 @@ function renderLances(
     diamond(ctx, 0, half, width, look.outer);
     diamond(ctx, half * 0.15, half * 0.6, width * 0.35, look.core);
     ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-}
-
-/**
- * Étincelles du Feu d'artifice : un carré pixel à leur couleur, cœur blanc, et une traînée de
- * carrés plus petits le long de leur vol (positions calculées depuis la vitesse, rien de gardé).
- */
-function renderSparks(
-  ctx: CanvasRenderingContext2D,
-  weapon: Weapon,
-  rc: WeaponRenderContext,
-): void {
-  const look = SPARK_LOOK;
-  const items = rc.projectiles.items;
-  for (let i = 0; i < items.length; i++) {
-    const p = items[i];
-    if (!p?.active || p.source !== weapon || p.generation === 0) continue;
-    const x = p.renderX(rc.alpha);
-    const y = p.renderY(rc.alpha);
-    if (!rc.isOnScreen(x, y, look.trailLength)) continue;
-    const speed = Math.hypot(p.vx, p.vy) || 1;
-    const backX = -p.vx / speed;
-    const backY = -p.vy / speed;
-    ctx.fillStyle = p.color;
-    for (let k = look.trail; k >= 1; k--) {
-      const d = (k / look.trail) * look.trailLength;
-      const size = Math.max(2, Math.round(p.radius * 2 * (1 - k / (look.trail + 1))));
-      ctx.globalAlpha = look.trailAlpha * (1 - k / (look.trail + 1));
-      ctx.fillRect(
-        Math.round(x + backX * d - size / 2),
-        Math.round(y + backY * d - size / 2),
-        size,
-        size,
-      );
-    }
-    ctx.globalAlpha = 1;
-    const size = Math.round(p.radius * 2);
-    ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
-    ctx.fillStyle = look.core;
-    ctx.fillRect(
-      Math.round(x - look.coreSize / 2),
-      Math.round(y - look.coreSize / 2),
-      look.coreSize,
-      look.coreSize,
-    );
   }
   ctx.globalAlpha = 1;
 }
@@ -554,7 +479,7 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
     }
   },
 
-  /** Un halo rond, puis le cœur (sprite orienté, ou disque sans atlas). Un chemin par passe. */
+  /** Trait arcanique : boltArt.ts. Une arme sans dessin à elle : un halo rond, puis le cœur. */
   renderAbove(ctx, weapon, def, rc) {
     const rain = weapon.superMutation?.arrowRain;
     if (rain) renderRainFalling(ctx, weapon, rc, rain.fall, rain.fallHeight);
@@ -570,22 +495,23 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       renderArrows(ctx, weapon, rc, rc.sprites, arrow);
       return;
     }
-    if (weapon.superMutation?.lance) {
-      renderLances(ctx, weapon, rc);
+    if (weapon.superMutation?.lance || weapon.mutation?.id === 'piercingBolt') {
+      renderLances(ctx, weapon, rc, LANCE_LOOKS[weapon.superMutation?.lance ? 'void' : 'piercing']);
+      return;
+    }
+    const look = weapon.superMutation?.fireworks
+      ? 'rocket'
+      : BOLT_LOOK_OF[weapon.mutation?.id ?? def.id];
+    if (look) {
+      drawBolts(ctx, weapon, rc, look);
       return;
     }
     const items = rc.projectiles.items;
-    const fx = rc.fx;
-    const bolt = fx?.animation(BOLT_SPRITE.anim);
     for (const pass of PROJECTILE_PASSES) {
-      if (fx && bolt && bolt.length > 0 && pass === 1) {
-        renderBolts(ctx, weapon, rc, fx, bolt);
-        continue;
-      }
       ctx.beginPath();
       for (let i = 0; i < items.length; i++) {
         const p = items[i];
-        if (!p?.active || p.source !== weapon || p.generation > 0) continue;
+        if (!p?.active || p.source !== weapon) continue;
         const x = p.renderX(rc.alpha);
         const y = p.renderY(rc.alpha);
         const r = p.radius * pass;
@@ -598,7 +524,6 @@ export const PROJECTILE_BEHAVIOR: WeaponBehavior<ProjectileWeaponDef> = {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (weapon.superMutation?.fireworks) renderSparks(ctx, weapon, rc);
   },
 
   cardStats(weapon) {

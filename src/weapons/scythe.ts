@@ -186,7 +186,7 @@ function reap(
     // La Faucheuse éveillée : la faux géante en libère aussi, sans avancer la suivante
     if (giant ? killed && weapon.awakening?.reaperSouls : big || killed) {
       freeSouls(weapon, def, x, y, ctx.x, ctx.y, ctx.now, weapon.count, !giant, 0);
-      ctx.events.onSoul?.();
+      ctx.events.onSoul?.(weapon);
     }
   }
 }

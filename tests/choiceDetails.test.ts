@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PASSIVES, MAX_WEAPONS } from '../src/data/progression';
 import { PASSIVES } from '../src/data/upgrades';
-import { WEAPON_LIST, WEAPONS, weaponFinalLevel } from '../src/data/weapons';
+import { WEAPON_LIST, WEAPONS, weaponShownLevel } from '../src/data/weapons';
 import { Player } from '../src/entities/Player';
 import { Weapon } from '../src/entities/Weapon';
 import { describeChoice } from '../src/systems/choiceDetails';
@@ -29,7 +29,7 @@ describe('détails des cartes de level up', () => {
       b,
     );
     // Crans jusqu'au niveau 8 : mutation (6) et niveaux 7 et 8 compris
-    expect([d.level, d.maxLevel]).toEqual([2, weaponFinalLevel(WEAPONS.arcaneBolt)]);
+    expect([d.level, d.maxLevel]).toEqual([2, weaponShownLevel(WEAPONS.arcaneBolt, false)]);
     expect(d.changes).toEqual([{ label: 'projectiles', before: '1', after: '2' }]);
     expect(d.scope).toBe(`Magique · ${WEAPONS.arcaneBolt.scope}`); // type de dégâts d'abord
   });

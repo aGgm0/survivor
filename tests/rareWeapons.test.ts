@@ -132,16 +132,16 @@ describe('obtention', () => {
     for (const def of RARE_WEAPONS) expect(ids).not.toContain(def.id);
   });
 
-  it('prise : elle arrive au niveau 5, prête à muter', () => {
+  it('prise : elle arrive au niveau 1', () => {
     const b = build([new Weapon(WEAPONS.arcaneBolt)]);
     const [card] = rareWeaponChoices(WEAPONS.soulScythe);
     if (!card) throw new Error('pas de carte');
     applyUpgrade(card, b);
     expect(b.weapons.map((w) => [w.def.id, w.level])).toEqual([
       ['arcaneBolt', 1],
-      ['soulScythe', 5],
+      ['soulScythe', 1],
     ]);
-    expect(b.weapons[1]?.canMutate).toBe(true);
+    expect(b.weapons[1]?.canMutate).toBe(false);
   });
 
   it('échange : même case, enchantement perdu mais de nouveau disponible, dégâts au bilan', () => {

@@ -4,7 +4,15 @@ import { SoundLimiter, jitteredRate, type SoundSettings } from './SoundLimiter';
 /** Ce que le jeu demande au moteur audio : jouer un son par son nom. */
 export interface SoundPlayer<N extends string> {
   play(name: N): void;
+  /**
+   * Son tenu (en boucle) : à redemander à chaque update tant qu'il doit durer, il s'éteint seul
+   * sinon (pause, fin de partie). `rate` : vitesse de lecture, donc hauteur.
+   */
+  sustain?(name: N, rate: number): void;
 }
+
+/** Son tenu : s pour monter, s sans demande avant de s'éteindre, s pour descendre */
+const SUSTAIN = { rise: 0.05, hold: 0.2, fall: 0.07 } as const;
 
 interface CompressorSettings {
   threshold: number;
@@ -20,6 +28,8 @@ interface LoadedSound {
   gain: GainNode;
   limiter: SoundLimiter;
   settings: SoundSettings;
+  /** Son tenu en cours */
+  held?: { source: AudioBufferSourceNode; gain: GainNode };
 }
 
 /**
@@ -121,6 +131,35 @@ export class AudioEngine<N extends string> implements SoundPlayer<N> {
     source.playbackRate.value = rate;
     source.connect(sound.gain);
     source.start(now);
+  }
+
+  sustain(name: N, rate: number): void {
+    if (this.ctx.state !== 'running') return;
+    const sound = this.sounds.get(name);
+    if (!sound) return;
+    const now = this.ctx.currentTime;
+    if (!sound.held) {
+      const source = this.ctx.createBufferSource();
+      const gain = this.ctx.createGain();
+      source.buffer = sound.buffer;
+      source.loop = true;
+      gain.gain.value = 0;
+      source.connect(gain).connect(sound.gain);
+      source.start(now);
+      const held = { source, gain };
+      sound.held = held;
+      source.onended = () => {
+        gain.disconnect();
+        if (sound.held === held) delete sound.held;
+      };
+    }
+    const { source, gain } = sound.held;
+    source.playbackRate.setTargetAtTime(rate, now, SUSTAIN.rise);
+    // L'extinction est déjà programmée : chaque demande la repousse
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(1, now, SUSTAIN.rise);
+    gain.gain.setTargetAtTime(0, now + SUSTAIN.hold, SUSTAIN.fall);
+    source.stop(now + SUSTAIN.hold + SUSTAIN.fall * 6);
   }
 
   /**

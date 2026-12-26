@@ -275,15 +275,13 @@ export class ProfileOverlay {
       chips.append(chip);
     }
 
-    const note = text(
-      'p',
-      'Détail compté depuis la 0.3.7, super mutations et enchantements depuis la 0.4 : les parties plus anciennes ne sont que dans le total.',
-      'overlay-hint',
-    );
     const detail = document.createElement('div');
     detail.className = 'profile-detail';
     detail.style.borderLeftColor = def.color;
-    detail.append(head, table, enchantTitle, chips, note);
+    detail.append(head, table, enchantTitle, chips);
+    // Au survol : en bas de l'écran, ces 2 lignes le faisaient déborder
+    detail.title =
+      'Détail compté depuis la 0.3.7, super mutations et enchantements depuis la 0.4 : les parties plus anciennes ne sont que dans le total.';
     this.weaponsEl.replaceChildren(detail);
   }
 

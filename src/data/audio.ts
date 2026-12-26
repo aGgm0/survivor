@@ -124,15 +124,25 @@ export const SFX = {
   'ogive-pull': { volume: 0.45, minGap: 0.3, maxVoices: 1, pitchJitter: 0.03 },
   // Zéro absolu éveillé : un ennemi gelé lancé en glissade
   'ice-bowl': { volume: 0.4, minGap: 0.08, maxVoices: 3, pitchJitter: 0.1 },
-  // Armes rares (0.6). La brûlure du rayon tombe 4 fois par seconde et par ennemi : très basse
-  'beam-lock': { volume: 0.22, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
-  'beam-burn': { volume: 0.07, minGap: 0.09, maxVoices: 2, pitchJitter: 0.1 },
-  zenith: { volume: 0.5, minGap: 0.3, maxVoices: 1, pitchJitter: 0.03 },
-  'scythe-swing': { volume: 0.35, minGap: 0.1, maxVoices: 2, pitchJitter: 0.05 },
-  'soul-hit': { volume: 0.14, minGap: 0.05, maxVoices: 3, pitchJitter: 0.12 },
-  'soul-free': { volume: 0.22, minGap: 0.2, maxVoices: 2, pitchJitter: 0.1 },
-  'soul-burst': { volume: 0.25, minGap: 0.08, maxVoices: 3, pitchJitter: 0.1 },
-  reaper: { volume: 0.55, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
+  // Armes rares : synthé doux (tools/audio/soft-synth.mjs, RARE). `-hum` : bourdonnement tenu tant
+  // que le rayon brûle (un bruit par brûlure faisait un train à vapeur, 2026-12-26)
+  'beam-hum': { volume: 0.32, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'prism-hum': { volume: 0.32, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'aurora-hum': { volume: 0.36, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'focus-hum': { volume: 0.48, minGap: 0, maxVoices: 1, pitchJitter: 0 },
+  'beam-lock': { volume: 0.4, minGap: 0.3, maxVoices: 2, pitchJitter: 0.05 },
+  'prism-lock': { volume: 0.4, minGap: 0.3, maxVoices: 2, pitchJitter: 0.04 },
+  'aurora-lock': { volume: 0.45, minGap: 0.5, maxVoices: 2, pitchJitter: 0.03 },
+  'focus-lock': { volume: 0.45, minGap: 0.4, maxVoices: 1, pitchJitter: 0.04 },
+  zenith: { volume: 0.6, minGap: 0.3, maxVoices: 1, pitchJitter: 0.03 },
+  'light-burst': { volume: 0.24, minGap: 0.12, maxVoices: 2, pitchJitter: 0.1 },
+  'scythe-swing': { volume: 0.34, minGap: 0.1, maxVoices: 2, pitchJitter: 0.05 },
+  'soul-hit': { volume: 0.14, minGap: 0.06, maxVoices: 3, pitchJitter: 0.12 },
+  'soul-free': { volume: 0.22, minGap: 0.25, maxVoices: 2, pitchJitter: 0.08 },
+  'legion-rise': { volume: 0.26, minGap: 0.3, maxVoices: 2, pitchJitter: 0.06 },
+  'army-rise': { volume: 0.3, minGap: 0.6, maxVoices: 1, pitchJitter: 0.05 },
+  'soul-burst': { volume: 0.28, minGap: 0.1, maxVoices: 3, pitchJitter: 0.1 },
+  reaper: { volume: 0.65, minGap: 0.5, maxVoices: 1, pitchJitter: 0.03 },
   'relic-beam': { volume: 0.85, minGap: 0, maxVoices: 1, pitchJitter: 0 },
   // Prince des démons (0.5.2) : annonces sans variation de hauteur, elle changerait leur durée
   'prince-claws': { volume: 0.55, minGap: 0, maxVoices: 1, pitchJitter: 0 },
@@ -216,9 +226,9 @@ export const HIT_SOUNDS = {
   zone: 'metal-hit',
   shockwave: 'enemy-hit',
   flail: 'flail-hit',
-  beam: 'beam-burn',
+  beam: null, // son tenu : SHAPE_SOUNDS, HUM_SOUND
   scythe: 'soul-hit',
-} as const satisfies Record<WeaponDef['kind'], SfxName>;
+} as const satisfies Record<WeaponDef['kind'], SfxName | null>;
 
 /**
  * Son du départ d'un tir (événement `fired`), selon le type d'arme. `null` : les armes qui ne
@@ -237,6 +247,24 @@ export const FIRE_SOUNDS = {
   beam: 'beam-lock',
   scythe: 'scythe-swing',
 } as const satisfies Record<WeaponDef['kind'], SfxName | null>;
+
+/**
+ * Sons propres à une forme de l'arme, à la place de ceux de son type : id de la mutation, ou
+ * `super:<mutation>`. `souls` : la Faux libère des âmes ; `hum` : le
+ * rayon brûle. Absent : le son de la forme d'avant.
+ */
+export const SHAPE_SOUNDS: Readonly<
+  Record<string, { readonly fire?: SfxName; readonly hum?: SfxName; readonly souls?: SfxName }>
+> = {
+  prism: { fire: 'prism-lock', hum: 'prism-hum' },
+  'super:prism': { fire: 'aurora-lock', hum: 'aurora-hum' },
+  focusedBeam: { fire: 'focus-lock', hum: 'focus-hum' },
+  legion: { souls: 'legion-rise' },
+  'super:legion': { souls: 'army-rise' },
+};
+
+/** Rayon : son tenu, un peu plus aigu à pleine charge ; `silence` : s sans brûler avant de rejouer l'allumage */
+export const HUM_SOUND = { name: 'beam-hum', rise: 0.2, silence: 0.8 } as const;
 
 /** Départ d'une arme à projectiles qui tire des flèches (`look: 'arrow'`) : corde d'arc. */
 export const ARROW_FIRE_SOUND: SfxName = 'bow-shoot';

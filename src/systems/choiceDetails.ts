@@ -4,7 +4,7 @@
 import { MAX_PASSIVES, MAX_WEAPONS } from '../data/progression';
 import { GOLD_UPGRADE, HEAL_UPGRADE, type PassiveDef, passiveAmountTotal } from '../data/upgrades';
 import { CLOSE_RANGE, DAMAGE_TYPE_NAMES, RARE_TYPE_BONUS, type DamageType } from '../data/combat';
-import { weaponFinalLevel, type WeaponDef } from '../data/weapons';
+import { weaponShownLevel, type WeaponDef } from '../data/weapons';
 import { Weapon } from '../entities/Weapon';
 import { formatNumber as fmt } from '../ui/formatNumber';
 import { behaviorOf } from '../weapons/registry';
@@ -177,14 +177,14 @@ export function describeChoice(choice: UpgradeChoice, build: Build): ChoiceDetai
     case 'weaponLevel':
       return {
         level: choice.weapon.level,
-        maxLevel: weaponFinalLevel(choice.weapon.def),
+        maxLevel: weaponShownLevel(choice.weapon.def, choice.weapon.mutation !== null),
         changes: weaponLevelChanges(choice.weapon, build),
         scope: weaponScope(choice.weapon.def),
       };
     case 'newWeapon':
       return {
         level: 0,
-        maxLevel: weaponFinalLevel(choice.def),
+        maxLevel: weaponShownLevel(choice.def, false),
         changes: [...newWeaponStats(choice.def, build), ...closeRangeBonus(choice.def)],
         scope: `${weaponScope(choice.def)} · emplacement ${build.weapons.length + 1} / ${MAX_WEAPONS}`,
       };

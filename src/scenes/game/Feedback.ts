@@ -12,7 +12,9 @@ import {
   CHARGE_WARNING_SOUNDS,
   FIRE_SOUNDS,
   HIT_SOUNDS,
+  HUM_SOUND,
   PRINCE_SOUNDS,
+  SHAPE_SOUNDS,
   type SfxName,
 } from '../../data/audio';
 import {
@@ -22,6 +24,7 @@ import {
   OGIVE_LOOK,
   SLAM_TELEGRAPH,
   BALLISTA_LOOK,
+  type BurstLookName,
   PARTICLES,
   RELIC_LOOK,
   RESISTED_NUMBERS,
@@ -67,11 +70,21 @@ export interface FeedbackDeps {
   readonly now: () => number;
 }
 
+/** Son propre à la forme de l'arme : super mutation d'abord, puis mutation */
+function shapeSound(source: Weapon, event: 'fire' | 'hum' | 'souls'): SfxName | undefined {
+  const id = source.mutation?.id;
+  if (!id) return undefined;
+  const own = source.superMutation ? SHAPE_SOUNDS[`super:${id}`]?.[event] : undefined;
+  return own ?? SHAPE_SOUNDS[id]?.[event];
+}
+
 export class Feedback implements RunEvents {
   /** Aléatoire visuel des étincelles et des flammes d'aura */
   private readonly auraRng: Rng;
   /** Étincelles d'aura dues mais pas encore émises (fraction qui s'accumule d'une update à l'autre) */
   private auraSparkDebt = 0;
+  /** Dernier moment où un rayon brûlait (temps de partie) */
+  private humAt = -Infinity;
 
   constructor(
     private readonly deps: FeedbackDeps,
@@ -83,6 +96,18 @@ export class Feedback implements RunEvents {
   /** Effets continus (étincelles des auras) : appelé à chaque update de la partie. */
   update(dt: number, weapons: readonly Weapon[], playerX: number, playerY: number): void {
     this.emitAuraSparks(dt, weapons, playerX, playerY);
+    this.humBeams(weapons);
+  }
+
+  /** Rayon prismatique : bourdonnement tenu tant qu'il a une cible, qui monte avec sa charge */
+  private humBeams(weapons: readonly Weapon[]): void {
+    for (const w of weapons) {
+      const { beam } = w;
+      if (!beam || beam.mains === 0 || !beam.targets[0]) continue;
+      const charge = Math.min(1, beam.heldFor / w.beamRampTime);
+      this.humAt = this.deps.now();
+      this.deps.sfx?.sustain?.(shapeSound(w, 'hum') ?? HUM_SOUND.name, 1 + HUM_SOUND.rise * charge);
+    }
   }
 
   /** Retour visuel d'un impact : son, flash blanc et nombre de dégâts au-dessus de l'ennemi. */
@@ -93,7 +118,8 @@ export class Feedback implements RunEvents {
     if ((kind === 'direct' || kind === 'crit') && !e.type.prop) {
       // Orbes géants et planètes : un choc lourd
       const heavy = source.mutation?.id === 'giantOrbs';
-      this.sound(heavy ? 'planet-hit' : HIT_SOUNDS[source.def.kind]);
+      const name = heavy ? 'planet-hit' : HIT_SOUNDS[source.def.kind];
+      if (name) this.sound(name);
     }
     const { damageNumbers } = this.deps;
     const showNumbers = this.deps.settings().damageNumbers; // réglage Options
@@ -380,6 +406,7 @@ export class Feedback implements RunEvents {
   lightBurst(x: number, y: number, radius: number): void {
     this.deps.effects.explosion(x, y, radius, '#fff2c0');
     this.deps.particles.burst(x, y, PARTICLES.overloadSpark, '#ffe27a');
+    this.sound('light-burst');
   }
 
   /** Garde : le bouclier vient de bloquer un coup */
@@ -453,8 +480,8 @@ export class Feedback implements RunEvents {
   }
 
   /** Faux des âmes : des âmes partent */
-  soulFreed(): void {
-    this.sound('soul-free');
+  soulFreed(source: Weapon): void {
+    this.sound(shapeSound(source, 'souls') ?? 'soul-free');
   }
 
   /** Moissonneuse : une âme explose */
@@ -526,9 +553,9 @@ export class Feedback implements RunEvents {
     this.sound('storm-cloud');
   }
 
-  /** Zéro absolu : un gelé éclate (cristaux du pack, éclats de glace, verre qui casse) */
+  /** Zéro absolu : un gelé éclate (cristaux dessinés, éclats de glace, verre qui casse) */
   shatter(x: number, y: number, radius: number): void {
-    this.effect('frostburst', x, y, radius * 2);
+    this.deps.effects.explosion(x, y, radius, PARTICLES.shatterColor, 'ice');
     this.deps.particles.burst(x, y, PARTICLES.shatter, PARTICLES.shatterColor);
     this.sound('ice-shatter');
   }
@@ -571,8 +598,8 @@ export class Feedback implements RunEvents {
     this.effect('blast', x, y, radius * 2);
   }
 
-  explosion(x: number, y: number, radius: number, color: string): void {
-    this.deps.effects.explosion(x, y, radius, color);
+  explosion(x: number, y: number, radius: number, color: string, look?: BurstLookName): void {
+    this.deps.effects.explosion(x, y, radius, color, look);
     this.shake('explosion');
     this.sound('bolt-burst');
   }
@@ -630,8 +657,10 @@ export class Feedback implements RunEvents {
       this.sound('rune-belt');
       return;
     }
-    const name =
-      def.kind === 'projectile' && def.look === 'arrow' ? ARROW_FIRE_SOUND : FIRE_SOUNDS[def.kind];
+    // Le rayon qui change de cible ne se rallume pas
+    if (def.kind === 'beam' && this.deps.now() - this.humAt < HUM_SOUND.silence) return;
+    const arrow = def.kind === 'projectile' && def.look === 'arrow';
+    const name = shapeSound(source, 'fire') ?? (arrow ? ARROW_FIRE_SOUND : FIRE_SOUNDS[def.kind]);
     if (name) this.sound(name);
   }
 

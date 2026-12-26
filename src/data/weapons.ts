@@ -2071,7 +2071,7 @@ export const WEAPONS = {
       },
     ],
   },
-  // Armes rares (0.6, fiche validée le 2026-12-24) : lâchées par les boss au niveau 5
+  // Armes rares (0.6, fiche validée le 2026-12-24) : lâchées par les boss
   prismaticBeam: {
     kind: 'beam',
     rare: true,
@@ -2108,7 +2108,8 @@ export const WEAPONS = {
         id: 'prism',
         name: 'Prisme',
         short: 'Pr',
-        description: '3 rayons, chacun sur sa cible · 3 divisions par rayon · dégâts ×0,6',
+        description:
+          '3 rayons, chacun sur sa cible · 3 divisions par rayon · dégâts ×0,55 · touche toutes les 0,4 s',
         superMutation: {
           name: 'Aurore',
           description: 'Chaque division se divise encore en 2 · divisions : 100 % des dégâts',
@@ -2123,8 +2124,10 @@ export const WEAPONS = {
         color: '#fff2c0',
         beams: 3,
         count: 3,
-        // 3 rayons à pleins dégâts faisaient 90 % des dégâts d'un build de 5 armes
-        damageMult: 0.6,
+        // 3 rayons à pleins dégâts faisaient 90 % des dégâts d'un build de 5 armes. 2026-12-26
+        // (retour de jeu, Aurore comprise) : ×0,6 → ×0,55 et un coup toutes les 0,25 → 0,4 s
+        damageMult: 0.55,
+        cooldownMult: 1.6,
         extraCountMult: 0.5,
       },
       {
@@ -2293,6 +2296,14 @@ export function weaponFinalLevel(def: WeaponDef): number {
   return def.mutations
     ? weaponMaxLevel(def) + 1 + POST_MUTATION_LEVELS.length
     : weaponMaxLevel(def);
+}
+
+/**
+ * Dernier niveau montré au joueur (crans des cartes et de la pause) : sans mutation, on s'arrête à
+ * la sienne ; les niveaux d'après ne se découvrent qu'une fois l'arme mutée (retour du 2026-12-26).
+ */
+export function weaponShownLevel(def: WeaponDef, mutated: boolean): number {
+  return def.mutations && !mutated ? weaponMaxLevel(def) + 1 : weaponFinalLevel(def);
 }
 
 /** Bonus du niveau `level` s'il vient après la mutation (7, 8), sinon undefined. */

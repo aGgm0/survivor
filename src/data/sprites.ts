@@ -450,18 +450,6 @@ export const BOSS_GEM_SPRITE = 'gem_boss';
 export const GEM_SCALE = 2;
 
 /**
- * Projectile du Trait arcanique (gris, teint à la couleur de l'arme). Sa taille suit le rayon
- * de la hitbox : la tête du sprite (`headDiameter` px d'art) = le diamètre du projectile.
- */
-export const BOLT_SPRITE = {
-  anim: 'bolt_anim',
-  headDiameter: 7,
-  /** px d'art : centre de la tête, posé sur la position du projectile */
-  headCenterX: 12,
-  frameTime: 0.08,
-} as const;
-
-/**
  * Flèche (Arc) : sprite `weapon_arrow` du pack 0x72, vertical (pointe en haut), dessiné à sa
  * couleur (sans teinte ni halo) et tourné dans le sens du tir. `scale` : largeur ≈ la hitbox.
  */
@@ -513,7 +501,6 @@ export const EFFECT_DIRS = {
   strike: `${SPELLS}storm-strike/`, // Storm/Azure/LightningStrike (0.3.1)
   // Demandés par l'utilisateur (2026-11-23) : neige dans l'Aura de givre, fouet électrique au
   // premier coup de l'Éclair en chaîne, éclair en chaîne à chaque ricochet.
-  snow: `${PVFX}snowfall/`,
   whip: `${PVFX}lightning-whip/`,
   chainBolt: `${SPELLS}storm-chain/`, // Storm/Azure/ChainLightning (0.3.1)
   // Arc (demandé par l'utilisateur) : la flèche en vol, puis son impact quand elle s'arrête.
@@ -523,7 +510,6 @@ export const EFFECT_DIRS = {
   thornWall: `${PVFX}thorn-wall/`, // Champ de ronces
   groundFlames: `${PVFX}ground-flames/`, // flammes laissées par une mine (2026-11-27)
   immolate: `${SPELLS}immolate/`, // Inferno/Fire/Immolate : anneau du Cœur de soleil (2026-12-02)
-  frostburst: `${SPELLS}frostburst/`, // Frost/Ice/Frostburst : éclat du Zéro absolu (2026-12-03)
   stormField: `${PVFX}storm-field/`, // zone électrique de l'Orage (2026-11-27)
   tornado: `${PVFX}tornado/`, // tornades de l'Ouragan d'acier (2026-12-03)
   groundSlam: `${PVFX}ground-slam/`, // rochers du Marteau sismique (0.6)
@@ -572,7 +558,6 @@ export const ONE_SHOT_FX = {
   /** Flèche qui se fiche (dans un ennemi ou au sol, en bout de course) puis s'efface */
   arrowImpact: { speed: 1.3 },
   /** Éclat d'un ennemi gelé (Zéro absolu) : cristaux de glace qui jaillissent et se brisent */
-  frostburst: { speed: 2 },
   /** Fléau : coup fort de la boule (Boule de démolition : anneau ; trois têtes : griffes) */
   magicHit: { speed: 2 },
   shadowClaw: { speed: 1.8 },
@@ -592,9 +577,6 @@ export type OneShotName = keyof typeof ONE_SHOT_FX;
  * cette image tant que la zone dure, puis joue sa fin pendant les derniers instants de la zone.
  * `cover` : part du diamètre de la zone couverte par la largeur visible de l'effet.
  */
-/** Aura de givre : neige du pack qui tombe dans le cercle (boucle), un peu transparente */
-export const FROST_SNOW_FX = { effect: 'snow', alpha: 0.85 } as const;
-
 /**
  * Éclair en chaîne : chaque saut est un effet du pack étiré entre ses deux bouts (`whip` pour le
  * premier coup, du joueur à la cible ; `chainBolt` pour les ricochets). `life` : s pour jouer

@@ -363,7 +363,12 @@ export class ProjectileSystem {
   ): void {
     const source = p.source;
     if (!source) return;
-    this.events.onExplosion?.(p.x, p.y, radius, color ?? source.color);
+    const look = source.superMutation?.fireworks
+      ? 'bloom'
+      : source.mutation?.explosion
+        ? 'shards'
+        : undefined;
+    this.events.onExplosion?.(p.x, p.y, radius, color ?? source.color, look);
     this.killed = 0;
     const reach = radius + MAX_ENEMY_RADIUS + GRID_STALENESS_MARGIN;
     const count = this.collisions.queryNeighbors(p.x, p.y, reach, this.candidates);

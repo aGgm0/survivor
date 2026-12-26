@@ -28,11 +28,15 @@
         background: #14121a;
         color: #ece6d6;
         padding: 20px;
-        font: 24px/1.1 'Monogram', monospace;
+        font:
+          24px/1.1 'Monogram',
+          monospace;
       }
       h1,
       h2 {
-        font: 24px 'DungeonMode', monospace;
+        font:
+          24px 'DungeonMode',
+          monospace;
         color: #e8c25a;
       }
       h2 {
@@ -108,7 +112,10 @@
   </head>
   <body>
     <h1>Prince des démons et mutations refaites</h1>
-    <p class="hint">Clique sur « Écouter » au-dessus d'une scène. Duplicateur, Éveil et style des sons : pour les armes seulement.</p>
+    <p class="hint">
+      Clique sur « Écouter » au-dessus d'une scène. Duplicateur, Éveil et style des sons : pour les
+      armes seulement.
+    </p>
     <div id="bar" class="bar"></div>
     <h1>Sorts du Prince</h1>
     <div id="prince" class="grid"></div>
@@ -136,9 +143,15 @@
       import { CollisionSystem } from '/src/systems/CollisionSystem.ts';
       import { EffectsSystem } from '/src/systems/EffectsSystem.ts';
       import { WeaponSystem } from '/src/systems/WeaponSystem.ts';
+      import { ProjectileSystem } from '/src/systems/ProjectileSystem.ts';
+      import { ShatterSystem } from '/src/systems/ShatterSystem.ts';
+      import { drawIceBlock } from '/src/weapons/frostFloor.ts';
       import { behaviorOf } from '/src/weapons/registry.ts';
 
       const DT = 1 / 60;
+      const RARE = [WEAPONS.prismaticBeam, WEAPONS.soulScythe];
+      /** Armes dont le bruit des coups a été refait */
+      const HEARD = new Set(['orbit', 'flail', 'beam', 'scythe']);
       const VIEW = { w: 1100, h: 940 };
       const EVERYWHERE = { left: -1e4, right: 1e4, top: -1e4, bottom: 1e4 };
       const atlas = await SpriteAtlas.load(ATLAS_URLS.image, ATLAS_URLS.list).catch(() => null);
@@ -156,7 +169,9 @@
       // Sons : volume et limites du jeu (délai minimum, copies en même temps), réglages par défaut des
       // Options, joués seulement pour la scène choisie. Ceux-ci existent en 3 styles à comparer :
       const STYLED = new Set(
-        'orb-hit planet-hit moon-crash rune-belt quake-boom cataclysm-wave rift-open rift-close'.split(' '),
+        'orb-hit planet-hit moon-crash rune-belt quake-boom cataclysm-wave rift-open rift-close'.split(
+          ' ',
+        ),
       );
       const OPTIONS_VOLUME = 0.8 * 0.8;
       let audio = null;
@@ -187,21 +202,53 @@
         source.start();
       }
 
+      // Sons tenus (rayon) : mêmes temps que core/AudioEngine
+      const held = new Map();
+      async function sustain(name, rate) {
+        audio ??= new AudioContext();
+        if (!held.has(name)) {
+          held.set(name, null);
+          const data = await (await fetch(`/assets/audio/sfx/${name}.wav`)).arrayBuffer();
+          const source = audio.createBufferSource();
+          source.buffer = await audio.decodeAudioData(data);
+          source.loop = true;
+          const gain = audio.createGain();
+          gain.gain.value = 0;
+          source.connect(gain).connect(audio.destination);
+          source.start();
+          held.set(name, { source, gain });
+        }
+        const hum = held.get(name);
+        if (!hum) return;
+        const now = audio.currentTime;
+        hum.source.playbackRate.setTargetAtTime(rate, now, 0.05);
+        hum.gain.gain.cancelScheduledValues(now);
+        hum.gain.gain.setTargetAtTime(SFX[name].volume * OPTIONS_VOLUME, now, 0.05);
+        hum.gain.gain.setTargetAtTime(0, now + 0.2, 0.07);
+      }
+
       function scene(def, mutationIndex, isSuper, hp = 1e6) {
         const mutation = def.mutations[mutationIndex] ?? null; // -1 : l'arme sans mutation
         const me = {};
         let shots = new EffectsSystem(null, atlas);
         const feedback = new Feedback({
-          sfx: { play: (name) => state.sound === me && state.speed === 1 && play(name) },
+          sfx: {
+            play: (name) => state.sound === me && state.speed === 1 && play(name),
+            sustain: (name, rate) => state.sound === me && state.speed === 1 && sustain(name, rate),
+          },
           camera: { addTrauma() {} },
           settings: () => ({ damageNumbers: false }),
           now: () => time,
           particles: { burst() {} },
-          effects: { thrust: (...args) => shots.thrust(...args), play() {} },
+          effects: {
+            thrust: (...args) => shots.thrust(...args),
+            explosion: (...args) => shots.explosion(...args),
+            play() {},
+          },
         });
         const canvas = el('canvas', { width: VIEW.w, height: VIEW.h });
         const ctx = canvas.getContext('2d');
-        let weapon, pool, collisions, system, time;
+        let weapon, pool, collisions, system, time, projectiles, flying, shatters;
         const flash = new Map();
         const hero = { x: 0, y: 0 };
 
@@ -231,29 +278,38 @@
           time = 0;
           flash.clear();
           collisions = new CollisionSystem(48);
-          system = new WeaponSystem(
-            48,
-            collisions,
-            new Pool(1, () => new Projectile()),
-            {
-              onHit(e, damage, kind, w, reduction) {
-                flash.set(e, time + 0.12);
-                if (w.def.kind === 'orbit' || w.def.kind === 'flail') feedback.enemyHit(e, damage, kind, w, reduction);
-              },
-              onRushHit: (...args) => feedback.rushHit(...args),
-              onFire: (w) => feedback.fired(w),
-              onKill(e) {
-                pool.release(e);
-                spawn(400, 150); // remplacé au bord de l'image
-              },
-              onCelestial: () => feedback.celestial(),
-              onThrust: (...args) => feedback.thrust(...args),
-              onEffect: (name, x, y, size, angle) => shots.play(name, x, y, size, angle),
-              onComet: () => feedback.cometCrash(),
-              onHydraHead: (x, y) => feedback.hydraHead(x, y),
-              onRiftClose: (w) => feedback.riftClosed(w),
+          projectiles = new Pool(200, () => new Projectile());
+          const events = {
+            // (feedback : sons et explosions, comme en jeu)
+            onHit(e, damage, kind, w, reduction) {
+              flash.set(e, time + 0.12);
+              if (HEARD.has(w.def.kind)) feedback.enemyHit(e, damage, kind, w, reduction);
             },
-            new Rng(1),
+            onRushHit: (...args) => feedback.rushHit(...args),
+            onFire: (w) => feedback.fired(w),
+            onExplosion: (...args) => feedback.explosion(...args),
+            onFireworks: () => feedback.fireworks(),
+            onSoul: (w) => feedback.soulFreed(w),
+            onSoulBurst: (...args) => feedback.soulBurst(...args),
+            onReaper: () => feedback.reaper(),
+            onZenith: (...args) => feedback.zenith(...args),
+            onLightBurst: (...args) => feedback.lightBurst(...args),
+            onKill(e) {
+              shatters.enemyDied(e, time);
+              pool.release(e);
+              spawn(400, 150); // remplacé au bord de l'image
+            },
+            onCelestial: () => feedback.celestial(),
+            onThrust: (...args) => feedback.thrust(...args),
+            onEffect: (name, x, y, size, angle) => shots.play(name, x, y, size, angle),
+            onComet: () => feedback.cometCrash(),
+            onHydraHead: (x, y) => feedback.hydraHead(x, y),
+            onRiftClose: (w) => feedback.riftClosed(w),
+          };
+          system = new WeaponSystem(48, collisions, projectiles, events, new Rng(1));
+          flying = new ProjectileSystem(48, collisions, events);
+          shatters = new ShatterSystem(48, collisions, events, (...args) =>
+            feedback.shatter(...args),
           );
         };
         me.update = () => {
@@ -274,7 +330,10 @@
           }
           collisions.rebuild(pool);
           system.update(DT, [weapon], hero.x, hero.y, time, 1, 0);
+          flying.update(DT, projectiles);
+          shatters.update(time);
           shots.update(DT);
+          feedback.humBeams([weapon]);
           time += DT;
         };
         me.draw = () => {
@@ -286,7 +345,7 @@
             fx: null,
             sprites: null,
             effects,
-            projectiles: null,
+            projectiles,
             isOnScreen: () => true,
           };
           const behavior = behaviorOf(def);
@@ -306,6 +365,7 @@
             const hit = (flash.get(e) ?? 0) > time;
             ctx.fillStyle = hit ? '#ffffff' : e.isFrozen(time) ? '#e8c25a' : '#c8402e';
             ctx.fillRect(Math.round(e.x - r), Math.round(e.y - r), r * 2, r * 2);
+            if (e.shatterBy && e.isFrozen(time)) drawIceBlock(ctx, e.x, e.y + r, r);
           }
           ctx.fillStyle = '#5b8cff';
           ctx.fillRect(hero.x - 12, hero.y - 16, 24, 32);
@@ -332,7 +392,11 @@
               'div',
               {},
               el('h2', { textContent: source.name }),
-              isSuper ? `Super mutation de ${mutation.name}` : mutation ? 'Mutation' : 'Arme sans mutation',
+              isSuper
+                ? `Super mutation de ${mutation.name}`
+                : mutation
+                  ? 'Mutation'
+                  : 'Arme sans mutation',
             ),
             me.button,
           ),
@@ -343,7 +407,10 @@
 
       // ---- Sorts du Prince : une vraie partie par sort, le joueur (invincible) joue l'esquive
       const packAtlas = atlas;
-      const monsters = await SpriteAtlas.load(MONSTERS_ATLAS_URLS.image, MONSTERS_ATLAS_URLS.list).catch(() => null);
+      const monsters = await SpriteAtlas.load(
+        MONSTERS_ATLAS_URLS.image,
+        MONSTERS_ATLAS_URLS.list,
+      ).catch(() => null);
       const sprites = packAtlas && monsters ? SpriteAtlas.stack(packAtlas, monsters) : packAtlas;
       /** Vitesse du joueur (px/s) pendant ses esquives */
       const WALK = 200;
@@ -420,7 +487,12 @@
         me.node = el(
           'div',
           {},
-          el('div', { className: 'head' }, el('div', {}, el('h2', { textContent: name }), text), me.button),
+          el(
+            'div',
+            { className: 'head' },
+            el('div', {}, el('h2', { textContent: name }), text),
+            me.button,
+          ),
           canvas,
         );
         return me;
@@ -464,7 +536,13 @@
           seconds: 5.6,
           player: [0, 110],
           move: (p, prince, b) =>
-            prince.spinning && orbit(p, b.x, b.y, prince.scytheSpin * PRINCE.scythes.spin * Math.hypot(p.x - b.x, p.y - b.y) * DT),
+            prince.spinning &&
+            orbit(
+              p,
+              b.x,
+              b.y,
+              prince.scytheSpin * PRINCE.scythes.spin * Math.hypot(p.x - b.x, p.y - b.y) * DT,
+            ),
         }),
         princeScene({
           spell: 'mirrors',
@@ -501,7 +579,8 @@
           player: [0, 190],
           move(p, prince, b, t) {
             const inside = sliceOf(prince.sliceAngle, p) % 2 === prince.sliceTurn;
-            if (prince.attack === 'judgment' && inside && t > 0.3) orbit(p, ABYSS.x, ABYSS.y, WALK * DT);
+            if (prince.attack === 'judgment' && inside && t > 0.3)
+              orbit(p, ABYSS.x, ABYSS.y, WALK * DT);
           },
         }),
         princeScene({
@@ -514,6 +593,14 @@
       ];
 
       const armScenes = [
+        ...[-1, 0, 1].map((m) => scene(WEAPONS.arcaneBolt, m, false, m === 1 ? 60 : 200)),
+        scene(WEAPONS.arcaneBolt, 1, true, 60),
+        scene(WEAPONS.burningAura, 0, false, 120),
+        scene(WEAPONS.burningAura, 0, true, 40),
+        ...RARE.flatMap((def) => [
+          scene(def, -1, false, 150),
+          ...[0, 1].flatMap((m) => [scene(def, m, false, 150), scene(def, m, true, 150)]),
+        ]),
         scene(WEAPONS.flail, -1, false),
         scene(WEAPONS.flail, 0, false),
         scene(WEAPONS.flail, 0, true),
@@ -580,7 +667,8 @@
         ['Avec', true],
       ]);
       function refresh() {
-        for (const [button, key, value] of choices) button.ariaPressed = String(state[key] === value);
+        for (const [button, key, value] of choices)
+          button.ariaPressed = String(state[key] === value);
         for (const s of scenes) {
           s.button.ariaPressed = String(state.sound === s);
           s.button.textContent = state.sound === s ? 'Couper' : 'Écouter';
