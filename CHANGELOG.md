@@ -2,6 +2,15 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.7] — 2026-12-26
+
+Retours de jeu sur la Faille. Les sauvegardes de la 0.6.6 sont reprises.
+
+### Modifié
+
+- **Faille et Gouffre** : crevasses bien plus fines et plus sombres, elles ne cachent plus l'écran. La zone qui blesse est deux fois moins large : elle correspond à ce qu'on voit.
+- **Duplicateur** : il n'ajoute plus de crevasse à la Faille ni au Gouffre.
+
 ## [0.6.6] — 2026-12-26
 
 Correctif. Les sauvegardes de la 0.6.5 sont reprises.
