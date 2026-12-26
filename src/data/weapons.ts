@@ -624,7 +624,7 @@ export interface MutationDef {
   /** Zone : multiplicateur de la durée des zones */
   readonly durationMult?: number;
   /**
-   * Part du Duplicateur gardée (arrondi au-dessus) : Mines 0,5 = +1 mine aux niveaux 1-2, +2 aux
+   * Part du Duplicateur gardée (arrondi au-dessus) : Mines, ronces 0,5 = +1 mine aux niveaux 1-2, +2 aux
    * niveaux 3-4. Absent = tout le Duplicateur.
    */
   readonly extraCountMult?: number;
@@ -1343,7 +1343,7 @@ export const WEAPONS = {
         id: 'brambles',
         name: 'Champ de ronces',
         short: 'Cr',
-        description: 'Taille des zones ×1,6 · durée ×1,5 · ralentit de 30 %',
+        description: 'Dégâts ×0,75 · taille des zones ×1,6 · durée ×1,2 · ralentit de 30 %',
         superMutation: {
           name: 'Forêt vivante',
           description: 'Immobilise 1,5 s · un ennemi tué dedans fait pousser une ronce',
@@ -1353,7 +1353,7 @@ export const WEAPONS = {
             rootCooldown: 1.5,
             growScale: 0.6,
             growDuration: 4,
-            maxGrown: 12,
+            maxGrown: 8, // 12 → 8 (0.6.2)
             minGap: 40,
           },
           awakening: {
@@ -1362,8 +1362,12 @@ export const WEAPONS = {
           },
         },
         color: '#6fbf4a',
+        // Nerf de la 0.6.2 (demandé) : dégâts ×0,75, durée ×1,5 → ×1,2, et la moitié du Duplicateur
+        // comme les Mines. Avec Duplicateur et Hâte au max, 48 ronces couvraient le sol.
+        damageMult: 0.75,
         radiusMult: 1.6,
-        durationMult: 1.5,
+        durationMult: 1.2,
+        extraCountMult: 0.5,
         slow: { amount: 0.3, duration: 0.6 },
       },
     ],

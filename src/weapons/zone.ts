@@ -848,7 +848,7 @@ export const ZONE_BEHAVIOR: WeaponBehavior<ZoneWeaponDef> = {
   applyStats(weapon, def, t, mods) {
     const m = weapon.mutation;
     const size = mods.sizeMult ?? 1;
-    // Duplicateur : une zone de plus par pose, mutations comprises (Mines : la moitié).
+    // Duplicateur : une zone de plus par pose, mutations comprises (Mines, ronces : la moitié).
     const extra = mods.extraCount ?? 0;
     weapon.count =
       (m?.count ?? t.count) + (m?.extraCountMult ? Math.ceil(extra * m.extraCountMult) : extra);

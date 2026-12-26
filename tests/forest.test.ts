@@ -92,15 +92,15 @@ describe('Forêt vivante (super mutation du Champ de ronces)', () => {
     expect(e.forestBy).toBe(w);
   });
 
-  it('repousse : 12 au plus, jamais à moins de 40 px d’une autre ronce', () => {
+  it('repousse : 8 au plus, jamais à moins de 40 px d’une autre ronce', () => {
     const w = brambles(true);
     const { run } = setup();
     run(w, 0, 0.05); // une ronce posée en (0, 0)
     expect(growBramble(w, 20, 0, 0.1)).toBe(false); // trop près de la ronce posée
     let grown = 0;
     for (let k = 0; k < 20; k++) if (growBramble(w, 200 + k * 60, 0, 0.1)) grown++;
-    expect(grown).toBe(12);
-    expect(grownCount(w, 0.1)).toBe(12);
+    expect(grown).toBe(8);
+    expect(grownCount(w, 0.1)).toBe(8);
   });
 
   it('une ronce repoussée s’éteint au bout de 4 s', () => {
