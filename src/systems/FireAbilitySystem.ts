@@ -1,12 +1,12 @@
 import type { Camera } from '../core/Camera';
 import { clipFrameIndex } from '../core/EffectSheet';
-import { clamp, lerp } from '../core/math';
+import { clamp } from '../core/math';
 import type { Pool } from '../core/Pool';
 import type { BreathDef } from '../data/enemies';
 import { BREATH_LOOK, LEAP_TELEGRAPH } from '../data/feel';
 import { BREATH_FX } from '../data/sprites';
 import type { Enemy } from '../entities/Enemy';
-import { drawEmberRing } from '../scenes/game/embers';
+import { drawDangerCircle, strokeOutline } from '../scenes/game/embers';
 import type { CircleBody } from './CollisionSystem';
 import type { GroundFireSystem } from './GroundFireSystem';
 import type { WeaponRenderContext } from '../weapons/WeaponBehavior';
@@ -281,13 +281,7 @@ export class FireAbilitySystem {
     const progress = clamp(1 - (e.leapUntil - now) / windup, 0, 1);
     const x = e.leapToX;
     const y = e.leapToY;
-    ctx.globalAlpha = t.fillAlpha;
-    ctx.fillStyle = t.fillColor;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-    drawEmberRing(ctx, x, y, radius, t.look, now, lerp(t.startAlpha, 1, progress));
-    drawEmberRing(ctx, x, y, Math.max(8, radius * progress), t.look, now);
+    drawDangerCircle(ctx, x, y, radius, t, now, progress);
   }
 
   /** Cône teinté de `alpha` (la zone qui brûle). */
@@ -323,8 +317,9 @@ export class FireAbilitySystem {
   ): void {
     const t = BREATH_LOOK;
     const locked = e.breathState === 'lock';
-    if (locked && Math.floor(now * t.lockBlink * 2) % 2 === 1) return; // clignote
-    this.fillCone(ctx, e, b, ox, oy, t.aimFillAlpha);
+    this.fillCone(ctx, e, b, ox, oy, t.aimFillAlpha[locked ? 1 : 0]);
+    strokeOutline(ctx);
+    if (locked && Math.floor(now * t.lockBlink * 2) % 2 === 1) return; // les points clignotent
     ctx.globalAlpha = locked ? 1 : t.aimAlpha;
     ctx.fillStyle = locked ? t.colors[0] : t.colors[1];
     const half = (breathAngle(e, b) / 2) * DEG;

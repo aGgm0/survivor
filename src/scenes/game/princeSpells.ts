@@ -4,7 +4,7 @@ import { clamp, lerp } from '../../core/math';
 import { ABYSS, PRINCE } from '../../data/abyss';
 import { PRINCE_LOOK, SPELL_LOOK } from '../../data/feel';
 import type { PrinceAbilitySystem } from '../../systems/PrinceAbilitySystem';
-import { drawEmberRing } from './embers';
+import { drawEmberRing, strokeOutline } from './embers';
 
 type Ctx = CanvasRenderingContext2D;
 interface Point {
@@ -136,8 +136,9 @@ function aimHarpoon(
   const h = PRINCE.harpoon;
   const length = Math.min(h.range, toEdge(boss, p.hookDirX, p.hookDirY, radius));
   ctx.fillStyle = PRINCE_LOOK.danger;
-  ctx.globalAlpha = lerp(0.15, 0.4, progress);
+  ctx.globalAlpha = lerp(0.26, 0.46, progress);
   band(ctx, boss, p.hookDirX, p.hookDirY, 0, length, h.width);
+  strokeOutline(ctx);
   ctx.globalAlpha = 1;
   ctx.fillStyle = progress > 0.75 ? '#ffffff' : SPELL_LOOK.hot;
   for (let d = 70; d < length * Math.min(1, progress * 1.6); d += 44)
@@ -246,8 +247,9 @@ function aimScythes(
     const dy = Math.sin(a);
     const length = toEdge(boss, dx, dy, radius);
     ctx.fillStyle = SPELL_LOOK.void;
-    ctx.globalAlpha = lerp(0.2, 0.55, progress);
+    ctx.globalAlpha = lerp(0.32, 0.6, progress);
     band(ctx, boss, dx, dy, 0, length * Math.min(1, progress * 2), width);
+    strokeOutline(ctx);
     // Dans quel sens elles vont tourner
     ctx.fillStyle = SPELL_LOOK.voidLight;
     ctx.globalAlpha = 1;
@@ -315,10 +317,11 @@ function mirrorZones(
   const r = PRINCE.mirrors.radius;
   const zone = (at: Point) => {
     ctx.fillStyle = SPELL_LOOK.void;
-    ctx.globalAlpha = lerp(0.12, 0.35, progress);
+    ctx.globalAlpha = lerp(0.22, 0.42, progress);
     ctx.beginPath();
     ctx.arc(at.x, at.y, r, 0, Math.PI * 2);
     ctx.fill();
+    strokeOutline(ctx);
     ctx.globalAlpha = 1;
     drawEmberRing(ctx, at.x, at.y, r, SPELL_LOOK.ring, time);
   };
@@ -353,10 +356,11 @@ function blackHole(ctx: Ctx, p: PrinceAbilitySystem, progress: number, time: num
   const { x, y } = ABYSS;
   // Zone de l'explosion : visible dès l'annonce, de plus en plus vive
   ctx.fillStyle = SPELL_LOOK.void;
-  ctx.globalAlpha = 0.12 + pulled * 0.3;
+  ctx.globalAlpha = 0.22 + pulled * 0.26;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
+  strokeOutline(ctx);
   ctx.globalAlpha = 1;
   drawEmberRing(ctx, x, y, radius, SPELL_LOOK.ring, time * (1 + pulled * 3));
   // Matière aspirée en spirale
@@ -420,14 +424,14 @@ function judgment(ctx: Ctx, p: PrinceAbilitySystem, radius: number, progress: nu
   ctx.fillStyle = PRINCE_LOOK.danger;
   // Clignote juste avant de tomber
   const blink = progress > 0.75 && Math.floor(progress * 40) % 2 === 0;
-  ctx.globalAlpha = blink ? 0.6 : lerp(0.15, 0.42, progress);
+  ctx.globalAlpha = blink ? 0.6 : lerp(0.24, 0.48, progress);
   ctx.fill();
   ctx.globalAlpha = 1;
   ctx.fillStyle = SPELL_LOOK.hot;
   for (let i = 0; i < n; i++) {
     const a = p.sliceAngle + (i / n) * Math.PI * 2;
     for (let d = 12; d < radius; d += 14)
-      dot(ctx, ABYSS.x + Math.cos(a) * d, ABYSS.y + Math.sin(a) * d, 4);
+      dot(ctx, ABYSS.x + Math.cos(a) * d, ABYSS.y + Math.sin(a) * d, 8);
   }
 }
 

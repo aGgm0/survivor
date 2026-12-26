@@ -62,13 +62,13 @@ import { drawIceBlock } from '../../weapons/frostFloor';
 import { behaviorOf } from '../../weapons/registry';
 import { prepareSolarNova } from '../../weapons/solarNova';
 import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
-import { drawEmberRing } from './embers';
+import { dangerFill, drawDangerCircle, drawEmberRing, strokeOutline } from './embers';
 import type { PrinceAbilitySystem } from '../../systems/PrinceAbilitySystem';
 import type { Abyss } from './Abyss';
 import { AbyssRenderer, renderPrinceAbove, renderPrinceGround } from './abyssRender';
 import type { Duel } from './Duel';
 import type { RareRelic } from './RareRelic';
-import { renderArena, renderPortal } from './duelRender';
+import { renderArena, renderPortal, renderPortalGround } from './duelRender';
 import type { Quest } from './Quest';
 import { CryptRenderer } from './cryptRender';
 import {
@@ -240,14 +240,8 @@ export class WorldRenderer {
     }
     if (this.world.duel.inArena) renderArena(ctx, this.world.camera, this.world.runTime);
     this.renderWeapons(ctx, alpha, 'floor'); // ronces : avec le décor, sous tout ce qu'on doit lire
-    if (!this.world.isAway)
-      renderPortal(
-        ctx,
-        this.world.camera,
-        this.world.duel,
-        this.world.stageTime,
-        this.world.runTime,
-      );
+    const { duel, stageTime: portalTime, runTime: portalClock } = this.world;
+    if (!this.world.isAway) renderPortalGround(ctx, duel, portalTime, portalClock);
     this.world.effects.renderChests(ctx, this.world.camera); // sous l'objet qu'ils lâchent
     // Les gemmes sont au sol : dessinées sous les ennemis.
     this.world.gems.render(ctx, alpha, this.world.camera, this.deps.fx);
@@ -296,7 +290,8 @@ export class WorldRenderer {
       renderCryptRoof(ctx, camera, quest, this.crypt, player, runTime);
     }
     if (!this.world.isAway) {
-      const { relic, camera, runTime } = this.world;
+      const { relic, camera, runTime, stageTime } = this.world;
+      renderPortal(ctx, camera, this.world.duel, stageTime, runTime);
       relic.render(ctx, camera, this.deps.weaponIcons ?? null, runTime);
     }
     this.renderTimeStop(ctx);
@@ -528,13 +523,7 @@ export class WorldRenderer {
     const t = SLAM_TELEGRAPH;
     const r = e.slamRadius;
     const progress = clamp((now - e.slamStart) / Math.max(1e-3, e.slamUntil - e.slamStart), 0, 1);
-    ctx.globalAlpha = t.fillAlpha;
-    ctx.fillStyle = t.fillColor;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-    drawEmberRing(ctx, x, y, r, t.look, now, lerp(t.startAlpha, 1, progress));
-    drawEmberRing(ctx, x, y, Math.max(8, r * progress), t.look, now);
+    drawDangerCircle(ctx, x, y, r, t, now, progress);
   }
 
   /** Regards des boss à l'œil en cours. */
@@ -605,6 +594,16 @@ export class WorldRenderer {
     }
     // Verrou : clignote ; visée : allumé, plus discret
     const locked = e.gazeState === 'lock';
+    // La vraie largeur du rayon, sans clignoter : on sait de combien s'écarter
+    const w = g.width / 2;
+    ctx.globalAlpha = t.bandAlpha[locked ? 1 : 0];
+    ctx.fillStyle = t.colors[1];
+    ctx.beginPath();
+    ctx.moveTo(ox - dy * w, oy + dx * w);
+    ctx.lineTo(ox + dx * g.length - dy * w, oy + dy * g.length + dx * w);
+    ctx.lineTo(ox + dx * g.length + dy * w, oy + dy * g.length - dx * w);
+    ctx.lineTo(ox + dy * w, oy - dx * w);
+    ctx.fill();
     if (locked && Math.floor(now * t.lockBlink * 2) % 2 === 1) return;
     ctx.globalAlpha = locked ? 1 : t.aimAlpha;
     ctx.fillStyle = locked ? t.colors[0] : t.colors[1];
@@ -613,6 +612,8 @@ export class WorldRenderer {
       const px = Math.round((ox + dx * d - p / 2) / 2) * 2;
       const py = Math.round((oy + dy * d - p / 2) / 2) * 2;
       ctx.fillRect(px, py, p, p);
+      pixelAt(ctx, ox + dx * d - dy * w, oy + dy * d + dx * w, t.edgePixel);
+      pixelAt(ctx, ox + dx * d + dy * w, oy + dy * d - dx * w, t.edgePixel);
     }
     ctx.globalAlpha = 1;
   }
@@ -681,15 +682,17 @@ export class WorldRenderer {
     const half = e.type.radius;
     const p = t.pixel;
 
-    // Bande très légère : la zone touchée
-    ctx.globalAlpha = t.fillAlpha;
+    // Bande : la zone touchée, de plus en plus pleine, cernée d'un trait sombre
+    ctx.globalAlpha = dangerFill(progress);
     ctx.fillStyle = t.colors[1];
     ctx.beginPath();
     ctx.moveTo(x + nx * half, y + ny * half);
     ctx.lineTo(x + nx * half + dx * length, y + ny * half + dy * length);
     ctx.lineTo(x - nx * half + dx * length, y - ny * half + dy * length);
     ctx.lineTo(x - nx * half, y - ny * half);
+    ctx.closePath();
     ctx.fill();
+    strokeOutline(ctx);
 
     // Bords en pointillés
     ctx.globalAlpha = t.edgeAlpha;
@@ -698,8 +701,8 @@ export class WorldRenderer {
       const along = k * t.edgeSpacing;
       const cx = x + dx * along;
       const cy = y + dy * along;
-      pixelAt(ctx, cx + nx * half, cy + ny * half, p);
-      pixelAt(ctx, cx - nx * half, cy - ny * half, p);
+      pixelAt(ctx, cx + nx * half, cy + ny * half, t.edgePixel);
+      pixelAt(ctx, cx - nx * half, cy - ny * half, t.edgePixel);
     }
 
     // Chevrons : allumés jusqu'à `progress`, ils clignotent ; les autres restent sombres.

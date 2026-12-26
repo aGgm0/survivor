@@ -4,12 +4,14 @@ Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepac
 
 ## [0.6.7] — 2026-12-26
 
-Retours de jeu sur la Faille. Les sauvegardes de la 0.6.6 sont reprises.
+Retours de jeu : la Faille, les zones des boss, le portail du duel. Les sauvegardes de la 0.6.6 sont reprises.
 
 ### Modifié
 
 - **Faille et Gouffre** : crevasses bien plus fines et plus sombres, elles ne cachent plus l'écran. La zone qui blesse est deux fois moins large : elle correspond à ce qu'on voit.
 - **Duplicateur** : il n'ajoute plus de crevasse à la Faille ni au Gouffre.
+- **Zones d'attaque des boss** plus visibles : contour sombre, bord plus gros, fond qui se remplit jusqu'au coup. Le regard de l'Œil montre maintenant la vraie largeur de son rayon pendant qu'il vise. Les zones touchées ne changent pas.
+- **Portail du duel** : une grande porte debout, par-dessus la horde, avec son nom et le temps restant ; la flèche au bord de l'écran porte aussi son nom.
 
 ## [0.6.6] — 2026-12-26
 

@@ -331,11 +331,10 @@ export const CHARGE_TELEGRAPH = {
   chevronSpacing: 30,
   /** Longueur d'une branche du chevron, en part du rayon du boss */
   chevronArm: 0.45,
-  /** px entre deux points des bords */
-  edgeSpacing: 10,
-  edgeAlpha: 0.7,
-  /** Bande très légère sous les pixels : la zone reste lisible entre deux clignotements */
-  fillAlpha: 0.08,
+  /** px : taille d'un point des bords, et entre deux points */
+  edgePixel: 6,
+  edgeSpacing: 11,
+  edgeAlpha: 1,
   /** Hz : clignotement des chevrons allumés, du début à la fin de l'annonce */
   blinkStart: 3,
   blinkEnd: 12,
@@ -351,12 +350,12 @@ export const SUMMON_TELEGRAPH = {
   /** Rayon de départ, en multiple du cercle d'apparition des sbires */
   startScale: 1.8,
   /** Opacité au début de l'annonce (monte à 1 à la fin) */
-  startAlpha: 0.35,
+  startAlpha: 0.6,
   look: {
     colors: ['#f0d0ff', '#b14cff', '#5a1a8a'],
     fillAlpha: 0,
-    emberSpacing: 9,
-    emberSize: 4,
+    emberSpacing: 11,
+    emberSize: 6,
     emberInset: 4,
     spin: -1.2,
     sparksPerSecond: 0,
@@ -375,9 +374,13 @@ export const GAZE_LOOK = {
   /** Clair (verrou), moyen (visée) */
   colors: ['#ffd2c4', '#ff3b3b'],
   /** px : taille d'un point des pointillés */
-  pixel: 4,
-  dotSpacing: 12,
-  aimAlpha: 0.7,
+  pixel: 6,
+  /** Points des bords de la bande */
+  edgePixel: 4,
+  dotSpacing: 14,
+  aimAlpha: 0.9,
+  /** Bande de la vraie largeur du rayon : pendant la visée, puis pendant le verrou */
+  bandAlpha: [0.14, 0.3],
   /** Hz : clignotement pendant le verrou */
   lockBlink: 8,
   /** Couches du rayon, de l'extérieur au cœur (largeur en part de celle du rayon) */
@@ -420,16 +423,26 @@ export const FUSE_TELEGRAPH = {
 } as const;
 
 /**
+ * Zones annoncées des boss (retour de jeu : « un peu plus visibles ») : contour sombre et épais
+ * sous l'anneau, et un fond qui se remplit jusqu'au coup. Opacités du début à la fin de l'annonce.
+ */
+export const DANGER_ZONE = {
+  fill: [0.16, 0.32],
+  outline: '#14060a',
+  outlineWidth: 10,
+  outlineAlpha: 0.6,
+} as const;
+
+/**
  * Écrasement du boss à l'œil : disque très léger, anneau fixe au bord du cercle et 2e anneau qui
  * grandit jusqu'au bord au moment du coup (comme la mèche du Kamikaze), en rouge du regard ; au
  * coup, anneau de choc.
  */
 export const SLAM_TELEGRAPH = {
-  startAlpha: 0.5,
-  fillAlpha: 0.14,
+  startAlpha: 0.7,
   fillColor: '#ff3b3b',
   shockColor: '#ff6a5a',
-  look: FUSE_TELEGRAPH.look,
+  look: { ...FUSE_TELEGRAPH.look, emberSize: 6, emberSpacing: 11 },
 } as const;
 
 /**
@@ -704,8 +717,7 @@ const BEAST_FIRE_COLORS = ['#fff1a8', '#ff8a2a', '#8a2a10'] as const;
  * elle monte de `leap.height` px au sommet ; son ombre reste au sol.
  */
 export const LEAP_TELEGRAPH = {
-  startAlpha: 0.5,
-  fillAlpha: 0.12,
+  startAlpha: 0.7,
   fillColor: '#ff6a1a',
   /** Ombre au sol pendant le saut : opacité, largeur et hauteur (× rayon de la hitbox) */
   shadowAlpha: 0.35,
@@ -714,8 +726,8 @@ export const LEAP_TELEGRAPH = {
   look: {
     colors: BEAST_FIRE_COLORS,
     fillAlpha: 0,
-    emberSpacing: 9,
-    emberSize: 4,
+    emberSpacing: 11,
+    emberSize: 6,
     emberInset: 0,
     spin: 1.5,
     sparksPerSecond: 0,
@@ -734,12 +746,13 @@ export const LEAP_TELEGRAPH = {
  */
 export const BREATH_LOOK = {
   colors: BEAST_FIRE_COLORS,
-  pixel: 4,
-  dotSpacing: 12,
-  aimAlpha: 0.75,
+  pixel: 6,
+  dotSpacing: 13,
+  aimAlpha: 0.95,
   lockBlink: 8,
   fillColor: '#ff6a1a',
-  aimFillAlpha: 0.06,
+  /** Cône pendant la visée, puis pendant le verrou */
+  aimFillAlpha: [0.16, 0.3],
   // Cône teinté pendant le souffle, seulement sans les effets du pack
   fireFillAlpha: 0.18,
 } as const;
@@ -845,8 +858,8 @@ export const PRINCE_LOOK = {
   look: {
     colors: ['#ffd0a0', '#ff3a4c', '#6a0a1a'],
     fillAlpha: 0,
-    emberSpacing: 9,
-    emberSize: 4,
+    emberSpacing: 11,
+    emberSize: 6,
     emberInset: 5,
     spin: 1.2,
     sparksPerSecond: 0,
@@ -883,8 +896,8 @@ export const SPELL_LOOK = {
   ring: {
     colors: ['#f0d8ff', '#9a48ff', '#3c1470'],
     fillAlpha: 0,
-    emberSpacing: 9,
-    emberSize: 4,
+    emberSpacing: 11,
+    emberSize: 6,
     emberInset: 5,
     spin: -1.2,
     sparksPerSecond: 0,
@@ -934,8 +947,17 @@ export const QUEST_LOOK = {
  * mur, mur épais, cercles rituels rouges au sol.
  */
 export const DUEL_LOOK = {
-  portalCore: '#120a18',
-  portalPulse: 0.12,
+  /** Porte debout, par-dessus la horde : demi-largeur et demi-hauteur, taille d'un pixel (px) */
+  gate: { halfW: 56, halfH: 84, pixel: 4, alpha: 0.92, spin: 2.2, arms: 3 },
+  /** Du fond au plus clair, puis le bord et le contour */
+  gateColors: ['#12061f', '#3a1470', '#7a35d8', '#cf9bff'],
+  gateRim: ['#f4e2ff', '#b14cff'],
+  gateOutline: '#0a0410',
+  gateFont: '16px DungeonMode, monospace',
+  /** Cercle au sol autour d'elle (px), et étincelles qui en montent (nombre, hauteur) */
+  gateGround: 84,
+  gateSparks: 16,
+  gateSparkRise: 150,
   blinkLast: 10,
   arrowColor: '#b14cff',
   outside: '#07040a',
@@ -947,8 +969,8 @@ export const DUEL_LOOK = {
   portalLook: {
     colors: ['#f0d0ff', '#b14cff', '#5a1a8a'],
     fillAlpha: 0,
-    emberSpacing: 8,
-    emberSize: 4,
+    emberSpacing: 11,
+    emberSize: 6,
     emberInset: 4,
     spin: 2,
     sparksPerSecond: 0,
@@ -977,14 +999,13 @@ export const DUEL_LOOK = {
  * mais en rouge acier (disque léger, anneau fixe, anneau qui grandit jusqu'au bord à l'impact).
  */
 export const BLADE_RAIN_LOOK = {
-  startAlpha: 0.5,
-  fillAlpha: 0.12,
+  startAlpha: 0.7,
   fillColor: '#d8323c',
   look: {
     colors: ['#ffe0d0', '#d8323c', '#5a0e18'],
     fillAlpha: 0,
-    emberSpacing: 9,
-    emberSize: 4,
+    emberSpacing: 11,
+    emberSize: 6,
     emberInset: 0,
     spin: -1.5,
     sparksPerSecond: 0,

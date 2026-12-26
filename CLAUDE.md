@@ -878,6 +878,8 @@ Repoussé après la sortie de la 0.6.0, comme pour la 0.3 : avec les retours de 
 
 ### 0.6.7 — Retours de la 0.6.6 `[petite]`
 - [x] **Faille et Gouffre** (retour de jeu : « beaucoup trop gros et visible ») : le Duplicateur ne leur fait plus rien (`extraCountMult` 0) ; zone deux fois moins large (`radiusMult` 0,5 : 55 px au niv 5), que la fente couvre presque ; sans dalles ni halo, lave plus sombre, jets deux fois plus petits et plus rares
+- [x] **Zones des boss plus visibles** (demandé) : contour sombre, anneau en carrés de 6 px, fond de 16 à 32 % qui se remplit jusqu'au coup (`DANGER_ZONE`, data/feel.ts ; `drawDangerCircle`, `strokeOutline`, scenes/game/embers.ts) ; le regard de l'Œil montre la vraie largeur du rayon ; Chargeurs compris (même annonce), Kamikazes inchangés. Zones touchées inchangées
+- [x] **Portail du duel** (demandé : « plus grand et visible ») : porte debout de 112 × 168 px dessinée par-dessus la horde, cercle au sol, « Duel · 59 s », flèche nommée (`DUEL_LOOK.gate`, `renderPortal`) ; on y entre à 46 px au lieu de 36
 - [x] Version 0.6.7 (`package.json`, `CHANGELOG.md`), zip `release/survivor-0.6.7-itch.zip` (2026-12-26)
 - [ ] Zip testé sur itch, tag `v0.6.7` poussé
 

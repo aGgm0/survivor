@@ -6,7 +6,7 @@
  */
 export const DUEL_PORTAL = {
   distance: 300,
-  radius: 36,
+  radius: 46,
   open: 60,
 } as const;
 

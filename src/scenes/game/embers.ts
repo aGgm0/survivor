@@ -1,6 +1,7 @@
 // Anneau de braises carrées (auras, onde de la Fournaise, invocation du boss). Dessin seul.
 
-import type { AuraLook } from '../../data/feel';
+import { lerp } from '../../core/math';
+import { DANGER_ZONE, type AuraLook } from '../../data/feel';
 
 /** rad/s du scintillement des braises */
 const EMBER_FLICKER_SPEED = 6;
@@ -51,4 +52,41 @@ export function drawEmberRing(
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/** Trait sombre et épais sous le bord d'une zone de boss : il se détache du sol et de la horde. */
+export function strokeOutline(ctx: CanvasRenderingContext2D): void {
+  ctx.globalAlpha = DANGER_ZONE.outlineAlpha;
+  ctx.strokeStyle = DANGER_ZONE.outline;
+  ctx.lineWidth = DANGER_ZONE.outlineWidth;
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+/** Fond d'une zone de boss, de plus en plus plein jusqu'au coup (`progress` de 0 à 1). */
+export function dangerFill(progress: number): number {
+  return lerp(DANGER_ZONE.fill[0], DANGER_ZONE.fill[1], progress);
+}
+
+/**
+ * Cercle annoncé d'un boss : fond qui se remplit, contour sombre, anneau fixe au vrai bord, et un
+ * 2e anneau qui grandit jusqu'à lui au moment du coup.
+ */
+export function drawDangerCircle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  zone: { readonly fillColor: string; readonly startAlpha: number; readonly look: AuraLook },
+  time: number,
+  progress: number,
+): void {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.globalAlpha = dangerFill(progress);
+  ctx.fillStyle = zone.fillColor;
+  ctx.fill();
+  strokeOutline(ctx);
+  drawEmberRing(ctx, x, y, radius, zone.look, time, lerp(zone.startAlpha, 1, progress));
+  drawEmberRing(ctx, x, y, Math.max(8, radius * progress), zone.look, time);
 }

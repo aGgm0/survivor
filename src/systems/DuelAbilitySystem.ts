@@ -1,9 +1,9 @@
 import type { Camera } from '../core/Camera';
-import { clamp, lerp } from '../core/math';
+import { clamp } from '../core/math';
 import { Pool } from '../core/Pool';
 import { BLADE_RAIN_LOOK } from '../data/feel';
 import type { Enemy } from '../entities/Enemy';
-import { drawEmberRing } from '../scenes/game/embers';
+import { drawDangerCircle } from '../scenes/game/embers';
 import type { CircleBody } from './CollisionSystem';
 
 /** Cercles de la pluie de lames en même temps au plus (réserve fixe) */
@@ -106,13 +106,7 @@ export class DuelAbilitySystem {
       if (s.x + s.radius < camera.left || s.x - s.radius > camera.right) continue;
       if (s.y + s.radius < camera.top || s.y - s.radius > camera.bottom) continue;
       const progress = clamp((now - s.born) / (s.at - s.born || 1), 0, 1);
-      ctx.globalAlpha = t.fillAlpha;
-      ctx.fillStyle = t.fillColor;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-      ctx.fill();
-      drawEmberRing(ctx, s.x, s.y, s.radius, t.look, now, lerp(t.startAlpha, 1, progress));
-      drawEmberRing(ctx, s.x, s.y, Math.max(6, s.radius * progress), t.look, now);
+      drawDangerCircle(ctx, s.x, s.y, s.radius, t, now, progress);
     }
     ctx.globalAlpha = 1;
   }

@@ -8,7 +8,7 @@ import type { PrinceAbilitySystem } from '../../systems/PrinceAbilitySystem';
 import type { WeaponRenderContext } from '../../weapons/WeaponBehavior';
 import { renderFire } from '../../weapons/zone';
 import type { Abyss } from './Abyss';
-import { drawEmberRing } from './embers';
+import { drawEmberRing, strokeOutline } from './embers';
 
 /** px en jeu d'un pixel dessiné */
 const PX = 2;
@@ -224,20 +224,21 @@ export function renderPrinceGround(
     const a = Math.atan2(prince.clawDirY, prince.clawDirX);
     ctx.fillStyle = t.danger;
     for (const [radius, alpha] of [
-      [PRINCE.claws.range, 0.22],
-      [PRINCE.claws.range * progress, 0.3],
+      [PRINCE.claws.range, 0.28],
+      [PRINCE.claws.range * progress, 0.34],
     ] as const) {
       ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.arc(boss.x, boss.y, radius, a - Math.PI / 2, a + Math.PI / 2);
       ctx.fill();
     }
-    ctx.globalAlpha = lerp(0.6, 1, progress);
-    ctx.strokeStyle = t.danger;
-    ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(boss.x, boss.y, PRINCE.claws.range, a - Math.PI / 2, a + Math.PI / 2);
     ctx.closePath();
+    strokeOutline(ctx);
+    ctx.globalAlpha = lerp(0.8, 1, progress);
+    ctx.strokeStyle = t.danger;
+    ctx.lineWidth = 4;
     ctx.stroke();
     ctx.lineWidth = 1;
     ctx.globalAlpha = 1;
@@ -250,6 +251,7 @@ export function renderPrinceGround(
     ctx.beginPath();
     ctx.arc(prince.backX, prince.backY, r, 0, Math.PI * 2);
     ctx.fill();
+    strokeOutline(ctx);
     ctx.globalAlpha = 1;
     drawEmberRing(ctx, prince.backX, prince.backY, r, t.look, time);
     drawEmberRing(ctx, prince.backX, prince.backY, Math.max(8, r * progress), t.look, time);
@@ -300,14 +302,16 @@ function crack(
   seed: number,
 ): void {
   const half = PRINCE.rifts.width / 2;
-  ctx.globalAlpha = 0.16 + heat * 0.16;
+  ctx.globalAlpha = 0.24 + heat * 0.2;
   ctx.fillStyle = PRINCE_LOOK.danger;
   ctx.beginPath();
   ctx.moveTo(x - dirY * half, y + dirX * half);
   ctx.lineTo(x + dirX * length - dirY * half, y + dirY * length + dirX * half);
   ctx.lineTo(x + dirX * length + dirY * half, y + dirY * length - dirX * half);
   ctx.lineTo(x + dirY * half, y - dirX * half);
+  ctx.closePath();
   ctx.fill();
+  strokeOutline(ctx);
   ctx.globalAlpha = 1;
   for (const [size, color] of [
     [10, '#1a0508'],
