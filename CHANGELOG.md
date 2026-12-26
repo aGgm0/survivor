@@ -2,6 +2,24 @@
 
 Toutes les versions publiées du jeu. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation `MAJEUR.MINEUR.CORRECTIF` (voir CLAUDE.md § 9). Tant que la version commence par `0.`, le contenu, l'équilibrage et la sauvegarde peuvent encore changer.
 
+## [0.6.5] — 2026-12-26
+
+Retours de jeu : armes rares, nouveaux visuels et nouveaux sons. Les sauvegardes de la 0.6.4 sont reprises.
+
+### Modifié
+
+- **Armes rares** : elles arrivent maintenant au niveau 1 (5 avant).
+- **Prisme et Aurore** : ils touchent toutes les 0,4 s (0,25 avant), et leurs dégâts baissent un peu (×0,6 → ×0,55).
+- **Trait arcanique redessiné**, chaque forme selon son nom : éclat de cristal qui sème des runes, longue pointe de lumière pour le Trait perçant (une petite Lance du néant bleue), cristal fêlé pour le Trait éclaté, vraie fusée et bouquets pour le Feu d'artifice.
+- **Aura de givre et Zéro absolu redessinés** : le sol gèle depuis le bord ; un cristal de neige géant et des pics de glace pour le Zéro absolu, et les ennemis gelés sont pris dans la glace.
+- **Sons des armes rares refaits**, plus doux : le Rayon prismatique bourdonne en continu tant qu'il brûle, et presque toutes leurs mutations et super mutations ont maintenant les leurs.
+- **Crans de niveau** : une arme sans mutation n'en montre plus que 6. Les niveaux 7 et 8 apparaissent une fois l'arme mutée.
+
+### Corrigé
+
+- L'objet lâché par un coffre restait caché derrière le coffre ouvert.
+- Profil : le détail d'une arme dépassait de l'écran.
+
 ## [0.6.4] — 2026-12-26
 
 Un nouvel écran pour choisir sa partie. Les sauvegardes de la 0.6.3 sont reprises.
